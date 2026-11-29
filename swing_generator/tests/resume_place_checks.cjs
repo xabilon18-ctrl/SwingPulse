@@ -48,14 +48,19 @@ module.exports = async browser => {
   if (await head.count()) {
     const key = await head.getAttribute('data-wl-divfold');
     await head.click();
-    const sel = `#pane-watchlist button.wl2-group[data-wl-divfold="${key.replace(/"/g, '\\"')}"]`;
-    assert.equal(await page.locator(sel).getAttribute('aria-expanded'), 'false', 'tapping a heading folds it');
+    // The heading with that key, found by comparing the attribute in the
+    // page (no selector built from the key).
+    const expanded = () => page.evaluate(k => [...document.querySelectorAll('#pane-watchlist button.wl2-group')]
+      .find(b => b.dataset.wlDivfold === k)?.getAttribute('aria-expanded') ?? null, key);
+    const tap = () => page.evaluate(k => [...document.querySelectorAll('#pane-watchlist button.wl2-group')]
+      .find(b => b.dataset.wlDivfold === k)?.click(), key);
+    assert.equal(await expanded(), 'false', 'tapping a heading folds it');
     await page.reload({ waitUntil: 'networkidle' });
     await skip();
     await settled();
-    assert.equal(await page.locator(sel).getAttribute('aria-expanded'), 'false', 'still folded after a reload');
-    await page.locator(sel).click();
-    assert.equal(await page.locator(sel).getAttribute('aria-expanded'), 'true', 'tapping again opens it');
+    assert.equal(await expanded(), 'false', 'still folded after a reload');
+    await tap();
+    assert.equal(await expanded(), 'true', 'tapping again opens it');
   }
 
   // Market, scrolled down: the tab and the scroll come back.
