@@ -4785,10 +4785,6 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 /* Drawing colour + intensity (2026-09-27, simplified same day). One colour
    button in the drawing's row; a tap opens the panel underneath: big colour dots
    (+ a rainbow wheel for any colour) and four intensity buttons. */
-.reel-style-panel {
-  flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px;
-  padding: 6px 4px 2px; margin-top: 2px; border-top: 1px solid rgba(0,0,0,.1);
-}
 .reel-style-cols { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .reel-style-cols .reel-swatch { padding: 4px; }
 .reel-style-cols .reel-swatch i { width: 26px; height: 26px; }
@@ -5034,6 +5030,38 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 }
 .reel-draw-compact .reel-draw-done { background: #20252b; color: #fff; padding: 5px 10px; min-width: 48px; }
 .reel-draw-compact.is-collapsed [data-act="draw-redo"] { display: none; }
+/* DRAWING MENU REDESIGN (user, 2026-11-29: "Redesign this menu for better
+   functionality"). The drawing's name is the one fold control (chevron
+   after it); Locked is amber, not the black of a pressed button. */
+.reel-draw-chev { width: 14px !important; height: 14px !important; opacity: .6; }
+.reel-draw-compact .reel-draw-current { gap: 5px; }
+.reel-draw-compact .reel-tool.reel-draw-lock.on:not(.reel-swatch):not(.reel-grid-switch),
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tool.reel-draw-lock.on:not(.reel-swatch):not(.reel-grid-switch) {
+  background: #fef3c7; background-image: none; color: #92400e; border-color: #f59e0b; box-shadow: none;
+}
+/* Tabs: one group of settings at a time, so the panel stays short. */
+.reel-draw-tabs { display: flex; align-items: center; gap: 0; border-bottom: 1px solid #e7e9eb; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.reel-draw-tabs::-webkit-scrollbar { display: none; }
+.reel-draw-tab {
+  appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-bottom: 2.5px solid transparent;
+  margin: 0 0 -1px; padding: 8px 9px 7px; font: 650 13.5px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #6b7280; white-space: nowrap; cursor: pointer; flex-shrink: 0;
+}
+.reel-draw-tab.on { color: #14140f; border-bottom-color: #20252b; }
+.reel-draw-compact .reel-tool.reel-draw-add { margin: 0 0 4px auto; flex-shrink: 0; height: 32px; min-width: 38px; }
+.reel-draw-compact .reel-tool.reel-draw-add:not(.on) { color: #2563eb; }
+.reel-draw-compact .reel-draw-tabs + .reel-props-main { border-top: 0; padding-top: 1px; }
+.reel-draw-compact .reel-props-main.reel-tab-fill { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.reel-draw-compact .reel-tab-show .reel-draw-tfs { margin: 0; padding: 0; border: 0; }
+.reel-draw-compact .reel-tab-ladder { row-gap: 6px; }
+/* Tools: shown only while adding, each with its name under the icon
+   (beats the older one-row .reel-tools-row rules below). */
+.reel-draw-compact .reel-tools-row.reel-tools-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 0; overflow: visible; }
+.reel-draw-compact .reel-tools-row.reel-tools-grid .reel-tool[data-act="channel-add"] {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; height: auto; padding: 7px 0 5px; margin: 0;
+}
+.reel-draw-compact .reel-tools-row.reel-tools-grid .reel-tool span { font: 650 11px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #3f3f46; white-space: nowrap; }
 .reel-draw-body { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .reel-draw-compact .reel-tools-row {
   display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 3px;
@@ -5062,19 +5090,14 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 .reel-draw-compact .reel-stack { gap: 3px; margin: 0; }
 .reel-draw-compact .reel-stack-btn { min-width: 34px; box-shadow: none; font-size: 13px; background: #f1f3f5; color: #20252b; }
 .reel-draw-compact .reel-tool.on:not(.reel-swatch):not(.reel-grid-switch) { background: #20252b; color: #fff; }
-.reel-draw-compact .reel-tool-del { color: #20252b; }
+.reel-draw-compact .reel-tool-del { color: #dc2626; }
 .reel-draw-compact .reel-tool:disabled { cursor: default; opacity: .3; }
 .reel-draw-compact .reel-grid-switch.on .reel-ov-knob { background: #20252b; }
 .reel-draw-compact .reel-tool-pct { font-weight: 750; font-size: 16px; }
-.reel-draw-compact .reel-draw-more-btn { display: flex; align-items: center; gap: 5px; padding: 5px 9px; background: #f1f3f5; }
-.reel-draw-more { padding: 8px; border-radius: 9px; background: #f5f6f8; border: 1px solid #e7e9eb; }
-.reel-draw-actions { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; }
-.reel-draw-actions .reel-tool { display: flex; align-items: center; gap: 4px; padding: 5px 7px; }
 .reel-draw-tfs { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; margin-top: 7px; padding-top: 7px; border-top: 1px solid #dde1e5; }
 .reel-draw-tfs > span { font-size: .72rem; font-weight: 700; color: #59616b; margin-right: 2px; }
 .reel-draw-tfs .reel-tool { min-width: 34px; padding: 5px 6px; }
 .reel-draw-tfs .reel-tool:disabled { opacity: 1; cursor: default; }
-.reel-draw-compact .reel-style-panel { margin: 7px 0 0; padding: 7px 0 0; border-top: 1px solid #dde1e5; background: transparent; }
 .reel-draw-compact .reel-fill-switch { width: 100%; height: 34px; margin: 0; padding: 3px; display: flex; justify-content: space-between; }
 .reel-draw-compact .reel-fill-switch span { font-size: 12px; }
 /* Channel ten divisions switch (2026-10-21): it shares the props row with the
@@ -6089,18 +6112,7 @@ button, [role="button"] { touch-action: manipulation; }
 }
 #chartFull:not(.desktop-chart) .reel-props-main { border-top-color: rgba(20,20,15,.08); }
 
-/* More: a recessed glass well inside the panel instead of a grey box. */
-#chartFull:not(.desktop-chart) .reel-draw-more {
-  padding: 10px; border-radius: 16px;
-  background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.5));
-  border: 1px solid rgba(255,255,255,.95);
-  box-shadow: inset 0 1px 3px rgba(20,20,15,.07), 0 1px 0 rgba(20,20,15,.04);
-}
-#chartFull:not(.desktop-chart) .reel-draw-tfs,
-#chartFull:not(.desktop-chart) .reel-draw-compact .reel-style-panel { border-top-color: rgba(20,20,15,.08); }
-/* A channel has nothing above Show on, so its divider was a line under
-   nothing at the top of More. Only a divider BETWEEN two things. */
-.reel-draw-more > .reel-draw-tfs:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#chartFull:not(.desktop-chart) .reel-draw-tabs { border-bottom-color: rgba(20,20,15,.1); }
 
 /* Background on / off. */
 #chartFull:not(.desktop-chart) .reel-draw-compact .reel-fill-switch { color: #14140f !important; font-weight: 700; letter-spacing: .01em; }

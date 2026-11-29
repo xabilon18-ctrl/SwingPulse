@@ -5,7 +5,12 @@
     const { activeChannel, channelsFor, chKey, getTimeframe, zeroShown, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, ladderStack, chartTfs, drawShownTfs } = deps;
     const { TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH } = root.SwingPulseModules.drawingIcons;
   // Toolbar visibility is independent of drawing mode and selection.
-  const drawToolsCollapsed = new Set(), drawMoreOpen = new Set();
+  // Tabs replace More (user, 2026-11-29: "Redesign this menu for better
+  // functionality"). The tools show only while adding (`drawAddOpen`, or
+  // nothing selected); each drawing kind remembers its last tab.
+  // `drawAddOpen` maps a chart to the drawing selected when "+" was pressed, so
+  // picking another drawing leaves add mode by itself.
+  const drawToolsCollapsed = new Set(), drawAddOpen = new Map(), drawTabByKind = new Map();
   const DRAW_TOOL_INFO = {
     channel: ['Channel', TOOL_CHANNEL], trend: ['Trend line', TOOL_TREND],
     hline: ['Horizontal', TOOL_HLINE], vline: ['Vertical', TOOL_VLINE],
@@ -13,53 +18,82 @@
     circle: ['Circle', TOOL_CIRCLE], triangle: ['Triangle', TOOL_TRIANGLE],
     buy: ['Buy', TOOL_BUY], sell: ['Sell', TOOL_SELL],
   };
+  const TOOL_SHORT = { channel: 'Channel', trend: 'Trend', hline: 'Horiz.', vline: 'Vertical', ladder: 'Ladder',
+    entry: 'Entry', circle: 'Circle', triangle: 'Triangle', buy: 'Buy', sell: 'Sell' };
+  const CHEVRON = up => `<svg class="reel-draw-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="${up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>`;
+  const keyOf = name => chKey(name, getTimeframe());
+  // The tool grid shows while adding: nothing selected, or "+" pressed.
+  function drawAdding(name) { const d = activeChannel(name); return !d || drawAddOpen.get(keyOf(name)) === d; }
+  function drawTabsFor(d) {
+    const t = [['style', 'Style']];
+    if (DRAW_FILLABLE.has(d.kind)) t.push(['fill', 'Fill']);
+    t.push(['show', 'Show on']);
+    if (d.kind === 'ladder') t.push(['ladder', 'Ladder']);
+    return t;
+  }
+  // A ladder opens on its own tab (its switches are what a ladder is edited
+  // for); everything else on Style. Then the last tab used for that kind.
+  function drawTab(d) {
+    const want = drawTabByKind.get(d.kind) || (d.kind === 'ladder' ? 'ladder' : 'style');
+    return drawTabsFor(d).some(([k]) => k === want) ? want : 'style';
+  }
+  function drawSetTab(name, tab) {
+    const d = activeChannel(name);
+    if (d) drawTabByKind.set(d.kind, tab);
+    drawAddOpen.delete(keyOf(name));
+  }
+  // Opening Draw starts on the tools (adding is what Draw is opened for most);
+  // the selected drawing's tabs are one tap away.
+  function drawStartAdding(name) {
+    const d = activeChannel(name);
+    if (d) drawAddOpen.set(keyOf(name), d); else drawAddOpen.delete(keyOf(name));
+  }
+  function drawToggleAdd(name) {
+    const k = keyOf(name), d = activeChannel(name);
+    if (!d || drawAddOpen.get(k) === d) drawAddOpen.delete(k); else drawAddOpen.set(k, d);
+  }
   function drawSelectedKind(name) {
     const d = activeChannel(name);
     return d ? (d.side || d.kind) : '';
   }
   function reelDrawStripHtml(name) {
-    const collapsed = drawToolsCollapsed.has(chKey(name, getTimeframe()));
+    const collapsed = drawToolsCollapsed.has(keyOf(name));
     const [label, icon] = DRAW_TOOL_INFO[drawSelectedKind(name)] || ['Drawing', TOOL_CHANNEL];
     const toggle = collapsed ? 'Expand drawing tools' : 'Collapse drawing tools';
     const drawing = activeChannel(name), locked = !!(drawing && drawing.locked);
     const lockLabel = locked ? 'Unlock this drawing' : 'Lock this drawing';
-    return `<button class="reel-tool reel-draw-current" data-act="draw-tools-toggle" data-name="${name}" aria-label="${toggle}" aria-expanded="${!collapsed}">${icon}<span>${label}</span></button>
+    // The drawing's name doubles as the fold: one control instead of two.
+    return `<button class="reel-tool reel-draw-current reel-draw-fold" data-act="draw-tools-toggle" data-name="${name}" aria-label="${toggle}" title="${label}" aria-expanded="${!collapsed}">${icon}<span>${label}</span>${CHEVRON(collapsed)}</button>
       <button class="reel-tool reel-draw-lock${locked ? ' on' : ''}" data-act="draw-lock" data-name="${name}" aria-label="${lockLabel}" title="${lockLabel}" aria-pressed="${locked}"${drawing ? '' : ' disabled'}>${locked ? ICON_LOCK : ICON_UNLOCK}</button>
       <button class="reel-tool reel-draw-act" data-act="draw-dup" data-name="${name}" aria-label="Duplicate this drawing" title="Duplicate"${drawing ? '' : ' disabled'}>${ICON_COPY}</button>
       <button class="reel-tool reel-draw-act reel-tool-del" data-act="draw-delete" data-name="${name}" aria-label="Delete this drawing" title="Delete"${drawing ? '' : ' disabled'}>${ICON_TRASH}</button>
       <button class="reel-tool reel-hist" data-act="draw-undo" data-name="${name}" aria-label="Undo drawing" title="Undo"${drawCanStep(name, -1) ? '' : ' disabled'}>${ICON_UNDO}</button>
       <button class="reel-tool reel-hist" data-act="draw-redo" data-name="${name}" aria-label="Redo drawing" title="Redo"${drawCanStep(name, 1) ? '' : ' disabled'}>${ICON_REDO}</button>
-      <button class="reel-tool reel-draw-fold" data-act="draw-tools-toggle" data-name="${name}" aria-label="${toggle}" aria-expanded="${!collapsed}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="${collapsed ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg></button>
       <button class="reel-tool reel-draw-done" data-act="draw-done" data-name="${name}">Done</button>`;
   }
   function reelToolbarHtml(name, edit) {
-    const collapsed = drawToolsCollapsed.has(chKey(name, getTimeframe()));
-    const selected = drawSelectedKind(name);
+    const collapsed = drawToolsCollapsed.has(keyOf(name));
     return `<div class="reel-toolbar reel-draw-compact${collapsed ? ' is-collapsed' : ''}" data-tools${edit ? '' : ' hidden'}>
       <div class="reel-draw-strip" data-draw-strip>${reelDrawStripHtml(name)}</div>
       <div class="reel-draw-body" data-draw-body${collapsed ? ' hidden' : ''}>
-        <div class="reel-tools-row" role="group" aria-label="Drawing tools">${Object.entries(DRAW_TOOL_INFO).map(([kind, [label, icon]]) =>
-          `<button class="reel-tool${selected === kind ? ' is-selected' : ''}" data-act="channel-add" data-kind="${kind}" data-name="${name}" title="${label}" aria-label="Add ${label.toLowerCase()}" aria-pressed="${selected === kind}">${icon}</button>`).join('')}</div>
         <div class="reel-props" data-props${edit && channelsFor(name).length ? '' : ' hidden'}>${reelPropsHtml(name)}</div>
+        <div class="reel-tools-row reel-tools-grid" role="group" aria-label="Drawing tools" data-draw-tools${drawAdding(name) ? '' : ' hidden'}>${Object.entries(DRAW_TOOL_INFO).map(([kind, [label, icon]]) =>
+          `<button class="reel-tool" data-act="channel-add" data-kind="${kind}" data-name="${name}" title="${label}" aria-label="Add ${label.toLowerCase()}">${icon}<span>${TOOL_SHORT[kind]}</span></button>`).join('')}</div>
       </div>
     </div>`;
   }
   function reelSyncToolbar(root, name) {
     const toolbar = root && root.querySelector('[data-tools]');
     if (!toolbar) return;
-    const collapsed = drawToolsCollapsed.has(chKey(name, getTimeframe()));
+    const collapsed = drawToolsCollapsed.has(keyOf(name));
     toolbar.classList.toggle('is-collapsed', collapsed);
     const body = toolbar.querySelector('[data-draw-body]');
     if (body) body.hidden = collapsed;
     const strip = toolbar.querySelector('[data-draw-strip]');
     const html = reelDrawStripHtml(name);
     if (strip && strip._html !== html) { strip.innerHTML = html; strip._html = html; }
-    const selected = drawSelectedKind(name);
-    toolbar.querySelectorAll('[data-act="channel-add"]').forEach(button => {
-      const on = button.dataset.kind === selected;
-      button.classList.toggle('is-selected', on);
-      button.setAttribute('aria-pressed', String(on));
-    });
+    const tools = toolbar.querySelector('[data-draw-tools]');
+    if (tools) tools.hidden = !drawAdding(name);
   }
 
   // Properties of the ONE selected drawing — colour, lock, delete. Every button
@@ -67,26 +101,21 @@
   function reelPropsHtml(name) {
     const d = activeChannel(name);
     if (!d) return '';
-    // Background controls and less-used actions live in More.
+    // Fill, Show on and the ladder switches each have a tab of their own.
     const fillable = DRAW_FILLABLE.has(d.kind), fillOn = fillable && !!d.fillOn;
     const fc = drawFillColor(d), fa = drawFillA(d);
     const dots = (act, sel, anyAct) => DRAW_COLORS.map(c =>
         `<button class="reel-tool reel-swatch${c === sel ? ' on' : ''}" data-act="${act}" data-color="${c}" data-name="${name}" aria-label="Colour" style="--sw:${c}"><i></i></button>`).join('')
       + `<label class="reel-swatch reel-swatch-any${DRAW_COLORS.includes(sel) ? '' : ' on'}" title="Any colour" style="--sw:${sel}"><i></i>`
       + `<input type="color" value="${sel}" data-act="${anyAct}" data-name="${name}" aria-label="Pick any colour"></label>`;
-    let intensity = '';
-    const more = drawMoreOpen.has(chKey(name, getTimeframe()));
-    if (more && fillable) {
-      intensity = `<div class="reel-style-panel">`;
-      {
-        // Background: a switch first; colour + intensity only once it is on.
-        intensity += `<button class="reel-tool reel-grid-switch reel-fill-switch${fillOn ? ' on' : ''}" data-act="draw-fill-toggle" data-name="${name}" role="switch" aria-checked="${fillOn}"><span>Background</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
-        if (fillOn) {
-          intensity += `<div class="reel-style-cols">${dots('draw-fill-color', fc, 'draw-any-fill')}</div>`
-            + `<label class="reel-ov-row reel-fill-a"><span>Strength</span><input type="range" min="${FILL_MIN}" max="${FILL_MAX}" step="1" value="${fa}" data-act="draw-fill-a" data-name="${name}" aria-label="Background strength" style="accent-color:${fc};--sw:${fc}"><b>${Math.round(fa / FILL_MAX * 100)}%</b></label>`;
-        }
+    // Fill tab: a switch first; colour + strength only once it is on.
+    let fill = '';
+    if (fillable) {
+      fill = `<button class="reel-tool reel-grid-switch reel-fill-switch${fillOn ? ' on' : ''}" data-act="draw-fill-toggle" data-name="${name}" role="switch" aria-checked="${fillOn}"><span>Background</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+      if (fillOn) {
+        fill += `<div class="reel-style-cols">${dots('draw-fill-color', fc, 'draw-any-fill')}</div>`
+          + `<label class="reel-ov-row reel-fill-a"><span>Strength</span><input type="range" min="${FILL_MIN}" max="${FILL_MAX}" step="1" value="${fa}" data-act="draw-fill-a" data-name="${name}" aria-label="Background strength" style="accent-color:${fc};--sw:${fc}"><b>${Math.round(fa / FILL_MAX * 100)}%</b></label>`;
       }
-      intensity += `</div>`;
     }
     // Line style: dotted or dashed — channels (user, 2026-09-27) and ladders
     // (user, 2026-11-06: dashed starts on Thin). New ones start dashed
@@ -97,7 +126,7 @@
       + `<button class="reel-tool reel-dash-btn${d.dash ? ' on' : ''}" data-act="draw-dash" data-v="1" data-name="${name}" aria-pressed="${!!d.dash}" aria-label="Dashed lines" title="Dashed">${dashSvg(true)}</button>`
       + `</span>`
       // Ten divisions on / off (user, 2026-10-21). Off is the default.
-      + (d.kind !== 'channel' ? '' : `<button class="reel-tool reel-grid-switch reel-fill-switch reel-div-switch${d.div ? ' on' : ''}" data-act="draw-div" data-name="${name}" role="switch" aria-checked="${!!d.div}" aria-label="Ten divisions" title="10 divisions"><span>÷10</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`);
+      + (d.kind !== 'channel' ? '' : `<button class="reel-tool reel-grid-switch reel-fill-switch reel-div-switch${d.div ? ' on' : ''}" data-act="draw-div" data-name="${name}" role="switch" aria-checked="${!!d.div}" aria-label="Ten divisions" title="10 divisions"><span>10 steps</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`);
     // The ladder alone gets a "%" switch: show or hide its 0%–100% labels
     // (user, 2026-09-15). Off is the default for a new ladder since 2026-11-01.
     const pct = d.kind === 'ladder'
@@ -131,7 +160,7 @@
     // Show on: the timeframes this drawing appears on (user, 2026-10-19).
     // Its own chart only is the default; at least one stays on.
     const own = getTimeframe(), shown = new Set(drawShownTfs(d, own));
-    const showOn = `<div class="reel-draw-tfs" role="group" aria-label="Show on timeframes"><span>Show on</span>`
+    const showOn = `<div class="reel-draw-tfs" role="group" aria-label="Show on timeframes">`
       + chartTfs().map(tf => {
         const on = shown.has(tf), last = on && shown.size === 1;
         return `<button class="reel-tool reel-tool-pct${on ? ' on' : ''}" data-act="draw-tfs" data-tf="${tf}" data-name="${name}"${tf === own ? ' data-own="1"' : ''} aria-pressed="${on}" aria-label="${on ? 'Hide on' : 'Show on'} ${tf}"${last ? ' disabled' : ''}>${tf}</button>`;
@@ -143,13 +172,27 @@
     const gc = d.glowColor || '#2563eb';
     const glowRow = d.kind === 'ladder' && d.glow
       ? `<div class="reel-style-cols reel-glow-cols" aria-label="Glow colour">${dots('draw-glow-color', gc, 'draw-any-glow')}</div>` : '';
-    return `<div class="reel-props-main">${weight}${lineStyle}${pct}${ext}
-      <button class="reel-tool reel-draw-more-btn${more ? ' on' : ''}" data-act="draw-more" data-name="${name}" aria-expanded="${more}">More <span aria-hidden="true">•••</span></button>
-    </div>${glowRow}${more ? `<div class="reel-draw-more">${less ? `<div class="reel-draw-actions">${less}</div>` : ''}${showOn}${intensity}</div>` : ''}`;
+    const adding = drawAdding(name), tab = drawTab(d);
+    const tabs = `<div class="reel-draw-tabs" role="tablist" aria-label="Drawing settings">`
+      + drawTabsFor(d).map(([k, label]) => {
+        const on = !adding && k === tab;
+        return `<button class="reel-draw-tab${on ? ' on' : ''}" role="tab" data-act="draw-tab" data-tab="${k}" data-name="${name}" aria-selected="${on}">${label}</button>`;
+      }).join('')
+      + `<button class="reel-tool reel-draw-add${adding ? ' on' : ''}" data-act="draw-add" data-name="${name}" aria-pressed="${adding}" aria-label="Add a drawing" title="Add a drawing"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+    if (adding) return tabs;
+    // One tab's controls at a time, so the panel stays short and the drawing
+    // being edited stays in view above it.
+    const body = {
+      style: weight + lineStyle + ext,
+      fill,
+      show: showOn,
+      ladder: pct + less,
+    }[tab];
+    return `${tabs}<div class="reel-props-main reel-tab-${tab}" role="tabpanel">${body}</div>${tab === 'ladder' ? glowRow : ''}`;
   }
 
 
-    return { collapsed: drawToolsCollapsed, moreOpen: drawMoreOpen, stripHtml: reelDrawStripHtml, html: reelToolbarHtml, sync: reelSyncToolbar, propsHtml: reelPropsHtml };
+    return { collapsed: drawToolsCollapsed, addOpen: drawAddOpen, adding: drawAdding, setTab: drawSetTab, toggleAdd: drawToggleAdd, startAdding: drawStartAdding, stripHtml: reelDrawStripHtml, html: reelToolbarHtml, sync: reelSyncToolbar, propsHtml: reelPropsHtml };
   }
   const api = Object.freeze({create});
   (root.SwingPulseModules ||= {}).drawingToolbar = api;

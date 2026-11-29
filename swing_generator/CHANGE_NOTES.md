@@ -7,6 +7,36 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) DRAWING MENU REDESIGN: TABS, TOOLS ONLY WHILE ADDING. app.js v691,
+drawing-toolbar.js v17, style.css v472. User (screenshot of the open menu over a BTCUSD
+channel): "Redesign this menu for better functionality", then "Then deploy all when done"
+after a mockup. Open questions were left unanswered, so the defaults: Delete still works on a
+locked drawing, each drawing kind remembers its last tab, ladder switches get their own tab.
+- Problems fixed: with More open the panel covered ~46% of the screen and hid the drawing
+  being edited; the tool row stayed while editing and its highlighted button looked like a
+  mode but added another drawing; Locked looked like a pressed button; two fold controls.
+- Bar: the drawing's icon + chevron is the one fold control (`.reel-draw-current
+  .reel-draw-fold`, the separate chevron is gone); Lock, Duplicate, Delete (now red), Undo,
+  Redo, Done. Locked is amber (#fef3c7 / #92400e), not black.
+- Tabs replace More (`draw-tab`): Style (weight, dotted/dashed, "10 steps" (was "÷10"),
+  extend L/R) · Fill (fillable kinds: Background, colours, Strength) · Show on · Ladder
+  (%, Move %, Alert, Glow, 0, %⇅, +▲ +▼ −▲ −▼, glow colours). One tab at a time. A ladder
+  opens on Ladder, others on Style, then the last tab used for that kind (`drawTabByKind`).
+- Tools: a labelled 5×2 grid, shown while adding: Draw opens on it (`startAdding`), "+" at
+  the end of the tab row toggles it over a selected drawing, and it shows when nothing is
+  selected. Add mode is tied to the drawing selected when it began (`drawAddOpen` Map), so
+  picking another drawing leaves it. No tool is highlighted any more.
+- Height at 390px with a ladder selected, Draw just opened: 239px before, 208px now; the
+  Ladder / Fill / Show on tabs are about 185 / 240 / 150px against ~390px with More open.
+- The chart click handler takes `.reel-draw-tab` (app.js `closest(...)` list); the Fill
+  tab's live colour preview finds its slider through `.reel-tab-fill` (was
+  `.reel-style-panel`). Dead More CSS removed.
+- Tests: drawing_toolbar_checks (helpers expand / tab / addTool; Draw opens on the named
+  tools; ladder opens on its tab; "+" swaps tools and settings; monochrome palette now one
+  colour), chart_readability_browser, ladder_dash_checks, ladder_monthly_sub_checks
+  (Style tab), ladder_zero_scale_checks (taps a ladder line above the panel: the old spot
+  is now a tool button).
+
 2026-11-29 (later) WEEKLY OVERLAY MA: MONTHLY'S WIDTH, BRIGHTER PURPLE. app.js v690,
 style.css v471. User: "Make the week overlay ma same size as monthly and make the weekly a
 brighter purple".

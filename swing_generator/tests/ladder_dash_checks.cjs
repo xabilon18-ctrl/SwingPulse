@@ -30,7 +30,9 @@ module.exports = async function checkLadderDash(page, name = 'TEST') {
   await page.locator('#chartFull [data-act="channel"]').click();
   const tb = page.locator('#chartFull .reel-toolbar');
   await tb.locator('[data-kind="ladder"]').click();
-  if (!(await tb.locator('[data-act="draw-dash"][data-v="1"]').isVisible())) await tb.locator('.reel-draw-fold').click();
+  // Line style and weight are on the Style tab (a ladder opens on Ladder).
+  if (await tb.evaluate(el => el.classList.contains('is-collapsed'))) await tb.locator('.reel-draw-fold').click();
+  await tb.locator('[data-act="draw-tab"][data-tab="style"]').click();
   const dotted = tb.locator('[data-act="draw-dash"][data-v="0"]'), dashed = tb.locator('[data-act="draw-dash"][data-v="1"]');
   // A new Daily ladder opens dashed (2026-11-07) and on Medium (2026-11-20:
   // "the standard dash lines should be on medium and not strong").
