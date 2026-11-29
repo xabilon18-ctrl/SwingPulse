@@ -27,7 +27,7 @@ module.exports = async browser => {
   await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
-  if (await page.locator('#tfBtnM').getAttribute('aria-selected') !== 'true') await page.locator('#tfBtnM').dispatchEvent('click');
+  if (await page.evaluate(() => document.body.dataset.tf) !== 'M') await page.evaluate(tf => window.SP.setTimeframe(tf), 'M');
   const chart = page.locator('#chartFull .reel-chart').first();
   await page.locator('#chartFull .reel-chart .fm-mark').first().waitFor({ timeout: 60000 });
   const count = sel => page.locator('#chartFull .reel-chart').first().locator(sel).count();

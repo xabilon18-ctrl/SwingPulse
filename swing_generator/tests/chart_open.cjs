@@ -9,9 +9,8 @@
 module.exports = async function openChart(page, name = 'TEST', tf = null) {
   await page.evaluate(n => n ? window.SP.openChartFor(n) : window.SP.navigateToTab('charts'), name);
   if (tf) {
-    const on = await page.locator('#tfBtn' + tf).getAttribute('aria-selected');
-    if (on !== 'true') await page.locator('#tfBtn' + tf).dispatchEvent('click');
-    await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', '#tfBtn' + tf);
+    if (await page.evaluate(() => document.body.dataset.tf) !== tf) await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
+    await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
   }
   await page.waitForFunction(n => {
     const el = document.getElementById('chartFull');

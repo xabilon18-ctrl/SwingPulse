@@ -81,7 +81,7 @@ module.exports = async browser => {
   // A chart link (a notification tap) wins over the saved place.
   await page.goto(`${base}/?chart=${encodeURIComponent(name)}&tf=D`, { waitUntil: 'networkidle' });
   await skip();
-  await page.waitForFunction(() => document.querySelector('#tfBtnD')?.getAttribute('aria-selected') === 'true', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.body.dataset.tf === 'D', null, { timeout: 15000 });
   await settled();
   await page.locator(`#chartFull.open[data-name="${name}"]`).waitFor({ timeout: 10000 });
   assert.equal(await activeTab(), null, 'the link opens its chart, not the saved Market tab');

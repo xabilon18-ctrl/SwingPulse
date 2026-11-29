@@ -197,9 +197,6 @@
   const TF_BY_CODE = Object.fromEntries(TIMEFRAMES.map(t => [t.code, t]));
   const isTf = c => Object.prototype.hasOwnProperty.call(TF_BY_CODE, c);
   const tfMeta = () => TF_BY_CODE[timeframe] || TF_BY_CODE.D;
-  // The header switch: one button per timeframe, ids tfBtn<code>.
-  { const sw = document.querySelector('#tfSwitchBar .tf-switch');
-    if (sw) sw.innerHTML = TIMEFRAMES.map(t => `<button class="tf-switch-btn" id="tfBtn${t.code}" data-tf="${t.code}" role="tab" aria-selected="false"${t.chartOnly ? ' hidden' : ''}>${t.label}</button>`).join(''); }
 
   let timeframe = 'D';
   // Which timeframes each tab may show: Charts every timeframe, the other tabs
@@ -3367,22 +3364,14 @@
   });
 
   // ── Timeframe Toggle ─────────────────────────────────────────────────
-  // Switch the active timeframe (Daily ↔ 4H) and re-render everything.
-  // The f() accessor maps to unprefixed (Daily) or h4_ (4-Hour) columns.
-  // Keep the header toggle buttons (and any other tf controls) in sync.
-  function syncTfButtons() {
-    const allowed = new Set(tabTfs(currentTab));
-    document.querySelectorAll('.tf-switch-btn').forEach(b => {
-      b.hidden = !allowed.has(b.dataset.tf);
-      const on = b.dataset.tf === timeframe;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
+  // Switch the active timeframe and re-render everything. The only switch is
+  // the chart's own timeframe pill: the header row of timeframe buttons was
+  // removed 2026-11-29 (user: "this is no longer needed"). body[data-tf]
+  // carries the active timeframe for the browser checks.
+  function syncTfState() {
+    document.body.dataset.tf = timeframe;
   }
 
-  // These screens have their own filters or use daily data. Keep their header
-  // to one row instead of reserving space for a non-interactive caption.
-  const TF_LOCKED_TABS = new Set(['trends', 'watchlist', 'scanner', 'dashboard']);
   // Say on the radar card which period its payload covers.
   //
   // This label is not decoration. The radar is the ONE dashboard component that
@@ -3409,10 +3398,6 @@
       : `Daily sector activity. There is no ${timeframe} radar — the radar scores `
         + `each sector against its own 20-day baseline and only Daily has one — `
         + `so this is today\u2019s daily reading.`;
-  }
-
-  function syncTfLock() {
-    document.body.classList.toggle('tf-locked', TF_LOCKED_TABS.has(currentTab));
   }
 
   // A reader's choice: only timeframes this tab can show, remembered per side.
@@ -3443,7 +3428,7 @@
     // is the whole point of anchoring it to dates rather than to bars.
     reelResetPan();
     reel.editing = null;
-    syncTfButtons();
+    syncTfState();
     syncRadarTf();   // radar payload is per-timeframe; re-point before renderAll
     renderAll();  // re-renders dashboard (recomputes summary), scanner, watchlist
     // The reel is per-timeframe all the way down — different bundles, different
@@ -3474,11 +3459,7 @@
   } catch (e) {}
   timeframe = 'D';   // the app opens on the Dashboard, which is Daily-only
 
-  // Wire the global header timeframe toggle (4H / Daily)
-  document.querySelectorAll('.tf-switch-btn').forEach(b => {
-    b.addEventListener('click', () => setTimeframe(b.dataset.tf));
-  });
-  syncTfButtons();
+  syncTfState();
 
 
   // Track which lazy tabs need a re-render (set dirty after every data refresh)
@@ -3543,14 +3524,13 @@
     paneEl.classList.add('active');
     const prevTab = currentTab;
     currentTab = tab;
-    syncTfLock();
     // Each tab shows its own timeframe (TAB_TFS): Charts restores the one last
     // used there, the signal tabs theirs, and Trends is always Daily — it used
     // to only relabel itself "Daily" while every badge and price on it stayed 4H.
     const _wantTf = tab === 'charts' ? tfPrefs.charts
                   : (tab === 'trends' || tab === 'dashboard' || tab === 'watchlist' || tab === 'scanner') ? 'D' : tfPrefs.signals;
     if (_wantTf !== timeframe) applyTimeframe(_wantTf);
-    syncTfButtons();
+    syncTfState();
     // Start every tab at the top. The panes share the document's scroll
     // offset, so tapping through from halfway down the Dashboard used to drop
     // you into the middle of the signal list — worst from a Sector Radar tap,
@@ -3894,52 +3874,6 @@
     }, 10 * 60 * 1000);                         // every 10 minutes
   }
 
-  // ── Market session of the data on screen (2026-09-24) ─────────────────
-  // Eight weekday runs land ~2h09 apart, 08:00-23:00 SAST, each named for the
-  // session it lands in — the same names as the cron comments in
-  // .github/workflows/publish.yml. The Daily button carries the name of the
-  // session the CURRENT data was fetched in, read off summary.fetched_at, so
-  // "Daily · US midday" says which prices you are looking at.
-  // Windows are SAST clock times (UTC+2, no DST) while US/EU summer time
-  // lasts; from Nov 1 the US session is an hour later and these move with the
-  // crons. Each window opens halfway between two landings.
-  const SESSIONS_SAST = [          // [minute of the SAST day it starts, name]
-    [ 7 * 60,      'Asia close' ],
-    [ 9 * 60 + 5,  'Europe open' ],
-    [11 * 60 + 13, 'Europe morning' ],
-    [13 * 60 + 21, 'Europe afternoon' ],
-    [15 * 60 + 30, 'US open' ],
-    [17 * 60 + 38, 'US midday' ],
-    [19 * 60 + 47, 'US afternoon' ],
-    [21 * 60 + 55, 'US close' ],
-  ];
-  function sessionNameAt(fetchedAt) {
-    if (!fetchedAt) return '';
-    // Published stamps are UTC ('...Z'); a local-dev stamp has no zone and is
-    // local clock time — parsed exactly as the date badge parses it.
-    const iso = fetchedAt.includes('T') ? fetchedAt : fetchedAt.replace(' ', 'T');
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    const sast = new Date(d.getTime() + 2 * 3600e3);          // SAST = UTC+2
-    const day = sast.getUTCDay();                              // 0 Sun .. 6 Sat
-    if (day === 0 || day === 6) return 'Weekend · crypto';
-    const min = sast.getUTCHours() * 60 + sast.getUTCMinutes();
-    // Before 07:00 SAST is still last night's US close.
-    let name = 'US close';
-    for (const [start, n] of SESSIONS_SAST) if (min >= start) name = n;
-    return name;
-  }
-  function syncSessionLabel(fetchedAt) {
-    const btn = document.getElementById('tfBtnD');
-    if (!btn) return;
-    const name = sessionNameAt(fetchedAt);
-    btn.innerHTML = name
-      ? `Daily<span class="tf-sess">${name}</span>`
-      : 'Daily';
-    btn.classList.toggle('has-sess', !!name);
-    btn.title = name ? `Daily — data from the ${name} run` : '';
-  }
-
   let _dataLoadInFlight = false;
   let _lastDataRefreshAt = 0;
   async function loadAll() {
@@ -3998,7 +3932,6 @@
       channelTrend = (trendChRes && trendChRes.tf && trendChRes.tf.D) ? trendChRes : null;
 
       workflowRowValues();
-      syncSessionLabel(sumRes.fetched_at);
 
       // Staleness warning: compare data AGE against the CI schedule, not the
       // calendar date — data from yesterday 22:00 is fine at 05:00 today.
@@ -6124,7 +6057,7 @@
   }
 
   window.SP = { openModal, wlPick, navigateToTab, shareCard, showUserPicker, hideUserPicker, openTrackRecord, closeTrackAndOpen, togglePush, toggleNotifPanel,
-                showSimilarCharts, clearSimilarCharts, openChartFor, openChartAt };
+                showSimilarCharts, clearSimilarCharts, openChartFor, openChartAt, setTimeframe };
 
   // ── Init ─────────────────────────────────────────────────────────────
   // Wire legend filters once (static HTML elements — no re-registration on timeframe change)
@@ -6241,8 +6174,8 @@
   // chart feed (webapp/chart_feed.py): columnar OHLC + the MA ribbon, bundled
   // ~10 instruments per file so scrolling costs one fetch per 10 cards.
   //
-  // The timeframe is the app-wide one. Charts is deliberately absent from
-  // TF_LOCKED_TABS, so the topbar 4H/Daily switch redraws the reel.
+  // The timeframe is the app-wide one; the chart's own timeframe pill
+  // redraws the reel.
 
   const REEL_BARS_FALLBACK = 140;
 
@@ -13199,7 +13132,7 @@
   }
 
   // The pane is a fixed layer, so it needs the topbar's real height — which
-  // moves with the notch inset and the tf-switch row. Measured, not assumed.
+  // moves with the notch inset. Measured, not assumed.
   function reelSyncTop() {
     const bar = document.querySelector('.topbar-stack');
     if (!bar) return;

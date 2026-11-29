@@ -29,7 +29,7 @@ async function open(page,width){
   if(live)await require('./live_page_build.cjs')(page,url,{reload:load});
   await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
-  await page.locator('#tfBtn1H').dispatchEvent('click');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
   // The chart screen: full screen below 1024px, the workspace above (no
   // Charts tab or small cards since 2026-11-27).
   await ready(page);

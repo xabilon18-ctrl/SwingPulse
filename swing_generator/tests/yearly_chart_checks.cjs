@@ -42,13 +42,13 @@ module.exports = async browser => {
   };
   await page.clock.install();
   await open();
-  assert.deepEqual(await page.locator('.tf-switch-btn').evaluateAll(es => es.map(e => e.dataset.tf)), ['1H', 'D', 'M', 'Y'],
+  assert.deepEqual(await page.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['1H', 'D', 'M', 'Y'],
     'Yearly comes after Monthly');
 
   // Its own chunk map, like Monthly.
   const index = page.waitForResponse(r => r.url().includes('/ma500/chart/Y/index.json'));
   const chunk = page.waitForResponse(r => r.url().includes('/ma500/chart/Y/0.json'));
-  await page.locator('#tfBtnY').dispatchEvent('click');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), 'Y');
   await Promise.all([index, chunk]);
   const host = page.locator('#chartFull .reel-chart').first();
   await host.locator('svg').waitFor({ timeout: 60000 });
@@ -109,18 +109,18 @@ module.exports = async browser => {
   await page.waitForTimeout(300);
   if (await page.locator('.reel-grid-menu').count()) await gridBtn.click();
   await open();
-  if (await page.locator('#tfBtnY').getAttribute('aria-selected') !== 'true') await page.locator('#tfBtnY').dispatchEvent('click');
+  if (await page.evaluate(() => document.body.dataset.tf) !== 'Y') await page.evaluate(tf => window.SP.setTimeframe(tf), 'Y');
   await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
   assert.deepEqual(await codes(), ['Y10', 'Y20*', 'Y40', 'Y80', 'Y160'], 'the Yearly grid choice is saved across a reload');
   await gridBtn.click();
   // Monthly keeps all of its own grids, 10Y and 20Y included.
-  await page.locator('#tfBtnM').dispatchEvent('click');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), 'M');
   await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
   const monthly = await codes();
   assert.ok(['Y10', 'Y20'].every(c => monthly.some(m => m.replace(/\*$/, '') === c)) && monthly.some(c => /^T\*?$/.test(c)),
     'Monthly grids unchanged: ' + monthly);
   await gridBtn.click();
-  await page.locator('#tfBtnY').dispatchEvent('click');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), 'Y');
   await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
 
   // Full screen: the last bar reads as the forming year, and ‹ › step M <- Y -> 1H.

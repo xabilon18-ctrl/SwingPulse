@@ -60,8 +60,8 @@ module.exports = async browser => {
 
   // Every chart timeframe (no Weekly since 2026-11-16).
   for (const tf of ['1H', 'D', 'M']) {
-    await page.locator(`#tfBtn${tf}`).dispatchEvent('click');
-    await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', `#tfBtn${tf}`);
+    await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
+    await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
     await chart.locator('svg').waitFor({ timeout: 60000 });
     await page.waitForTimeout(300);
     const open = await read();
@@ -80,10 +80,10 @@ module.exports = async browser => {
     // timeframe and return, and the same blank is in front of the bars.
     await page.locator('#chartFull .reel-view-btn[data-act="chart-view-save"]').first().click();
     const other = tf === 'D' ? 'M' : 'D';
-    await page.locator(`#tfBtn${other}`).dispatchEvent('click');
-    await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', `#tfBtn${other}`);
-    await page.locator(`#tfBtn${tf}`).dispatchEvent('click');
-    await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', `#tfBtn${tf}`);
+    await page.evaluate(tf => window.SP.setTimeframe(tf), other);
+    await page.waitForFunction(tf => document.body.dataset.tf === tf, other);
+    await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
+    await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
     await chart.locator('svg').waitFor({ timeout: 60000 });
     await page.waitForFunction(w => { const c = document.querySelector('#chartFull .reel-chart')._reelCtx; return c && c.win === w; }, back.win);
     const again = await read();
