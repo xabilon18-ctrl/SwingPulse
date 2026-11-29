@@ -170,10 +170,14 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    assert.equal(await page.evaluate(()=>localStorage.getItem('sp-views')),saved);
    await page.reload({waitUntil:'domcontentloaded'});
    if(await page.locator('.up-skip').isVisible())await page.locator('.up-skip').click();
-   // The app reopens where it was left (2026-11-26): on a phone that is this
-   // chart, full screen, without a tap; on a desktop, the workspace.
-   if(w<1024)await page.locator('#chartFull.open').waitFor({timeout:60000});
-   else await page.evaluate(() => window.SP.navigateToTab('charts'));
+   // A chart left open reopens as the list it came from, not the chart
+   // (user, 2026-11-29: "open app on the last used list and not chart"):
+   // on a phone the Watchlist with no chart screen; then open it again.
+   if(w<1024){
+    await page.waitForFunction(()=>document.querySelector('.nav-tab.active')?.dataset.tab==='watchlist',null,{timeout:60000});
+    assert.equal(await page.locator('#chartFull.open').count(),0,'reopens on the list, not the chart');
+   }
+   await page.evaluate(() => window.SP.navigateToTab('charts'));
    await ready(page);
    assert.equal(await widthOf(page,'.reel-native-ma'),native[0],'native preference restored');
    assert.equal(await page.evaluate(()=>localStorage.getItem('sp-channels')),channels,'drawing weights restored without migration');

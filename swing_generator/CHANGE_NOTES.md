@@ -21,6 +21,11 @@ option to minimize these divisions lists. The open app on the last used list and
   the list is `wlUi.list`, already saved. An old save naming `charts` opens its
   `back` tab. Other tabs (Alerts, Market) still reopen where left.
   `tests/resume_place_checks.cjs` checks it.
+- The first main deploy stopped at the release-check preview (production
+  untouched): `tests/chart_readability_browser.cjs`, which only runs on a
+  deployed page, still waited for the chart to reopen by itself after a
+  reload. It now checks the phone reopens on the Watchlist with no chart, then
+  opens the chart as the desktop branch does.
 
 2026-11-28 (later) ACCOUNT MENU IN THE HEADER; WATCHLIST FILTERS FOLD AWAY. app.js v685,
 style.css v469. User, on the header's moon, refresh, bell, cloud and "Zabs": "clean
