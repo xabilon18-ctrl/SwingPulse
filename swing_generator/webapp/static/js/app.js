@@ -1286,6 +1286,18 @@
     try { syncPush(); } catch (e) { reportFailure('sync push (watchlists)', e); }
   }
   function wlSaveUi() { try { localStorage.setItem('swingpulse-wl-ui', JSON.stringify(wlUi)); } catch (_) {} }
+  // FOLDED DIVISIONS (user, 2026-11-29: "an option to minimize these
+  // divisions lists"): tapping a division (a list's own heading, or a group
+  // in All markets) folds its rows away; tapping again opens it. Kept per
+  // list and heading on this device ("<list id>|<heading>"). A search shows
+  // every match, folded or not.
+  const WL_DIV_FOLD_KEY = 'swingpulse-wl-folded';
+  const wlDivFolded = new Set();
+  try { const v = JSON.parse(localStorage.getItem(WL_DIV_FOLD_KEY) || '[]'); if (Array.isArray(v)) v.forEach(k => typeof k === 'string' && wlDivFolded.add(k)); } catch (_) {}
+  function wlToggleDivFold(key) {
+    if (wlDivFolded.has(key)) wlDivFolded.delete(key); else wlDivFolded.add(key);
+    try { localStorage.setItem(WL_DIV_FOLD_KEY, JSON.stringify([...wlDivFolded])); } catch (_) {}
+  }
   // FILTERS BELONG TO THE LIST (user, 2026-10-30: "when switching between
   // lists the filter must go off and only work within the selected group and
   // not from an old list"). Opening another list switches every filter off;
@@ -2242,9 +2254,16 @@
       // A list's division whose instruments are all filtered out (class chip,
       // search) is hidden with them; rows before a list's first division have
       // no heading.
+      // A heading folds its rows (wlDivFolded); rows before a list's first
+      // division have none, so they always show.
       sections.forEach(sec => {
-        if (sec.title !== null) html += `<div class="wl2-group${view ? ' wl2-udiv' : ''}">${escText(sec.title)}</div>`;
-        html += sec.rows.map(rowHtml).join('');
+        if (sec.title === null) { html += sec.rows.map(rowHtml).join(''); return; }
+        const key = `${wlUi.list}|${sec.title}`;
+        const folded = !q && wlDivFolded.has(key);
+        html += `<button type="button" class="wl2-group${view ? ' wl2-udiv' : ''}${folded ? ' folded' : ''}" data-wl-divfold="${escText(key)}" aria-expanded="${!folded}">`
+              + `<span class="wl2-gname">${escText(sec.title)}</span>`
+              + `${folded ? `<span class="wl2-gn">${sec.rows.length}</span>` : ''}<span class="wl2-chev" aria-hidden="true">▾</span></button>`;
+        if (!folded) html += sec.rows.map(rowHtml).join('');
       });
     }
     body.innerHTML = html;
@@ -2450,6 +2469,8 @@
       const t = e.target;
       const row = t.closest('[data-wl-row]');
       if (row) return wlOpenSheet(row.dataset.wlRow);
+      const fold = t.closest('[data-wl-divfold]');
+      if (fold) { wlToggleDivFold(fold.dataset.wlDivfold); return renderWatchlist(); }
       const ac = t.closest('[data-act-sector]');
       if (ac) return openActiveSector(ac.dataset.actTf, ac.dataset.actSector);
       const aw = t.closest('[data-act-wide]');
@@ -3630,6 +3651,7 @@
   // hidden or reloads (resumeSave) and put back on the next start
   // (resumePlace). A first visit still opens on the Watchlist, and a
   // notification or chart link in the URL wins over the saved place.
+  // 2026-11-29: the chart is no longer put back (see resumeSave).
   const RESUME_KEY = 'swingpulse-resume';
   const resumeLinked = (() => { const q = new URLSearchParams(window.location.search); return q.has('chart') || q.has('open'); })();
   const resumeSaved = (() => {
@@ -3644,39 +3666,30 @@
   for (const ev of ['touchstart', 'wheel', 'keydown']) {
     window.addEventListener(ev, () => { resumeUserMoved = true; }, { once: true, passive: true });
   }
+  // OPENS ON THE LIST, NOT THE CHART (user, 2026-11-29: "open app on the
+  // last used list and not chart"): a chart left open is not saved; the
+  // place is the tab it was opened from (the Watchlist when not known) and
+  // that tab's scroll. The list itself is wlUi.list, saved with the
+  // Watchlist's own settings.
   function resumeSave() {
     if (!resumeApplied) return;
-    const s = { tab: currentTab, y: Math.round(window.scrollY || 0) };
+    let s = { tab: currentTab, y: Math.round(window.scrollY || 0) };
     if (currentTab === 'charts') {
-      s.chart = chartFullName || reelLastSeen || reelVisibleName() || '';
-      s.tf = timeframe;
-      if (reel.listSet) s.set = reel.listSet;
-      if (chartReturn && chartReturn.tab) s.back = chartReturn.tab;
+      const back = chartReturn && chartReturn.tab;
+      s = { tab: back && back !== 'charts' ? back : 'watchlist', y: (chartReturn && chartReturn.y) || 0 };
     }
     try { localStorage.setItem(RESUME_KEY, JSON.stringify(s)); } catch (_) {}
   }
   async function resumePlace() {
     const s = resumeSaved;
     if (!s || resumeLinked || resumeUserMoved || typeof s.tab !== 'string') return;
-    // The chart screen has no tab button (2026-11-27): its pane is enough.
-    if (!document.getElementById('pane-' + s.tab)) return;
-    if (s.tab === 'charts') {
-      const name = typeof s.chart === 'string' ? s.chart : '';
-      if (!name || !allData.some(d => d.instrument_name === name)) { navigateToTab('watchlist'); return; }
-      if (currentTab !== 'charts') navigateToTab('charts');
-      // Closing goes back to the tab it was opened from before the restart.
-      if (chartReturn && typeof s.back === 'string' && s.back !== 'charts'
-          && document.getElementById('pane-' + s.back)) chartReturn.tab = s.back;
-      if (s.tf !== timeframe) setTimeframe(s.tf, name);   // ignores one Charts cannot show
-      const set = s.set && Array.isArray(s.set.names) ? s.set : null;
-      const names = set ? set.names.filter(n => typeof n === 'string') : [];
-      openChartFor(name, names.length ? {
-        label: String(set.label || ''), names, kind: String(set.kind || ''),
-        full: !!set.full, move: String(set.move || ''),
-      } : null);
-      return;
-    }
-    if (s.tab !== currentTab) navigateToTab(s.tab);
+    // A place saved before 2026-11-29 can still name the chart screen: open
+    // the tab it came from instead.
+    let tab = s.tab;
+    if (tab === 'charts') tab = typeof s.back === 'string' && s.back !== 'charts' ? s.back : 'watchlist';
+    if (!document.getElementById('pane-' + tab)) return;
+    if (tab !== currentTab) navigateToTab(tab);
+    if (s.tab === 'charts') return;   // the old save's scroll was the chart's
     // The page scroll: wait (briefly) for the tab to be tall enough to hold it.
     const y = Math.max(0, Number(s.y) || 0);
     for (let i = 0; y > 0 && i < 20 && !resumeUserMoved; i++) {

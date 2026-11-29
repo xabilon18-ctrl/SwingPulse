@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 WATCHLIST DIVISIONS FOLD; THE APP REOPENS ON THE LIST, NOT THE CHART. app.js v686,
+style.css v470. User, circling the "DOLLA INDEX" and "CRYPTO" headings: "Let's have an
+option to minimize these divisions lists. The open app on the last used list and not chart."
+- Every Watchlist heading (a list's own division, and each group in All markets)
+  is a button (`data-wl-divfold`): tap folds its rows away and shows a count and a
+  turned chevron; tap again opens it. Kept on the device per list and heading
+  (`swingpulse-wl-folded`, keys "<list id>|<heading>"); not synced. A search
+  shows every match, folded or not. Folded rows stay in the Charts reel's set.
+- Reopening (replaces the chart part of 2026-11-26 "Always where I left off"):
+  a chart left open is no longer saved or put back. `resumeSave` saves the tab
+  the chart was opened from (the Watchlist when not known) and that tab's scroll;
+  the list is `wlUi.list`, already saved. An old save naming `charts` opens its
+  `back` tab. Other tabs (Alerts, Market) still reopen where left.
+  `tests/resume_place_checks.cjs` checks it.
+
 2026-11-28 (later) ACCOUNT MENU IN THE HEADER; WATCHLIST FILTERS FOLD AWAY. app.js v685,
 style.css v469. User, on the header's moon, refresh, bell, cloud and "Zabs": "clean
 that section there at the top. Let Zabs have a small menu, like a pop-up menu with
