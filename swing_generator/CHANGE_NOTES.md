@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) OVERLAY WIDTH: OLD THIN IS MEDIUM, NEW THINNER THIN. app.js v691. User:
+"The thin is a little thick for thr over layer. Make the current thin medium".
+- `OV_MA_WIDTHS` [[0.6 Thin], [1 Medium], [1.7 Thick]] -> [[0.4 Thin], [0.6 Medium],
+  [1.7 Thick]]. It sets both the overlay MA width and the projected-line width. The default
+  stays 0.6, now labelled Medium. A saved 1 (the old Medium) is not in the list any more,
+  so it falls back to the default, 0.6. Thick is unchanged.
+- New Thin at Daily: overlay lines 4 (were 6 at the old Thin); Weekly/Monthly 6.4 (were 9.6).
+- `tests/chart_readability_browser.cjs` clicks .4/.6/1.7.
+
 2026-11-29 (later) WEEKLY OVERLAY MA: MONTHLY'S WIDTH, BRIGHTER PURPLE. app.js v690,
 style.css v471. User: "Make the week overlay ma same size as monthly and make the weekly a
 brighter purple".

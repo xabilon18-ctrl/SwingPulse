@@ -6381,7 +6381,9 @@
   // thicker"), per overlay timeframe. A width multiplier on its ribbon.
   // 2026-09-30 (user: "remove thicker and replace with lighter"): Light /
   // Normal / Thick. A saved Thicker (2.5) reads as Thick.
-  const OV_MA_WIDTHS = [[0.6, 'Thin'], [1, 'Medium'], [1.7, 'Thick']];
+  // The old Thin (0.6) is Medium and Thin is thinner (user, 2026-11-29: "The
+  // thin is a little thick for the overlay. Make the current thin medium").
+  const OV_MA_WIDTHS = [[0.4, 'Thin'], [0.6, 'Medium'], [1.7, 'Thick']];
   function ovMaW(tf) {
     const w = (tfOverlay.maW || {})[tf];
     if (w > 1.7) return 1.7;
