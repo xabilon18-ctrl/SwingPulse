@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (latest) HEADER TIMEFRAME BAR REMOVED. app.js v692, style.css v473. User
+(screenshot of the 1H / Daily "Weekend · crypto" / Monthly / Yearly row under the header):
+"this is no longer needed". It showed on Charts only, and the chart's own ‹ timeframe ›
+pill already switches timeframes.
+- Gone: `#tfSwitchBar` in index.html, the `tfBtn<code>` buttons and their click wiring,
+  `TF_LOCKED_TABS` / `syncTfLock` / `body.tf-locked`, and the Daily button's data-session
+  label (`SESSIONS_SAST`, `sessionNameAt`, `syncSessionLabel`); all `.tf-switch*` /
+  `.tf-sess` CSS. The topbar stack is 57px on a phone; `--reel-top` is measured, so the
+  chart pane and desktop nav follow it.
+- `syncTfButtons` became `syncTfState`: it sets `body[data-tf]` to the active timeframe.
+  `window.SP.setTimeframe` is exposed. The browser checks switch timeframes through those
+  instead of clicking `#tfBtn…`; "no Weekly/4H" checks read `window.SP_TIMEFRAMES`.
+
 2026-11-29 (later) DRAWING MENU REDESIGN: TABS, TOOLS ONLY WHILE ADDING. app.js v691,
 drawing-toolbar.js v17, style.css v472. User (screenshot of the open menu over a BTCUSD
 channel): "Redesign this menu for better functionality", then "Then deploy all when done"

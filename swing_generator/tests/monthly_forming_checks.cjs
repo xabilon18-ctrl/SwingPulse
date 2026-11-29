@@ -63,8 +63,8 @@ module.exports = async browser => {
   await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
-  await page.locator('#tfBtnM').dispatchEvent('click');
-  await page.waitForFunction(() => document.querySelector('#tfBtnM').getAttribute('aria-selected') === 'true');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), 'M');
+  await page.waitForFunction(() => document.body.dataset.tf === 'M');
   await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
 
   const tail = () => page.evaluate(() => {

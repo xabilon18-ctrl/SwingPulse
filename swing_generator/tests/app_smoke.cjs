@@ -70,10 +70,10 @@ let debugPage;
   await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   assert.equal(await page.locator('[data-tf="30m"]').count(), 0, 'Removed timeframe has no global or chart control');
-  assert.equal(await page.locator('#tfBtn1H').getAttribute('aria-selected'), 'true', 'Saved 30m chart selection opens on 1H');
+  assert.equal(await page.evaluate(() => document.body.dataset.tf), '1H', 'Saved 30m chart selection opens on 1H');
   assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-chart-tf')), '1H');
-  await page.locator('#tfBtn1H').dispatchEvent('click');
-  await page.waitForFunction(() => document.querySelector('#tfBtn1H').getAttribute('aria-selected') === 'true');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
+  await page.waitForFunction(() => document.body.dataset.tf === '1H');
   await page.locator('.reel-chart svg').first().waitFor({ timeout: 60000 });
   assert.equal(errors.length, 0, errors.join('\n'));
   assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-reel-range')), null, 'stored Chart range is dropped');
@@ -96,14 +96,14 @@ let debugPage;
     // with no 4H read under its name, divided by administration term with
     // every line equal (no bold, no year lines). The Weekly chart was removed
     // on 2026-11-16 (config `enabled: False`).
-    assert.equal(await page.locator('#tfBtnW').count(), 0, 'removed Weekly has no Charts button');
+    assert.equal(await page.evaluate(() => window.SP_TIMEFRAMES.some(t => t.code === 'W')), false, 'removed Weekly has no Charts button');
     const shownBars = {};
     for (const [tf, word] of [['M', 'monthly']]) {
       const index = page.waitForResponse(r => r.url().includes(`/ma500/chart/${tf}/index.json`));
       const chunk = page.waitForResponse(r => r.url().includes(`/ma500/chart/${tf}/0.json`));
-      await page.locator(`#tfBtn${tf}`).dispatchEvent('click');
+      await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
       await Promise.all([index, chunk]);
-      await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', `#tfBtn${tf}`);
+      await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
       await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
       const card = await page.locator('#chartFull').first().innerText();
       // Labels are thinned to fit, so which ones are named depends on width.
@@ -120,8 +120,8 @@ let debugPage;
     // the range when the reader comes back to it.
     const firstShown = () => page.locator('#chartFull .reel-chart').first().evaluate(h => h._reelCtx.b.c.length);
     const toTf = async tf => {
-      await page.locator(`#tfBtn${tf}`).dispatchEvent('click');
-      await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', `#tfBtn${tf}`);
+      await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
+      await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
       await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
     };
     await toTf('D');
@@ -235,9 +235,9 @@ let debugPage;
   }
   // 4H removed 2026-11-04, its chart back 2026-11-05, removed permanently
   // 2026-11-07: no button, and the full-screen checks run on 1H.
-  assert.equal(await page.locator('#tfBtn4H').count(), 0, 'no 4H timeframe');
-  await page.locator('#tfBtn1H').dispatchEvent('click');
-  await page.waitForFunction(() => document.querySelector('#tfBtn1H').getAttribute('aria-selected') === 'true');
+  assert.equal(await page.evaluate(() => window.SP_TIMEFRAMES.some(t => t.code === '4H')), false, 'no 4H timeframe');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
+  await page.waitForFunction(() => document.body.dataset.tf === '1H');
   await page.locator('#chartFull .reel-chart svg').waitFor({ timeout: 60000 });
   // The shared picture is 9:16 from the tall full-screen chart and from the
   // card alike (2026-11-12: it used to copy the screen's shape, 1 : 2.5 here),
@@ -360,7 +360,7 @@ let debugPage;
   }
   await require('./drawing_toolbar_checks.cjs')(page);
   await require('./saved_work_checks.cjs')(page);
-  await page.locator('#tfBtn1H').dispatchEvent('click');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
   await page.screenshot({ path: 'hourly-chart-mobile.png', fullPage: false });
   await page.locator('.nav-tab[data-tab="scanner"]').click();
   // Alerts: Daily and 1H since 4H went (2026-11-04).
@@ -403,8 +403,8 @@ let debugPage;
     if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
     await page.evaluate(() => window.SP.navigateToTab('charts'));
     for (const [tf, want] of [['M', '65'], ['D', '0']]) {
-      await page.locator(`#tfBtn${tf}`).dispatchEvent('click');
-      await page.waitForFunction(id => document.querySelector(id).getAttribute('aria-selected') === 'true', `#tfBtn${tf}`);
+      await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
+      await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
       await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
       assert.equal(await rangeOn(), want, `${tf} range after reload`);
     }
@@ -427,8 +427,8 @@ let debugPage;
     await page.reload({ waitUntil: 'networkidle' });
     if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
     await page.evaluate(() => window.SP.navigateToTab('charts'));
-    await page.locator('#tfBtnM').dispatchEvent('click');
-    await page.waitForFunction(() => document.querySelector('#tfBtnM').getAttribute('aria-selected') === 'true');
+    await page.evaluate(tf => window.SP.setTimeframe(tf), 'M');
+    await page.waitForFunction(() => document.body.dataset.tf === 'M');
     await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
     {
       const host = page.locator('#chartFull .reel-chart').first();
@@ -475,7 +475,7 @@ let debugPage;
     // There is no Weekly chart (removed 2026-11-16): the week's busy sector
     // still opens its charts, on the chart timeframe already shown.
     await page.locator('#chartFull.open').waitFor();
-    assert.equal(await page.locator('#tfBtnW').count(), 0, 'no Weekly button on Charts');
+    assert.equal(await page.evaluate(() => window.SP_TIMEFRAMES.some(t => t.code === 'W')), false, 'no Weekly button on Charts');
     assert.equal(await page.locator('#chartFull').getAttribute('data-name'), 'TEST', 'the sector opens on its first chart');
     assert.equal((await page.locator('#chartFull .cf-pos').innerText()).trim(), '1/1', 'stepping through that sector');
     await page.locator('#chartFull [data-act="chart-full-close"]').click();

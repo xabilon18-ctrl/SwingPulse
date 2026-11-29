@@ -112,7 +112,7 @@ module.exports = async browser => {
   assert.equal((await lastBar(s.page, '#chartFull .reel-chart')).t, today);
 
   // 1H: the forming hour follows the live price.
-  await s.page.locator('#tfBtn1H').dispatchEvent('click');
+  await s.page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
   await s.page.waitForFunction(() => {
     const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b;
     return b && b.forming && b.t[b.t.length - 1] === b.forming.t;

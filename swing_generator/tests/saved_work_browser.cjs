@@ -66,7 +66,7 @@ const { pathToFileURL } = require('node:url');
   const ensureChart=async page=>{if(!(await page.locator('#chartFull.open').count()))await openChart(page,'TEST');};
   async function grid(page,tf,division) {
     await ensureChart(page);
-    await page.locator('#tfBtn'+tf).dispatchEvent('click');
+    await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
     await page.locator('#chartFull .reel-chart svg').first().waitFor();
     await page.locator('#chartFull [data-act="grid-menu"]').first().click();
     const scope=await page.locator('.reel-grid-menu [data-division="'+division+'"]').getAttribute('data-grid-scope');
@@ -140,7 +140,7 @@ const { pathToFileURL } = require('node:url');
     const serverOverlay=()=>JSON.parse(disk.get('zabs')||'{}').overlayPrefs;
     async function overlayM(page,tap,tf='D') {
       await ensureChart(page);
-      await page.locator('#tfBtn'+tf).dispatchEvent('click');
+      await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
       await page.locator('#chartFull .reel-chart svg').first().waitFor();
       await page.locator('#chartFull [data-act="tf-menu"]').first().click();
       const sw=page.locator('.reel-tf-menu [data-act="ov-htf"][data-tf="M"]');
