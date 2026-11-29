@@ -7616,6 +7616,14 @@
   // scrolls into past the newest bar. The 10m cap that used to live here went
   // with the 10m chart.
   const REEL_ZOOM_OUT_PAST_DATA = 3;
+  // ...and never fewer than this many slots, so a chart with a SHORT history
+  // compresses as far as the others (user, 2026-11-29: "the others can be
+  // pinched nicely, but when it gets to the yearly chart ... there's a limit.
+  // Apply the same pinch across all time frames"). Three times the bars was
+  // 87 slots on a 26-year Yearly chart, candles still 9.5px wide; Monthly
+  // (~300 bars) reaches ~990 slots, under 1px. 1000 matches that on every
+  // timeframe and only changes charts with fewer than ~330 bars (Yearly).
+  const REEL_ZOOM_OUT_MIN_SLOTS = 1000;
   // How many of the bundle's newest bars fall inside a calendar span ending at
   // its last bar. Timestamps, not a bar count, so the span is the same amount
   // of CALENDAR on an equity and on a 24h instrument.
@@ -7639,7 +7647,7 @@
   function reelMaxBars(bundle, name) {
     const n = bundle.c.length;
     const sv = name && reelStockView(bundle, name);
-    return Math.round(Math.max(n, sv ? sv.bars : 0) * REEL_ZOOM_OUT_PAST_DATA);
+    return Math.max(REEL_ZOOM_OUT_MIN_SLOTS, Math.round(Math.max(n, sv ? sv.bars : 0) * REEL_ZOOM_OUT_PAST_DATA));
   }
 
   // The window a card opens on — what a zoom override is cleared back to.
