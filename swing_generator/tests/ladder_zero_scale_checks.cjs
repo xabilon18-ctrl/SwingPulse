@@ -33,8 +33,16 @@ module.exports = async function checkLadderZeroScale(page) {
   if (await p.locator('.up-skip').isVisible()) await p.locator('.up-skip').click();
   await openChart(p, 'TEST', 'D');
   await p.locator('#chartFull [data-act="channel"]').click();
-  const ln = p.locator('#chartFull .reel-draw .reel-ladder').nth(3);
-  const lb = await ln.boundingBox();
+  // Tap a ladder line ABOVE the open drawing panel: a tap under it lands on
+  // the panel (since 2026-11-29 on a tool button, which adds a drawing).
+  const tbTop = (await p.locator('#chartFull .reel-toolbar').boundingBox()).y;
+  const lines = p.locator('#chartFull .reel-draw .reel-ladder');
+  let lb = null;
+  for (let i = 0, n = await lines.count(); i < n && !lb; i++) {
+    const b = await lines.nth(i).boundingBox();
+    if (b && b.y + b.height < tbTop - 10) lb = b;
+  }
+  assert.ok(lb, 'a ladder line shows above the drawing panel');
   await p.mouse.click(lb.x + lb.width * 0.8, lb.y + lb.height / 2);   // select it
 
   const st = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0]);

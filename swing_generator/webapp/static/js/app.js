@@ -5855,7 +5855,7 @@
     getTimeframe: () => timeframe, getEditing: () => reel.editing, zeroShown: name => reelZeroShown(name),
     chartTfs: () => tabTfs('charts'), drawShownTfs,
   });
-  const drawToolsCollapsed = drawingToolbar.collapsed, drawMoreOpen = drawingToolbar.moreOpen;
+  const drawToolsCollapsed = drawingToolbar.collapsed, drawAddOpen = drawingToolbar.addOpen;
   function reelZeroShown(name) { const lk = reel.lockY.get(name); return !!(lk && lk._zero); }
   function reelToolbarHtml(name, edit) { return drawingToolbar.html(name, edit); }
   function reelSyncToolbar(root, name) { drawingToolbar.sync(root, name); }
@@ -9008,7 +9008,7 @@
     else {
       reel.editing = name;
       drawToolsCollapsed.delete(chKey(name, timeframe));
-      drawMoreOpen.delete(chKey(name, timeframe));
+      drawingToolbar.startAdding(name);
     }
     if (host) reelRepaint(host);
     reelSyncChannelButtons();
@@ -9092,7 +9092,7 @@
     addChannelFor(name, def);
     reel.editing = name;
     drawToolsCollapsed.add(chKey(name, timeframe));
-    drawMoreOpen.delete(chKey(name, timeframe));
+    drawAddOpen.delete(chKey(name, timeframe));
     channelSave();
     if (host) reelRepaint(host);
     reelSyncChannelButtons();
@@ -9166,9 +9166,9 @@
     if (r) r.disabled = !drawCanStep(name, 1);
     const props = root && root.querySelector('[data-props]');
     if (!props) return;
-    const show = reel.editing === name && channelsFor(name).length > 0;
-    props.hidden = !show;
-    if (show) props.innerHTML = reelPropsHtml(name);
+    const html = reel.editing === name && channelsFor(name).length > 0 ? reelPropsHtml(name) : '';
+    props.hidden = !html;
+    if (html) props.innerHTML = html;
   }
 
   // The narrowest a channel may be, in viewBox units. Dragging the width handle
@@ -13608,7 +13608,7 @@
     window.__reelBtnAct = function (e) {
       // .reel-share-btn lives in the card HEADER, so it is matched here too —
       // it is not a .reel-act and closest('.reel-act') silently skipped it.
-      const btn = e.target.closest('.reel-act, .reel-share-btn, .reel-tool, .reel-tf-tag, .reel-tf-opt, .reel-ov-set');
+      const btn = e.target.closest('.reel-act, .reel-share-btn, .reel-tool, .reel-draw-tab, .reel-tf-tag, .reel-tf-opt, .reel-ov-set');
       if (!btn) return false;
       const name = btn.dataset.name;
       if (btn.dataset.act === 'tf-menu') { reelTfMenuToggle(btn); return true; }
@@ -13801,16 +13801,14 @@
       if (btn.dataset.act === 'draw-tools-toggle') {
         const key = chKey(name, timeframe);
         if (drawToolsCollapsed.has(key)) drawToolsCollapsed.delete(key);
-        else { drawToolsCollapsed.add(key); drawMoreOpen.delete(key); }
+        else drawToolsCollapsed.add(key);
         reelSyncChannelButtons();
         return true;
       }
-      if (btn.dataset.act === 'draw-more') {
-        const key = chKey(name, timeframe);
-        if (drawMoreOpen.has(key)) drawMoreOpen.delete(key); else drawMoreOpen.add(key);
-        reelSyncChannelButtons();
-        return true;
-      }
+      // Tabs (Style · Fill · Show on · Ladder) and "+" (the tool grid) only
+      // change what the panel shows, never a drawing.
+      if (btn.dataset.act === 'draw-tab') { drawingToolbar.setTab(name, btn.dataset.tab); reelSyncChannelButtons(); return true; }
+      if (btn.dataset.act === 'draw-add') { drawingToolbar.toggleAdd(name); reelSyncChannelButtons(); return true; }
       if (btn.dataset.act === 'draw-done') {
         if (reel.editing === name) channelToggleEdit(name, chHost);
         return true;
@@ -14066,7 +14064,7 @@
         if (fe && DRAW_HEX.test(r.value)) fe.style.fill = r.value;
         // The Strength track shades from pale to this colour (2026-11-28).
         if (DRAW_HEX.test(r.value)) {
-          const panel = r.closest('.reel-style-panel');
+          const panel = r.closest('.reel-tab-fill');
           const slider = panel && panel.querySelector('input[data-act="draw-fill-a"]');
           if (slider) slider.style.setProperty('--sw', r.value);
           const sw = r.closest('.reel-swatch-any');

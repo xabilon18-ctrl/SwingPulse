@@ -137,8 +137,11 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    const toolbar=page.locator('#chartFull .reel-toolbar');
    for(const [kind,selector] of Object.entries({channel:'.reel-ch-edge',trend:'.reel-ch-edge',hline:'.reel-ch-edge',vline:'.reel-ch-edge',circle:'.reel-circle',triangle:'.reel-tri',entry:'.reel-entry',buy:'.reel-entry',sell:'.reel-entry',ladder:'.reel-ladder:not(.reel-ladder-key)'})){
     if(await toolbar.evaluate(e=>e.classList.contains('is-collapsed')))await toolbar.locator('.reel-draw-fold').click();
+    // The tools show while adding; "+" opens them over a selected drawing.
+    if(!(await toolbar.locator(`[data-kind="${kind}"]`).isVisible()))await toolbar.locator('[data-act="draw-add"]').click();
     await toolbar.locator(`[data-kind="${kind}"]`).click();
     if(await toolbar.evaluate(e=>e.classList.contains('is-collapsed')))await toolbar.locator('.reel-draw-fold').click();
+    await toolbar.locator('[data-act="draw-tab"][data-tab="style"]').click();
     assert.deepEqual(await toolbar.locator('[data-act="draw-weight"]').allTextContents(),['Thin','Medium','Thick']);
     const vals=[];for(const n of [1,2,3]){
      await toolbar.locator(`[data-act="draw-weight"][data-v="${n}"]`).click();

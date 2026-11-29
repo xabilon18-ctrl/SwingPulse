@@ -5,7 +5,18 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
   const viewport = page.viewportSize();
     await page.locator('#chartFull [data-act="channel"]').click();
     const toolbar=page.locator('#chartFull .reel-toolbar');
-    await toolbar.locator('[data-kind="ladder"]').click();
+    screenshots=screenshots||process.env.DRAW_SHOTS;
+    // The menu (2026-11-29 redesign): the drawing's name folds it; Style ·
+    // Fill · Show on · Ladder tabs show one group of settings at a time; the
+    // tools show while adding (Draw opens on them, "+" brings them back).
+    const isCollapsed=()=>toolbar.evaluate(el=>el.classList.contains('is-collapsed'));
+    const expand=async()=>{if(await isCollapsed())await toolbar.locator('.reel-draw-fold').click();};
+    const tab=async t=>{await expand();const b=toolbar.locator(`[data-act="draw-tab"][data-tab="${t}"]`);if(await b.getAttribute('aria-selected')!=='true')await b.click();};
+    const addTool=async kind=>{await expand();const b=toolbar.locator(`[data-act="channel-add"][data-kind="${kind}"]`);if(!(await b.isVisible()))await toolbar.locator('[data-act="draw-add"]').click();await b.click();};
+    assert.ok(await toolbar.locator('[data-draw-tools]').isVisible(),'Draw opens on the tools');
+    assert.deepEqual(await toolbar.locator('[data-draw-tools] .reel-tool span').allTextContents(),
+      ['Channel','Trend','Horiz.','Vertical','Ladder','Entry','Circle','Triangle','Buy','Sell'],'…each tool named under its icon');
+    await addTool('ladder');
     // Ten divisions on every timeframe (2026-10-21; eight was tried and
     // undone on 2026-11-03): eleven lines, 0% up to 100% in 10% steps.
     const chartTf=await page.evaluate(()=>localStorage.getItem('swingpulse-chart-tf'));
@@ -19,7 +30,9 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     {
       // The % labels follow the divisions: 0, 12.5, 25 ... 100 on 1H/4H.
       const pctBtn=toolbar.locator('[data-act="draw-labels"]');
-      if (!(await pctBtn.isVisible())) await toolbar.locator('.reel-draw-fold').click();
+      await expand();
+      assert.equal(await toolbar.locator('[data-act="draw-tab"][aria-selected="true"]').getAttribute('data-tab'),'ladder','A ladder opens on its Ladder tab');
+      assert.ok(!(await toolbar.locator('[data-draw-tools]').isVisible()),'…and the tools step aside while it is selected');
       const labels=await page.locator('#chartFull .reel-draw.is-sel .reel-ladder-lbl').allTextContents();
       const want=Array.from({length:divs+1},(_,i)=>(Math.round(i*1000/divs)/10)+'%');
       assert.deepEqual([...labels].sort((a,b)=>parseFloat(a)-parseFloat(b)),want,'ladder labels on '+chartTf+': '+labels.join(' '));
@@ -59,14 +72,22 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     const unlocked=await saved();
     await toolbar.locator('.reel-draw-fold').click();
     assert.equal(await saved(),unlocked,'Expand does not alter drawings');
-    assert.equal(await toolbar.locator('[data-kind="ladder"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await toolbar.locator('.reel-draw-fold').getAttribute('title'),'Price ladder','The bar names the selected drawing');
     if (screenshots) await page.screenshot({path:`${screenshots}/drawing-toolbar-expanded-v488.png`});
     const expandedHeight=await toolbar.evaluate(el=>el.getBoundingClientRect().height);
+    // "+" swaps the settings for the tools and back; nothing is highlighted
+    // as if it were a mode.
+    await toolbar.locator('[data-act="draw-add"]').click();
+    assert.ok(await toolbar.locator('[data-draw-tools]').isVisible(),'"+" shows the tools');
+    assert.equal(await toolbar.locator('[role="tabpanel"]').count(),0,'…in place of the settings');
+    if (screenshots) await page.screenshot({path:`${screenshots}/drawing-tools-grid.png`});
     const palettes=await toolbar.locator('[data-act="channel-add"]').evaluateAll(buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor));
-    assert.equal(new Set(palettes).size,2,'Palette uses neutral buttons plus one selected highlight');
-    assert.ok(palettes.every(c=>c==='rgb(241, 243, 245)'||c==='rgb(32, 37, 43)'),'Drawing tool palette is monochrome');
-    await toolbar.locator('[data-act="draw-more"]').click();
-    assert.equal(await toolbar.locator('.reel-draw-more [data-act="draw-dup"], .reel-draw-more [data-act="draw-delete"]').count(),0,'More no longer repeats Duplicate and Delete');
+    assert.equal(new Set(palettes).size,1,'Palette uses one neutral button colour');
+    assert.ok(palettes.every(c=>c==='rgb(241, 243, 245)'),'Drawing tool palette is monochrome: '+palettes);
+    await toolbar.locator('[data-act="draw-add"]').click();
+    assert.ok(!(await toolbar.locator('[data-draw-tools]').isVisible())&&await toolbar.locator('[role="tabpanel"]').count()===1,'"+" again puts the settings back');
+    await tab('fill');
+    assert.equal(await toolbar.locator('[data-props] [data-act="draw-dup"], [data-props] [data-act="draw-delete"]').count(),0,'The tabs do not repeat Duplicate and Delete');
     await toolbar.locator('[data-act="draw-fill-toggle"]').click();
     assert.equal(await toolbar.locator('[data-act="draw-fill-toggle"]').getAttribute('aria-checked'),'true');
     if (screenshots) await page.screenshot({path:`${screenshots}/drawing-toolbar-more-v488.png`});
@@ -89,7 +110,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     await toolbar.locator('.reel-draw-fold').click();
     assert.ok(await toolbar.evaluate(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth),'Panel fits narrow phone');
     // Show on: choose the timeframes the selected drawing appears on.
-    if (await toolbar.locator('[data-act="draw-more"]').getAttribute('aria-expanded')!=='true') await toolbar.locator('[data-act="draw-more"]').click();
+    await tab('show');
     const tfBtns=toolbar.locator('[data-act="draw-tfs"]');
     assert.ok(await tfBtns.count()>=3,'Show on lists the chart timeframes');
     const own=toolbar.locator('[data-act="draw-tfs"][data-own="1"]');
@@ -117,9 +138,8 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.ok(!(await ladderOn(ownTf)).link,'…and the drawing is unlinked');
     assert.ok(await toolbar.evaluate(el=>el.getBoundingClientRect().right<=innerWidth),'Show on fits a narrow phone');
     // Channel line weight (2026-10-20): thin (default) / thick / thicker.
-    if (await toolbar.evaluate(el=>el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
-    await toolbar.locator('[data-kind="channel"]').click();
-    if (await toolbar.evaluate(el=>el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
+    await addTool('channel');
+    await tab('style');
     const channelOn=()=>page.evaluate(([tf])=>{const all=JSON.parse(localStorage.getItem('sp-channels')||'{}');
       return Object.values(all).map(per=>(per[tf]||[]).filter(d=>d&&d.kind==='channel').pop()).find(Boolean)||null;},[ownTf]);
     const weights=toolbar.locator('[data-act="draw-weight"]');
@@ -229,7 +249,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
       assert.ok(Math.abs(cy2-want2)<0.6,'…and the dot stays on the 40% line');
       // Glow: off by default, a switch for the ladder only.
       assert.ok(!(await halo()),'A ladder has no glow by default');
-      await toolbar.locator('.reel-draw-fold').click();
+      await tab('ladder');
       const glowBtn=toolbar.locator('[data-act="draw-glow"]');
       assert.equal(await glowBtn.getAttribute('aria-pressed'),'false');
       await glowBtn.click();
