@@ -5,7 +5,8 @@
 // candle and its "still forming" reading, its close following the live price
 // (and ignoring one off its level), the 10/20-year grids alone with 10 by
 // default and a choice that is saved, and the full-screen timeframe steps
-// through it. Run from app_smoke.cjs with its browser, on a page of its own.
+// through it, and a pinch out reaches as far as Monthly's (2026-11-29).
+// Run from app_smoke.cjs with its browser, on a page of its own.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -130,6 +131,29 @@ module.exports = async browser => {
   assert.match(info, /Still forming/i, info);
   assert.match(info, /\b2026\b/, 'the forming bar reads 2026: ' + info);
   await page.locator('#chartFull .cf-info summary').click();
+
+  // Pinch (user, 2026-11-29: "apply the same pinch across all time frames"):
+  // pinched together all the way, Yearly's 26 bars compress as far as
+  // Monthly's (REEL_ZOOM_OUT_MIN_SLOTS), not just three times its bars (87).
+  const win = () => page.locator('#chartFull .reel-chart').evaluate(h => h._reelCtx.win);
+  // A trackpad pinch over the chart's middle (the step buttons move the
+  // pointer to the footer, so it goes back first).
+  const pinchOut = async () => {
+    const box = await page.locator('#chartFull .reel-chart').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < 80; i++) { await page.keyboard.down('Control'); await page.mouse.wheel(0, 80); await page.keyboard.up('Control'); }
+  };
+  await pinchOut();
+  const yearlyOut = await win();
+  assert.ok(yearlyOut >= 1000, 'Yearly pinches out to 1000 slots, not 3x its bars: ' + yearlyOut);
+  await page.locator('#chartFull [data-act="chart-tf-step"][data-dir="-1"]').click();
+  await page.waitForFunction(() => /Monthly/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
+  await page.waitForFunction(() => (document.querySelector('#chartFull .reel-chart')?._reelCtx?.bundle?.c?.length || 0) > 26, null, { timeout: 60000 });
+  await pinchOut();
+  assert.equal(await win(), yearlyOut, 'Yearly pinches out as far as Monthly');
+  await page.locator('#chartFull [data-act="chart-tf-step"][data-dir="1"]').click();
+  await page.waitForFunction(() => /Yearly/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
+
   const tag = () => page.locator('#chartFull .reel-foot .reel-tf-tag').innerText();
   await page.locator('#chartFull [data-act="chart-tf-step"][data-dir="-1"]').click();
   await page.waitForFunction(() => /Monthly/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));

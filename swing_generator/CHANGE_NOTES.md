@@ -7,6 +7,23 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) YEARLY PINCHES AS FAR AS THE OTHERS. app.js v688. User: "Why did we
+put a limit to the yearly chart in terms of pinching ... The others can be pinched
+nicely, but when it gets to the yearly chart, it doesn't really pinch ... apply the same
+pinch across all time frames."
+- Measured on the fixture at 390px: Monthly (303 bars) pinched out to 990 slots,
+  candles 0.8px; Yearly (26 bars) stopped at 87 slots, candles 9.5px, because the
+  zoom-out cap was 3x the bars carried (`REEL_ZOOM_OUT_PAST_DATA`). Real Yearly
+  charts carry ~26 bars (median of 294; BTCUSD 11, US500 99). Zooming in already
+  stopped at the same candle size everywhere (10 bars, `REEL_MIN_WINDOW_BARS`).
+- `reelMaxBars` now never returns less than `REEL_ZOOM_OUT_MIN_SLOTS` (1000),
+  about where Monthly stops, on every timeframe. Only charts with fewer than
+  ~330 bars change (Yearly in practice). Pinch, trackpad pinch, the time-axis drag
+  and saved views all clamp to it.
+- Unchanged: zooming back in from the limit keeps the right edge fixed, so it
+  shows the newest bars with the blank future after them, as Monthly already did.
+- Test: `yearly_chart_checks.cjs` pinches Yearly and Monthly out and compares.
+
 2026-11-29 (later) STANDARD YEARLY LADDER: 1H IN TWELVE. app.js v687, sync-worker
 ladder-alerts.js. User: "my yearly 10% is divided into 2 on the monthly chart ... 4
 on a daily chart. And the same 10% from the yearly is divided into 10. So what I
