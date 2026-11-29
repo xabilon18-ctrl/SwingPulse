@@ -173,10 +173,13 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    // A chart left open reopens as the list it came from, not the chart
    // (user, 2026-11-29: "open app on the last used list and not chart"):
    // on a phone the Watchlist with no chart screen; then open it again.
-   if(w<1024){
-    await page.waitForFunction(()=>document.querySelector('.nav-tab.active')?.dataset.tab==='watchlist',null,{timeout:60000});
-    assert.equal(await page.locator('#chartFull.open').count(),0,'reopens on the list, not the chart');
-   }
+   // The saved place is put back once the data is in (resumePlace), so wait
+   // for the Watchlist's rows and let it settle before opening the chart:
+   // opened sooner, the put-back took it straight back to the Watchlist
+   // (the 1366 run, 2026-11-29).
+   await page.waitForFunction(()=>document.querySelector('.nav-tab.active')?.dataset.tab==='watchlist'&&document.querySelector('#wl2Body .wl2-row'),null,{timeout:60000});
+   await page.waitForTimeout(1500);
+   if(w<1024)assert.equal(await page.locator('#chartFull.open').count(),0,'reopens on the list, not the chart');
    await page.evaluate(() => window.SP.navigateToTab('charts'));
    await ready(page);
    assert.equal(await widthOf(page,'.reel-native-ma'),native[0],'native preference restored');

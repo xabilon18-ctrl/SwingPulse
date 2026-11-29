@@ -17,9 +17,10 @@ export const LADDER_SUB = 5;
 // carries its tier: 'own' (the ladder's 10% lines), 'mid' (a coarser step
 // when there are two tiers; none today) or 'fine' (the 1H steps).
 // A ladder drawn on Yearly (`home: 'Y'`, 2026-11-26) chains down too: each
-// 10% gap in two on Monthly, four on Daily, ten on 1H (app.js
-// LADDER_HOME_SUB.Y). Its alert lines are its 1H steps: ten per gap (1%).
-export const HOME_SUB = { M: [10], Y: [10] };
+// 10% gap in two on Monthly, four on Daily, twelve on 1H (app.js
+// LADDER_HOME_SUB.Y; ten until 2026-11-29). Its alert lines are its 1H
+// steps: twelve per gap (0.83%).
+export const HOME_SUB = { M: [10], Y: [12] };
 // CURRENCY LADDERS (user, 2026-11-27: "a different ladder for anything
 // currency related ... 10% yearly - M/3, D/6, H/12"): on a currency a Yearly
 // ladder's 1H steps are eighteen per gap (0.56%; twelve, 0.83%, for a day)

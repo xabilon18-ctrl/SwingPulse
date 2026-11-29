@@ -9551,14 +9551,16 @@
   // Monthly (5%), FOUR on Daily (2.5%) and TEN on 1H (1%) (user, same day:
   // "10% yearly is divided by 2 on monthly and 4 on daily", "8 on hour", then
   // "Make 1h by 10"; it started as 3 / 3 / 10). Yearly (2026-11-24) had no
-  // entry before, so its ladders stayed on Yearly alone.
+  // entry before, so its ladders stayed on Yearly alone. 1H is TWELVE since
+  // 2026-11-29 (user: "the same 10% from the yearly is divided into 10 ...
+  // instead of being 10, it must be 12"; standard set only).
   // TWO LADDER SETS (user, 2026-11-27: "I need a different ladder for
   // anything currency related. Fx and their indices"): the STANDARD set here,
   // and the CURRENCY set below, which replaces it on currency pairs, the
   // currency indices and USDX (ladderIsCurrency). When the user asks to
   // change "the ladder", ask which set they mean (user, same message: "when i
   // ask you to adjust the ladder you must ask which one").
-  const LADDER_HOME_SUB = { M: { D: [3], '1H': [10] }, Y: { M: [2], D: [4], '1H': [10] } };
+  const LADDER_HOME_SUB = { M: { D: [3], '1H': [10] }, Y: { M: [2], D: [4], '1H': [12] } };
   // CURRENCY: a Yearly ladder's 10% gap in THREE on Monthly (3.3%), SIX on
   // Daily (1.67%) and EIGHTEEN on 1H (0.56%) (user, 2026-11-27: "10% yearly -
   // M/3, D/6, H/12", then "Divide currency ladder by 18 for the 1h chart";
@@ -9584,8 +9586,8 @@
   }
   // The tiers each 10% gap of ladder d on instrument `name` is split into on
   // timeframe tf, coarse to fine ([] for none): a Daily ladder on 1H [5], a
-  // Monthly ladder on Daily [3] and on 1H [10], a Yearly ladder on a
-  // currency's 1H [12].
+  // Monthly ladder on Daily [3] and on 1H [10], a Yearly ladder on 1H [12]
+  // (on a currency's 1H [18]).
   const ladderSubTiers = (d, tf, name) => {
     const h = ladderHome(d);
     if (h) {
