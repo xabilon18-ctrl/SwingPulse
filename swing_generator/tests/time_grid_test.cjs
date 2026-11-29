@@ -240,6 +240,28 @@ for (const [code, want] of [['Y10', [2000, 2010, 2020, 2030, 2040]], ['Y20', [20
   assert.equal(snap.stockGrids['1H'].thirds, true);
   assert.equal(preferences.clean({ grids: { '1H': { division: 'Q', modifiedAt: 1, thirds: 'yes' } } }).grids['1H'].thirds, undefined);
 }
+// The time ahead (user, 2026-11-29, Yearly pinched out: "the time ahead is
+// not projected ... the shading should also apply"): given the window's width
+// in bars, the lines run to its right edge, still equal and still alternating
+// their shading; without it, the fixed horizon (2066 for 20Y) as before.
+{
+  const years = []; for (let y = 2001; y <= 2026; y++) years.push(`${y}-01-01`);
+  const yb = { t: years };
+  const plain = geometry.timeGrid(yb, 'Y', { barTimes: x => x.t.map(Date.parse), getDivision: () => ({ code: 'Y20', parts: 1 }) });
+  assert.equal(Math.max(...plain.map(l => l.year)), 2060, 'no window width: 20Y lines stop at the fixed horizon');
+  const wide = geometry.timeGrid(yb, 'Y', { barTimes: x => x.t.map(Date.parse), slots: 1000, getDivision: () => ({ code: 'Y20', parts: 1 }) });
+  const last = wide[wide.length - 1];
+  assert.ok(last.fi >= 1000 - 20, 'a 1000-slot window has 20Y lines to its right edge: last at ' + last.fi);
+  assert.ok(wide.filter(l => l.future).length > 40, '20Y lines over the time ahead: ' + wide.filter(l => l.future).length);
+  wide.slice(1).forEach((l, i) => {
+    assert.ok(Math.abs(l.fi - wide[i].fi - 20) < 1e-9, '20Y lines stay equal over the time ahead');
+    assert.notEqual(l.par, wide[i].par, 'the shading alternates over the time ahead');
+  });
+  // Other grids too (one line per year here).
+  const yearly = geometry.timeGrid(yb, 'Y', { barTimes: x => x.t.map(Date.parse), slots: 300, getDivision: () => ({ code: 'Y', parts: 1 }) });
+  assert.ok(yearly[yearly.length - 1].fi >= 300 - 1, 'a 1-year grid reaches the right edge too');
+}
+console.log('PASS: the time ahead carries lines and shading to the window edge');
 console.log('PASS: quarter thirds switch');
 // Term fourths (2026-11-04, user: "Each term into 4"): a switch on Daily's
 // T grid adds a light, unlabelled line on each year inside a term, outside

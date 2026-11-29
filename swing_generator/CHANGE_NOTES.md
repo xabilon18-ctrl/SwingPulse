@@ -7,6 +7,25 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) TIME GRID OVER THE TIME AHEAD; CROWDED GRIDS THIN. app.js v689,
+grid-geometry.js v22. User, on BTCUSD Yearly pinched out (20Y grid; the lines stopped
+past 2040 with blank chart beyond): "the time ahead is not projected and I am thinking
+once you fix it the shading should also apply."
+- `gridGeometry.timeGrid` took fixed horizons past the newest bar's year (20Y: +40,
+  10Y: +20, terms: +8, others: +4), enough before Yearly could pinch out to 1000
+  slots (v688). It now takes the window's width (`slots`: `_winBars` plus the
+  right margin, from `reelChartSvg` via `reelTimeGrid`) and generates lines to the
+  right edge (`reach`, at most 1000 years); the fixed horizons stay as minimums.
+  The shading (bands between division lines) follows the lines, so it carries on too.
+- Crowded grid (Yearly far out: 10Y lines ~9 units apart read as a grey hatch):
+  `reelChartSvg` keeps every 2nd, 4th, ... division line when they are closer
+  than 16 viewBox units, picked by the line's place in the whole series
+  (`ord`, new on each division line) so the same lines stay while panning; the
+  shading alternates over the kept lines; quarter thirds / term fourths are dropped
+  while thinned. Admin and 1H year lines are untouched.
+- Test: `time_grid_test.cjs` (lines and alternating shading to a 1000-slot edge;
+  without a width, the old 2060 horizon for 20Y).
+
 2026-11-29 (later) YEARLY PINCHES AS FAR AS THE OTHERS. app.js v688. User: "Why did we
 put a limit to the yearly chart in terms of pinching ... The others can be pinched
 nicely, but when it gets to the yearly chart, it doesn't really pinch ... apply the same
