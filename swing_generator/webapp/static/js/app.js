@@ -10595,16 +10595,17 @@
 
     // ── Live bar marker (user, 2026-11-27) ──
     // While the newest bar follows the live price (reelDisplayBundle's
-    // `_live`) and is on screen: a pulsing dot on its close. It does not show
-    // on a bar that is not moving, so a frozen chart no longer looks live.
+    // `_live`) and is on screen: a pulse on its close (the solid dot in its
+    // middle was removed 2026-11-29, user: "On the active bar remove the dot
+    // and leave the pulse"). It does not show on a bar that is not moving, so
+    // a frozen chart no longer looks live.
     // The time-left box under the price tag was removed the same day (user:
     // "This grey price can go").
     let liveMark = '';
     if (bundle._live && _pan <= 0 && lastY >= L.py0 && lastY <= L.py1) {
       const lx = xOf(n - 1).toFixed(1), ly = lastY.toFixed(1);
       liveMark = `<g class="reel-live-mark" pointer-events="none">`
-        + `<circle cx="${lx}" cy="${ly}" r="20" class="reel-live-halo ${lastDir}"/>`
-        + `<circle cx="${lx}" cy="${ly}" r="5" class="reel-live-dot ${lastDir}"/></g>`;
+        + `<circle cx="${lx}" cy="${ly}" r="20" class="reel-live-halo ${lastDir}"/></g>`;
     }
 
     // Clipped-ribbon tag — says which way the ribbon ran off and by how much,
