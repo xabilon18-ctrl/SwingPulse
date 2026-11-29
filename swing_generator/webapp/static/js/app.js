@@ -10082,11 +10082,12 @@
   const TERM_GRID_CODES = new Set(['T', 'T2']);
   // Ten and twenty years on Monthly only (Weekly also had ten until its chart
   // was removed, 2026-11-16).
-  const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']) };
+  const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']), Y40: new Set(), Y80: new Set(), Y160: new Set() };
   // Yearly offers ten and twenty years and nothing else (user, 2026-11-24:
   // "Make yearly time grid 10 and 20 only"; 40/50/80/100 from 2026-11-23
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
-  const ONLY_GRID_CODES = { Y: new Set(['Y10', 'Y20']) };
+  // 40, 80 and 160 years added on Yearly only (user, 2026-11-29).
+  const ONLY_GRID_CODES = { Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
     : (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
@@ -10116,8 +10117,7 @@
       + GRID_DIVISIONS.filter(d => gridOffered(d.code, timeframe)).map(d => {
         const what = d.code === 'T' ? 'one equal part per four-year administration term'
           : d.code === 'T2' ? 'two equal parts per administration term, two years each'
-          : d.code === 'Y10' ? 'one equal part per ten years'
-          : d.code === 'Y20' ? 'one equal part per twenty years'
+          : /^Y\d+$/.test(d.code) ? `one equal part per ${d.code.slice(1)} years`
           : `${d.parts} equal ${d.parts === 1 ? 'part' : 'parts'} per year`;
         return `<button type="button" class="reel-tool reel-time-grid-opt${selected === d.code ? ' on' : ''}" data-act="time-grid-set" data-grid-scope="${scope}" data-division="${d.code}" aria-pressed="${selected === d.code}" aria-label="${d.name}: ${what}" title="${d.name} · ${what}">${d.label || d.code}</button>`;
       }).join('')

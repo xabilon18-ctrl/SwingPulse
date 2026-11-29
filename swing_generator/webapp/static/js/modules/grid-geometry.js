@@ -74,7 +74,10 @@
     // Divisions longer than a year: [span in years, a year a line falls on].
     // Terms count from 2025; ten years fall on the decades and twenty on
     // 2000, 2020, 2040.
-    const multi = { T: [4, 2025], T2: [2, 2025], Y10: [10, 2020], Y20: [20, 2020] }[division.code];
+    // 40, 80 and 160 count from 2000, so each holds the one before it (2000
+    // is a 10Y, 20Y, 40Y, 80Y and 160Y line alike).
+    const multi = { T: [4, 2025], T2: [2, 2025], Y10: [10, 2020], Y20: [20, 2020],
+                    Y40: [40, 2000], Y80: [80, 2000], Y160: [160, 2000] }[division.code];
     const termly = !!multi;
     if (termly) {
       // One equal division per span, on the same equal-year geometry;

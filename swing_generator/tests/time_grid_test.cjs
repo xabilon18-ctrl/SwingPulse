@@ -188,7 +188,22 @@ assert.ok(mHtml.indexOf('data-division="T"') < mHtml.indexOf('data-division="Y10
   && mHtml.indexOf('data-division="Y10"') < mHtml.indexOf('data-division="Y20"'), 'T, 10Y, 20Y in order');
 for (const tf of ['D', '1H']) {
   c.timeframe = tf;
-  assert.doesNotMatch(c.reelTimeGridSwitchHtml(), /data-division="Y10"|data-division="Y20"/, `no 10Y/20Y on ${tf}`);
+  assert.doesNotMatch(c.reelTimeGridSwitchHtml(), /data-division="Y(?:10|20|40|80|160)"/, `no 10Y-160Y on ${tf}`);
+}
+// 40, 80 and 160 years: Yearly only (user, 2026-11-29), not Monthly.
+assert.doesNotMatch(mHtml, /data-division="Y(?:40|80|160)"/, 'no 40Y/80Y/160Y on Monthly');
+{
+  const years = []; for (let y = 2001; y <= 2026; y++) years.push(`${y}-01-01`);
+  // Data 2001-2026: the first line is the one at or before the data (2000).
+  for (const [code, span, want] of [['Y40', 40, [2000, 2040, 2080]], ['Y80', 80, [2000, 2080, 2160]], ['Y160', 160, [2000, 2160, 2320]]]) {
+    const lines = geometry.timeGrid({ t: years }, 'Y', { barTimes: x => x.t.map(Date.parse), slots: 400, getDivision: () => ({ code, parts: 1 / span }) });
+    assert.deepEqual(lines.map(l => l.year).filter(y => y >= want[0] && y <= want[2]), want, `${code} lines fall on ${want}`);
+    assert.equal(lines.find(l => l.year === 2000).label, '2000');
+    lines.slice(1).forEach((l, i) => {
+      assert.ok(Math.abs(l.fi - lines[i].fi - span) < 1e-9, `${code} parts are equal`);
+      assert.notEqual(l.par, lines[i].par, `${code} shading alternates`);
+    });
+  }
 }
 for (const [code, want] of [['Y10', [2000, 2010, 2020, 2030, 2040]], ['Y20', [2000, 2020, 2040]]]) {
   assert.equal(c.reelSetGridDivision('M', code), true);

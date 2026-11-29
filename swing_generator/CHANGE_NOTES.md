@@ -25,6 +25,16 @@ once you fix it the shading should also apply."
   while thinned. Admin and 1H year lines are untouched.
 - Test: `time_grid_test.cjs` (lines and alternating shading to a 1000-slot edge;
   without a width, the old 2060 horizon for 20Y).
+- Same PR, YEARLY 40Y / 80Y / 160Y GRIDS (chart-preferences.js v17). User, on the
+  Yearly Time grid menu (10Y, 20Y): "Add 20, 80 and 160", then "For yearly"; 20Y
+  already existed, so 40Y was taken as meant (10, 20, 40, 80, 160).
+  `chartPreferences.choices` Y40/Y80/Y160; app.js `ONLY_GRID_CODES.Y` offers all
+  five, `LONG_GRID_TFS` keeps the new three off every other timeframe;
+  `gridGeometry` counts them from 2000 (2000 is a line on all five). The sync
+  worker's grid list adds Y160 (it already kept Y40/Y80 from 2026-11-23). A Y40/Y80
+  pick saved on 2026-11-23/24 and not replaced since becomes active again; Y50/Y100
+  still read as 10Y. Tests: time_grid_test (lines, equal parts, alternating shading;
+  not on Monthly/Daily/1H), yearly_chart_checks (menu), saved_work_test (sync).
 
 2026-11-29 (later) YEARLY PINCHES AS FAR AS THE OTHERS. app.js v688. User: "Why did we
 put a limit to the yearly chart in terms of pinching ... The others can be pinched
