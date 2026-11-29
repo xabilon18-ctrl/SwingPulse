@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) WEEKLY OVERLAY MA: MONTHLY'S WIDTH, BRIGHTER PURPLE. app.js v690,
+style.css v471. User: "Make the week overlay ma same size as monthly and make the weekly a
+brighter purple".
+- `reelOverlaySvg`: the Weekly overlay MAs are drawn at the Monthly width (`wW * 1.6`,
+  was `wW`); the dash pattern follows the width, so it matches Monthly's too. Monthly is
+  still drawn first, so Weekly sits on top where they cross. Daily overlay unchanged.
+- `--reel-ov-w` #9333ea -> #a855f7.
+
 2026-11-29 (later) CHECK: SHADED GAPS ALTERNATE, WHITE GAPS PURE WHITE. Test only. User,
 on LINKUSD Daily (Term grid, shading on): "This white is trumps term has a small tint and
 it should be white", then "Just make sure the shades works properly while all white on
