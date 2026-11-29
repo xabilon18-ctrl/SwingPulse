@@ -7,6 +7,23 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) STANDARD YEARLY LADDER: 1H IN TWELVE. app.js v687, sync-worker
+ladder-alerts.js. User: "my yearly 10% is divided into 2 on the monthly chart ... 4
+on a daily chart. And the same 10% from the yearly is divided into 10. So what I
+want is that 10, instead of being 10, it must be 12" (standard set; "Not currency
+ladder the other one").
+- `LADDER_HOME_SUB.Y['1H']` 10 -> 12 (each Yearly 10% gap in 0.83% steps on 1H).
+  Monthly (2) and Daily (4) unchanged; Monthly ladders unchanged; the currency
+  set (`LADDER_HOME_SUB_CCY`, 1H 18) unchanged.
+- Sync worker `HOME_SUB.Y` 10 -> 12, so a Yearly ladder's 1H alerts fire on the
+  same twelve lines (121 per 100%). Tests: `ladder_yearly_checks.cjs`,
+  `sync-worker/test/ladder_alerts_test.mjs`.
+- Same PR: the second main deploy of the fold change stopped at the
+  release-check preview on the 1366 run of `chart_readability_browser.cjs`:
+  it opened the chart straight after a reload, and the saved place (the
+  Watchlist, put back once the data is in) took it back. The check now waits
+  for the Watchlist rows and settles first, as `resume_place_checks.cjs` does.
+
 2026-11-29 WATCHLIST DIVISIONS FOLD; THE APP REOPENS ON THE LIST, NOT THE CHART. app.js v686,
 style.css v470. User, circling the "DOLLA INDEX" and "CRYPTO" headings: "Let's have an
 option to minimize these divisions lists. The open app on the last used list and not chart."

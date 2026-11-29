@@ -9,14 +9,14 @@ const zlib = require('zlib');
 // divisions on the daily"): a ladder drawn on Yearly is `home: 'Y'`, shown on
 // Yearly, Monthly, Daily and 1H, each 10% gap split in two on Monthly, four on
 // Daily and ten on 1H (user, same day: "10% yearly is divided by 2 on
-// monthly and 4 on daily", then "Make 1h by 10"). A
+// monthly and 4 on daily", then "Make 1h by 10", then 12 on 2026-11-29). A
 // Yearly ladder drawn before (unlinked, no home) is linked once per device.
 // Fresh context: it starts from a device with that old ladder saved.
 // { ccy: true }: TEST is served as a currency (group Currency), where a
 // Yearly ladder takes the CURRENCY set (user, 2026-11-27: "10% yearly -
 // M/3, D/6, H/12", then 1H by 18 the same day).
 module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
-  const parts = ccy ? { M: 3, D: 6, '1H': 18 } : { M: 2, D: 4, '1H': 10 };
+  const parts = ccy ? { M: 3, D: 6, '1H': 18 } : { M: 2, D: 4, '1H': 12 };
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
   const errors = [];
@@ -101,5 +101,5 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   assert.deepEqual(errors, []);
   await context.close();
   console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 1H'
-                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 10 on 1H; old ones linked once');
+                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 1H; old ones linked once');
 };

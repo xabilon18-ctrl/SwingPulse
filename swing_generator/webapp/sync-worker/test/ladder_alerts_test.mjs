@@ -55,15 +55,15 @@ mrun = checkAlerts({ users: { zabs: mblob }, quotes: { q: { GOLD: { p: 110.2, h:
 assert.ok(mrun.alerts.zabs.map(alertTitle).includes('GOLD · Monthly 10%'), 'its own 10% line alerts as Monthly: ' + mrun.alerts.zabs.map(alertTitle));
 
 // A ladder drawn on Yearly (home 'Y', 2026-11-26): its 1H steps split each
-// 10% gap in ten (every 1%), its own lines named Yearly.
+// 10% gap in twelve (0.83%; ten until 2026-11-29), its own lines named Yearly.
 const yearly = { ...ladder, link: 'L3', home: 'Y' };
 const yv = ladderAlertLevels(yearly);
-assert.equal(yv.length, 101, 'a Yearly block has 101 alert lines: ten per 10% gap');
-assert.deepEqual(yv.slice(0, 11).map(l => l.pct), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+assert.equal(yv.length, 121, 'a Yearly block has 121 alert lines: twelve per 10% gap');
+assert.deepEqual(yv.slice(0, 13).map(l => l.pct), [0, 0.8, 1.7, 2.5, 3.3, 4.2, 5, 5.8, 6.7, 7.5, 8.3, 9.2, 10]);
 const yblob = { channels: { GOLD: { Y: [yearly], M: [{ ...yearly }], D: [{ ...yearly }], '1H': [{ ...yearly }] } } };
 let yrun = checkAlerts({ users: { zabs: yblob }, quotes: { q: { GOLD: { p: 109.8, t: 'a' } } }, state: {}, now: t0 });
 yrun = checkAlerts({ users: { zabs: yblob }, quotes: { q: { GOLD: { p: 111.3, h: 111.4, l: 109.8, t: 'b' } } }, state: yrun.state, now: t0 + 3600e3 });
-assert.deepEqual(yrun.alerts.zabs.map(alertTitle), ['GOLD · Yearly 10%', 'GOLD · 1H 11%'], 'a Yearly ladder alerts once, its own line named Yearly: ' + yrun.alerts.zabs.map(alertTitle));
+assert.deepEqual(yrun.alerts.zabs.map(alertTitle), ['GOLD · Yearly 10%', 'GOLD · 1H 10.8%'], 'a Yearly ladder alerts once, its own line named Yearly: ' + yrun.alerts.zabs.map(alertTitle));
 
 // CURRENCY LADDERS (2026-11-27, "10% yearly - M/3, D/6, H/12"): on a
 // currency a Yearly ladder's 1H steps are eighteen per 10% gap (0.56%; 1H by
