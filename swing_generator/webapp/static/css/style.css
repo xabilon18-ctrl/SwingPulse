@@ -4509,6 +4509,13 @@ body.chart-full-open { overflow: hidden; }
 .wl2-sep { flex: none; width: 1px; align-self: stretch; margin: 4px 2px; background: var(--border); }
 .wl2-group { font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted);
   padding: 16px 2px 6px; border-bottom: 1px solid var(--border); }
+/* Folding (2026-11-29): the heading is a button; tap folds its rows away. */
+button.wl2-group { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border-top: 0; border-left: 0; border-right: 0;
+  font-family: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.wl2-gname { flex: 1; min-width: 0; }
+.wl2-gn { font-weight: 700; letter-spacing: 0; opacity: .75; }
+.wl2-chev { flex: none; font-size: .9rem; transition: transform .15s; }
+.wl2-group.folded .wl2-chev { transform: rotate(-90deg); }
 .wl2-row { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--border);
   padding: 10px 2px; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 .wl2-row:active { background: rgba(var(--wash-rgb),.04); }

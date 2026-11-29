@@ -1,7 +1,8 @@
 // Where you left off (user, 2026-11-26: the installed app "opens fresh and
 // resets"; chose "Always where I left off"). A first visit opens on the
-// Watchlist; after that a reload or a fresh start comes back on the tab, the
-// chart open full screen with its timeframe, and the page scroll it was left on. A
+// Watchlist; after that a reload or a fresh start comes back on the tab and
+// the page scroll it was left on; a chart left open comes back as the list it
+// was opened from (2026-11-29). A
 // chart link in the URL wins over the saved place. Run from app_smoke.cjs
 // with its browser, on a page of its own.
 const fs = require('fs');
@@ -32,24 +33,30 @@ module.exports = async browser => {
   await skip();
   assert.equal(await activeTab(), 'watchlist', 'a first visit opens on the Watchlist');
 
-  // The chart screen on Monthly, opened from the Watchlist: the chart and
-  // its timeframe come back, and closing still goes back to the Watchlist.
+  // A chart left open (user, 2026-11-29: "open app on the last used list and
+  // not chart"): the app reopens on the Watchlist it came from, chart closed.
   const name = 'TEST';
   await openChart(page, name, 'M');
   await page.reload({ waitUntil: 'networkidle' });
   await skip();
-  await page.locator('#chartFull.open').waitFor({ timeout: 10000 });
-  assert.equal(await page.locator('#pane-charts').evaluate(p => p.classList.contains('active')), true, 'reopens on the chart screen');
-  assert.equal(await page.locator('#tfBtnM').getAttribute('aria-selected'), 'true', 'on the timeframe it was left on');
-  assert.equal(await page.locator('#chartFull').getAttribute('data-name'), name, 'full screen again, on the same chart');
-  await page.locator('#chartFull [data-act="chart-full-close"]').click();
-  await page.waitForFunction(() => !document.querySelector('#chartFull.open'));
-  assert.equal(await activeTab(), 'watchlist', 'closing goes back to the Watchlist');
-  await page.reload({ waitUntil: 'networkidle' });
-  await skip();
   await settled();
-  assert.equal(await activeTab(), 'watchlist', 'closed: it reopens on the Watchlist');
-  assert.equal(await page.locator('#chartFull.open').count(), 0, 'closed full screen stays closed');
+  assert.equal(await activeTab(), 'watchlist', 'a chart left open reopens on the Watchlist');
+  assert.equal(await page.locator('#chartFull.open').count(), 0, 'and not on the chart');
+
+  // Folded divisions stay folded through a reload.
+  const head = page.locator('#pane-watchlist button.wl2-group').first();
+  if (await head.count()) {
+    const key = await head.getAttribute('data-wl-divfold');
+    await head.click();
+    const sel = `#pane-watchlist button.wl2-group[data-wl-divfold="${key.replace(/"/g, '\\"')}"]`;
+    assert.equal(await page.locator(sel).getAttribute('aria-expanded'), 'false', 'tapping a heading folds it');
+    await page.reload({ waitUntil: 'networkidle' });
+    await skip();
+    await settled();
+    assert.equal(await page.locator(sel).getAttribute('aria-expanded'), 'false', 'still folded after a reload');
+    await page.locator(sel).click();
+    assert.equal(await page.locator(sel).getAttribute('aria-expanded'), 'true', 'tapping again opens it');
+  }
 
   // Market, scrolled down: the tab and the scroll come back.
   await page.locator('.nav-tab[data-tab="dashboard"]').click();
@@ -76,5 +83,5 @@ module.exports = async browser => {
 
   assert.equal(errors.length, 0, errors.join('\n'));
   await page.context().close();
-  console.log('PASS: reopens where you left off (tab, chart, timeframe, full screen, scroll); a chart link wins');
+  console.log('PASS: reopens where you left off (tab, scroll; a chart reopens as its list); folds persist; a chart link wins');
 };

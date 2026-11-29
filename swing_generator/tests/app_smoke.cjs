@@ -517,7 +517,7 @@ let debugPage;
     // Sorting keeps the sections (2026-10-28): a list's divisions and All
     // markets' groups stay as headings; only the rows inside are reordered.
     await page.evaluate(() => document.querySelector('[data-wl-sort="up"]').click());
-    assert.deepEqual(await page.locator('#wl2Body .wl2-udiv').evaluateAll(es => es.map(e => e.textContent)), ['Tech names'], 'the division stays when sorted');
+    assert.deepEqual(await page.locator('#wl2Body .wl2-udiv .wl2-gname').evaluateAll(es => es.map(e => e.textContent)), ['Tech names'], 'the division stays when sorted');
     await page.locator('#wl2Lists [data-wl-list="all"]').click();
     assert.ok(await page.locator('#wl2Body .wl2-group').count() >= 1, 'All markets keeps its group headings when sorted');
     await page.evaluate(() => document.querySelector('[data-wl-sort="group"]').click());
