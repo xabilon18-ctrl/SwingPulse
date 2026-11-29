@@ -7,6 +7,20 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) CHECK: SHADED GAPS ALTERNATE, WHITE GAPS PURE WHITE. Test only. User,
+on LINKUSD Daily (Term grid, shading on): "This white is trumps term has a small tint and
+it should be white", then "Just make sure the shades works properly while all white on
+white".
+- Measured their screenshots: the unshaded Trump II term read 255 (pure white) away
+  from drawings and the shaded terms 241, alternating; where the term looked tinted it
+  was covered by a channel's background fill (243-250) or by dense ladder lines
+  (5.5% of that area, background still 255). No shading code changed.
+- `tests/grid_shade_checks.cjs` (from app_smoke): Daily, Term grid, grey shading,
+  pinched out over the time ahead; reads screenshot pixels per gap: each gap one colour
+  top to bottom (>= 80% of samples; the rest are the price lines), neighbours
+  alternate, the white gaps exactly 255, every shaded gap the same colour. A 3% grey
+  wash over the chart (white gaps 247) makes it fail.
+
 2026-11-29 (later) TIME GRID OVER THE TIME AHEAD; CROWDED GRIDS THIN. app.js v689,
 grid-geometry.js v22. User, on BTCUSD Yearly pinched out (20Y grid; the lines stopped
 past 2040 with blank chart beyond): "the time ahead is not projected and I am thinking
