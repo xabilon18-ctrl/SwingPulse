@@ -45,7 +45,7 @@
     return { anchor, yearBars, n };
   }
 
-  function timeGrid(b, tf, { barTimes, getDivision }) {
+  function timeGrid(b, tf, { barTimes, getDivision, slots = 0 }) {
     const src = b._src || b, from = b._from || 0;
     // Measure the whole bundle in fractional calendar years. A single year
     // width is used everywhere: holidays and leap years cannot change a gap.
@@ -62,28 +62,42 @@
     // A window scrolled back past the oldest bar (negative `from`, app.js
     // reelSlice) needs lines for the years before the data too.
     const firstYear = new Date(first).getUTCFullYear() - 1 - (from < 0 ? Math.ceil(-from / yearBars) : 0);
+    // How many years past the newest bar's year the window reaches (`slots`:
+    // the window's width in bars, its right margin included), so the lines,
+    // their labels and the shading carry on to the right edge however far the
+    // chart is zoomed out (user, 2026-11-29, Yearly pinched out: "the time
+    // ahead is not projected ... the shading should also apply"). The fixed
+    // horizons below stay as the minimum.
+    const reach = slots > 0 ? Math.min(1000, Math.max(0, Math.ceil((from + slots - anchor) / yearBars) + 1)) : 0;
+    const ahead = min => Math.max(min, reach);
     const out = [];
     // Divisions longer than a year: [span in years, a year a line falls on].
     // Terms count from 2025; ten years fall on the decades and twenty on
     // 2000, 2020, 2040.
-    const multi = { T: [4, 2025], T2: [2, 2025], Y10: [10, 2020], Y20: [20, 2020] }[division.code];
+    // 40, 80 and 160 count from 2000, so each holds the one before it (2000
+    // is a 10Y, 20Y, 40Y, 80Y and 160Y line alike).
+    const multi = { T: [4, 2025], T2: [2, 2025], Y10: [10, 2020], Y20: [20, 2020],
+                    Y40: [40, 2000], Y80: [80, 2000], Y160: [160, 2000] }[division.code];
     const termly = !!multi;
     if (termly) {
       // One equal division per span, on the same equal-year geometry;
       // shading alternates part by part.
       const [span, base] = multi;
-      for (let y = firstYear - Math.max(3, span - 1); y <= year + Math.max(8, 2 * span); y++) {
+      for (let y = firstYear - Math.max(3, span - 1); y <= year + ahead(Math.max(8, 2 * span)); y++) {
         if ((((y - base) % span) + span) % span) continue;
         const fi = anchor + (y - year) * yearBars - from;
+        // `ord`: the line's place in the whole series (not the window), so a
+        // chart that thins a crowded grid keeps the same lines as it pans.
+        const ord = (y - base) / span;
         out.push({ fi, label: partLabel(y, 0, division.code), future: fi > n - 1 - from,
-          par: (((y - base) / span) % 2 + 2) % 2, year: y, part: 0, division: division.code });
+          par: (ord % 2 + 2) % 2, ord, year: y, part: 0, division: division.code });
       }
     }
-    for (let y = firstYear; !termly && y <= year + 4; y++) {
+    for (let y = firstYear; !termly && y <= year + ahead(4); y++) {
       for (let k = 0; k < parts; k++) {
         const fi = anchor + ((y - year) * parts + k) * step - from;
         out.push({ fi, label: partLabel(y, k, division.code),
-          future: fi > n - 1 - from, par: ((y * parts + k) % 2 + 2) % 2,
+          future: fi > n - 1 - from, par: ((y * parts + k) % 2 + 2) % 2, ord: y * parts + k,
           year: y, part: k, division: division.code });
       }
     }
@@ -91,7 +105,7 @@
     // each quarter on the same equal-year geometry. fixedOnly keeps them out
     // of the alternating shading, so the quarters shade exactly as before.
     if (division.code === 'Q' && division.thirds) {
-      for (let y = firstYear; y <= year + 4; y++) for (let k = 0; k < 4; k++) for (const j of [1, 2]) {
+      for (let y = firstYear; y <= year + ahead(4); y++) for (let k = 0; k < 4; k++) for (const j of [1, 2]) {
         const fi = anchor + ((y - year) * 4 + k + j / 3) * step - from;
         out.push({ fi, future: fi > n - 1 - from, fixedOnly: true, third: true, year: y, part: k });
       }
@@ -100,7 +114,7 @@
     // lines in each four-year term, on its years, outside the shading, like
     // the quarter thirds.
     if (division.code === 'T' && division.fourths) {
-      for (let y = firstYear - 3; y <= year + 8; y++) {
+      for (let y = firstYear - 3; y <= year + ahead(8); y++) {
         if (isTermYear(y)) continue;
         const fi = anchor + (y - year) * yearBars - from;
         out.push({ fi, future: fi > n - 1 - from, fixedOnly: true, fourth: true, year: y, part: 0 });
@@ -120,14 +134,14 @@
     if (tf === '1H') {
       // Bold lines one YEAR apart on 1H (1H was quarters until
       // 2026-11-01; user: "the bolded vertical lines should be 1 year apart").
-      for (let y = firstYear; y <= year + 4; y++) {
+      for (let y = firstYear; y <= year + ahead(4); y++) {
         permanent(anchor + (y - year) * yearBars - from, String(y), 'annual');
       }
     } else if (tf === 'D') {
       // Daily's bold term lines over its year grid. Monthly has none:
       // its DIVISION is the term (chartPreferences default 'T'), so every line
       // there is the same light line.
-      for (let y = firstYear; y <= year + 4; y++) {
+      for (let y = firstYear; y <= year + ahead(4); y++) {
         if (!isTermYear(y)) continue;
         permanent(anchor + (y - year) * yearBars - from, termLabel(y), 'admin');
       }

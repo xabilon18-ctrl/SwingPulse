@@ -10082,11 +10082,12 @@
   const TERM_GRID_CODES = new Set(['T', 'T2']);
   // Ten and twenty years on Monthly only (Weekly also had ten until its chart
   // was removed, 2026-11-16).
-  const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']) };
+  const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']), Y40: new Set(), Y80: new Set(), Y160: new Set() };
   // Yearly offers ten and twenty years and nothing else (user, 2026-11-24:
   // "Make yearly time grid 10 and 20 only"; 40/50/80/100 from 2026-11-23
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
-  const ONLY_GRID_CODES = { Y: new Set(['Y10', 'Y20']) };
+  // 40, 80 and 160 years added on Yearly only (user, 2026-11-29).
+  const ONLY_GRID_CODES = { Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
     : (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
@@ -10116,8 +10117,7 @@
       + GRID_DIVISIONS.filter(d => gridOffered(d.code, timeframe)).map(d => {
         const what = d.code === 'T' ? 'one equal part per four-year administration term'
           : d.code === 'T2' ? 'two equal parts per administration term, two years each'
-          : d.code === 'Y10' ? 'one equal part per ten years'
-          : d.code === 'Y20' ? 'one equal part per twenty years'
+          : /^Y\d+$/.test(d.code) ? `one equal part per ${d.code.slice(1)} years`
           : `${d.parts} equal ${d.parts === 1 ? 'part' : 'parts'} per year`;
         return `<button type="button" class="reel-tool reel-time-grid-opt${selected === d.code ? ' on' : ''}" data-act="time-grid-set" data-grid-scope="${scope}" data-division="${d.code}" aria-pressed="${selected === d.code}" aria-label="${d.name}: ${what}" title="${d.name} · ${what}">${d.label || d.code}</button>`;
       }).join('')
@@ -10153,9 +10153,9 @@
     tag.textContent = d ? '· ' + (d.label || d.code) : '';
     tag.title = d ? `Time grid: ${d.name}` : '';
   }
-  function reelTimeGrid(b, tf, item) {
+  function reelTimeGrid(b, tf, item, slots = 0) {
     const scope = reelGridScope(item);
-    return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, getDivision: code => {
+    return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, slots, getDivision: code => {
       const d = reelGridDivision(code, scope);
       if (d.code === 'Q' && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
       // Term fourths: Daily only (user, 2026-11-04).
@@ -10697,7 +10697,24 @@
     // happens to cross no boundary at all.
     // Daily keeps its own YEAR grid at every zoom (user, 2026-09-26: the week
     // lines a zoomed Daily switched to read as the 15m grid on the Daily chart).
-    const tg = reelTimeGrid(b, timeframe, item);
+    // To the window's right edge, so a chart zoomed far out keeps its lines,
+    // labels and shading over the time ahead (2026-11-29).
+    let tg = reelTimeGrid(b, timeframe, item, _winBars + reelRightPadBars(_winBars));
+    // A grid too crowded to read (Yearly pinched far out: ten-year lines a few
+    // units apart turned the panel into a grey hatch) keeps every 2nd, 4th,
+    // ... line by its place in the series, so the same ones stay as it pans,
+    // and its shading alternates over those. Its light extra lines go with it.
+    {
+      const div = tg.filter(t => !t.fixedOnly && t.ord != null);
+      const gap = div.length > 1 ? Math.abs(xOf(div[1].fi) - xOf(div[0].fi)) : Infinity;
+      const MIN_GRID_GAP = 16;
+      if (gap > 0 && gap < MIN_GRID_GAP) {
+        let k = 2;
+        while (gap * k < MIN_GRID_GAP) k *= 2;
+        tg = tg.filter(t => t.fixedOnly ? !(t.third || t.fourth) : (t.ord == null || ((t.ord % k) + k) % k === 0))
+          .map(t => (t.fixedOnly || t.ord == null) ? t : { ...t, par: ((Math.round(t.ord / k) % 2) + 2) % 2 });
+      }
+    }
     // Every boundary gets its LINE; labels are thinned so they cannot overlap.
     // On the slow timeframes a boundary is rare enough that this never fires,
     // but 10m crosses a session every ~39 bars, so zoomed out its labels would

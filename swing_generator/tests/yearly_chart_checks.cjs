@@ -95,7 +95,8 @@ module.exports = async browser => {
     return b.c[b.c.length - 1] === 125;
   }, null, { timeout: 10000 });
 
-  // The Grid menu: 10Y and 20Y alone, 10 on; 20 is saved across a reload.
+  // The Grid menu: 10Y, 20Y, 40Y, 80Y and 160Y (40/80/160 from 2026-11-29),
+  // 10 on; 20 is saved across a reload.
   const gridBtn = page.locator('#chartFull [data-act="grid-menu"]').first();
   const codes = async () => {
     await gridBtn.click();
@@ -103,14 +104,14 @@ module.exports = async browser => {
     return page.locator('.reel-grid-menu [data-act="time-grid-set"]').evaluateAll(es =>
       es.map(e => e.dataset.division + (e.classList.contains('on') ? '*' : '')));
   };
-  assert.deepEqual(await codes(), ['Y10*', 'Y20'], 'Yearly offers ten and twenty years only');
+  assert.deepEqual(await codes(), ['Y10*', 'Y20', 'Y40', 'Y80', 'Y160'], 'Yearly offers 10, 20, 40, 80 and 160 years');
   await page.locator('.reel-grid-menu [data-act="time-grid-set"][data-division="Y20"]').click();
   await page.waitForTimeout(300);
   if (await page.locator('.reel-grid-menu').count()) await gridBtn.click();
   await open();
   if (await page.locator('#tfBtnY').getAttribute('aria-selected') !== 'true') await page.locator('#tfBtnY').dispatchEvent('click');
   await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
-  assert.deepEqual(await codes(), ['Y10', 'Y20*'], 'the Yearly grid choice is saved across a reload');
+  assert.deepEqual(await codes(), ['Y10', 'Y20*', 'Y40', 'Y80', 'Y160'], 'the Yearly grid choice is saved across a reload');
   await gridBtn.click();
   // Monthly keeps all of its own grids, 10Y and 20Y included.
   await page.locator('#tfBtnM').dispatchEvent('click');

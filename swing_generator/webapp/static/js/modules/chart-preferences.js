@@ -7,10 +7,12 @@
   // 2026-10-28: "Add 5 and 10 time grids for months only", then "Replace the
   // monthy time grid 5y for Mothly with 20y", then "apply 10y time grid on
   // weekly"): 10Y and 20Y on Monthly, and the only grids on Yearly (app.js;
-  // Weekly's chart was removed 2026-11-16). A Yearly 40/50/80/100 choice saved
-  // on 2026-11-23/24 is no longer valid and reads as the default, 10Y.
+  // Weekly's chart was removed 2026-11-16). Y40/Y80/Y160 = forty, eighty and
+  // a hundred and sixty years, Yearly only (user, 2026-11-29: "Add 20, 80 and
+  // 160 ... For yearly"; 20 was there). A Yearly 50/100 choice saved on
+  // 2026-11-23/24 is no longer valid and reads as the default, 10Y.
   // `label` is the button text.
-  const choices = [{ code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }];
+  const choices = [{ code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
   // Monthly is divided by administration term, every line equal (user,
   // 2026-10-19: "divided by administration and not by year. All must be
   // equal").
