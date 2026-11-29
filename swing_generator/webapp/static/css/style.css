@@ -3828,9 +3828,9 @@ body {
    ribbon keeps the slope colours but runs long-dashed with a period tag. */
 .reel-chart { --reel-ov-bar: #2563eb;
   /* Daily, Weekly and Monthly overlay MAs: one colour each, both directions
-     (user, 2026-10-20; Monthly orange since 2026-11-04). The chart's own
-     lines keep black/red by slope. */
-  --reel-ov-d: #2563eb; --reel-ov-w: #9333ea; --reel-ov-m: #ea580c; }
+     (user, 2026-10-20; Monthly orange since 2026-11-04; Weekly a brighter
+     purple since 2026-11-29). The chart's own lines keep black/red by slope. */
+  --reel-ov-d: #2563eb; --reel-ov-w: #a855f7; --reel-ov-m: #ea580c; }
 /* Daily boxes over 15m: green closed up, red closed down — same light fill and
    dashed outline the blue ones had (user, 2026-09-26). */
 .reel-ov-lbl { font-size: 15px; font-weight: 700; fill: #2563eb; paint-order: stroke; stroke: #fff; stroke-width: 4px; }

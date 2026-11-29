@@ -6989,8 +6989,9 @@
     // Monthly all orange (user, 2026-11-04: "The monthly make all orange"); it
     // kept the slope colours (black up / red down) until then.
     const OV_COLOUR = { D: 'var(--reel-ov-d)', W: 'var(--reel-ov-w)', M: 'var(--reel-ov-m)' };
-    // Thickest first, so the thinner lines sit on top of it.
-    [['M', 'mo', wW * 1.6], ['W', 'w', wW]].forEach(([tf, key, width]) => {
+    // Weekly as thick as Monthly (user, 2026-11-29: "Make the week overlay ma
+    // same size as monthly"); Monthly drawn first, so Weekly sits on top.
+    [['M', 'mo', wW * 1.6], ['W', 'w', wW * 1.6]].forEach(([tf, key, width]) => {
       const h = htf && ovHtfOn(tf) && htf[key];
       if (!h || !h.m || !h.m.length) return;
       const ht = reelBarTimes(h);
