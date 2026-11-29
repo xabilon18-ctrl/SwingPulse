@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-29 (later) LIVE BAR: PULSE ONLY, NO DOT. app.js v693, style.css v474. User: "On the
+active bar remove the dot and leave the pulse".
+- `reelChartSvg` live marker (`.reel-live-mark`) draws only the pulsing halo
+  (`.reel-live-halo`, r 20, 1.6s); the solid 5px `.reel-live-dot` with its white ring is
+  gone, and its CSS with it. With reduced motion the halo stays as a still faint disc.
+- Test: live_last_bar_checks (the live bar has its pulse and no dot).
+
 2026-11-29 (latest) HEADER TIMEFRAME BAR REMOVED. app.js v692, style.css v473. User
 (screenshot of the 1H / Daily "Weekend · crypto" / Monthly / Yearly row under the header):
 "this is no longer needed". It showed on Charts only, and the chart's own ‹ timeframe ›

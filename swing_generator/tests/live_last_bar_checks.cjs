@@ -96,7 +96,9 @@ module.exports = async browser => {
     `MA${per} end point follows: ${after.m[i]} vs ${before.m[i]}`));
   assert.equal(after.base, c0, 'the published bundle is untouched');
   // A live bar carries the dot on its close (user, 2026-11-27, A + G).
-  assert.equal(await s.page.locator('#chartFull .reel-live-mark').count() > 0, true, 'the live bar has its dot');
+  assert.equal(await s.page.locator('#chartFull .reel-live-mark .reel-live-halo').count() > 0, true, 'the live bar has its pulse');
+  // Pulse only (user, 2026-11-29: "remove the dot and leave the pulse").
+  assert.equal(await s.page.locator('#chartFull .reel-live-mark circle:not(.reel-live-halo)').count(), 0, '…and no dot in its middle');
   // A price off the level (+60%) is not used: back to the published close.
   s.live = +(c0 * 1.6).toFixed(4);
   await poll(s.page);
