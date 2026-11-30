@@ -2392,25 +2392,39 @@
   }
 
   // Action sheet for one row.
+  // WATCHLISTS FOLDED INTO ONE ITEM (user, 2026-11-30: "minimise the
+  // watchlist and make a dropdown submenu for them"). The sheet used to list
+  // "Add to / Remove from" once per list, which pushed everything else off a
+  // phone with many lists. Now one "Watchlists" item names the lists this
+  // instrument is in and opens them underneath; each one ticks on and off
+  // without closing the sheet.
   function wlOpenSheet(name) {
     wlCloseSheet();
     const lists = wlStore.lists;
     const x = wlQuote(name);
     const marks = wlTradeMarks(name), total = marks.reduce((a, m) => a + m.n, 0);
+    let listsOpen = false;
     const el = document.createElement('div');
     el.className = 'wl2-sheet-wrap';
-    el.innerHTML = `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
+    const html = () => {
+      const inLists = lists.filter(l => l.items.includes(name));
+      const sum = inLists.length ? 'In ' + inLists.map(l => l.name).join(', ') : 'Not in a list';
+      return `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
       <div class="wl2-sheet-hd"><b>${escText(name)}</b> <span>${escText(namesData[name] || '')}</span>
         ${x ? `<div class="wl2-sheet-px">${wlFmtPrice(x.p)} <span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlFmtPct(x.pct)}</span></div>` : ''}</div>
       <button class="wl2-act" data-wl-act="chart">Open chart in app</button>
       <button class="wl2-act" data-wl-act="details">Details &amp; signal</button>
       ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">Delete Buy / Sell marker${total === 1 ? '' : 's'}<small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
-      ${lists.map(l => l.items.includes(name)
-        ? `<button class="wl2-act" data-wl-act="rm" data-id="${escText(l.id)}">Remove from ${escText(l.name)}</button>`
-        : `<button class="wl2-act" data-wl-act="add" data-id="${escText(l.id)}">Add to ${escText(l.name)}</button>`).join('')}
-      <button class="wl2-act" data-wl-act="addnew">Add to a new list…</button>
+      <button class="wl2-act wl2-act-lists${listsOpen ? ' open' : ''}" data-wl-act="lists" aria-expanded="${listsOpen}">Watchlists<small>${escText(sum)}</small><i aria-hidden="true">▾</i></button>
+      ${listsOpen ? `<div class="wl2-sub">${lists.map(l => {
+        const on = l.items.includes(name);
+        return `<button class="wl2-sub-opt${on ? ' on' : ''}" data-wl-act="${on ? 'rm' : 'add'}" data-id="${escText(l.id)}" aria-pressed="${on}"><span class="wl2-sub-ck" aria-hidden="true">${on ? '✓' : '+'}</span>${escText(l.name)}</button>`;
+      }).join('')}<button class="wl2-sub-opt wl2-sub-new" data-wl-act="addnew"><span class="wl2-sub-ck" aria-hidden="true">+</span>New list…</button></div>` : ''}
       <button class="wl2-act wl2-cancel" data-wl-act="close">Close</button>
     </div>`;
+    };
+    el.innerHTML = html();
+    const redraw = () => { el.innerHTML = html(); renderWatchlist(); };
     el.addEventListener('click', e => {
       if (e.target === el) return wlCloseSheet();
       const b = e.target.closest('[data-wl-act]'); if (!b) return;
@@ -2423,9 +2437,10 @@
         b.innerHTML = `Tap again to delete ${total} marker${total === 1 ? '' : 's'}`;
       }
       else if (act === 'rmtrade') { wlDeleteTradeMarks(name); wlCloseSheet(); renderWatchlist(); }
-      else if (act === 'add' && list) { list.items.push(name); wlSave(); wlCloseSheet(); renderWatchlist(); }
-      else if (act === 'rm' && list) { list.items = list.items.filter(n => n !== name); wlSave(); wlCloseSheet(); renderWatchlist(); }
-      else if (act === 'addnew') { const l = wlNewList(); if (l) { l.items.push(name); wlSave(); } wlCloseSheet(); renderWatchlist(); }
+      else if (act === 'lists') { listsOpen = !listsOpen; el.innerHTML = html(); }
+      else if (act === 'add' && list) { list.items.push(name); wlSave(); redraw(); }
+      else if (act === 'rm' && list) { list.items = list.items.filter(n => n !== name); wlSave(); redraw(); }
+      else if (act === 'addnew') { const l = wlNewList(); if (l) { l.items.push(name); wlSave(); } redraw(); }
       else if (act === 'close') wlCloseSheet();
     });
     document.body.appendChild(el);

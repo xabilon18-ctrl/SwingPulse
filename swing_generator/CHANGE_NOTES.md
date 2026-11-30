@@ -7,7 +7,7 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-11-30 (later) DELETE BUY / SELL MARKERS FROM THE WATCHLIST. app.js v695, style.css v476.
+2026-11-30 (later) DELETE BUY / SELL MARKERS FROM THE WATCHLIST; LISTS AS A DROPDOWN. app.js v695, style.css v476.
 User: "Some i am finding it difficult to find and delete. Can i have an option to delete them
 from the list?"
 - The row's sheet (`wlOpenSheet`) shows "Delete Buy / Sell markers" when the instrument has
@@ -18,6 +18,11 @@ from the list?"
   runs `wlDeleteTradeMarks`. It removes every `side: buy|sell` drawing on every timeframe
   key, keeps all other drawings, and saves through `channelSave`, so each changed chart is
   stamped and the deletion syncs like one made on the chart.
+- Same PR, user: "minimise the watchlist and make a dropdown submenu for them". The sheet's
+  one-button-per-list "Add to / Remove from <list>" rows became one "Watchlists ▾" item
+  naming the lists the instrument is in ("In Mine, Banks" / "Not in a list"). Tapping it
+  opens `.wl2-sub`: each list with a tick, plus "New list…"; a tap adds or removes without
+  closing the sheet, and the Watchlist behind redraws.
 
 2026-11-30 WATCHLIST: WORKING CHART TINT, TRADES BUTTON, BACK TO TOP. app.js v694,
 style.css v475. User (screenshot of a grey AUDCHF row): "the tint like this showing the chart i
