@@ -6317,3 +6317,35 @@ button, [role="button"] { touch-action: manipulation; }
 /* On the card the selected pill's glow is kept inside the row's padding, so the
    sideways scroller does not cut it into a box. */
 #pane-watchlist .wl2-fold-card .wl2-pill.on { box-shadow: 0 2px 7px rgba(245,158,11,.32); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   WATCHLIST: WORKING CHART, TRADES, BACK TO TOP (user, 2026-11-30)
+   ═══════════════════════════════════════════════════════════════════════════ */
+/* The chart last open on the chart screen keeps a soft tint (app.js wlWorking). */
+.wl2-row.wl2-working { background: rgba(var(--wash-rgb),.07); }
+/* A Buy / Sell chart marker: a coloured edge and a small tag after the name. */
+.wl2-row.wl2-trade-buy { box-shadow: inset 3px 0 0 var(--buy); }
+.wl2-row.wl2-trade-sell { box-shadow: inset 3px 0 0 var(--sell); }
+.wl2-trade { margin-left: 8px; padding: 1px 6px; border-radius: 6px; font-size: .62rem; font-weight: 800;
+  letter-spacing: .04em; text-transform: uppercase; color: #fff; vertical-align: 2px; }
+.wl2-trade.buy { background: var(--buy); }
+.wl2-trade.sell { background: var(--sell); }
+#pane-watchlist .wl2-trades {
+  flex: none; height: 44px; padding: 0 12px; border-radius: 14px; cursor: pointer;
+  background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.07);
+  color: var(--text-primary); font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04);
+}
+#pane-watchlist .wl2-trades .wl2-n { margin-left: 2px; }
+#pane-watchlist .wl2-trades.on { background: var(--accent-glow); border-color: rgba(251,191,36,.4); color: var(--accent); }
+#pane-watchlist .wl2-trades[hidden] { display: none; }
+/* Back to the top: bottom right, above the tab bar, once scrolled down. */
+.wl2-top {
+  position: fixed; right: 16px; z-index: 90;
+  bottom: calc(88px + max(calc(env(safe-area-inset-bottom, 0px) - 14px), 0px));
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: var(--accent); color: #1a1206; border: 0; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .18s, transform .18s;
+}
+.wl2-top.show { opacity: 1; transform: none; pointer-events: auto; }
+@media (min-width: 768px) { .wl2-top { bottom: 24px; } }

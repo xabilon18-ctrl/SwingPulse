@@ -1283,6 +1283,52 @@
     try { syncPush(); } catch (e) { reportFailure('sync push (watchlists)', e); }
   }
   function wlSaveUi() { try { localStorage.setItem('swingpulse-wl-ui', JSON.stringify(wlUi)); } catch (_) {} }
+  // THE CHART YOU ARE WORKING ON (user, 2026-11-30: "the tint ... showing the
+  // chart i am working on or last worked on"): the Watchlist tints the row of
+  // the chart last open on the chart screen. Kept on this device, per user,
+  // so it is still there after the app restarts. noteWorkingChart() is called
+  // wherever reelLastSeen moves.
+  const WL_WORKING_KEY = 'sp-working-chart';
+  let wlWorking = (() => { try { return localStorage.getItem(sk(WL_WORKING_KEY)) || ''; } catch (_) { return ''; } })();
+  function noteWorkingChart(name) {
+    if (!name || name === wlWorking) return;
+    wlWorking = name;
+    try { localStorage.setItem(sk(WL_WORKING_KEY), name); } catch (_) {}
+  }
+  // MY TRADES (user, 2026-11-30: "if I have a trade in an instrument I also
+  // need a way to locate them quickly"). A trade is a Buy or Sell marker on
+  // the instrument's chart, any timeframe (the user's choice); the one placed
+  // last gives the side. Same reading as the "My Buy / Sell markers" scope.
+  function wlTradeSide(name) {
+    let best = '', side = '';
+    for (const list of Object.values(instChannels[name] || {}))
+      for (const d of Array.isArray(list) ? list : [])
+        if (d && (d.side === 'buy' || d.side === 'sell')) {
+          const k = String(d.made || d.t || '0');
+          if (!side || k > best) { best = k; side = d.side; }
+        }
+    return side;
+  }
+  function wlTradeCount() {
+    const live = new Set(allData.map(d => d.instrument_name));
+    return Object.keys(instChannels).filter(n => live.has(n) && !HIDDEN_INSTRUMENTS.has(n) && wlTradeSide(n)).length;
+  }
+  // The Trades button: every trade in All markets, nothing else filtered and
+  // no search. A second tap puts back the view it replaced.
+  let wlTradesBack = null;
+  const wlTradesOn = () => wlUi.list === 'all' && wlUi.scope === 'views' && !wlUi.q;
+  function wlToggleTrades() {
+    if (wlTradesOn()) {
+      const back = wlTradesBack; wlTradesBack = null;
+      if (back) Object.assign(wlUi, back); else wlUi.scope = 'all';
+    } else {
+      wlTradesBack = { ...wlUi };
+      Object.assign(wlUi, WL_LIST_FILTERS, { list: 'all', scope: 'views', q: '' });
+      wlEdit = false;
+    }
+    wlSaveUi(); renderWatchlist();
+    try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { document.scrollingElement.scrollTop = 0; }
+  }
   // FOLDED DIVISIONS (user, 2026-11-29: "an option to minimize these
   // divisions lists"): tapping a division (a list's own heading, or a group
   // in All markets) folds its rows away; tapping again opens it. Kept per
@@ -1779,8 +1825,17 @@
   })();
 
   let wlScrollT = 0;
+  // BACK TO THE TOP (user, 2026-11-30: "the way to move to the top if i was
+  // at the bottom of the list"): a button over the list once it is scrolled
+  // more than a screen and a half down. Tapping the Watchlist tab again also
+  // goes to the top (doTabSwitch).
+  function wlTopSync() {
+    const b = document.getElementById('wl2Top');
+    if (b) b.classList.toggle('show', (window.scrollY || 0) > 1.5 * (window.innerHeight || 800));
+  }
   window.addEventListener('scroll', () => {
     if (currentTab !== 'watchlist') return;
+    wlTopSync();
     clearTimeout(wlScrollT); wlScrollT = setTimeout(wlPollLive, 700);
   }, { passive: true });
 
@@ -2135,6 +2190,15 @@
     if (reset) reset.hidden = !nSet && !wlSortValue().length;
     const search = document.getElementById('wl2Search'); if (search && search.value !== wlUi.q) search.value = wlUi.q;
     const searchClear = document.getElementById('wl2SearchClear'); if (searchClear) searchClear.hidden = !wlUi.q;
+    const tradesBtn = document.getElementById('wl2Trades');
+    if (tradesBtn) {
+      const nTrades = wlTradeCount(), on = wlTradesOn();
+      tradesBtn.hidden = !nTrades && !on;
+      tradesBtn.classList.toggle('on', on);
+      tradesBtn.setAttribute('aria-pressed', String(on));
+      tradesBtn.innerHTML = `Trades <span class="wl2-n">${nTrades}</span>`;
+      tradesBtn.title = on ? 'Back to the list you had' : 'Show every instrument with a Buy or Sell marker';
+    }
     wlFoldSummary();
 
     // EDIT MODE (2026-09-24, "an option to rearrange my watchlists"): the
@@ -2231,9 +2295,10 @@
     const rowHtml = d => {
       const n = d.instrument_name, x = wlQuote(n);
       const dir = !x || x.ch == null ? '' : x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '';
-      return `<button class="wl2-row" data-wl-row="${escText(n)}">
+      const side = wlTradeSide(n), working = n === wlWorking;
+      return `<button class="wl2-row${working ? ' wl2-working' : ''}${side ? ' wl2-trade-' + side : ''}" data-wl-row="${escText(n)}"${working ? ' aria-current="true"' : ''}>
         ${wlBadge(n, d.asset_class)}
-        <span class="wl2-names"><span class="wl2-sym">${escText(n)}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span>${trendContextHtml(d, '1H', true)}${clusterBadgeHtml(d)}</span>
+        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span>${trendContextHtml(d, '1H', true)}${clusterBadgeHtml(d)}</span>
         <span class="wl2-px"><span class="wl2-price">${x ? wlFmtPrice(x.p) : '—'}</span>
           <span class="wl2-chg${dir}">${x && x.ch != null ? wlFmtChange(x.ch, x.p) + ' ' + wlFmtPct(x.pct) : ''}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>
       </button>`;
@@ -2501,6 +2566,11 @@
       if (ttp) { wlUi.ttf = ttp.dataset.wlTtf; wlSaveUi(); return renderWatchlist(); }
       if (t.closest('#wl2Clear')) { Object.assign(wlUi, WL_FILTER_DEFAULTS); wlSaveUi(); return renderWatchlist(); }
       if (t.closest('#wl2SearchClear')) { wlUi.q = ''; wlSaveUi(); return renderWatchlist(); }
+      if (t.closest('#wl2Trades')) return wlToggleTrades();
+      if (t.closest('#wl2Top')) {
+        try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { document.scrollingElement.scrollTop = 0; }
+        return wlTopSync();
+      }
       if (t.closest('[data-wl-new]')) { const l = wlNewList(); if (l) wlSetList(l.id); return renderWatchlist(); }
       if (t.closest('[data-wl-edit]')) { wlEdit = !wlEdit; return renderWatchlist(); }
       const l = wlStore.lists.find(x => x.id === wlUi.list);
@@ -3613,7 +3683,7 @@
   // in the watchlist i am working on").
   function chartExit() {
     const name = chartFullName || desktopChart.name;
-    if (name) reelLastSeen = name;
+    if (name) { reelLastSeen = name; noteWorkingChart(name); }
     chartBack = chartReturn || { tab: 'watchlist', y: 0, first: '' };
     chartReturn = null;
     let tab = chartBack.tab;
@@ -11269,6 +11339,7 @@
     chartFullName = name;
     if (chartReturn && !chartReturn.first) chartReturn.first = name;
     if (currentTab === 'charts') reelLastSeen = name;   // where closing lands on the list
+    noteWorkingChart(name);
     if (desktopChartEligible()) { desktopChart.name = name; desktopChart.tf = timeframe; desktopChartMount(); }
 
     let el = chartFullEl();
@@ -13204,7 +13275,7 @@
         if (ov > bestOv) { bestOv = ov; best = c; }
       }
       if (best) chartHistNote(best.dataset.name);
-      if (best && currentTab === 'charts') reelLastSeen = best.dataset.name;
+      if (best && currentTab === 'charts') { reelLastSeen = best.dataset.name; noteWorkingChart(best.dataset.name); }
     }
 
     const total = reel.list ? reel.list.length : 0;
