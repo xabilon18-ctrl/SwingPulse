@@ -1266,6 +1266,13 @@
   const wlUi = { cluster: 'all', list: 'all', cls: 'all', grp: '', sector: '', industry: '', q: '', sort: 'group', trend: 'all', ttf: 'D', mode: 'lists',
                  scope: 'all', stack: 'all', near: 'all', nearWithin: 0.5 };
   let wlEdit = false;   // list edit mode — never persisted
+  // MOVE SEVERAL AT ONCE (user, 2026-11-30: "select multiple instruments and
+  // move up and down ... that auto scrolls in the direction i am moving in").
+  // In Edit list, a tap on a row ticks it; the bar at the bottom moves every
+  // ticked row one place per tap, and keeps going while held. The page
+  // scrolls with them, so the leading ticked row stays where it is on screen.
+  // In memory only; cleared when Edit list closes.
+  const wlSel = new Set();
   try { Object.assign(wlUi, JSON.parse(localStorage.getItem('swingpulse-wl-ui') || '{}')); } catch (_) {}
   if (wlUi.ttf === '30m') wlUi.ttf = '1H';
 
@@ -2237,7 +2244,10 @@
     // a bar to rename, delete or move the whole list among the others.
     const cur = lists.find(l => l.id === wlUi.list);
     if (!cur) wlEdit = false;
+    if (!wlEdit || !cur) wlSel.clear();
+    else for (const n of [...wlSel]) if (!cur.items.includes(n)) wlSel.delete(n);
     body.classList.toggle('wl2-editing', !!(wlEdit && cur));
+    wlSelBarSync(cur);
     if (wlEdit && cur) {
       const li = lists.indexOf(cur);
       const byName = Object.fromEntries(allData.map(d => [d.instrument_name, d]));
@@ -2247,17 +2257,21 @@
           <button class="wl2-ebtn" data-wl-adddiv>+ Division</button>
           <button class="wl2-ebtn" data-wl-rename>Rename</button>
           <button class="wl2-ebtn wl2-danger" data-wl-dellist>Delete list</button>
+          <div class="wl2-ehint">Tap rows to tick them, then move them together with ▲ Up / ▼ Down (hold to keep moving).</div>
         </div>`
         + (cur.items.length ? cur.items.map((n, i) => {
-          if (wlIsDiv(n)) return `<div class="wl2-erow wl2-ediv" data-n="${escText(n)}">
-            <span class="wl2-names"><span class="wl2-divname">${escText(n.slice(1))}</span></span>
+          const sel = wlSel.has(n);
+          const ck = `<span class="wl2-eck" aria-hidden="true">${sel ? '✓' : ''}</span>`;
+          const selAttrs = `role="checkbox" aria-checked="${sel}" tabindex="0"`;
+          if (wlIsDiv(n)) return `<div class="wl2-erow wl2-ediv${sel ? ' sel' : ''}" data-n="${escText(n)}" ${selAttrs}>
+            ${ck}<span class="wl2-names"><span class="wl2-divname">${escText(n.slice(1))}</span></span>
             <button class="wl2-mv" data-wl-rendiv="${escText(n)}" aria-label="Rename division">✎</button>
             <button class="wl2-mv wl2-x" data-wl-rmx="${escText(n)}" aria-label="Remove division">✕</button>
             <span class="wl2-grip" aria-label="Drag to move">${WL_GRIP}</span>
           </div>`;
           const d = byName[n] || { asset_class: '' };
-          return `<div class="wl2-erow" data-n="${escText(n)}">
-            ${wlBadge(n, d.asset_class)}
+          return `<div class="wl2-erow${sel ? ' sel' : ''}" data-n="${escText(n)}" ${selAttrs}>
+            ${ck}${wlBadge(n, d.asset_class)}
             <span class="wl2-names"><span class="wl2-sym">${escText(n)}</span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span></span>
             <button class="wl2-mv wl2-x" data-wl-rmx="${escText(n)}" aria-label="Remove">✕</button>
             <span class="wl2-grip" aria-label="Drag to move">${WL_GRIP}</span>
@@ -2526,6 +2540,98 @@
     }
     return document.scrollingElement;
   }
+  // One step for every ticked row: up (-1) or down (1). A row stops at the
+  // end of the list or against another ticked row, so a ticked block moves as
+  // one. Returns whether anything moved.
+  function wlSelStep(dir) {
+    const l = wlStore.lists.find(x => x.id === wlUi.list);
+    if (!l || !wlEdit || !wlSel.size) return false;
+    const items = l.items;
+    const idx = items.map((n, i) => (wlSel.has(n) ? i : -1)).filter(i => i >= 0);
+    if (!idx.length) return false;
+    const lead = items[dir < 0 ? idx[0] : idx[idx.length - 1]];
+    const rowOf = n => document.querySelector(`#wl2Body .wl2-erow[data-n="${CSS.escape(n)}"]`);
+    const r0 = rowOf(lead), before = r0 ? r0.getBoundingClientRect().top : null;
+    let moved = false;
+    const swap = (i, j) => { [items[i], items[j]] = [items[j], items[i]]; moved = true; };
+    if (dir < 0) { for (const i of idx) if (i > 0 && !wlSel.has(items[i - 1])) swap(i, i - 1); }
+    else { for (const i of idx.reverse()) if (i < items.length - 1 && !wlSel.has(items[i + 1])) swap(i, i + 1); }
+    if (!moved) return false;
+    renderWatchlist();
+    // Follow the move: the leading ticked row stays put and the list scrolls.
+    const r1 = rowOf(lead);
+    if (r1 && before != null) {
+      // 'instant': html{} has scroll-behavior: smooth, and an animated
+      // scroll would still be under way at the next step and fall behind.
+      const sc = wlScrollParent(document.getElementById('wl2Body'));
+      const top = sc.scrollTop + r1.getBoundingClientRect().top - before;
+      try { sc.scrollTo({ top, behavior: 'instant' }); } catch (_) { sc.scrollTop = top; }
+    }
+    return true;
+  }
+  // The bar: built once and kept outside the list body, so a held button is
+  // not replaced under the finger when the rows redraw.
+  function wlSelBarSync(cur) {
+    let bar = document.getElementById('wl2SelBar');
+    const pane = document.getElementById('pane-watchlist');
+    if (!bar && pane) {
+      bar = document.createElement('div');
+      bar.id = 'wl2SelBar'; bar.className = 'wl2-selbar'; bar.hidden = true;
+      bar.innerHTML = `<span class="wl2-sel-n"></span>
+        <button type="button" class="wl2-sel-btn" data-sel-step="-1" aria-label="Move ticked rows up">▲ Up</button>
+        <button type="button" class="wl2-sel-btn" data-sel-step="1" aria-label="Move ticked rows down">▼ Down</button>
+        <button type="button" class="wl2-sel-btn wl2-sel-clear" data-sel-clear>Clear</button>`;
+      pane.appendChild(bar);
+      wlSelBarWire(bar);
+    }
+    if (!bar) return;
+    const on = !!(wlEdit && cur && wlSel.size);
+    bar.hidden = !on;
+    pane.classList.toggle('wl2-selecting', on);
+    if (!on) return;
+    const idx = cur.items.map((n, i) => (wlSel.has(n) ? i : -1)).filter(i => i >= 0);
+    // Up is spent once the ticked rows fill the top of the list; Down likewise.
+    const upDone = idx.every((i, k) => i === k);
+    const downDone = idx.every((i, k) => i === cur.items.length - idx.length + k);
+    bar.querySelector('.wl2-sel-n').textContent = `${wlSel.size} ticked`;
+    bar.querySelector('[data-sel-step="-1"]').disabled = upDone;
+    bar.querySelector('[data-sel-step="1"]').disabled = downDone;
+  }
+  function wlSelBarWire(bar) {
+    let timer = 0, held = false;
+    const stop = () => {
+      if (!held) return;
+      held = false; clearTimeout(timer); timer = 0;
+      wlSave();
+    };
+    bar.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-sel-step]');
+      if (!b || b.disabled) return;
+      e.preventDefault();
+      const dir = Number(b.dataset.selStep);
+      held = true;
+      // One step now; held, it repeats and speeds up.
+      let wait = 380;
+      const go = () => {
+        if (!held) return;
+        if (!wlSelStep(dir)) return stop();
+        wait = Math.max(70, wait * 0.8);
+        timer = setTimeout(go, wait);
+      };
+      if (!wlSelStep(dir)) return stop();
+      timer = setTimeout(go, wait);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => bar.addEventListener(t, stop));
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('blur', stop);
+    bar.addEventListener('click', e => {
+      if (e.target.closest('[data-sel-clear]')) { wlSel.clear(); return renderWatchlist(); }
+      // A keyboard press has no pointer: one step, saved.
+      const b = e.target.closest('[data-sel-step]');
+      if (b && !b.disabled && e.detail === 0 && wlSelStep(Number(b.dataset.selStep))) wlSave();
+    });
+  }
+
   function wlDragStart(e, grip) {
     const row = grip.closest('.wl2-erow'), body = row && row.parentElement;
     if (!row || !body) return;
@@ -2553,12 +2659,21 @@
       if (v) { scroller.scrollTop += v; place(); }
       raf = requestAnimationFrame(tick);
     };
-    const move = ev => { y = ev.clientY; place(); };
-    const end = () => {
+    // On the WINDOW, not the grip (2026-11-30, a phone screenshot of three
+    // rows left floating): the lifted row has pointer-events: none, and
+    // iPhone Safari then sends the finger's move and lift past the grip even
+    // with pointer capture, so the drag never ended and the row stayed up.
+    const id = e.pointerId;
+    const move = ev => { if (ev.pointerId !== id) return; y = ev.clientY; place(); };
+    let ended = false;
+    const end = ev => {
+      if (ended || (ev && ev.pointerId != null && ev.pointerId !== id)) return;
+      ended = true;
       cancelAnimationFrame(raf);
-      grip.removeEventListener('pointermove', move);
-      grip.removeEventListener('pointerup', end);
-      grip.removeEventListener('pointercancel', end);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('blur', end);
       ph.replaceWith(row);
       row.removeAttribute('style'); row.classList.remove('wl2-lifted');
       const order = [...body.querySelectorAll('.wl2-erow')].map(x => x.dataset.n);
@@ -2567,9 +2682,10 @@
       }
     };
     try { grip.setPointerCapture(e.pointerId); } catch (_) {}
-    grip.addEventListener('pointermove', move);
-    grip.addEventListener('pointerup', end);
-    grip.addEventListener('pointercancel', end);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('blur', end);
     raf = requestAnimationFrame(tick);
   }
 
@@ -2577,6 +2693,10 @@
   (function wlWire() {
     const pane = document.getElementById('pane-watchlist');
     if (!pane) return;
+    // A ticked-row checkbox answers Space and Enter like a tap.
+    pane.addEventListener('keydown', e => {
+      if ((e.key === ' ' || e.key === 'Enter') && e.target.classList?.contains('wl2-erow')) { e.preventDefault(); e.target.click(); }
+    });
     pane.addEventListener('pointerdown', e => {
       const g = e.target.closest('.wl2-grip');
       if (g && (e.button === 0 || e.pointerType !== 'mouse')) wlDragStart(e, g);
@@ -2637,6 +2757,13 @@
         }
         const rx = t.closest('[data-wl-rmx]');
         if (rx) { l.items = l.items.filter(n => n !== rx.dataset.wlRmx); wlSave(); return renderWatchlist(); }
+        // A tap on a row (not its buttons or grip) ticks it or unticks it.
+        const er = wlEdit && t.closest('.wl2-erow');
+        if (er && !t.closest('button, .wl2-grip')) {
+          const n = er.dataset.n;
+          if (wlSel.has(n)) wlSel.delete(n); else wlSel.add(n);
+          return renderWatchlist();
+        }
         const lm = t.closest('[data-wl-lmove]');
         if (lm) {
           const L = wlStore.lists, i = L.indexOf(l), j = i + Number(lm.dataset.wlLmove);
