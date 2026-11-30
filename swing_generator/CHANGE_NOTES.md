@@ -7,6 +7,23 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-30 WATCHLIST: WORKING CHART TINT, TRADES BUTTON, BACK TO TOP. app.js v694,
+style.css v475. User (screenshot of a grey AUDCHF row): "the tint like this showing the chart i
+am working on or last worked on and the way to move to the top if i was at the bottom of the
+list", "if say I have a trade in an instrument I also need a way to locate them quickly".
+The grey in the screenshot was a leftover tap highlight, not a feature; it is now a real one.
+- Working chart: `wlWorking`, stored per user on the device (`sp-working-chart`), set by
+  `noteWorkingChart()` wherever `reelLastSeen` moves (chart screen opened, reel scrolled,
+  chart closed). Its Watchlist row gets `.wl2-working` (soft tint) and `aria-current`.
+- Trades (the user chose: a trade is a Buy or Sell chart marker, any timeframe):
+  `wlTradeSide()` reads the last-placed marker's side. Such rows get a green/red left edge
+  (`.wl2-trade-buy|sell`) and a BUY/SELL tag after the symbol. The `#wl2Trades` button
+  beside Sort ("Trades N", hidden with none) shows All markets with the "My Buy / Sell
+  markers" scope, every other filter and the search cleared; a second tap restores the
+  view it replaced (`wlTradesBack`).
+- Back to top: `#wl2Top`, fixed bottom right above the tab bar, shown once the page is
+  scrolled 1.5 screens down (`wlTopSync` on scroll).
+
 2026-11-29 (later) LIVE BAR: PULSE ONLY, NO DOT. app.js v693, style.css v474. User: "On the
 active bar remove the dot and leave the pulse".
 - `reelChartSvg` live marker (`.reel-live-mark`) draws only the pulsing halo
