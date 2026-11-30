@@ -1309,6 +1309,37 @@
         }
     return side;
   }
+  // Where an instrument's Buy / Sell markers are: one entry per timeframe.
+  // A timeframe the app no longer charts (4H, 30m) still counts, and is named
+  // as an old chart: a marker there cannot be reached from any chart.
+  const WL_TF_NAME = { '1H': '1H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
+  function wlTradeMarks(name) {
+    const live = new Set(tabTfs('charts'));
+    const out = [];
+    for (const [tf, list] of Object.entries(instChannels[name] || {})) {
+      const n = (Array.isArray(list) ? list : []).filter(d => d && (d.side === 'buy' || d.side === 'sell')).length;
+      if (n) out.push({ tf, n, label: live.has(tf) ? WL_TF_NAME[tf] || tf : `${tf} (old chart)` });
+    }
+    return out;
+  }
+  // DELETE FROM THE LIST (user, 2026-11-30: "Some i am finding it difficult to
+  // find and delete. Can i have an option to delete them from the list?").
+  // Every Buy / Sell marker on every timeframe, old charts included; other
+  // drawings stay. channelSave stamps each changed chart, so the deletion
+  // syncs to the other devices like a deletion made on the chart.
+  function wlDeleteTradeMarks(name) {
+    const per = instChannels[name];
+    if (!per) return 0;
+    let n = 0;
+    for (const tf of Object.keys(per)) {
+      const list = per[tf];
+      if (!Array.isArray(list)) continue;
+      const keep = list.filter(d => !(d && (d.side === 'buy' || d.side === 'sell')));
+      if (keep.length !== list.length) { n += list.length - keep.length; per[tf] = keep; }
+    }
+    if (n) channelSave();
+    return n;
+  }
   function wlTradeCount() {
     const live = new Set(allData.map(d => d.instrument_name));
     return Object.keys(instChannels).filter(n => live.has(n) && !HIDDEN_INSTRUMENTS.has(n) && wlTradeSide(n)).length;
@@ -2365,6 +2396,7 @@
     wlCloseSheet();
     const lists = wlStore.lists;
     const x = wlQuote(name);
+    const marks = wlTradeMarks(name), total = marks.reduce((a, m) => a + m.n, 0);
     const el = document.createElement('div');
     el.className = 'wl2-sheet-wrap';
     el.innerHTML = `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
@@ -2372,6 +2404,7 @@
         ${x ? `<div class="wl2-sheet-px">${wlFmtPrice(x.p)} <span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlFmtPct(x.pct)}</span></div>` : ''}</div>
       <button class="wl2-act" data-wl-act="chart">Open chart in app</button>
       <button class="wl2-act" data-wl-act="details">Details &amp; signal</button>
+      ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">Delete Buy / Sell marker${total === 1 ? '' : 's'}<small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
       ${lists.map(l => l.items.includes(name)
         ? `<button class="wl2-act" data-wl-act="rm" data-id="${escText(l.id)}">Remove from ${escText(l.name)}</button>`
         : `<button class="wl2-act" data-wl-act="add" data-id="${escText(l.id)}">Add to ${escText(l.name)}</button>`).join('')}
@@ -2384,6 +2417,12 @@
       const act = b.dataset.wlAct, list = lists.find(l => l.id === b.dataset.id);
       if (act === 'chart') { wlCloseSheet(); openChartFor(name, wlShownSet()); }
       else if (act === 'details') { wlCloseSheet(); wlModalFrom = { name, set: wlShownSet() }; openModal(name); }
+      // Two taps: the first asks, the second deletes.
+      else if (act === 'rmtrade' && !b.classList.contains('armed')) {
+        b.classList.add('armed');
+        b.innerHTML = `Tap again to delete ${total} marker${total === 1 ? '' : 's'}`;
+      }
+      else if (act === 'rmtrade') { wlDeleteTradeMarks(name); wlCloseSheet(); renderWatchlist(); }
       else if (act === 'add' && list) { list.items.push(name); wlSave(); wlCloseSheet(); renderWatchlist(); }
       else if (act === 'rm' && list) { list.items = list.items.filter(n => n !== name); wlSave(); wlCloseSheet(); renderWatchlist(); }
       else if (act === 'addnew') { const l = wlNewList(); if (l) { l.items.push(name); wlSave(); } wlCloseSheet(); renderWatchlist(); }

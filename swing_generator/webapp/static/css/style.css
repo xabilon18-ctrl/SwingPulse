@@ -6349,3 +6349,7 @@ button, [role="button"] { touch-action: manipulation; }
 }
 .wl2-top.show { opacity: 1; transform: none; pointer-events: auto; }
 @media (min-width: 768px) { .wl2-top { bottom: 24px; } }
+/* Delete Buy / Sell markers from the row's sheet (2026-11-30): red, two taps. */
+.wl2-act.wl2-act-del { color: var(--sell); }
+.wl2-act.wl2-act-del small { display: block; margin-top: 2px; font-size: .74rem; color: var(--text-muted); }
+.wl2-act.wl2-act-del.armed { background: var(--sell); border-color: var(--sell); color: #fff; font-weight: 700; }
