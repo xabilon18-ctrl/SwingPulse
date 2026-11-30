@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-11-30 (latest) EDIT LIST: TICK SEVERAL ROWS AND MOVE THEM; DRAG NO LONGER STICKS ON IPHONE.
+app.js v696, style.css v477. User: "select multiple instruments and move up and down with an
+option to move up or down that auto scrolls in the direction i am moving in", then a phone
+screenshot of three rows left floating in Edit list: "Then how do i fit or put them in".
+- Edit list: a tap on a row (not ✕, ✎ or the grip) ticks it (`wlSel`, in memory, cleared when
+  Edit list closes). With any ticked, `#wl2SelBar` sits above the tab bar: "N ticked",
+  ▲ Up, ▼ Down, Clear. `wlSelStep(dir)` moves every ticked row one place; a row stops at the
+  list's end or against another ticked row, so a ticked block moves as one. Held, it repeats
+  (380 ms, speeding to 70 ms). After each step the page scrolls so the leading ticked row
+  stays at the same place on screen (instant scroll: html{} is smooth-scrolling, which fell
+  behind). Saved once on release. Up/Down disable when the ticked rows fill that end.
+- Drag fix (`wlDragStart`): move/up/cancel are listened for on the window, not the grip. The
+  lifted row has pointer-events: none, and iPhone Safari then sent the finger's move and lift
+  past the grip despite pointer capture, so a drag never ended and the row stayed up.
+
 2026-11-30 (later) DELETE BUY / SELL MARKERS FROM THE WATCHLIST; LISTS AS A DROPDOWN. app.js v695, style.css v476.
 User: "Some i am finding it difficult to find and delete. Can i have an option to delete them
 from the list?"

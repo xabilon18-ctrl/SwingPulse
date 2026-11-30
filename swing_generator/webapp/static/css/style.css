@@ -6368,3 +6368,26 @@ button, [role="button"] { touch-action: manipulation; }
   border: 1.5px solid var(--border); color: var(--text-muted); }
 .wl2-sub-opt.on .wl2-sub-ck { background: var(--accent); border-color: var(--accent); color: #1a1206; }
 .wl2-sub-new { color: var(--text-muted); }
+/* Edit list: tick several rows and move them together (2026-11-30). */
+.wl2-ehint { flex-basis: 100%; font-size: .74rem; color: var(--text-muted); padding-top: 2px; }
+.wl2-erow { cursor: pointer; -webkit-user-select: none; user-select: none; }
+.wl2-erow.sel { background: var(--accent-glow); }
+.wl2-eck { flex: none; width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center;
+  border: 1.5px solid var(--border); font-size: .78rem; font-weight: 800; color: #1a1206; }
+.wl2-erow.sel .wl2-eck { background: var(--accent); border-color: var(--accent); }
+.wl2-erow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wl2-selbar {
+  position: fixed; left: 12px; right: 12px; z-index: 95;
+  bottom: calc(84px + max(calc(env(safe-area-inset-bottom, 0px) - 14px), 0px));
+  max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.28);
+}
+.wl2-selbar[hidden] { display: none; }
+.wl2-sel-n { flex: 1; min-width: 0; font-size: .86rem; font-weight: 700; white-space: nowrap; }
+.wl2-sel-btn { flex: none; height: 44px; padding: 0 14px; border-radius: 12px; cursor: pointer; font: inherit; font-size: .92rem; font-weight: 700;
+  background: var(--accent); color: #1a1206; border: 0; touch-action: none; -webkit-user-select: none; user-select: none; }
+.wl2-sel-btn:disabled { opacity: .35; cursor: default; }
+.wl2-sel-btn.wl2-sel-clear { background: none; color: var(--text-muted); border: 1px solid var(--border); font-weight: 600; }
+#pane-watchlist.wl2-selecting .wl2-body { padding-bottom: 84px; }
+#pane-watchlist.wl2-selecting .wl2-top { display: none; }
+@media (min-width: 768px) { .wl2-selbar { bottom: 20px; } }
