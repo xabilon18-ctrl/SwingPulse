@@ -117,7 +117,13 @@ module.exports = async browser => {
   await s.page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
   await s.page.waitForFunction(() => {
     const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b;
-    return b && b.forming && b.t[b.t.length - 1] === b.forming.t;
+    // The forming hour is on the whole bundle; ctx.b is the window on screen
+    // (reelSlice), which keeps only the bars. The 1H opening view is last
+    // month plus this one, so early in a month it is shorter than the
+    // fixture's history and ctx.b is a slice without `forming` (2026-12-01:
+    // this wait timed out on the 1st while the chart showed the hour).
+    const f = b && (b._src || b).forming;
+    return f && b.t[b.t.length - 1] === f.t;
   }, null, { timeout: 60000 });
   const h1 = +(s.hourClose * 1.01).toFixed(4);
   s.live = h1;

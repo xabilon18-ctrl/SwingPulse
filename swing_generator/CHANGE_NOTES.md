@@ -35,6 +35,11 @@ then "Arrows too long", then "Yes put multiple and a shade to make them less vis
   painted in the under-layer with the band, so candles and MAs stay above them. While the
   channel is edited they stay above the drawing panel (bottom 40% of the plot).
 - Test: channel_layers_checks (run from app_smoke).
+- Same PR, test fix: live_last_bar_checks waited for `forming` on ctx.b, the window on screen
+  (reelSlice), which never carries it. The 1H opening view is last month plus this one, so on
+  the 1st of a month it is shorter than the fixture's 46 days and ctx.b is a slice: the wait
+  timed out on 2026-12-01 (also on unchanged main) while the chart showed the hour. It now reads
+  `(b._src || b).forming`.
 
 2026-11-30 (latest) EDIT LIST: TICK SEVERAL ROWS AND MOVE THEM; DRAG NO LONGER STICKS ON IPHONE.
 app.js v696, style.css v477. User: "select multiple instruments and move up and down with an
