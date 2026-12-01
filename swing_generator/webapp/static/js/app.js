@@ -10107,13 +10107,13 @@
   // screen (over the price history too: the user's second sketch drew them
   // there) and staggered between the two halves, pointing forward in time so
   // they read the slope: up-right on a rising channel, down-right on a
-  // falling one. Faint (CSS): a slim open chevron in the channel's ink over a
+  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Faint (CSS): a slim open chevron in the channel's ink over a
   // soft white halo, both well under full strength, and painted in the
   // under-layer with the band, so the candles and MAs stay on top. A band
   // too thin to hold two lanes takes one, on the midline. While the channel
   // is being edited they keep above the drawing panel, as the handles do.
   const CH_ARROW_LEN = 110;
-  function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing) {
+  function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing, xAnchor) {
     if (!ch.arrow) return '';
     const k = Math.sqrt(1 + slope * slope), ux = 1 / k, uy = slope / k;
     const across = Math.abs(dDn - dUp) / k;              // band width, perpendicular
@@ -10133,18 +10133,25 @@
     const len = CH_ARROW_LEN, head = Math.min(22, lane * 0.4);
     if (!(head > 8)) return '';
     const halfX = len / 2 * ux;                          // half an arrow, in x
-    const stepX = (len * 2.2) * ux;                      // one arrow per lane per step
+    // Well spaced (user: "my arrows are not next to each other and also have
+    // space in between"): 4.5 lengths apart along each half, the second half
+    // offset by half that, so no two arrows sit side by side.
+    const stepS = len * 4.5;                             // along the channel, per lane
     const lanes = offs.map(o => span(o, XA, XB));
     const f = v => v.toFixed(1);
     let path = '';
     offs.forEach((o, li) => {
       const r = lanes[li];
       if (!r || r[1] - r[0] < 2 * halfX) return;
-      // Lanes share one grid along the channel, the second half a step on,
-      // so the arrows alternate between the halves.
-      const phase = li * stepX / 2;
-      let c = Math.ceil((r[0] + halfX - phase) / stepX) * stepX + phase;
-      for (let n = 0; c + halfX <= r[1] && n < 12; c += stepX, n++) {
+      // Lanes share one grid measured ALONG the channel (s = x*k + y*uy: a
+      // point on the upper lane sits further along a falling channel than the
+      // lower-lane point straight below it), the second half half a step on,
+      // so the arrows alternate between the halves. Pinned to the channel's
+      // first anchor, so a pan carries the arrows with it.
+      const s0 = (Number.isFinite(xAnchor) ? xAnchor : 0) * k + li * stepS / 2 - o * uy;
+      const toX = sv => sv / k;                       // along-position -> x on this lane
+      let sAt = Math.ceil(((r[0] + halfX) * k - s0) / stepS) * stepS + s0;
+      for (let n = 0, c = toX(sAt); c + halfX <= r[1] && n < 12; sAt += stepS, c = toX(sAt), n++) {
         const cy = yAtX(c) + o;
         const tx = c + halfX, ty = cy + uy * len / 2, sx = c - halfX, sy = cy - uy * len / 2;
         const bx = tx - ux * head, by = ty - uy * head, w = head * 0.72;
@@ -10323,7 +10330,7 @@
     }
 
     // Arrows go under the price with the band (into the under-layer).
-    let arrows = reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing);
+    let arrows = reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing, x1);
     if (arrows && reelUnderSink) { reelUnderSink.push(arrows); arrows = ''; }
     return band + divs + arrows
       + seg(dUp,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)

@@ -28,7 +28,9 @@ then "Arrows too long", then "Yes put multiple and a shade to make them less vis
   multiple and a shade to make them less visible", then a second sketch with arrows over the
   price history as well. `reelChannelArrow` now draws short arrows (110 units) down the middle
   of each half of the band (the midline when the band is under 90 units across), repeated
-  every 2.2 lengths along everything on screen and staggered between the halves, pointing
+  every 4.5 lengths along everything on screen (2.2 first: "my arrows are not next to each
+  other and also have space in between"), the second half offset by half a step so none sit
+  side by side, the grid pinned to the channel's first anchor so a pan carries them, pointing
   forward in time so they follow the slope. Faint: ink at 32% over a white halo at 40%, and
   painted in the under-layer with the band, so candles and MAs stay above them. While the
   channel is edited they stay above the drawing panel (bottom 40% of the plot).
