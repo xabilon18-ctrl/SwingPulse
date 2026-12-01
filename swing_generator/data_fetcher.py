@@ -1228,7 +1228,7 @@ def fetch_all_5m(instruments: list[dict], force_refresh: bool = False,
     # steps, so nothing downstream changes.
     # US cash indices (and the Nikkei) are charted at 5m on their nearly-24h
     # FUTURES (H4_SOURCE: ^GSPC -> ES=F, ^DJI -> YM=F, ^NDX -> NQ=F, ^RUT ->
-    # RTY=F, ^N225 -> NKD=F, ^MID -> EMD=F) — user, 2026-09-24: "indices run throughout, why
+    # RTY=F, ^N225 -> NKD=F) — user, 2026-09-24: "indices run throughout, why
     # not these?". The cash index only prints 13:30-20:00 UTC, so its 5m chart
     # sat on yesterday's close all morning while the CFD the user trades moved.
     # Fetched under the CONTRACT's name, as the hourly feed was.
@@ -1268,7 +1268,6 @@ def fetch_all_5m(instruments: list[dict], force_refresh: bool = False,
 FIVE_MIN_LEVEL_REF = {
     '^GSPC': '^GSPC', '^NDX': '^NDX', '^DJI': '^DJI', '^RUT': '^RUT',  # via ES/NQ/YM/RTY=F
     '^N225': '^N225',                                                 # via NKD=F
-    '^MID':  '^MID',                                                  # via EMD=F
     'GC=F':  'XAUT-USD',   # spot gold: XAUT read 4,270.0 when TradingView spot did
 }
 # Basis = rolling MEDIAN of (source - reference) over the last 24h of bars the

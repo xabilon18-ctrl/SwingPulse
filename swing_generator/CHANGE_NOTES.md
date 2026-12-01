@@ -7,18 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-01 (evening) THREE INDICES ADDED: US400, GERMID50, USFANG. freshness.js v9. User sent the
+2026-12-01 (evening) TWO INDICES ADDED: GERMID50, USFANG. freshness.js v9. User sent the
 broker's Equity Indices list: "Does yahoo have these? If yes and i am missing please add list but don't
-deploy yet". Of the cash indices on that list only three were missing; each was checked on Yahoo first
+deploy yet". Of the cash indices on that list three were missing; each was checked on Yahoo first
 (daily history and 1h bars):
-- US400 → `^MID` (S&P MidCap 400, daily from 1981). Charted at 1H/5m on `EMD=F` like the other US
-  indices (`H4_SOURCE`; 1h bars 0–23 UTC verified), level-matched to `^MID` (`FIVE_MIN_LEVEL_REF`).
-  The broker's US400Cash read 3,455 when `^MID` read 3,650: a 5.6% gap, so the broker may price a
-  different series. Check before trading off the levels.
 - GERMID50 → `^MDAXI` (MDAX, daily from 1996). Cash session only: `H4_SESSION_NORMALIZE`, and
   `freshness.js INDEX_SESSIONS` (Frankfurt hours).
 - USFANG → `^NYFANG` (NYSE FANG+, daily from 2014). Cash session only, as above (New York hours).
-  Yahoo reports no volume for `^MID` and `^NYFANG`; the volume features read nothing for them.
+  Yahoo reports no volume for `^NYFANG`; the volume features read nothing for it.
+- US400 (`^MID`, futures `EMD=F`) was added, then left out at the user's request ("Leave out us400"):
+  the broker's US400Cash read 3,455 when `^MID` read 3,650.
 Not added: the broker's DEC26 futures. They duplicate cash indices already listed, and Yahoo's
 continuous `=F` contracts roll, which steps the MAs; several (GER40, UK100, EU50, FRA40, SWI20, USDX,
 VIX) have no Yahoo future at all.

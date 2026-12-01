@@ -28,7 +28,7 @@
   // print only in their exchange's regular hours, so before the open they read
   // "Opens 10:00" instead of a red "No recent quote". [zone, [[open, close]...]]
   // in local minutes; Hong Kong breaks for lunch. Indices priced from a
-  // near-24h future (US500 via ES=F, US100, US30, RUSSELL, US400, NI225) are NOT
+  // near-24h future (US500 via ES=F, US100, US30, RUSSELL, NI225) are NOT
   // here — their quote keeps printing outside cash hours. Yahoo carries no
   // usable future for these (measured 2026-11-02, PR #120).
   const EU = [[540, 1050]];

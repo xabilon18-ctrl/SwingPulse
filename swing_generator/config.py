@@ -191,7 +191,6 @@ H4_SOURCE = {
     '^DJI':  'YM=F',    # US30
     '^RUT':  'RTY=F',   # RUSSELL
     '^N225': 'NKD=F',   # NI225
-    '^MID':  'EMD=F',   # US400 (added 2026-12-01; 1h bars 0–23 UTC verified)
 }
 
 # Charted as 24h contracts but with no usable yfinance future — scale the

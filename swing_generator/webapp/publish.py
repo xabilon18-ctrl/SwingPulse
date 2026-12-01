@@ -280,7 +280,6 @@ def build_names():
         'NQ=F':   'Nasdaq Futures',
         'YM=F':   'Dow Futures',
         'RTY=F':  'Russell 2000 Futures',
-        'EMD=F':  'S&P MidCap 400 Futures',
         # Currency pairs
         'EURUSD=X': 'EUR/USD',
         'GBPUSD=X': 'GBP/USD',
@@ -296,7 +295,6 @@ def build_names():
         '^DJI':   'Dow Jones',
         '^IXIC':  'Nasdaq',
         '^RUT':   'Russell 2000',
-        '^MID':   'S&P MidCap 400',
         '^NYFANG': 'NYSE FANG+',
         '^MDAXI': 'MDAX (Germany Mid 50)',
         '^VIX':   'CBOE Volatility Index',
