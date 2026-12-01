@@ -9461,7 +9461,7 @@
     if (reelDrawLocked) return `<rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="4" class="reel-ch-h reel-ch-move is-locked"/>`;
     const cls = isActive ? 'reel-ch-h reel-ch-move' : 'reel-ch-h reel-ch-move is-idle';
     return `<rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="4" class="${cls}" data-h="m" data-ci="${idx}"/>` +
-           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="reel-ch-grab" data-h="m" data-ci="${idx}"/>`;
+           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${+r.toFixed(1)}" class="reel-ch-grab" data-h="m" data-ci="${idx}"/>`;
   }
 
   // Where a move handle sits along a line from (xa,ya) to (xb,yb): its middle,
@@ -10233,7 +10233,7 @@
       const hx = (x, y, id, r = 42) => !(x >= L.x0 - 2 && x <= L.x1 + 2) ? ''
         : ch.locked ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" class="reel-ch-h is-locked"/>`
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" class="${hcls}" data-h="${id}" data-ci="${idx}"/>` +
-          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="reel-ch-grab" data-h="${id}" data-ci="${idx}"/>`;
+          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${+r.toFixed(1)}" class="reel-ch-grab" data-h="${id}" data-ci="${idx}"/>`;
       // Four: both ENDS of the midline, and both EDGES. Each edge moves on its
       // own. The end handles sit ON the midline — the spine is not drawn, and a
       // handle floating on an invisible line is not a thing you can aim at.
