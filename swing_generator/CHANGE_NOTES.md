@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-01 (later) CHANNEL GRAB CIRCLES WRITE r="42" AGAIN. app.js v698. The release after #304
+stopped at the release-check preview: chart_readability_browser wants a full-size grab circle's
+`r` to read exactly "42", and #304 wrote every radius with `toFixed(1)` ("42.0"). Radii are now
+written as a number (`+r.toFixed(1)`): "42" at full size, one decimal only when cut down beside
+another handle. Same size on screen either way.
+
 2026-12-01 CHANNEL: BAND UNDER THE PRICE, MOVE SQUARE ALWAYS IN THE MIDDLE, DIRECTION ARROWS.
 app.js v697, style.css v478, drawing-toolbar.js v18. User (VLO channel screenshot, the move square
 circled): "In the glossy channel the bars and the MAs have to be on top. Then the middle ... has to
