@@ -28,7 +28,7 @@
   // print only in their exchange's regular hours, so before the open they read
   // "Opens 10:00" instead of a red "No recent quote". [zone, [[open, close]...]]
   // in local minutes; Hong Kong breaks for lunch. Indices priced from a
-  // near-24h future (US500 via ES=F, US100, US30, RUSSELL, NI225) are NOT
+  // near-24h future (US500 via ES=F, US100, US30, RUSSELL, US400, NI225) are NOT
   // here — their quote keeps printing outside cash hours. Yahoo carries no
   // usable future for these (measured 2026-11-02, PR #120).
   const EU = [[540, 1050]];
@@ -36,8 +36,8 @@
   const INDEX_SESSIONS = {
     '^GDAXI': ['Europe/Berlin', EU], '^STOXX50E': ['Europe/Berlin', EU], '^FCHI': ['Europe/Paris', EU],
     '^IBEX': ['Europe/Madrid', EU], '^AEX': ['Europe/Amsterdam', EU], 'FTSEMIB.MI': ['Europe/Rome', EU],
-    '^SSMI': ['Europe/Zurich', EU], '^FTSE': ['Europe/London', [[480, 990]]],
-    '^SOX': ['America/New_York', [[570, 960]]], '^GSPTSE': ['America/Toronto', [[570, 960]]],
+    '^SSMI': ['Europe/Zurich', EU], '^FTSE': ['Europe/London', [[480, 990]]], '^MDAXI': ['Europe/Berlin', EU],
+    '^SOX': ['America/New_York', [[570, 960]]], '^NYFANG': ['America/New_York', [[570, 960]]], '^GSPTSE': ['America/Toronto', [[570, 960]]],
     '^HSI': ['Asia/Hong_Kong', HK], '^HSCE': ['Asia/Hong_Kong', HK], '2822.HK': ['Asia/Hong_Kong', HK],
     '^TWII': ['Asia/Taipei', [[540, 810]]], '^STI': ['Asia/Singapore', [[540, 1020]]],
     '^AXJO': ['Australia/Sydney', [[600, 960]]], '^J200.JO': ['Africa/Johannesburg', [[540, 1020]]],

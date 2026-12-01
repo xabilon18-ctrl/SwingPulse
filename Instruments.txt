@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (856)
+  GANN SCANNER — FULL INSTRUMENT LIST (859)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -37,15 +37,17 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 23   | TWT-USD       | TWTUSDT       | Crypto        | Crypto                    | Wallet
 
 ═══════════════════════════════════════════════════════════════════════════════
-  US INDICES (4)
+  US INDICES (6)  (US400, USFANG added 2026-12-01)
 ═══════════════════════════════════════════════════════════════════════════════
 24   | ^GSPC         | US500         | US Index      | Index                     | S&P 500
 25   | ^NDX          | US100         | US Index      | Index                     | Nasdaq 100
 26   | ^DJI          | US30          | US Index      | Index                     | Dow Jones 30
 27   | ^RUT          | RUSSELL       | US Index      | Index                     | Russell 2000
+863  | ^MID          | US400         | US Index      | Index                     | S&P MidCap 400
+865  | ^NYFANG       | USFANG        | US Index      | Index                     | NYSE FANG+
 
 ═══════════════════════════════════════════════════════════════════════════════
-  EUROPEAN INDICES (8)
+  EUROPEAN INDICES (9)  (GERMID50 added 2026-12-01)
 ═══════════════════════════════════════════════════════════════════════════════
 28   | ^IBEX         | SPAIN35       | EU Index      | Index                     | IBEX 35
 29   | ^FTSE         | UK100         | EU Index      | Index                     | FTSE 100
@@ -55,6 +57,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 33   | ^GDAXI        | DAX           | EU Index      | Index                     | DAX 40
 34   | ^FCHI         | FRA40         | EU Index      | Index                     | CAC 40
 35   | ^SSMI         | SW20          | EU Index      | Index                     | SMI 20
+864  | ^MDAXI        | GERMID50      | EU Index      | Index                     | MDAX 50
 
 ═══════════════════════════════════════════════════════════════════════════════
   CANADIAN INDEX (1)
@@ -1157,8 +1160,8 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 ═══════════════════════════════════════════════════════════════════════════════
   Commodities .............  18  (3 original + 12 prev + 3 new)
   Crypto ..................  59  (20 original + 19 prev + 17 new + BTCEUR, BTCGBP, BTCJPY 2026-11-27)
-  US Indices ..............   6
-  European Indices ........   8
+  US Indices ..............   8  (US400→^MID, USFANG→^NYFANG 2026-12-01)
+  European Indices ........   9  (GERMID50→^MDAXI 2026-12-01)
   Canadian Index ..........   1
   Asian Indices ...........   7  (CHINAH→^HSCE added 2026-07-12)
   Africa Index ............   1
@@ -1196,5 +1199,5 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   AI Infra ................  10  (VRT, DLR, HPE, CLS, WDC, STX, CIEN, MDB, IRM, PWR)
   XM Index ................   5  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV, CHINA_NET→KWEB)
   ─────────────────────────────
-  TOTAL .................. 856  (load_instruments() count, 2026-11-27)
+  TOTAL .................. 859  (load_instruments() count, 2026-12-01)
 ═══════════════════════════════════════════════════════════════════════════════
