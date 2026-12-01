@@ -12,21 +12,26 @@ app.js v697, style.css v478, drawing-toolbar.js v18. User (VLO channel screensho
 circled): "In the glossy channel the bars and the MAs have to be on top. Then the middle ... has to
 always be in the middle and the points on each side movable adjustable", then "add arrow in the
 chanel for direction that can be switched on and off", then a EURAUD screenshot with an arrow
-hand-drawn in each half of a falling channel: "Along these line but make the arrows complimentary nice".
+hand-drawn in each half of a falling channel: "Along these line but make the arrows complimentary nice",
+then "Arrows too long", then "Yes put multiple and a shade to make them less visible as well then deploy".
 - Layers: a channel's coloured band and its glass (`reelChannelGlass`) go into the chart's
   under-layer (`reelUnderSink`, collected by `reelChannelsSvgAll`, which now returns
-  `{ svg, under }`), painted before the ribbon fill, the MAs and the candles. Edges, divisions,
-  arrows and handles stay above the price. Other shapes' backgrounds are unchanged.
+  `{ svg, under }`), painted before the ribbon fill, the MAs and the candles, with the arrows.
+  Edges, divisions and handles stay above the price. Other shapes' backgrounds are unchanged.
 - Move square: exactly halfway between the two end dots as drawn, always. It used to step 130
   units aside when the ends were close or the channel thin. Now the width dots step aside in a
   thin channel instead, and every grab circle is cut to half the distance to its nearest handle
   (14 to 42 units), so an end dot beside the square still takes its own touch. Ends drawn on the
   same pixel still need a zoom-in to separate.
 - Arrows: Style tab "Arrow" switch (`draw-arrow`), stores `arrow: true`, off stores nothing.
-  `reelChannelArrow` draws one arrow down the middle of each half of the band (one on the
-  midline when the band is under 90 units across), side by side, pointing forward in time so
-  they follow the slope, in the space ahead of the last bar (else the middle of what is on
-  screen). Short (at most 110 units; the first cut at 200 was "too long"), slim shaft, open chevron head, round ends, channel ink at 75% over a white halo.
+  Asked in steps: one arrow, then (EURAUD sketch) one in each half, "too long", then "put
+  multiple and a shade to make them less visible", then a second sketch with arrows over the
+  price history as well. `reelChannelArrow` now draws short arrows (110 units) down the middle
+  of each half of the band (the midline when the band is under 90 units across), repeated
+  every 2.2 lengths along everything on screen and staggered between the halves, pointing
+  forward in time so they follow the slope. Faint: ink at 32% over a white halo at 40%, and
+  painted in the under-layer with the band, so candles and MAs stay above them. While the
+  channel is edited they stay above the drawing panel (bottom 40% of the plot).
 - Test: channel_layers_checks (run from app_smoke).
 
 2026-11-30 (latest) EDIT LIST: TICK SEVERAL ROWS AND MOVE THEM; DRAG NO LONGER STICKS ON IPHONE.

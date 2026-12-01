@@ -10099,20 +10099,25 @@
   // ── Direction arrows (user, 2026-12-01: "add arrow in the channel for
   // direction that can be switched on and off", then a EURAUD screenshot
   // with one hand-drawn arrow in each half of a falling channel, ahead of
-  // price: "along these line but make the arrows complimentary nice") ─────
-  // `arrow: true` on the channel; off stores no field. Two arrows, one down
-  // the middle of each half of the band, side by side, pointing forward in
-  // time, so they read the slope: up-right on a rising channel, down-right on
-  // a falling one. They sit in the empty space AHEAD of the last bar when the
-  // channel is on screen there, else in the middle of what is on screen.
-  // Styled to go with the glass: a slim shaft and an open chevron head with
-  // round ends, in the channel's ink at 75%, over a soft white halo. A band
-  // too thin to hold two takes one, on the midline.
-  function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, xLast) {
+  // price: "along these line but make the arrows complimentary nice", then
+  // "Arrows too long", then "put multiple and a shade to make them less
+  // visible") ───────────────────────────────────────────────────────────────
+  // `arrow: true` on the channel; off stores no field. Short arrows down the
+  // middle of each half of the band, repeated along ALL of it that is on
+  // screen (over the price history too: the user's second sketch drew them
+  // there) and staggered between the two halves, pointing forward in time so
+  // they read the slope: up-right on a rising channel, down-right on a
+  // falling one. Faint (CSS): a slim open chevron in the channel's ink over a
+  // soft white halo, both well under full strength, and painted in the
+  // under-layer with the band, so the candles and MAs stay on top. A band
+  // too thin to hold two lanes takes one, on the midline. While the channel
+  // is being edited they keep above the drawing panel, as the handles do.
+  const CH_ARROW_LEN = 110;
+  function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing) {
     if (!ch.arrow) return '';
     const k = Math.sqrt(1 + slope * slope), ux = 1 / k, uy = slope / k;
     const across = Math.abs(dDn - dUp) / k;              // band width, perpendicular
-    const ph = L.py1 - L.py0, yLo = L.py0 + ph * 0.06, yHi = L.py1 - ph * 0.12;
+    const ph = L.py1 - L.py0, yLo = L.py0 + ph * 0.06, yHi = L.py1 - ph * (editing ? 0.4 : 0.12);
     // Where the line at offset `off` is on screen, between xFrom and xTo.
     const span = (off, xFrom, xTo) => {
       let lo = Math.max(xFrom, L.x0) + 20, hi = Math.min(xTo, L.x1) - 20;
@@ -10120,32 +10125,33 @@
         const xa = (yLo - off - yAtX(0)) / slope, xb = (yHi - off - yAtX(0)) / slope;
         lo = Math.max(lo, Math.min(xa, xb)); hi = Math.min(hi, Math.max(xa, xb));
       } else if (yAtX(0) + off < yLo || yAtX(0) + off > yHi) return null;
-      return hi - lo > 60 ? [lo, hi] : null;
+      return hi - lo > 40 ? [lo, hi] : null;
     };
     const two = across >= 90;
     const offs = two ? [dUp + (dDn - dUp) * 0.25, dUp + (dDn - dUp) * 0.75] : [(dUp + dDn) / 2];
     const lane = two ? across / 2 : across;
-    // One x for both, where every lane is on screen: ahead of price first.
-    const pick = xFrom => {
-      let lo = -Infinity, hi = Infinity;
-      for (const o of offs) { const r = span(o, xFrom, XB); if (!r) return null; lo = Math.max(lo, r[0]); hi = Math.min(hi, r[1]); }
-      return hi - lo > 60 ? [lo, hi] : null;
-    };
-    const r = (Number.isFinite(xLast) && pick(xLast + 30)) || pick(XA);
-    if (!r) return '';
-    const len = Math.min(110, (r[1] - r[0]) * 0.4 * k);   // short (user: "Arrows too long")
-    const head = Math.min(24, len * 0.32, lane * 0.4);
-    if (!(len > 40 && head > 8)) return '';
-    const cx = (r[0] + r[1]) / 2, f = v => v.toFixed(1);
+    const len = CH_ARROW_LEN, head = Math.min(22, lane * 0.4);
+    if (!(head > 8)) return '';
+    const halfX = len / 2 * ux;                          // half an arrow, in x
+    const stepX = (len * 2.2) * ux;                      // one arrow per lane per step
+    const lanes = offs.map(o => span(o, XA, XB));
+    const f = v => v.toFixed(1);
     let path = '';
-    for (const o of offs) {
-      const cy = yAtX(cx) + o;
-      const tx = cx + ux * len / 2, ty = cy + uy * len / 2;
-      const sx = cx - ux * len / 2, sy = cy - uy * len / 2;
-      const bx = tx - ux * head, by = ty - uy * head, w = head * 0.72;
-      path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
-    }
-    return `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-halo" d="${path}"/><path class="reel-ch-arrow-ink" d="${path}"/></g>`;
+    offs.forEach((o, li) => {
+      const r = lanes[li];
+      if (!r || r[1] - r[0] < 2 * halfX) return;
+      // Lanes share one grid along the channel, the second half a step on,
+      // so the arrows alternate between the halves.
+      const phase = li * stepX / 2;
+      let c = Math.ceil((r[0] + halfX - phase) / stepX) * stepX + phase;
+      for (let n = 0; c + halfX <= r[1] && n < 12; c += stepX, n++) {
+        const cy = yAtX(c) + o;
+        const tx = c + halfX, ty = cy + uy * len / 2, sx = c - halfX, sy = cy - uy * len / 2;
+        const bx = tx - ux * head, by = ty - uy * head, w = head * 0.72;
+        path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
+      }
+    });
+    return path ? `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-halo" d="${path}"/><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
   }
 
   function reelChannelSvg(ch, b, L, sc, bw, editing, idx, isActive) {
@@ -10316,7 +10322,10 @@
       }
     }
 
-    return band + divs + reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, xAt(b.c.length - 1))
+    // Arrows go under the price with the band (into the under-layer).
+    let arrows = reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing);
+    if (arrows && reelUnderSink) { reelUnderSink.push(arrows); arrows = ''; }
+    return band + divs + arrows
       + seg(dUp,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)
       + seg(dDn,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)
       + seg(dMid, 'reel-ch reel-ch-mid' + (ch.dash ? ' is-dash' : '') + chW)
