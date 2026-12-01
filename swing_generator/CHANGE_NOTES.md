@@ -26,7 +26,7 @@ hand-drawn in each half of a falling channel: "Along these line but make the arr
   `reelChannelArrow` draws one arrow down the middle of each half of the band (one on the
   midline when the band is under 90 units across), side by side, pointing forward in time so
   they follow the slope, in the space ahead of the last bar (else the middle of what is on
-  screen). Slim shaft, open chevron head, round ends, channel ink at 75% over a white halo.
+  screen). Short (at most 110 units; the first cut at 200 was "too long"), slim shaft, open chevron head, round ends, channel ink at 75% over a white halo.
 - Test: channel_layers_checks (run from app_smoke).
 
 2026-11-30 (latest) EDIT LIST: TICK SEVERAL ROWS AND MOVE THEM; DRAG NO LONGER STICKS ON IPHONE.

@@ -10133,8 +10133,8 @@
     };
     const r = (Number.isFinite(xLast) && pick(xLast + 30)) || pick(XA);
     if (!r) return '';
-    const len = Math.min(200, (r[1] - r[0]) * 0.7 * k);
-    const head = Math.min(30, len * 0.3, lane * 0.4);
+    const len = Math.min(110, (r[1] - r[0]) * 0.4 * k);   // short (user: "Arrows too long")
+    const head = Math.min(24, len * 0.32, lane * 0.4);
     if (!(len > 40 && head > 8)) return '';
     const cx = (r[0] + r[1]) / 2, f = v => v.toFixed(1);
     let path = '';
