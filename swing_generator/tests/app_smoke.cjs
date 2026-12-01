@@ -380,6 +380,7 @@ let debugPage;
   if (!live) await require('./ladder_scale_dot_checks.cjs')(page);
   if (!live) await require('./ladder_zero_scale_checks.cjs')(page);
   if (!live) await require('./dotted_lines_checks.cjs')(page);
+  if (!live) await require('./channel_layers_checks.cjs')(page);
   if (!live) await require('./chart_tf_step_checks.cjs')(page);
   await require('./chart_autoplay_checks.cjs')(page, live);
   await require('./chart_loupe_checks.cjs')(page, live);

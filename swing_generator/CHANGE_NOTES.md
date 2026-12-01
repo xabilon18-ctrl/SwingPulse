@@ -7,6 +7,28 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-01 CHANNEL: BAND UNDER THE PRICE, MOVE SQUARE ALWAYS IN THE MIDDLE, DIRECTION ARROWS.
+app.js v697, style.css v478, drawing-toolbar.js v18. User (VLO channel screenshot, the move square
+circled): "In the glossy channel the bars and the MAs have to be on top. Then the middle ... has to
+always be in the middle and the points on each side movable adjustable", then "add arrow in the
+chanel for direction that can be switched on and off", then a EURAUD screenshot with an arrow
+hand-drawn in each half of a falling channel: "Along these line but make the arrows complimentary nice".
+- Layers: a channel's coloured band and its glass (`reelChannelGlass`) go into the chart's
+  under-layer (`reelUnderSink`, collected by `reelChannelsSvgAll`, which now returns
+  `{ svg, under }`), painted before the ribbon fill, the MAs and the candles. Edges, divisions,
+  arrows and handles stay above the price. Other shapes' backgrounds are unchanged.
+- Move square: exactly halfway between the two end dots as drawn, always. It used to step 130
+  units aside when the ends were close or the channel thin. Now the width dots step aside in a
+  thin channel instead, and every grab circle is cut to half the distance to its nearest handle
+  (14 to 42 units), so an end dot beside the square still takes its own touch. Ends drawn on the
+  same pixel still need a zoom-in to separate.
+- Arrows: Style tab "Arrow" switch (`draw-arrow`), stores `arrow: true`, off stores nothing.
+  `reelChannelArrow` draws one arrow down the middle of each half of the band (one on the
+  midline when the band is under 90 units across), side by side, pointing forward in time so
+  they follow the slope, in the space ahead of the last bar (else the middle of what is on
+  screen). Slim shaft, open chevron head, round ends, channel ink at 75% over a white halo.
+- Test: channel_layers_checks (run from app_smoke).
+
 2026-11-30 (latest) EDIT LIST: TICK SEVERAL ROWS AND MOVE THEM; DRAG NO LONGER STICKS ON IPHONE.
 app.js v696, style.css v477. User: "select multiple instruments and move up and down with an
 option to move up or down that auto scrolls in the direction i am moving in", then a phone

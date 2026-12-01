@@ -504,7 +504,7 @@
   const DRAW_MUTATING_ACTS = new Set([
     'channel-add', 'view-mark', 'draw-ext', 'draw-lock', 'draw-dup', 'draw-bold', 'draw-labels', 'draw-alert', 'draw-glow', 'draw-glow-color', 'draw-stack',
     'draw-delete', 'draw-color', 'draw-undo', 'draw-redo', 'draw-link', 'draw-tfs',
-    'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'chart-weight',
+    'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'draw-arrow', 'chart-weight',
   ]);
 
   // Commit this chart's seeds into the store, by REFERENCE — a drag already
@@ -9364,13 +9364,18 @@
   // The instrument whose drawings are being drawn, for what depends on it
   // (a currency's ladder splits, ladderSubTiers). Set around reelChannelsSvg.
   let reelDrawName = '';
+  // Where a drawing puts what is painted UNDER the price (a channel's coloured
+  // band). Set per drawing by reelChannelsSvgAll; null means draw it in place.
+  let reelUnderSink = null;
+  // Returns { svg, under }: `under` goes below the ribbon and candles, `svg`
+  // (lines, arrows, handles) above them.
   function reelChannelsSvg(list, b, L, sc, bw, editing, activeI, name) {
     reelDrawName = name || '';
     try { return reelChannelsSvgAll(list, b, L, sc, bw, editing, activeI); }
-    finally { reelDrawName = ''; }
+    finally { reelDrawName = ''; reelUnderSink = null; }
   }
   function reelChannelsSvgAll(list, b, L, sc, bw, editing, activeI) {
-    if (!list || !list.length) return '';
+    if (!list || !list.length) return { svg: '', under: '' };
     // Each drawing is its own group: its colour is a custom property on the
     // group (every drawing class already reads --reel-ch-color), and the
     // selected one is marked so you can see what the properties row acts on.
@@ -9383,7 +9388,7 @@
     // ladder's eleven fat tap lines, say — sat on top of the selected one's
     // handles and took the touch, so the drag became a pan. Every element
     // carries its own index (data-di / data-ci), so the order is free.
-    let selSvg = '';
+    let selSvg = '', under = '', selUnder = '';
     const rest = list.map((d, i) => {
       // A linked copy shows only on the timeframes chosen for it (drawShownOn;
       // old links stay off Daily). It is kept but not drawn elsewhere, skipped
@@ -9396,12 +9401,17 @@
       // while the ladder was selected in Draw mode.
       const glow = d && d.kind === 'ladder' && d.glow ? ' has-glow' : '';
       const glowC = glow && DRAW_HEX.test(d.glowColor || '') ? `;--reel-glow:${d.glowColor}` : '';
-      const g = `<g class="reel-draw${sel ? ' is-sel' : ''}${glow}"${modules.chartReadability.drawingAttrs(d)} style="--reel-ch-color:${drawColor(d)}${glowC}${a < 100 ? `;opacity:${a / 100}` : ''}">`
-        + reelDrawingSvg(d, b, L, sc, bw, sel, i, sel) + '</g>';
+      const gStyle = `style="--reel-ch-color:${drawColor(d)}${glowC}${a < 100 ? `;opacity:${a / 100}` : ''}"`;
+      reelUnderSink = [];
+      const body = reelDrawingSvg(d, b, L, sc, bw, sel, i, sel);
+      const low = reelUnderSink.join('');
+      reelUnderSink = null;
+      if (low) { if (sel) selUnder = `<g class="reel-draw-under" ${gStyle}>${low}</g>`; else under += `<g class="reel-draw-under" ${gStyle}>${low}</g>`; }
+      const g = `<g class="reel-draw${sel ? ' is-sel' : ''}${glow}"${modules.chartReadability.drawingAttrs(d)} ${gStyle}>` + body + '</g>';
       if (sel) { selSvg = g; return ''; }
       return g;
     }).join('');
-    return rest + selSvg;
+    return { svg: rest + selSvg, under: under + selUnder };
   }
 
   // One entry point for every tool. Each kind renders its own geometry but they
@@ -9446,12 +9456,12 @@
   // shape handles. Dragging it carries the WHOLE drawing — every date shifts by
   // the same number of bars and every price by the same amount — so nothing
   // about its shape changes.
-  function reelMoveHandle(L, x, y, idx, isActive) {
+  function reelMoveHandle(L, x, y, idx, isActive, r = 42) {
     if (!(x >= L.x0 - 2 && x <= L.x1 + 2)) return '';
     if (reelDrawLocked) return `<rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="4" class="reel-ch-h reel-ch-move is-locked"/>`;
     const cls = isActive ? 'reel-ch-h reel-ch-move' : 'reel-ch-h reel-ch-move is-idle';
     return `<rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="4" class="${cls}" data-h="m" data-ci="${idx}"/>` +
-           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="42" class="reel-ch-grab" data-h="m" data-ci="${idx}"/>`;
+           `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="reel-ch-grab" data-h="m" data-ci="${idx}"/>`;
   }
 
   // Where a move handle sits along a line from (xa,ya) to (xb,yb): its middle,
@@ -10086,6 +10096,58 @@
       + rimLine(top + rim) + rimLine(bot - rim) + `</g>`;
   }
 
+  // ── Direction arrows (user, 2026-12-01: "add arrow in the channel for
+  // direction that can be switched on and off", then a EURAUD screenshot
+  // with one hand-drawn arrow in each half of a falling channel, ahead of
+  // price: "along these line but make the arrows complimentary nice") ─────
+  // `arrow: true` on the channel; off stores no field. Two arrows, one down
+  // the middle of each half of the band, side by side, pointing forward in
+  // time, so they read the slope: up-right on a rising channel, down-right on
+  // a falling one. They sit in the empty space AHEAD of the last bar when the
+  // channel is on screen there, else in the middle of what is on screen.
+  // Styled to go with the glass: a slim shaft and an open chevron head with
+  // round ends, in the channel's ink at 75%, over a soft white halo. A band
+  // too thin to hold two takes one, on the midline.
+  function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, xLast) {
+    if (!ch.arrow) return '';
+    const k = Math.sqrt(1 + slope * slope), ux = 1 / k, uy = slope / k;
+    const across = Math.abs(dDn - dUp) / k;              // band width, perpendicular
+    const ph = L.py1 - L.py0, yLo = L.py0 + ph * 0.06, yHi = L.py1 - ph * 0.12;
+    // Where the line at offset `off` is on screen, between xFrom and xTo.
+    const span = (off, xFrom, xTo) => {
+      let lo = Math.max(xFrom, L.x0) + 20, hi = Math.min(xTo, L.x1) - 20;
+      if (Math.abs(slope) > 1e-9) {
+        const xa = (yLo - off - yAtX(0)) / slope, xb = (yHi - off - yAtX(0)) / slope;
+        lo = Math.max(lo, Math.min(xa, xb)); hi = Math.min(hi, Math.max(xa, xb));
+      } else if (yAtX(0) + off < yLo || yAtX(0) + off > yHi) return null;
+      return hi - lo > 60 ? [lo, hi] : null;
+    };
+    const two = across >= 90;
+    const offs = two ? [dUp + (dDn - dUp) * 0.25, dUp + (dDn - dUp) * 0.75] : [(dUp + dDn) / 2];
+    const lane = two ? across / 2 : across;
+    // One x for both, where every lane is on screen: ahead of price first.
+    const pick = xFrom => {
+      let lo = -Infinity, hi = Infinity;
+      for (const o of offs) { const r = span(o, xFrom, XB); if (!r) return null; lo = Math.max(lo, r[0]); hi = Math.min(hi, r[1]); }
+      return hi - lo > 60 ? [lo, hi] : null;
+    };
+    const r = (Number.isFinite(xLast) && pick(xLast + 30)) || pick(XA);
+    if (!r) return '';
+    const len = Math.min(200, (r[1] - r[0]) * 0.7 * k);
+    const head = Math.min(30, len * 0.3, lane * 0.4);
+    if (!(len > 40 && head > 8)) return '';
+    const cx = (r[0] + r[1]) / 2, f = v => v.toFixed(1);
+    let path = '';
+    for (const o of offs) {
+      const cy = yAtX(cx) + o;
+      const tx = cx + ux * len / 2, ty = cy + uy * len / 2;
+      const sx = cx - ux * len / 2, sy = cy - uy * len / 2;
+      const bx = tx - ux * head, by = ty - uy * head, w = head * 0.72;
+      path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
+    }
+    return `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-halo" d="${path}"/><path class="reel-ch-arrow-ink" d="${path}"/></g>`;
+  }
+
   function reelChannelSvg(ch, b, L, sc, bw, editing, idx, isActive) {
     if (!ch) return '';
     const i1 = reelBarIndexForDate(b, ch.t1);
@@ -10136,9 +10198,14 @@
     const chW = ch.weight === 2 || ch.weight === 3 ? ` is-w${ch.weight}` : '';
 
     const bandPts = `${XA.toFixed(1)},${(yA + dUp).toFixed(1)} ${XB.toFixed(1)},${(yB + dUp).toFixed(1)} ${XB.toFixed(1)},${(yB + dDn).toFixed(1)} ${XA.toFixed(1)},${(yA + dDn).toFixed(1)}`;
-    const band = drawFillStyle(ch)
+    // A coloured band (and its glass) is painted UNDER the ribbon and the
+    // candles (user, 2026-12-01: "in the glossy channel the bars and the MAs
+    // have to be on top"). reelChannelsSvgAll collects it into the chart's
+    // under-layer; the edges, arrow and handles stay above the price.
+    let band = drawFillStyle(ch)
       ? `<polygon class="reel-fill" ${drawFillStyle(ch)} points="${bandPts}"/>` + reelChannelGlass(ch, bandPts, XA, XB, yA, yB, dUp, dDn, slope)
       : `<polygon class="reel-ch-band" points="${bandPts}"/>`;
+    if (drawFillStyle(ch) && reelUnderSink) { reelUnderSink.push(band); band = ''; }
 
     let handles = '';
     if (editing) {
@@ -10150,10 +10217,10 @@
       // data-ci carries WHICH channel the handle belongs to, so one pointer
       // handler serves any number of them.
       const hcls = isActive ? 'reel-ch-h' : 'reel-ch-h is-idle';
-      const hx = (x, y, id) => !(x >= L.x0 - 2 && x <= L.x1 + 2) ? ''
+      const hx = (x, y, id, r = 42) => !(x >= L.x0 - 2 && x <= L.x1 + 2) ? ''
         : ch.locked ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" class="reel-ch-h is-locked"/>`
         : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" class="${hcls}" data-h="${id}" data-ci="${idx}"/>` +
-          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="42" class="reel-ch-grab" data-h="${id}" data-ci="${idx}"/>`;
+          `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" class="reel-ch-grab" data-h="${id}" data-ci="${idx}"/>`;
       // Four: both ENDS of the midline, and both EDGES. Each edge moves on its
       // own. The end handles sit ON the midline — the spine is not drawn, and a
       // handle floating on an invisible line is not a thing you can aim at.
@@ -10195,36 +10262,37 @@
         if (!inPanel(x1)) ha = x1 <= x2 ? q1 : q3;
         if (!inPanel(x2)) hb = x1 <= x2 ? q3 : q1;
       }
-      // Width and move handles halfway between the END handles as drawn, so a
-      // stand-in end handle never lands on top of them (their r=42 grab
-      // circles overlapped, and the move handle, drawn last, took the drag).
-      const mx = (inPanel(x1) && inPanel(x2)) || !midInView
-        ? Math.min(Math.max((x1 + x2) / 2, L.x0 + pad), L.x1 - pad)
-        : (ha + hb) / 2;
-      const my = yAtX(mx);
-      handles = hx(ha, yAtX(ha) + dMid, 'a') + hx(hb, yAtX(hb) + dMid, 'b')
-              + hx(mx, my + dUp, 'u') + hx(mx, my + dDn, 'd');
-      // Move handle EXACTLY HALFWAY between the two end handles, on the
-      // midline (user, 2026-09-25: "i need it to be the halfway point between
-      // the adjustments"). It used to sit 130 units to the side. The width
-      // handles are on the EDGES at the same x, so they only collide in a
-      // channel too narrow to separate them — then, and only then, it steps
-      // aside. Clamped into the panel like the edge handles (mx).
-      if (handles) {
-        const tight = Math.min(Math.abs(dUp - dMid), Math.abs(dDn - dMid)) < 40;
-        // Stepping aside must not land on an END handle either (grab radius
-        // 42 each, so 90 apart): take the first side that is clear of both.
-        const clear = x => Math.abs(x - ha) >= 90 && Math.abs(x - hb) >= 90 && x <= L.x1 - 60 && x >= L.x0 + 60;
-        // It also steps aside when the END handles are close together (a
-        // channel short on screen): halfway between them it sat on both, and
-        // being drawn last it took the touch meant for an end (2026-11-03,
-        // live ALAB 4H: ends 76 apart, move handle between them).
-        const nearEnd = Math.abs(mx - ha) < 90 || Math.abs(mx - hb) < 90;
-        const side = !(tight || nearEnd) ? 0 : [130, -130, 65, -65, 195, -195].find(o => clear(mx + o))
-          ?? ((mx + 130 <= L.x1 - 60) ? 130 : -130);
-        const mvx = mx + side;
-        handles += reelMoveHandle(L, mvx, yAtX(mvx) + dMid, idx, isActive);
+      // The move square sits EXACTLY halfway between the two end dots as
+      // drawn, always (user, 2026-12-01: "the middle ... has to always be in
+      // the middle and the points on each side movable adjustable"). It used
+      // to step 130 units aside when the ends were close or the channel thin.
+      // Now nothing moves it: the WIDTH dots step aside in a thin channel
+      // (their x is free, the edges are parallel), and every grab circle is cut
+      // to half the distance to its nearest neighbour, so an end dot right
+      // beside the square still takes its own touch.
+      const mx = midInView || (inPanel(x1) && inPanel(x2))
+        ? (ha + hb) / 2
+        : Math.min(Math.max((x1 + x2) / 2, L.x0 + pad), L.x1 - pad);
+      const tight = Math.min(Math.abs(dUp - dMid), Math.abs(dDn - dMid)) < 40;
+      let wx = mx;
+      if (tight) {
+        const clear = x => Math.abs(x - ha) >= 90 && Math.abs(x - hb) >= 90 && Math.abs(x - mx) >= 90 && x <= L.x1 - 60 && x >= L.x0 + 60;
+        const o = [130, -130, 195, -195, 260, -260].find(v => clear(mx + v));
+        if (o != null) wx = mx + o;
       }
+      const spots = [
+        { x: ha, y: yAtX(ha) + dMid, id: 'a' }, { x: hb, y: yAtX(hb) + dMid, id: 'b' },
+        { x: wx, y: yAtX(wx) + dUp,  id: 'u' }, { x: wx, y: yAtX(wx) + dDn,  id: 'd' },
+        { x: mx, y: yAtX(mx) + dMid, id: 'm' },
+      ].filter(sp => sp.x >= L.x0 - 2 && sp.x <= L.x1 + 2);
+      for (const sp of spots) {
+        let near = Infinity;
+        for (const o of spots) if (o !== sp) near = Math.min(near, Math.hypot(o.x - sp.x, o.y - sp.y));
+        sp.r = Math.max(14, Math.min(42, near / 2));
+      }
+      handles = spots.filter(sp => sp.id !== 'm').map(sp => hx(sp.x, sp.y, sp.id, sp.r)).join('');
+      const mv = spots.find(sp => sp.id === 'm');
+      if (handles && mv) handles += reelMoveHandle(L, mv.x, mv.y, idx, isActive, mv.r);
       // Zoom in past both anchors and there is nothing left on screen to grab —
       // the channel still draws in the right place (it is anchored to dates and
       // prices, not to the window), it just cannot be adjusted from here. Say
@@ -10248,7 +10316,7 @@
       }
     }
 
-    return band + divs
+    return band + divs + reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, xAt(b.c.length - 1))
       + seg(dUp,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)
       + seg(dDn,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)
       + seg(dMid, 'reel-ch reel-ch-mid' + (ch.dash ? ' is-dash' : '') + chW)
@@ -11037,12 +11105,14 @@
     // With the overlay on, this timeframe's drawings take its own contrast too —
     // except while they are being edited, when they must be seen.
     const _hideOwn = _ovOn && !_editing && ovLayer(timeframe).draw === 0;
-    let channel = _hideOwn ? '' : reelChannelsSvg(channelsFor(name), b, L, sc, bw,
+    const _drawn = _hideOwn ? { svg: '', under: '' } : reelChannelsSvg(channelsFor(name), b, L, sc, bw,
                                     _editing, activeIdx(name), name);
+    let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
     if (ov) {
       ribbon = `<g ${ovLayerStyle(timeframe, 'ma')}>${ribbon}</g>`;
       if (channel && !_editing) channel = `<g ${ovLayerStyle(timeframe, 'draw')}>${channel}</g>`;
+      if (channelUnder && !_editing) channelUnder = `<g ${ovLayerStyle(timeframe, 'draw')}>${channelUnder}</g>`;
     }
     const barsOut = ov ? `<g ${ovLayerStyle(timeframe, 'bars')}>${bars}</g>` : bars;
     // PRICE ZERO (user, 2026-09-30: "a dashed bold line at 0 on all time
@@ -11122,7 +11192,7 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${lastTag}${liveMark}${clipTag}${dates}
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${lastTag}${liveMark}${clipTag}${dates}
     </svg><div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
@@ -14190,6 +14260,17 @@
         const d = activeChannel(name);
         if (d && d.kind === 'channel') {
           if (d.div) delete d.div; else d.div = true;
+          channelSave();
+          if (chHost) reelRepaint(chHost);
+          reelSyncChannelButtons();
+        }
+        return true;
+      }
+      // Channel direction arrow: on stores `arrow`, off stores no field.
+      if (btn.dataset.act === 'draw-arrow') {
+        const d = activeChannel(name);
+        if (d && d.kind === 'channel') {
+          if (d.arrow) delete d.arrow; else d.arrow = true;
           channelSave();
           if (chHost) reelRepaint(chHost);
           reelSyncChannelButtons();

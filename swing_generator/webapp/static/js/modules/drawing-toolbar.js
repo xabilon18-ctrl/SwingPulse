@@ -126,7 +126,9 @@
       + `<button class="reel-tool reel-dash-btn${d.dash ? ' on' : ''}" data-act="draw-dash" data-v="1" data-name="${name}" aria-pressed="${!!d.dash}" aria-label="Dashed lines" title="Dashed">${dashSvg(true)}</button>`
       + `</span>`
       // Ten divisions on / off (user, 2026-10-21). Off is the default.
-      + (d.kind !== 'channel' ? '' : `<button class="reel-tool reel-grid-switch reel-fill-switch reel-div-switch${d.div ? ' on' : ''}" data-act="draw-div" data-name="${name}" role="switch" aria-checked="${!!d.div}" aria-label="Ten divisions" title="10 divisions"><span>10 steps</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`);
+      + (d.kind !== 'channel' ? '' : `<button class="reel-tool reel-grid-switch reel-fill-switch reel-div-switch${d.div ? ' on' : ''}" data-act="draw-div" data-name="${name}" role="switch" aria-checked="${!!d.div}" aria-label="Ten divisions" title="10 divisions"><span>10 steps</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`)
+      // Direction arrow on / off (user, 2026-12-01). Off is the default.
+      + (d.kind !== 'channel' ? '' : `<button class="reel-tool reel-grid-switch reel-fill-switch reel-div-switch reel-arrow-switch${d.arrow ? ' on' : ''}" data-act="draw-arrow" data-name="${name}" role="switch" aria-checked="${!!d.arrow}" aria-label="Direction arrow" title="Direction arrow"><span>Arrow</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`);
     // The ladder alone gets a "%" switch: show or hide its 0%–100% labels
     // (user, 2026-09-15). Off is the default for a new ladder since 2026-11-01.
     const pct = d.kind === 'ladder'

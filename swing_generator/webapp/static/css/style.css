@@ -6101,6 +6101,12 @@ button, [role="button"] { touch-action: manipulation; }
 /* Glass on a coloured channel (2026-11-28; app.js reelChannelGlass): the
    gloss and streaks are gradients on the shape, the rim is these lines. */
 .reel-glass { pointer-events: none; }
+/* Channel direction arrows (user, 2026-12-01): one in each half of the band, ahead of price, pointing forward in time. */
+.reel-ch-arrow { pointer-events: none; }
+.reel-ch-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.reel-ch-arrow-halo { stroke: #fff; stroke-opacity: .75; stroke-width: 12; }
+.reel-ch-arrow-ink { stroke: var(--reel-ch-color, #14140f); stroke-opacity: .75; stroke-width: 4.5; }
+.reel-draw-under { pointer-events: none; }
 .reel-glass-rim { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-linecap: butt; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
