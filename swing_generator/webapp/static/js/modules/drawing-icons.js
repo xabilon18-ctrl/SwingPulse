@@ -13,6 +13,7 @@
   const TOOL_ENTRY = drawIcon('<circle cx="6" cy="12" r="3"/><path d="M9 12h11M17 9l3 3-3 3"/>');
   const TOOL_BUY = drawIcon('<path d="M12 4l7 9H5zM5 20h14"/>');
   const TOOL_SELL = drawIcon('<path d="M12 20l7-9H5zM5 4h14"/>');
+  const TOOL_POS = drawIcon('<path d="M4 6h16" stroke-dasharray="3 2"/><path d="M4 12h16"/><path d="M4 18h16" stroke-dasharray="3 2"/><path d="M8 9v6M16 9v6" opacity=".55"/>');
   const ICON_BACK = drawIcon('<path d="M10 6l-6 6 6 6M4 12h11a5 5 0 0 1 5 5v1"/>');
   const ICON_UNDO = drawIcon('<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>');
   const ICON_REDO = drawIcon('<path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/>');
@@ -20,7 +21,7 @@
   const ICON_LOCK = drawIcon('<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>');
   const ICON_UNLOCK = drawIcon('<rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.5-2M12 14v3"/>');
   const ICON_TRASH = drawIcon('<path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6M14 10v6"/>');
-  const api = Object.freeze({TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, ICON_BACK, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH});
+  const api = Object.freeze({TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, TOOL_POS, ICON_BACK, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH});
   (root.SwingPulseModules ||= {}).drawingIcons = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -505,6 +505,7 @@
     'channel-add', 'view-mark', 'draw-ext', 'draw-lock', 'draw-dup', 'draw-bold', 'draw-labels', 'draw-alert', 'draw-glow', 'draw-glow-color', 'draw-stack',
     'draw-delete', 'draw-color', 'draw-undo', 'draw-redo', 'draw-link', 'draw-tfs',
     'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'draw-arrow', 'chart-weight',
+    'pos-flip', 'pos-add', 'pos-rm', 'pos-size',
   ]);
 
   // Commit this chart's seeds into the store, by REFERENCE — a drag already
@@ -6037,7 +6038,7 @@
   const drawingToolbar = window.SwingPulseModules.drawingToolbar.create({
     activeChannel, channelsFor, chKey, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, DRAW_BOLDABLE, ladderStack: (d, dir) => ladderStack(d, dir),
     getTimeframe: () => timeframe, getEditing: () => reel.editing, zeroShown: name => reelZeroShown(name),
-    chartTfs: () => tabTfs('charts'), drawShownTfs,
+    chartTfs: () => tabTfs('charts'), drawShownTfs, posPropsHtml: (d, name) => posPropsHtml(d, name),
   });
   const drawToolsCollapsed = drawingToolbar.collapsed, drawAddOpen = drawingToolbar.addOpen;
   function reelZeroShown(name) { const lk = reel.lockY.get(name); return !!(lk && lk._zero); }
@@ -8014,6 +8015,10 @@
         take(Math.max(0, d.p1 + kMax * step));
       } else if (d.kind === 'hline' || d.kind === 'entry') {
         take(d.p);
+      } else if (d.kind === 'pos') {
+        if (posHidden) continue;
+        take(d.p); take(d.tp); take(d.sl);
+        if (Array.isArray(d.adds)) d.adds.forEach(a => { take(a.p); take(a.sl); });
       } else if (d.kind === 'circle' || d.kind === 'triangle') {
         take(d.p1); take(d.p2); take(d.p3);
       }
@@ -8819,6 +8824,7 @@
   function reelDefaultDrawing(kind, b) {
     if (kind === 'buy' || kind === 'sell') return reelDefaultView(b, kind);
     if (kind === 'entry') return reelDefaultEntry(b);
+    if (kind === 'pos') return reelDefaultPos(b);
     if (kind === 'trend') return reelDefaultTrend(b);
     if (kind === 'circle') return reelDefaultCircle(b);
     if (kind === 'triangle') return reelDefaultTriangle(b);
@@ -9215,6 +9221,14 @@
     // the auto-fitted channels (reelSeedChannels) keep their look. Dotted is
     // one tap away in the properties row.
     if (def.kind === 'ladder' || def.kind === 'channel') def.dash = true;
+    // A Position belongs to this instrument and starts with the account's
+    // last balance and risk limit; placing one shows hidden positions again.
+    if (def.kind === 'pos') {
+      const acc = posAccount();
+      Object.assign(def, { name, bal: acc.bal, risk: acc.risk, hold: 0, opened: new Date().toISOString().slice(0, 10) });
+      def.amt = posSpec(def).min;
+      if (posHidden) posSetHidden(false);
+    }
     // Dashed ladders start on MEDIUM (user, 2026-11-20: "the standard dash
     // lines should be on medium and not strong"): Daily ladders started Thin
     // and Monthly ones Thick. Thin / Thick are still a tap away.
@@ -9259,7 +9273,7 @@
     // Yearly copy pushed a new ladder 12% of the scale lower, and from about
     // eight of them it sat below zero, where no ladder line is drawn.
     const n = channelsFor(name).filter(d => drawShownOn(d, timeframe)).length;
-    if (n && !def.side) {
+    if (n && !def.side && def.kind !== 'pos') {
       // Offset from whatever is already there — two drawings on the same pixels
       // look like one and cannot be told apart to drag.
       const steps = (n - 1) % 4 + 1;
@@ -9394,6 +9408,7 @@
       // old links stay off Daily). It is kept but not drawn elsewhere, skipped
       // in place so every other drawing keeps its index for taps and edits.
       if (d && !drawShownOn(d, timeframe)) return '';
+      if (d && d.kind === 'pos' && posHidden) return '';
       const sel = editing && i === activeI;
       const a = drawAlpha(d);
       // A ladder's glow stays on while it is switched on, selected or not
@@ -9440,6 +9455,7 @@
     if (d.kind === 'vline') return reelVLineSvg(d, b, L, sc, bw, editing, idx, isActive);
     if (d.kind === 'ladder') return reelLadderSvg(d, b, L, sc, bw, editing, idx, isActive);
     if (d.kind === 'entry')  return reelEntrySvg(d, b, L, sc, bw, editing, idx, isActive);
+    if (d.kind === 'pos')    return reelPosSvg(d, b, L, sc, bw, editing, idx, isActive);
     return reelChannelSvg(d, b, L, sc, bw, editing, idx, isActive);
   }
 
@@ -9491,6 +9507,10 @@
       for (const k of DRAW_DATE_KEYS) if (typeof orig[k] === 'string') target[k] = orig[k];
     }
     for (const k of DRAW_PRICE_KEYS) if (typeof orig[k] === 'number') target[k] = orig[k] + dP;
+    if (orig.kind === 'pos') {
+      for (const k of ['tp', 'sl']) if (typeof orig[k] === 'number') target[k] = orig[k] + dP;
+      if (Array.isArray(orig.adds)) target.adds = orig.adds.map(a => ({ ...a, p: a.p + dP, sl: a.sl + dP }));
+    }
   }
 
   // Undo (dir -1) or redo (dir +1) the last change on THIS chart.
@@ -10044,6 +10064,201 @@
       handles = reelHandle(L, x1, y, 'e', idx, isActive) + reelHandle(L, x2, y, 'r', idx, isActive);
     }
     return line + cross + hit + handles;
+  }
+
+  // ── POSITION (user, 2026-12-02: "apply to chart ... how do i place and
+  // removed ... can i hide and unhide to view this on my open trades") ──────
+  // Entry, target and stop lines for one trade, with the result in rand at
+  // each line, the amount that keeps a loss inside the risk limit, swaps from
+  // the user's XM statements and pyramid add-ons. The maths lives in
+  // modules/position-tool.js. This tool asks for typed numbers: the user
+  // overrode "nothing asks the user to type anything in" for it (2026-12-02).
+  // Stored as { kind:'pos', name, t, p, tp, sl, amt, bal, risk, hold, opened,
+  // adds:[{p, amt, sl}] }. "Hide positions" is a per-device switch.
+  const posTool = modules.positionTool;
+  const POS_HIDE_KEY = 'sp-pos-hidden', POS_ACCOUNT_KEY = 'sp-pos-account';
+  let posHidden = false;
+  try { posHidden = localStorage.getItem(POS_HIDE_KEY) === '1'; } catch (_) { /* preference */ }
+  function posAccount() {
+    try {
+      const a = JSON.parse(localStorage.getItem(POS_ACCOUNT_KEY) || 'null');
+      if (a && a.bal > 0 && a.risk > 0) return a;
+    } catch (_) { /* preference */ }
+    return { bal: 278.40, risk: 2 };   // the XM balance on 2 Dec 2026
+  }
+  function posSetHidden(on) {
+    posHidden = !!on;
+    try { localStorage.setItem(POS_HIDE_KEY, posHidden ? '1' : '0'); } catch (_) { /* preference */ }
+  }
+  function posSpec(d) {
+    const row = allData.find(r => r.instrument_name === d.name) || {};
+    return posTool.spec(d.name, row.asset_class);
+  }
+  function posPriceOf(n) { const x = wlQuote(n); return x ? x.p : null; }
+  function posEval(d, b) {
+    const sp = posSpec(d);
+    const rate = posTool.zarRate(sp.q, posPriceOf);
+    let now = posPriceOf(d.name);
+    if (!Number.isFinite(now) && b && b.c) {
+      for (let i = b.c.length - 1; i >= 0; i--) if (b.c[i] != null) { now = b.c[i]; break; }
+    }
+    const r = posTool.evaluate(d, sp, rate ? rate.v : null, now, new Date());
+    r.sp = sp; r.rateInfo = rate; r.now = now;
+    return r;
+  }
+  const posR = v => (v < 0 ? '−' : '+') + 'R' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function posDp(sp, v) {
+    if (sp.pip) return sp.pip === 0.01 ? 3 : 5;
+    const a = Math.abs(v);
+    return a >= 1000 ? 2 : a >= 1 ? 4 : 6;
+  }
+  const posFmtP = (sp, v) => Number.isFinite(v) ? v.toFixed(posDp(sp, v)) : '—';
+  const posAmt = (sp, a) => (+a).toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + sp.unit;
+  function posDist(sp, a, b) {
+    const d = Math.abs(a - b);
+    return sp.pip ? (d / sp.pip).toFixed(1) + ' pips' : d.toFixed(posDp(sp, d || 1));
+  }
+
+  // A new Position sits on the latest bar at its close, the stop just past the
+  // last 20 bars' low and the target twice as far above (a buy). Drag the
+  // lines, or Flip for a sell.
+  function reelDefaultPos(b) {
+    const n = b.c.length;
+    let i = n - 1;
+    while (i > 0 && b.c[i] == null) i--;
+    const p = b.c[i];
+    if (p == null) return null;
+    let lo = Infinity;
+    for (let k = Math.max(0, i - 20); k <= i; k++) {
+      const v = b.l && b.l[k] != null ? b.l[k] : b.c[k];
+      if (v != null && v < lo) lo = v;
+    }
+    let risk = p - lo;
+    if (!(risk > p * 0.001)) risk = p * 0.01;
+    return { kind: 'pos', t: String(b.t[i]), p, sl: p - risk, tp: p + 2 * risk };
+  }
+
+  function reelPosSvg(d, b, L, sc, bw, editing, idx, isActive) {
+    const r = posEval(d, b), sp = r.sp;
+    const i0 = reelBarIndexForDate(b, d.t);
+    const xa = i0 == null ? L.x0 : Math.max(L.x0, Math.min(L.x1 - 60, L.x0 + i0 * bw + bw / 2));
+    const clampY = y => Math.max(L.py0, Math.min(L.py1, y));
+    const yE = sc.y(d.p), yT = sc.y(d.tp), yS = sc.y(d.sl);
+    const zone = (ya, yb, cls) => {
+      const a = clampY(Math.min(ya, yb)), z = clampY(Math.max(ya, yb));
+      return z - a > 0.5 ? `<rect x="${xa.toFixed(1)}" y="${a.toFixed(1)}" width="${(L.x1 - xa).toFixed(1)}" height="${(z - a).toFixed(1)}" class="reel-pos-zone ${cls}"/>` : '';
+    };
+    const zones = zone(yE, yT, 'is-tp') + (r.stopOk ? zone(yE, yS, 'is-sl') : '');
+    let out = '';
+    if (reelUnderSink) reelUnderSink.push(zones); else out += zones;
+    const money = (z, q) => r.rate ? ' · ' + posR(z) : (q != null ? ' · ' + (q < 0 ? '−' : '+') + Math.abs(q).toFixed(2) + ' ' + (sp.q || '') : '');
+    const line = (y, cls, label, hx, h, dash) => {
+      if (y < L.py0 - 2 || y > L.py1 + 2) {
+        const above = y < L.py0;
+        return `<text x="${L.x1 - 6}" y="${above ? L.py0 + 34 : L.py1 - 24}" class="reel-clip-tag" text-anchor="end">${escText(label.split(' ')[0])} ${above ? '↑' : '↓'} off-scale</text>`;
+      }
+      const ty = y - 10 < L.py0 + 28 ? y + 34 : y - 10;
+      return `<line x1="${xa.toFixed(1)}" y1="${y.toFixed(1)}" x2="${L.x1}" y2="${y.toFixed(1)}" class="reel-pos-line ${cls}${dash ? ' is-dash' : ''}"/>`
+        + reelHitLine(xa, y, L.x1, y, idx)
+        + `<text x="${(L.x1 - 8).toFixed(1)}" y="${ty.toFixed(1)}" class="reel-pos-lbl ${cls}" text-anchor="end">${escText(label)}</text>`
+        + (editing ? reelHandle(L, xa + (L.x1 - xa) * hx, y, h, idx, isActive) : '');
+    };
+    const first = r.stages[0], last = r.stages[r.stages.length - 1];
+    const pct = r.pctBal != null && r.stopOk ? ` (${r.pctBal.toFixed(1)}%)` : '';
+    const nowTxt = r.nowZ != null ? ' · now ' + posR(r.nowZ) : (r.nowQ != null && !r.rate ? money(null, r.nowQ).replace(' · ', ' · now ') : '');
+    out += line(yT, 'is-tp', `TP ${posFmtP(sp, d.tp)}${money(r.profitZ, last.tq)}`, 0.3, 'pt');
+    out += line(yS, 'is-sl', `SL ${posFmtP(sp, d.sl)}${r.stopOk ? money(first.z, first.q) + pct : ' · wrong side'}`, 0.3, 'ps');
+    (Array.isArray(d.adds) ? d.adds : []).forEach((a, i) => {
+      const st = r.stages[i + 1];
+      out += line(sc.y(a.sl), 'is-sl', `SL ${i + 1} ${posFmtP(sp, a.sl)}${st ? money(st.z, st.q) : ''}`, 0.62, 'pz' + i, true);
+      out += line(sc.y(a.p), 'is-entry', `ADD ${i + 1} ${posAmt(sp, a.amt || sp.min)} @ ${posFmtP(sp, a.p)}`, 0.62, 'pa' + i, true);
+    });
+    out += line(yE, 'is-entry', `${(r.dir || 'trade').toUpperCase()} ${posAmt(sp, r.amt)} @ ${posFmtP(sp, d.p)}${nowTxt}`, 0.15, 'pe');
+    return out;
+  }
+
+  // Dragging one of a Position's lines sets that price only.
+  function posDragTo(ch, handle, price) {
+    if (handle === 'pe') ch.p = price;
+    else if (handle === 'pt') ch.tp = price;
+    else if (handle === 'ps') ch.sl = price;
+    else if (/^p[az]\d+$/.test(handle)) {
+      const a = Array.isArray(ch.adds) && ch.adds[+handle.slice(2)];
+      if (a) a[handle[1] === 'a' ? 'p' : 'sl'] = price;
+    }
+  }
+
+  // The Position tab of the settings row.
+  function posPropsHtml(d, name) {
+    const r = posEval(d, null), sp = r.sp, nm = escText(name);
+    const fmtIn = v => Number.isFinite(v) ? String(+v.toFixed(posDp(sp, v))) : '';
+    const field = (f, v, label, i) => `<label class="reel-pos-f"><span>${label}</span><input type="text" inputmode="decimal" autocomplete="off" data-act="pos-field" data-f="${f}"${i != null ? ` data-i="${i}"` : ''} data-name="${nm}" value="${escText(v == null ? '' : String(v))}"></label>`;
+    const row = (k, v, cls) => `<div class="reel-pos-kv"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${escText(v)}</b></div>`;
+    const qMoney = q => (q < 0 ? '−' : '+') + Math.abs(q).toFixed(2) + ' ' + (sp.q || '');
+    const first = r.stages[0], last = r.stages[r.stages.length - 1];
+    let sum = '';
+    sum += row('Direction', r.dir ? r.dir.toUpperCase() : '—', r.dir === 'buy' ? 'is-tp' : r.dir === 'sell' ? 'is-sl' : '');
+    if (r.rate) {
+      if (r.nowZ != null) sum += row('Now', posR(r.nowZ), r.nowZ < 0 ? 'is-sl' : 'is-tp');
+      sum += row(r.stages.length > 1 ? 'At target, all adds' : 'At target', posR(r.profitZ), 'is-tp');
+      sum += row(r.stages.length > 1 ? 'Worst stop-out' : 'At stop', r.stopOk ? posR(-r.lossZ) + (r.pctBal != null ? ` · ${r.pctBal.toFixed(1)}% of R${(+d.bal).toFixed(2)}` : '') : 'stop on the wrong side', 'is-sl');
+      sum += row('Reward : risk', r.rr != null ? r.rr.toFixed(2) + ' : 1' : '—');
+      sum += row('Win rate to break even', r.winBE != null ? r.winBE.toFixed(0) + '%' : '—');
+      sum += row('Rand rate', `1 ${sp.q} = R${r.rate.toFixed(r.rate < 1 ? 4 : 3)}` + (r.rateInfo.via.length ? ` (${r.rateInfo.via.join(' · ')})` : ''));
+    } else {
+      sum += row('At target', qMoney(last.tq));
+      sum += row('At stop', r.stopOk ? qMoney(first.q) : 'stop on the wrong side');
+      sum += row('Rand', sp.q ? `no ${sp.q} to rand price in SwingPulse` : 'not available for this market');
+    }
+    sum += row('To target · to stop', `${posDist(sp, d.tp, d.p)} · ${posDist(sp, d.sl, d.p)}`);
+    if (d.hold > 0) sum += row(`Swap over ${d.hold} days`, r.nightly == null ? `not known for a ${r.dir || ''} on ${d.name}` : `${posR(r.swapZ)} (${r.nights} charges × ${posR(r.nightly)})`);
+    else sum += row('Swap per night', r.nightly == null ? 'not known' : posR(r.nightly) + ' · ' + posTool.SWAP_DATE);
+    let size = '';
+    if (r.sized != null) {
+      const lim = `${d.risk}% of R${(+d.bal).toFixed(2)} = R${(d.bal * d.risk / 100).toFixed(2)}`;
+      size = r.sized >= sp.min
+        ? `<p class="reel-pos-note">${escText(lim)} allows ${escText(posAmt(sp, r.sized))} with this stop.</p><button class="reel-tool reel-tool-pct" data-act="pos-size" data-name="${nm}"${Math.abs(r.sized - r.amt) < 1e-9 ? ' disabled' : ''}>Use ${escText(posAmt(sp, r.sized))}</button>`
+        : `<p class="reel-pos-note is-warn">${escText(lim)} allows only ${escText(posAmt(sp, +r.sizedRaw.toPrecision(3)))}, below the smallest ${escText(posAmt(sp, sp.min))}. The smallest trade loses ${escText(posR(-Math.abs(d.p - d.sl) * sp.min * r.rate))} at this stop.</p>`;
+    }
+    const issues = r.issues.map(t => `<p class="reel-pos-note is-warn">${escText(t)}</p>`).join('');
+    const stages = r.stages.length > 1 && r.rate
+      ? `<div class="reel-pos-stages">${r.stages.map(st => `<div class="reel-pos-kv${st === r.worst && st.z < 0 ? ' is-worst' : ''}"><span>${escText(st.label)} · ${escText(posAmt(sp, st.amt))} · stop ${escText(posFmtP(sp, st.stop))}</span><b class="${st.z < 0 ? 'is-sl' : 'is-tp'}">${escText(posR(st.z))}</b></div>`).join('')}</div>` : '';
+    const adds = (Array.isArray(d.adds) ? d.adds : []).map((a, i) => `<div class="reel-pos-add"><b>Add ${i + 1}</b>${field('ap', fmtIn(a.p), 'Entry', i)}${field('aa', a.amt, 'Amount', i)}${field('as', fmtIn(a.sl), 'Move stop to', i)}<button class="reel-tool reel-tool-pct" data-act="pos-rm" data-i="${i}" data-name="${nm}" aria-label="Remove add ${i + 1}">Remove</button></div>`).join('');
+    return `<div class="reel-pos-panel">`
+      + `<div class="reel-pos-sum">${sum}</div>${issues}${stages}`
+      + `<div class="reel-pos-grid">${field('amt', r.amt, `Amount (${escText(sp.unit)})`)}${field('p', fmtIn(d.p), 'Entry')}${field('tp', fmtIn(d.tp), 'Target')}${field('sl', fmtIn(d.sl), 'Stop')}${field('bal', d.bal, 'Balance (R)')}${field('risk', d.risk, 'Max loss %')}${field('hold', d.hold || 0, 'Hold days')}</div>`
+      + size + adds
+      + `<div class="reel-pos-btns"><button class="reel-tool reel-tool-pct" data-act="pos-flip" data-name="${nm}">Flip buy/sell</button><button class="reel-tool reel-tool-pct" data-act="pos-add" data-name="${nm}">+ Add-on</button><button class="reel-tool reel-tool-pct" data-act="pos-toggle" data-name="${nm}">${posHidden ? 'Show positions' : 'Hide positions'}</button></div>`
+      + `<p class="reel-pos-note">Remove: the bin above. Prices are SwingPulse's feed, which can differ a little from XM (gold most). Not included: spread, commission, slippage.</p>`
+      + `</div>`;
+  }
+
+  function posAct(d, btn) {
+    const act = btn.dataset.act;
+    if (act === 'pos-flip') {
+      const f = v => 2 * d.p - v;
+      d.tp = f(d.tp); d.sl = f(d.sl);
+      (d.adds || []).forEach(a => { a.p = f(a.p); a.sl = f(a.sl); });
+    } else if (act === 'pos-add') {
+      const sp = posSpec(d), adds = d.adds || (d.adds = []);
+      const prevP = adds.length ? adds[adds.length - 1].p : d.p;
+      adds.push({ p: prevP + (d.tp - prevP) * 0.4, amt: sp.min, sl: prevP });
+    } else if (act === 'pos-rm') {
+      if (Array.isArray(d.adds)) { d.adds.splice(+btn.dataset.i, 1); if (!d.adds.length) delete d.adds; }
+    } else if (act === 'pos-size') {
+      const r = posEval(d, null);
+      if (r.sized >= r.sp.min) d.amt = r.sized;
+    }
+    d.ed = new Date().toISOString();
+  }
+
+  // Every chart on screen, the full-screen one included.
+  function posRepaintAll() {
+    reelRepaintVisible();
+    const full = chartFullEl();
+    const fh = full && full.classList.contains('open') && full.querySelector('.reel-chart');
+    if (fh && fh._reelCtx) reelRepaint(fh);
+    document.querySelectorAll('[data-act="pos-toggle"]').forEach(b => { b.textContent = posHidden ? 'Show positions' : 'Hide positions'; });
   }
 
   // A channel's TEN DIVISIONS (user, 2026-10-21: "make the channel the same
@@ -12016,6 +12231,7 @@
           <div class="cf-actions-menu">
             ${chartBackBtnHtml('Previous chart')}
             <button class="reel-share-btn" data-act="chart-share" data-name="${escText(name)}" aria-label="Share chart">${SHARE_ICON}<span>Share chart</span></button>
+            <button class="reel-share-btn" data-act="pos-toggle" data-name="${escText(name)}">${posHidden ? 'Show positions' : 'Hide positions'}</button>
           </div>
         </details>
         ${desktopChartControls()}
@@ -13174,6 +13390,7 @@
         return;
       }
 
+      if (ch.kind === 'pos') { posDragTo(ch, handle, price); schedule(); return; }
       // A horizontal level is one number and one handle.
       if (ch.kind === 'hline') { ch.p = price; schedule(); return; }
       if (ch.kind === 'vline') {
@@ -14061,6 +14278,7 @@
       if (btn.dataset.act === 'chart-back')    { chartGoBack(); return true; }
       if (btn.dataset.act === 'chart-expand')  { chartFullOpen(name); return true; }
       if (btn.dataset.act === 'chart-share')   { shareChartImage(name, chHost); return true; }
+      if (btn.dataset.act === 'pos-toggle')    { posSetHidden(!posHidden); posRepaintAll(); return true; }
       if (btn.dataset.act === 'chart-view-save') { reelViewToggle(name, chHost); return true; }
       // Anything that CHANGES this chart's drawings commits its seeds first —
       // the two channels a chart opens with are not in the store until then, so
@@ -14087,6 +14305,11 @@
       }
       if (btn.dataset.act === 'channel')       { channelToggleEdit(name, chHost); return true; }
       if (btn.dataset.act === 'channel-add')   { channelAdd(name, chHost, btn.dataset.kind); return true; }
+      if (/^pos-(flip|add|rm|size)$/.test(btn.dataset.act)) {
+        const d = activeChannel(name);
+        if (d && d.kind === 'pos') { posAct(d, btn); channelSave(); if (chHost) reelRepaint(chHost); reelSyncChannelButtons(); }
+        return true;
+      }
       if (btn.dataset.act === 'view-mark')     { viewMarkAdd(name, chHost, btn.dataset.side); return true; }
       if (btn.dataset.act === 'draw-lock')   { const d = activeChannel(name); if (d) channelSetLocked(name, !d.locked, chHost); return true; }
       if (btn.dataset.act === 'draw-undo') { drawHistoryStep(name, chHost, -1); return true; }
@@ -14381,6 +14604,31 @@
       else if (r.dataset.act === 'draw-any-glow') { if (d.kind !== 'ladder') return; d.glowColor = r.value.toLowerCase(); }
       else d.color = r.value.toLowerCase();
       channelSave();
+      const h = drawInputHost(r);
+      if (h) reelRepaint(h);
+      reelSyncChannelButtons();
+    });
+    // Position fields commit on change (Enter or leaving the box), so the
+    // row is not rebuilt under the cursor while a number is being typed.
+    document.addEventListener('change', e => {
+      const r = e.target.closest('input[data-act="pos-field"]');
+      if (!r) return;
+      const name = r.dataset.name;
+      channelSeedCommit(name);
+      const d = activeChannel(name);
+      if (!d || d.kind !== 'pos') return;
+      const f = r.dataset.f, v = parseFloat(String(r.value).replace(/\s/g, '').replace(',', '.'));
+      const ok = Number.isFinite(v) && (f === 'hold' ? v >= 0 : v > 0);
+      if (ok && r.dataset.i != null) {
+        const a = Array.isArray(d.adds) && d.adds[+r.dataset.i];
+        if (a) a[{ ap: 'p', aa: 'amt', as: 'sl' }[f]] = v;
+      } else if (ok && ['amt', 'p', 'tp', 'sl', 'bal', 'risk', 'hold'].includes(f)) {
+        d[f] = f === 'hold' ? Math.floor(v) : v;
+        if (f === 'bal' || f === 'risk') {
+          try { localStorage.setItem(POS_ACCOUNT_KEY, JSON.stringify({ bal: d.bal, risk: d.risk })); } catch (_) { /* preference */ }
+        }
+      }
+      if (ok) { d.ed = new Date().toISOString(); channelSave(); }
       const h = drawInputHost(r);
       if (h) reelRepaint(h);
       reelSyncChannelButtons();

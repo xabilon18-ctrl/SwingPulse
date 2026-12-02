@@ -2,8 +2,8 @@
 (function(root) {
   'use strict';
   function create(deps) {
-    const { activeChannel, channelsFor, chKey, getTimeframe, zeroShown, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, ladderStack, chartTfs, drawShownTfs } = deps;
-    const { TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH } = root.SwingPulseModules.drawingIcons;
+    const { activeChannel, channelsFor, chKey, getTimeframe, zeroShown, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, ladderStack, chartTfs, drawShownTfs, posPropsHtml } = deps;
+    const { TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, TOOL_POS, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH } = root.SwingPulseModules.drawingIcons;
   // Toolbar visibility is independent of drawing mode and selection.
   // Tabs replace More (user, 2026-11-29: "Redesign this menu for better
   // functionality"). The tools show only while adding (`drawAddOpen`, or
@@ -16,15 +16,17 @@
     hline: ['Horizontal', TOOL_HLINE], vline: ['Vertical', TOOL_VLINE],
     ladder: ['Price ladder', TOOL_LADDER], entry: ['Entry', TOOL_ENTRY],
     circle: ['Circle', TOOL_CIRCLE], triangle: ['Triangle', TOOL_TRIANGLE],
-    buy: ['Buy', TOOL_BUY], sell: ['Sell', TOOL_SELL],
+    buy: ['Buy', TOOL_BUY], sell: ['Sell', TOOL_SELL], pos: ['Position', TOOL_POS],
   };
   const TOOL_SHORT = { channel: 'Channel', trend: 'Trend', hline: 'Horiz.', vline: 'Vertical', ladder: 'Ladder',
-    entry: 'Entry', circle: 'Circle', triangle: 'Triangle', buy: 'Buy', sell: 'Sell' };
+    entry: 'Entry', circle: 'Circle', triangle: 'Triangle', buy: 'Buy', sell: 'Sell', pos: 'Position' };
   const CHEVRON = up => `<svg class="reel-draw-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="${up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>`;
   const keyOf = name => chKey(name, getTimeframe());
   // The tool grid shows while adding: nothing selected, or "+" pressed.
   function drawAdding(name) { const d = activeChannel(name); return !d || drawAddOpen.get(keyOf(name)) === d; }
   function drawTabsFor(d) {
+    // A Position opens on its own tab: its numbers are what it is edited for.
+    if (d.kind === 'pos') return [['pos', 'Position'], ['show', 'Show on']];
     const t = [['style', 'Style']];
     if (DRAW_FILLABLE.has(d.kind)) t.push(['fill', 'Fill']);
     t.push(['show', 'Show on']);
@@ -34,8 +36,9 @@
   // A ladder opens on its own tab (its switches are what a ladder is edited
   // for); everything else on Style. Then the last tab used for that kind.
   function drawTab(d) {
-    const want = drawTabByKind.get(d.kind) || (d.kind === 'ladder' ? 'ladder' : 'style');
-    return drawTabsFor(d).some(([k]) => k === want) ? want : 'style';
+    const want = drawTabByKind.get(d.kind) || (d.kind === 'ladder' ? 'ladder' : d.kind === 'pos' ? 'pos' : 'style');
+    const tabs = drawTabsFor(d);
+    return tabs.some(([k]) => k === want) ? want : tabs[0][0];
   }
   function drawSetTab(name, tab) {
     const d = activeChannel(name);
@@ -189,6 +192,7 @@
       fill,
       show: showOn,
       ladder: pct + less,
+      pos: d.kind === 'pos' && posPropsHtml ? posPropsHtml(d, name) : '',
     }[tab];
     return `${tabs}<div class="reel-props-main reel-tab-${tab}" role="tabpanel">${body}</div>${tab === 'ladder' ? glowRow : ''}`;
   }

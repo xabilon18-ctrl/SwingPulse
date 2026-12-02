@@ -1,0 +1,65 @@
+const assert = require('node:assert/strict');
+const openChart = require('./chart_open.cjs');
+const { fixturePage } = require('./chart_autoplay_checks.cjs');
+
+// Position drawing (user, 2026-12-02: "apply to chart ... how do i place and
+// removed ... can i hide and unhide"): Draw → Position places entry, target
+// and stop lines; its tab edits the numbers and adds pyramid add-ons; "Hide
+// positions" takes every Position off the chart and brings them back; the
+// bin removes it.
+module.exports = async function checkPositions(page0) {
+  const page = await fixturePage(page0);
+  await openChart(page, '');
+  const full = page.locator('#chartFull');
+  await full.locator('.reel-chart svg.reel-svg').waitFor();
+  await full.locator('[data-act="channel"]').click();
+  const toolbar = full.locator('.reel-toolbar');
+  if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
+  const add = toolbar.locator('[data-act="channel-add"][data-kind="pos"]');
+  if (!(await add.isVisible())) await toolbar.locator('[data-act="draw-add"]').click();
+  await add.click();
+
+  const lines = () => full.locator('.reel-chart .reel-pos-line');
+  assert.equal(await lines().count(), 3, 'A new Position draws entry, target and stop');
+  const labels = await full.locator('.reel-chart .reel-pos-lbl').allTextContents();
+  assert.ok(labels.some(t => t.startsWith('BUY ')) && labels.some(t => t.startsWith('TP ')) && labels.some(t => t.startsWith('SL ')), 'labelled BUY / TP / SL: ' + labels.join(' | '));
+  assert.ok((await full.locator('.reel-chart .reel-pos-zone').count()) >= 1, 'profit and loss zones are shaded');
+  assert.ok((await full.locator('.reel-draw.is-sel [data-h="pt"]').count()) >= 1, 'the target has a drag handle');
+
+  if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
+  assert.equal(await toolbar.locator('[data-act="draw-tab"][aria-selected="true"]').getAttribute('data-tab'), 'pos', 'A Position opens on its own tab');
+  const props = full.locator('.reel-pos-panel');
+  await props.waitFor();
+
+  // Flip turns the buy into a sell.
+  await props.locator('[data-act="pos-flip"]').click();
+  assert.ok((await full.locator('.reel-chart .reel-pos-lbl').allTextContents()).some(t => t.startsWith('SELL ')), 'Flip makes it a sell');
+
+  // A typed amount is saved on the drawing.
+  const amt = full.locator('.reel-pos-panel input[data-f="amt"]');
+  await amt.fill('3');
+  await amt.press('Enter');
+  const saved = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sp-channels') || '{}'))
+    .flatMap(per => Object.values(per)).flat().filter(d => d && d.kind === 'pos'));
+  await page.waitForFunction(() => (localStorage.getItem('sp-channels') || '').includes('"amt":3'));
+  assert.equal((await saved())[0].amt, 3, 'the amount is stored');
+
+  // A pyramid add-on draws two more (dashed) lines and a stage list.
+  await full.locator('.reel-pos-panel [data-act="pos-add"]').click();
+  assert.equal(await lines().count(), 5, 'an add-on adds its entry and stop lines');
+  assert.equal(await full.locator('.reel-chart .reel-pos-line.is-dash').count(), 2, '…drawn dashed');
+
+  // Hide positions takes it off the chart; Show positions brings it back.
+  await full.locator('.reel-pos-panel [data-act="pos-toggle"]').click();
+  assert.equal(await lines().count(), 0, 'Hide positions removes them from the chart');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sp-pos-hidden')), '1');
+  await full.locator('[data-act="pos-toggle"]').first().evaluate(b => b.click());
+  assert.equal(await lines().count(), 5, 'Show positions brings them back');
+
+  // The bin removes it.
+  await toolbar.locator('[data-act="draw-delete"]').click();
+  assert.equal(await lines().count(), 0, 'Delete removes the Position');
+  assert.equal((await saved()).length, 0, '…from storage too');
+  await page.close();
+  console.log('PASS: Position drawing places, edits, pyramids, hides and deletes');
+};
