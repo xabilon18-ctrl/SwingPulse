@@ -15,7 +15,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     const addTool=async kind=>{await expand();const b=toolbar.locator(`[data-act="channel-add"][data-kind="${kind}"]`);if(!(await b.isVisible()))await toolbar.locator('[data-act="draw-add"]').click();await b.click();};
     assert.ok(await toolbar.locator('[data-draw-tools]').isVisible(),'Draw opens on the tools');
     assert.deepEqual(await toolbar.locator('[data-draw-tools] .reel-tool span').allTextContents(),
-      ['Channel','Trend','Horiz.','Vertical','Ladder','Entry','Circle','Triangle','Buy','Sell'],'…each tool named under its icon');
+      ['Channel','Trend','Horiz.','Vertical','Ladder','Entry','Circle','Triangle','Buy','Sell','Position'],'…each tool named under its icon');
     await addTool('ladder');
     // Ten divisions on every timeframe (2026-10-21; eight was tried and
     // undone on 2026-11-03): eleven lines, 0% up to 100% in 10% steps.

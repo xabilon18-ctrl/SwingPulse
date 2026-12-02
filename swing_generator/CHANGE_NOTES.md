@@ -7,6 +7,37 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-02 POSITION DRAWING: ENTRY, TARGET AND STOP IN RAND, PYRAMID ADD-ONS, HIDE POSITIONS.
+app.js v699, style.css v479, drawing-toolbar.js v19, drawing-icons.js v2, new modules/position-tool.js v1.
+User (XM screenshots of open EURAUD, AUDCHF and CADCHF trades): "create me a drawing tool that shows
+me what will the profit be with lot size and two markers for entry and target", then the stop loss,
+swaps, open trades together and pyramiding in a standalone planner, then "Then apply to chart the tell me
+how do i place and removed, and once placed can i hide and unhide to view this on my open trades", and
+"Yes" to overriding the "nothing asks the user to type anything in" rule for this tool alone.
+- Draw → Position (`kind: 'pos'`) drops on the latest bar: entry at the close, stop past the last 20
+  bars' low, target twice as far (a buy; Flip makes a sell). Entry, target, stop and each add-on's entry
+  and moved stop are separate lines with their own handles; labels show the price and the result in rand,
+  the stop also as % of the balance, the entry the live result ("now").
+- Its own Position tab: amount, entry, target, stop, balance (R), max loss %, hold days (typed; commit
+  on change), the amount the risk limit allows (or why the smallest amount is too big), reward : risk,
+  win rate to break even, swap per night and over the hold, the rand rate used, pyramid stages with the
+  worst stop-out, and warnings (stop on the wrong side, add-on not at a better price, stop moved further
+  away, a stage losing more than the first trade risked).
+- Rand: `positionTool.zarRate` converts the quote currency with SwingPulse's own prices (wlQuote:
+  live when polled, else quotes.json): a direct ZAR pair, else through USD and USDZAR. Stocks and
+  indices outside the US have no rand figure (price units only).
+- Sizes and swaps are the user's XM Standard account, read from their November statements: FX from
+  1,000 units in steps of 100, GOLD 1 oz, BTC 0.01, ETH 0.02; swaps for EURAUD sell, AUDCHF buy,
+  USDCHF buy, USDNOK buy, GOLD sell, BTC and ETH both ways. Others read "not known".
+- "Hide positions" / "Show positions" (Position tab, and the full-screen chart's ··· menu) is a
+  per-device switch (`sp-pos-hidden`); hidden Positions are not drawn or counted in the price range.
+  Placing a new Position shows them again. Delete is the usual bin. Balance and risk % are remembered
+  per device (`sp-pos-account`) and stored on each Position.
+- Tests: tests/position_tool_test.cjs (maths, checked against the user's XM EURAUD trade: R73.88 at
+  target, R69.16 at a 60-pip stop, 24.8% of R278.40) and tests/position_checks.cjs in app_smoke
+  (place, Flip, typed amount saved, add-on lines, hide/show, delete). The drawing toolbar check lists
+  the new tool.
+
 2026-12-01 (later) CHANNEL GRAB CIRCLES WRITE r="42" AGAIN. app.js v698. The release after #304
 stopped at the release-check preview: chart_readability_browser wants a full-size grab circle's
 `r` to read exactly "42", and #304 wrote every radius with `toFixed(1)` ("42.0"). Radii are now
