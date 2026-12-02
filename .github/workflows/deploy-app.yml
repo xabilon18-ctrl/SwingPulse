@@ -173,6 +173,7 @@ jobs:
           python3 tests/chart_cache_test.py
           node tests/power_group_test.cjs
           node tests/lock_widget_test.cjs
+          node tests/position_tool_test.cjs
       - name: Build UI and offline browser fixtures
         working-directory: swing_generator
         run: |
