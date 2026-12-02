@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-02 (later) POSITION LABELS ON SOLID PILLS; ITS PANEL OPENS WHEN PLACED. app.js v700,
+style.css v480. User (EURAUD screenshot, the labels smeared by their dark outline over the candles and
+ribbon): "This is [not] clear I can't see info". Each Position line's label is now white text on a solid
+pill in the line's colour (blue entry, green target, red stop), sized 26 units on a phone and 20 from
+768px, just above its line (below it near the top edge). The entry label drops the amount (it is on the
+Position tab). A newly placed Position opens the settings panel on its Position tab instead of folding it.
+
 2026-12-02 POSITION DRAWING: ENTRY, TARGET AND STOP IN RAND, PYRAMID ADD-ONS, HIDE POSITIONS.
 app.js v699, style.css v479, drawing-toolbar.js v19, drawing-icons.js v2, new modules/position-tool.js v1.
 User (XM screenshots of open EURAUD, AUDCHF and CADCHF trades): "create me a drawing tool that shows
