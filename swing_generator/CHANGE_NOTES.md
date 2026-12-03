@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-03 (later) POSITION: TOTAL PILL, SIZES ON THE PILLS, FIGURES FOLLOW THE TYPING. app.js v702,
+style.css v483. User: "I need to see when I put size for and see the rand value for thr whole trade change,
+maning it's added up together". A dark TOTAL pill pinned to the top of the plot shows the whole trade's size
+(first trade plus every add-on) and its result now; the TP pill was already the whole trade at the target.
+The entry pill shows the first trade's size, each ADD pill its own. Typing in a Position field now redraws
+the chart on every keystroke (`input`; only the chart, so the box keeps the cursor); the value is saved and
+the Position tab rebuilt on `change`, as before.
+
 2026-12-03 POSITION TEXT BIGGER, PILLS NEVER OVERLAP. app.js v701, style.css v481. User: "the infor is small to read",
 then "Just fix the small letters", then (EURAUD screenshot, the TP and BUY pills on top of each other)
 "Make letters bigger and fix the overlapping letters". Chart pills 40 units on a phone (was 26), 24 from

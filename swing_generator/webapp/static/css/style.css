@@ -6412,6 +6412,7 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-pill.is-entry { fill: #2563eb; }
 .reel-pos-pill.is-tp { fill: #15803d; }
 .reel-pos-pill.is-sl { fill: #dc2626; }
+.reel-pos-pill.is-total { fill: #111827; }
 .reel-pos-panel { display: grid; gap: 10px; width: 100%; font-size: 15px;
   /* Scrolls inside itself, so the bigger text never pushes the drawing bar
      (Delete, Done) up under the chart header on a phone. */
