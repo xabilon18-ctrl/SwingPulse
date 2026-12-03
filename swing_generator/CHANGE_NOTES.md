@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-03 POSITION TEXT BIGGER, PILLS NEVER OVERLAP. app.js v701, style.css v481. User: "the infor is small to read",
+then "Just fix the small letters", then (EURAUD screenshot, the TP and BUY pills on top of each other)
+"Make letters bigger and fix the overlapping letters". Chart pills 40 units on a phone (was 26), 24 from
+768px (was 20); a pill wider than the plot gets a smaller font. Pills are laid out after the lines: sorted
+by height, pushed down so none overlaps the one above, then back up from the bottom edge.
+Position tab: 15px text (was 13), field names 13px (was 11), inputs 16px (was 13px; 16px also stops
+iPhone Safari zooming the page when a box is tapped), notes 13px.
+The Position tab is capped at 42% of the screen (420px at most) and scrolls inside itself: at the bigger
+size it pushed the drawing bar's Delete and Done up under the chart header on a phone (CI caught it).
+style.css v482.
+
 2026-12-02 (later) POSITION LABELS ON SOLID PILLS; ITS PANEL OPENS WHEN PLACED. app.js v700,
 style.css v480. User (EURAUD screenshot, the labels smeared by their dark outline over the candles and
 ribbon): "This is [not] clear I can't see info". Each Position line's label is now white text on a solid

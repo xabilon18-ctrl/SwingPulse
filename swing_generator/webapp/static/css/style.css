@@ -6412,7 +6412,10 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-pill.is-entry { fill: #2563eb; }
 .reel-pos-pill.is-tp { fill: #15803d; }
 .reel-pos-pill.is-sl { fill: #dc2626; }
-.reel-pos-panel { display: grid; gap: 8px; width: 100%; font-size: 13px; }
+.reel-pos-panel { display: grid; gap: 10px; width: 100%; font-size: 15px;
+  /* Scrolls inside itself, so the bigger text never pushes the drawing bar
+     (Delete, Done) up under the chart header on a phone. */
+  max-height: min(42vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .reel-pos-sum, .reel-pos-stages { display: grid; gap: 2px; }
 .reel-pos-kv { display: flex; justify-content: space-between; gap: 10px; min-width: 0; }
 .reel-pos-kv span { color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
@@ -6420,16 +6423,16 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-kv.is-worst { background: var(--bg-hover); border-radius: 6px; padding: 0 4px; }
 .reel-pos-kv b.is-tp { color: var(--buy); }
 .reel-pos-kv b.is-sl { color: var(--sell); }
-.reel-pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.reel-pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 .reel-pos-f { display: grid; gap: 2px; min-width: 0; }
-.reel-pos-f span { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+.reel-pos-f span { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 .reel-pos-f input { width: 100%; min-width: 0; font: inherit; font-variant-numeric: tabular-nums; color: var(--text-primary);
-  background: var(--bg-input); border: 1px solid var(--border); border-radius: 7px; padding: 6px 7px; }
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 16px; }
 .reel-pos-f input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .reel-pos-add { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto; gap: 6px; align-items: end;
   padding: 6px; border-radius: 8px; border-left: 3px dashed #2563eb; background: var(--bg-hover); }
-.reel-pos-add > b { align-self: center; font-size: 12px; }
+.reel-pos-add > b { align-self: center; font-size: 14px; }
 @media (max-width: 520px) { .reel-pos-add { grid-template-columns: repeat(3, minmax(0, 1fr)); } .reel-pos-add > b { grid-column: 1 / -1; } }
 .reel-pos-btns { display: flex; flex-wrap: wrap; gap: 6px; }
-.reel-pos-note { margin: 0; font-size: 12px; color: var(--text-muted); }
+.reel-pos-note { margin: 0; font-size: 13px; color: var(--text-secondary); }
 .reel-pos-note.is-warn { color: var(--sell); }
