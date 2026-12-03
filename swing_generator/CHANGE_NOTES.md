@@ -7,7 +7,24 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-03 (latest) EDIT AND DONE WITHIN REACH. app.js v704, style.css v485. User (screenshot of a list in
+2026-12-03 (latest) NO OLD PRICE ON OPENING. app.js v706, style.css v487, new tests/quotes_waking_checks.cjs.
+User: "When app opens it shows old price before it updates". Opening the app drew the Watchlist with the run's
+price (quotes.json, up to an hour old) and only replaced it once the first /live poll answered (300ms after the
+rows render, plus the relay's round trip); coming back to the app showed the price from when it was last seen
+until the poll on return answered. Now `quotesWake` puts `quotes-waking` on the body on the first data load and
+when the page comes back after being hidden for 30s (one poll interval) or more. CSS covers the price, change and
+move cells, the chart header % and the desktop list's prices with a placeholder (and hides the row's age tag) until the first poll answers or
+fails (then the known price shows with its age tag, as before), or after 8s if no poll runs. Not covered: the
+chart's last candle, which still moves to the live price when it lands. User also: "Leave the thickness and keep
+the white" (the arrows below stay as they are).
+
+2026-12-03 (later, arrows) CHANNEL ARROWS WHITE AND TWICE AS THICK. app.js v705 (comment only), style.css v486. User:
+"Make the arrows white and twice the thickness". The channel direction arrows (`.reel-ch-arrow`) were the
+channel's ink at .32 over a white halo, 3.5 and 10 wide. Now a white chevron (.95) 7 wide over a 20-wide halo.
+The halo turned dark (the channel's colour at .28): white over a white halo on the white chart would vanish
+wherever the channel has no fill. Checked on a filled and an unfilled channel at 390px.
+
+2026-12-03 (even later) EDIT AND DONE WITHIN REACH. app.js v704, style.css v485. User (screenshot of a list in
 edit mode): "The edit button and done after editing are way out... sometimes i am at the bottom and have to edit
 or done editing and I scroll up then sideways". Edit list / Done used to sit at the far end of the sideways list
 row. Now: an "✎ Edit" button beside the Lists dropdown (`#wl2EditBtn`, reads Done while editing), an

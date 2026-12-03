@@ -595,6 +595,7 @@ let debugPage;
   }
   if (!live) await require('./fund_moves_checks.cjs')(browser);
   if (!live) await require('./chart_head_change_checks.cjs')(browser);
+  if (!live) await require('./quotes_waking_checks.cjs')(browser);
   if (!live) await require('./footer_tap_checks.cjs')(browser);
   if (!live) await require('./yearly_chart_checks.cjs')(browser);
   if (!live) await require('./grid_shade_checks.cjs')(browser);

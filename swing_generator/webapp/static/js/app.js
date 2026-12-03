@@ -1633,9 +1633,26 @@
     url: WL_LIVE_URL, getQuotes: () => quotesData,
     getVisibleNames: () => currentTab === 'charts' ? chartVisibleNames() : wlVisibleNames(),
     isActive: () => (currentTab === 'watchlist' || currentTab === 'charts') && !document.hidden,
-    onUpdate: (names, at) => { wlLiveAt = at; wlLiveUnavailable = false; livePaint(names); },
-    onUnavailable: names => { wlLiveUnavailable = true; livePaint(names); },
+    onUpdate: (names, at) => { wlLiveAt = at; wlLiveUnavailable = false; livePaint(names); quotesWake(false); },
+    onUnavailable: names => { wlLiveUnavailable = true; livePaint(names); quotesWake(false); },
   });
+  // NO OLD PRICE ON OPENING (user, 2026-12-03: "When app opens it shows old
+  // price before it updates"). Opening the app showed the run's price (up to
+  // an hour old) until the first /live answer; coming back to it after a
+  // while showed the price from when it was last looked at. While prices are
+  // "waking" the body carries `quotes-waking` and CSS covers the price and
+  // change cells (Watchlist rows, chart header %, desktop list) with a
+  // placeholder. It lifts when the first poll answers, or fails (the known
+  // price then shows with its age tag, as before), or after
+  // QUOTES_WAKE_MAX_MS if no poll runs at all. Waking: the first data load,
+  // and the page coming back after being hidden for a poll interval or more.
+  const QUOTES_WAKE_MAX_MS = 8000, QUOTES_WAKE_HIDDEN_MS = 30000;
+  let quotesWakeT = 0, quotesHiddenAt = 0;
+  function quotesWake(on) {
+    clearTimeout(quotesWakeT);
+    document.body.classList.toggle('quotes-waking', on);
+    if (on) quotesWakeT = setTimeout(() => quotesWake(false), QUOTES_WAKE_MAX_MS);
+  }
   function livePaint(names) { if (currentTab === 'charts') chartPaintLive(names); else wlPaintLive(names); }
   const wlLive = livePrices.quotes;
   function wlVisibleNames() {
@@ -1742,7 +1759,9 @@
   function wlLiveStart() { livePrices.start(); }
   function wlLiveStop() { livePrices.stop(); }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) wlLiveStop(); else if (currentTab === 'watchlist' || currentTab === 'charts') wlLiveStart();
+    if (document.hidden) { quotesHiddenAt = Date.now(); wlLiveStop(); return; }
+    if (quotesHiddenAt && Date.now() - quotesHiddenAt >= QUOTES_WAKE_HIDDEN_MS && quotesData) quotesWake(true);
+    if (currentTab === 'watchlist' || currentTab === 'charts') wlLiveStart();
   });
 
   // PULL DOWN TO UPDATE (user, 2026-09-27: "by pulling down the screen instead
@@ -4285,6 +4304,8 @@
         scheduleStaleRetry(!!msg);
       }
 
+      // First data in: the run's prices are not shown until /live answers.
+      if (!_lastDataRefreshAt && quotesData) quotesWake(true);
       renderAll();
       await chartFullRefresh();
       refreshFreshnessLabels(statusRes.state === 'failed');
@@ -10374,8 +10395,9 @@
   // screen (over the price history too: the user's second sketch drew them
   // there) and staggered between the two halves, pointing forward in time so
   // they read the slope: up-right on a rising channel, down-right on a
-  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Faint (CSS): a slim open chevron in the channel's ink over a
-  // soft white halo, both well under full strength, and painted in the
+  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a white open chevron, 7 wide, over a
+  // 20-wide halo in the channel's colour (user, 2026-12-03: "Make the
+  // arrows white and twice the thickness"), and painted in the
   // under-layer with the band, so the candles and MAs stay on top. A band
   // too thin to hold two lanes takes one, on the midline. While the channel
   // is being edited they keep above the drawing panel, as the handles do.
