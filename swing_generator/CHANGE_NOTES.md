@@ -11,6 +11,9 @@ before relying on one. Add new entries at the top of the first section.
 then "Just fix the small letters". Chart pills 34 units on a phone (was 26), 22 from 768px (was 20).
 Position tab: 15px text (was 13), field names 13px (was 11), inputs 16px (was 13px; 16px also stops
 iPhone Safari zooming the page when a box is tapped), notes 13px.
+The Position tab is capped at 42% of the screen (420px at most) and scrolls inside itself: at the bigger
+size it pushed the drawing bar's Delete and Done up under the chart header on a phone (CI caught it).
+style.css v482.
 
 2026-12-02 (later) POSITION LABELS ON SOLID PILLS; ITS PANEL OPENS WHEN PLACED. app.js v700,
 style.css v480. User (EURAUD screenshot, the labels smeared by their dark outline over the candles and

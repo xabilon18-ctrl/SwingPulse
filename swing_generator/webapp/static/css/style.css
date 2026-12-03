@@ -6412,7 +6412,10 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-pill.is-entry { fill: #2563eb; }
 .reel-pos-pill.is-tp { fill: #15803d; }
 .reel-pos-pill.is-sl { fill: #dc2626; }
-.reel-pos-panel { display: grid; gap: 10px; width: 100%; font-size: 15px; }
+.reel-pos-panel { display: grid; gap: 10px; width: 100%; font-size: 15px;
+  /* Scrolls inside itself, so the bigger text never pushes the drawing bar
+     (Delete, Done) up under the chart header on a phone. */
+  max-height: min(42vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .reel-pos-sum, .reel-pos-stages { display: grid; gap: 2px; }
 .reel-pos-kv { display: flex; justify-content: space-between; gap: 10px; min-width: 0; }
 .reel-pos-kv span { color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
