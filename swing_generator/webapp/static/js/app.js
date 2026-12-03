@@ -10155,7 +10155,7 @@
     let out = '';
     if (reelUnderSink) reelUnderSink.push(zones); else out += zones;
     const money = (z, q) => r.rate ? ' · ' + posR(z) : (q != null ? ' · ' + (q < 0 ? '−' : '+') + Math.abs(q).toFixed(2) + ' ' + (sp.q || '') : '');
-    const fs = window.matchMedia('(min-width: 768px)').matches ? 20 : 26;
+    const fs = window.matchMedia('(min-width: 768px)').matches ? 22 : 34;
     const line = (y, cls, label, hx, h, dash) => {
       if (y < L.py0 - 2 || y > L.py1 + 2) {
         const above = y < L.py0;

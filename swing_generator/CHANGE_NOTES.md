@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-03 POSITION TEXT BIGGER. app.js v701, style.css v481. User: "the infor is small to read",
+then "Just fix the small letters". Chart pills 34 units on a phone (was 26), 22 from 768px (was 20).
+Position tab: 15px text (was 13), field names 13px (was 11), inputs 16px (was 13px; 16px also stops
+iPhone Safari zooming the page when a box is tapped), notes 13px.
+
 2026-12-02 (later) POSITION LABELS ON SOLID PILLS; ITS PANEL OPENS WHEN PLACED. app.js v700,
 style.css v480. User (EURAUD screenshot, the labels smeared by their dark outline over the candles and
 ribbon): "This is [not] clear I can't see info". Each Position line's label is now white text on a solid
