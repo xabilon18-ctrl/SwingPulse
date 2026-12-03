@@ -7,7 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-03 (latest) EDIT AND DONE WITHIN REACH. app.js v704, style.css v485. User (screenshot of a list in
+2026-12-03 (latest) CHANNEL ARROWS WHITE AND TWICE AS THICK. app.js v705 (comment only), style.css v486. User:
+"Make the arrows white and twice the thickness". The channel direction arrows (`.reel-ch-arrow`) were the
+channel's ink at .32 over a white halo, 3.5 and 10 wide. Now a white chevron (.95) 7 wide over a 20-wide halo.
+The halo turned dark (the channel's colour at .28): white over a white halo on the white chart would vanish
+wherever the channel has no fill. Checked on a filled and an unfilled channel at 390px.
+
+2026-12-03 (even later) EDIT AND DONE WITHIN REACH. app.js v704, style.css v485. User (screenshot of a list in
 edit mode): "The edit button and done after editing are way out... sometimes i am at the bottom and have to edit
 or done editing and I scroll up then sideways". Edit list / Done used to sit at the far end of the sideways list
 row. Now: an "✎ Edit" button beside the Lists dropdown (`#wl2EditBtn`, reads Done while editing), an
