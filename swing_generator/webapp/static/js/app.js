@@ -10155,23 +10155,41 @@
     let out = '';
     if (reelUnderSink) reelUnderSink.push(zones); else out += zones;
     const money = (z, q) => r.rate ? ' · ' + posR(z) : (q != null ? ' · ' + (q < 0 ? '−' : '+') + Math.abs(q).toFixed(2) + ' ' + (sp.q || '') : '');
-    const fs = window.matchMedia('(min-width: 768px)').matches ? 22 : 34;
+    // Big enough to read on a phone (user, 2026-12-03: "Make letters bigger").
+    const fs = window.matchMedia('(min-width: 768px)').matches ? 24 : 40;
+    const pills = [];
     const line = (y, cls, label, hx, h, dash) => {
       if (y < L.py0 - 2 || y > L.py1 + 2) {
         const above = y < L.py0;
         return `<text x="${L.x1 - 6}" y="${above ? L.py0 + 34 : L.py1 - 24}" class="reel-clip-tag" text-anchor="end">${escText(label.split(' ')[0])} ${above ? '↑' : '↓'} off-scale</text>`;
       }
-      // White text on a solid pill in the line's colour (user, 2026-12-02:
-      // "I can't see info" — outlined text smeared on the busy chart). The
-      // pill sits just above its line, or below it near the top edge.
-      const ph = fs * 1.45, pw = label.length * fs * 0.6 + fs;
-      const px = Math.max(L.x0 + 2, L.x1 - 6 - pw);
-      const py = y - ph - 5 < L.py0 + 2 ? y + 5 : y - ph - 5;
+      pills.push({ y, cls, label });
       return `<line x1="${xa.toFixed(1)}" y1="${y.toFixed(1)}" x2="${L.x1}" y2="${y.toFixed(1)}" class="reel-pos-line ${cls}${dash ? ' is-dash' : ''}"/>`
         + reelHitLine(xa, y, L.x1, y, idx)
-        + `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" rx="${(ph / 3).toFixed(1)}" class="reel-pos-pill ${cls}"/>`
-        + `<text x="${(px + pw / 2).toFixed(1)}" y="${(py + ph * 0.7).toFixed(1)}" class="reel-pos-lbl" style="font-size:${fs}px" text-anchor="middle">${escText(label)}</text>`
         + (editing ? reelHandle(L, xa + (L.x1 - xa) * hx, y, h, idx, isActive) : '');
+    };
+    // White text on a solid pill in the line's colour (user, 2026-12-02:
+    // "I can't see info"), just above its line. Pills that would overlap are
+    // pushed apart, top to bottom, then back up from the bottom edge (user,
+    // 2026-12-03: "fix the overlapping letters"); one too wide for the plot
+    // gets a smaller font.
+    const pillsSvg = () => {
+      const gap = 6, maxW = L.x1 - L.x0 - 12;
+      pills.forEach(p => {
+        p.fs = Math.min(fs, maxW / (p.label.length * 0.6 + 1));
+        p.h = p.fs * 1.45; p.w = p.label.length * p.fs * 0.6 + p.fs;
+        p.top = p.y - p.h - 5;
+      });
+      pills.sort((a, b) => a.top - b.top);
+      let floor = L.py0 + 2;
+      pills.forEach(p => { p.top = Math.max(p.top, floor); floor = p.top + p.h + gap; });
+      let ceil = L.py1 - 2;
+      for (let i = pills.length - 1; i >= 0; i--) { const p = pills[i]; p.top = Math.min(p.top, ceil - p.h); ceil = p.top - gap; }
+      return pills.map(p => {
+        const px = Math.max(L.x0 + 2, L.x1 - 6 - p.w);
+        return `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="${(p.h / 3).toFixed(1)}" class="reel-pos-pill ${p.cls}"/>`
+          + `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`;
+      }).join('');
     };
     const first = r.stages[0], last = r.stages[r.stages.length - 1];
     const pct = r.pctBal != null && r.stopOk ? ` (${r.pctBal.toFixed(1)}%)` : '';
@@ -10184,7 +10202,7 @@
       out += line(sc.y(a.p), 'is-entry', `ADD ${i + 1} ${posFmtP(sp, a.p)}`, 0.62, 'pa' + i, true);
     });
     out += line(yE, 'is-entry', `${(r.dir || 'trade').toUpperCase()} ${posFmtP(sp, d.p)}${nowTxt}`, 0.15, 'pe');
-    return out;
+    return out + pillsSvg();
   }
 
   // Dragging one of a Position's lines sets that price only.
