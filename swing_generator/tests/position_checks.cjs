@@ -38,6 +38,8 @@ module.exports = async function checkPositions(page0) {
   // A typed amount is saved on the drawing.
   const amt = full.locator('.reel-pos-panel input[data-f="amt"]');
   await amt.fill('3');
+  // While typing, the chart's TOTAL pill already shows the new size (before Enter).
+  assert.ok((await full.locator('.reel-chart .reel-pos-lbl').allTextContents()).some(t => t.startsWith('TOTAL 3 ')), 'TOTAL follows the size as it is typed');
   await amt.press('Enter');
   const saved = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sp-channels') || '{}'))
     .flatMap(per => Object.values(per)).flat().filter(d => d && d.kind === 'pos'));

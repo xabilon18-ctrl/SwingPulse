@@ -10199,9 +10199,13 @@
     (Array.isArray(d.adds) ? d.adds : []).forEach((a, i) => {
       const st = r.stages[i + 1];
       out += line(sc.y(a.sl), 'is-sl', `SL ${i + 1} ${posFmtP(sp, a.sl)}${st ? money(st.z, st.q) : ''}`, 0.62, 'pz' + i, true);
-      out += line(sc.y(a.p), 'is-entry', `ADD ${i + 1} ${posFmtP(sp, a.p)}`, 0.62, 'pa' + i, true);
+      out += line(sc.y(a.p), 'is-entry', `ADD ${i + 1} · ${posAmt(sp, a.amt > 0 ? a.amt : sp.min)} @ ${posFmtP(sp, a.p)}`, 0.62, 'pa' + i, true);
     });
-    out += line(yE, 'is-entry', `${(r.dir || 'trade').toUpperCase()} ${posFmtP(sp, d.p)}${nowTxt}`, 0.15, 'pe');
+    out += line(yE, 'is-entry', `${(r.dir || 'trade').toUpperCase()} ${posAmt(sp, r.amt).replace(/ \S+$/, '')} @ ${posFmtP(sp, d.p)}`, 0.15, 'pe');
+    // TOTAL: the whole trade added up, first trade and every add-on, with its
+    // result now; the TP pill is the whole trade at the target. Pinned to the
+    // top of the plot, it takes part in the stacking, so no pill covers it.
+    pills.push({ y: L.py0 - 1e6, cls: 'is-total', label: `TOTAL ${posAmt(sp, r.totalAmt)}${nowTxt}` });
     return out + pillsSvg();
   }
 
@@ -14636,8 +14640,34 @@
       if (h) reelRepaint(h);
       reelSyncChannelButtons();
     });
-    // Position fields commit on change (Enter or leaving the box), so the
-    // row is not rebuilt under the cursor while a number is being typed.
+    // A Position field's number onto its drawing; false when it is not one.
+    const posApplyField = (r, d) => {
+      const f = r.dataset.f, v = parseFloat(String(r.value).replace(/\s/g, '').replace(',', '.'));
+      const ok = Number.isFinite(v) && (f === 'hold' ? v >= 0 : v > 0);
+      if (!ok) return false;
+      if (r.dataset.i != null) {
+        const a = Array.isArray(d.adds) && d.adds[+r.dataset.i];
+        if (!a) return false;
+        a[{ ap: 'p', aa: 'amt', as: 'sl' }[f]] = v;
+      } else if (['amt', 'p', 'tp', 'sl', 'bal', 'risk', 'hold'].includes(f)) {
+        d[f] = f === 'hold' ? Math.floor(v) : v;
+      } else return false;
+      return true;
+    };
+    // While a number is typed, the chart's pills (TOTAL, TP, SL) follow it
+    // (user, 2026-12-03: "see the rand value for the whole trade change").
+    // Only the chart is redrawn, so the box keeps the cursor.
+    document.addEventListener('input', e => {
+      const r = e.target.closest('input[data-act="pos-field"]');
+      if (!r) return;
+      channelSeedCommit(r.dataset.name);
+      const d = activeChannel(r.dataset.name);
+      if (!d || d.kind !== 'pos' || !posApplyField(r, d)) return;
+      const h = drawInputHost(r);
+      if (h) reelRepaint(h);
+    });
+    // On change (Enter or leaving the box) the number is saved and the
+    // Position tab is rebuilt with the new figures.
     document.addEventListener('change', e => {
       const r = e.target.closest('input[data-act="pos-field"]');
       if (!r) return;
@@ -14645,18 +14675,13 @@
       channelSeedCommit(name);
       const d = activeChannel(name);
       if (!d || d.kind !== 'pos') return;
-      const f = r.dataset.f, v = parseFloat(String(r.value).replace(/\s/g, '').replace(',', '.'));
-      const ok = Number.isFinite(v) && (f === 'hold' ? v >= 0 : v > 0);
-      if (ok && r.dataset.i != null) {
-        const a = Array.isArray(d.adds) && d.adds[+r.dataset.i];
-        if (a) a[{ ap: 'p', aa: 'amt', as: 'sl' }[f]] = v;
-      } else if (ok && ['amt', 'p', 'tp', 'sl', 'bal', 'risk', 'hold'].includes(f)) {
-        d[f] = f === 'hold' ? Math.floor(v) : v;
-        if (f === 'bal' || f === 'risk') {
+      if (posApplyField(r, d)) {
+        if (r.dataset.f === 'bal' || r.dataset.f === 'risk') {
           try { localStorage.setItem(POS_ACCOUNT_KEY, JSON.stringify({ bal: d.bal, risk: d.risk })); } catch (_) { /* preference */ }
         }
+        d.ed = new Date().toISOString();
+        channelSave();
       }
-      if (ok) { d.ed = new Date().toISOString(); channelSave(); }
       const h = drawInputHost(r);
       if (h) reelRepaint(h);
       reelSyncChannelButtons();
