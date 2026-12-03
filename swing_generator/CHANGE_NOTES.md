@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-03 (later still) TAP A POSITION, GET ITS ADJUSTMENTS. app.js v703, style.css v484. User: "make it
+easy for me so that when i tap it it gives me the adjustments". Tapping a Position's line or any of its pills
+selects it and opens the settings panel on its Position tab (it used to select it with the panel folded).
+Each pill carries an invisible tap area (`reel-pos-tap`, the drawing's `data-di`) while the Position is not
+selected; once selected the tap areas are left out so the pills never block a handle drag.
+
 2026-12-03 (later) POSITION: TOTAL PILL, SIZES ON THE PILLS, FIGURES FOLLOW THE TYPING. app.js v702,
 style.css v483. User: "I need to see when I put size for and see the rand value for thr whole trade change,
 maning it's added up together". A dark TOTAL pill pinned to the top of the plot shows the whole trade's size

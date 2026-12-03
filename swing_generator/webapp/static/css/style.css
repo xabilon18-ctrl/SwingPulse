@@ -6409,6 +6409,7 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-zone.is-sl { fill: #dc2626; fill-opacity: .12; }
 .reel-pos-lbl { fill: #fff; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 .reel-pos-pill { stroke: none; pointer-events: none; }
+.reel-pos-tap { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
 .reel-pos-pill.is-entry { fill: #2563eb; }
 .reel-pos-pill.is-tp { fill: #15803d; }
 .reel-pos-pill.is-sl { fill: #dc2626; }
