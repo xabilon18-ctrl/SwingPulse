@@ -1633,9 +1633,26 @@
     url: WL_LIVE_URL, getQuotes: () => quotesData,
     getVisibleNames: () => currentTab === 'charts' ? chartVisibleNames() : wlVisibleNames(),
     isActive: () => (currentTab === 'watchlist' || currentTab === 'charts') && !document.hidden,
-    onUpdate: (names, at) => { wlLiveAt = at; wlLiveUnavailable = false; livePaint(names); },
-    onUnavailable: names => { wlLiveUnavailable = true; livePaint(names); },
+    onUpdate: (names, at) => { wlLiveAt = at; wlLiveUnavailable = false; livePaint(names); quotesWake(false); },
+    onUnavailable: names => { wlLiveUnavailable = true; livePaint(names); quotesWake(false); },
   });
+  // NO OLD PRICE ON OPENING (user, 2026-12-03: "When app opens it shows old
+  // price before it updates"). Opening the app showed the run's price (up to
+  // an hour old) until the first /live answer; coming back to it after a
+  // while showed the price from when it was last looked at. While prices are
+  // "waking" the body carries `quotes-waking` and CSS covers the price and
+  // change cells (Watchlist rows, chart header %, desktop list) with a
+  // placeholder. It lifts when the first poll answers, or fails (the known
+  // price then shows with its age tag, as before), or after
+  // QUOTES_WAKE_MAX_MS if no poll runs at all. Waking: the first data load,
+  // and the page coming back after being hidden for a poll interval or more.
+  const QUOTES_WAKE_MAX_MS = 8000, QUOTES_WAKE_HIDDEN_MS = 30000;
+  let quotesWakeT = 0, quotesHiddenAt = 0;
+  function quotesWake(on) {
+    clearTimeout(quotesWakeT);
+    document.body.classList.toggle('quotes-waking', on);
+    if (on) quotesWakeT = setTimeout(() => quotesWake(false), QUOTES_WAKE_MAX_MS);
+  }
   function livePaint(names) { if (currentTab === 'charts') chartPaintLive(names); else wlPaintLive(names); }
   const wlLive = livePrices.quotes;
   function wlVisibleNames() {
@@ -1742,7 +1759,9 @@
   function wlLiveStart() { livePrices.start(); }
   function wlLiveStop() { livePrices.stop(); }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) wlLiveStop(); else if (currentTab === 'watchlist' || currentTab === 'charts') wlLiveStart();
+    if (document.hidden) { quotesHiddenAt = Date.now(); wlLiveStop(); return; }
+    if (quotesHiddenAt && Date.now() - quotesHiddenAt >= QUOTES_WAKE_HIDDEN_MS && quotesData) quotesWake(true);
+    if (currentTab === 'watchlist' || currentTab === 'charts') wlLiveStart();
   });
 
   // PULL DOWN TO UPDATE (user, 2026-09-27: "by pulling down the screen instead
@@ -4285,6 +4304,8 @@
         scheduleStaleRetry(!!msg);
       }
 
+      // First data in: the run's prices are not shown until /live answers.
+      if (!_lastDataRefreshAt && quotesData) quotesWake(true);
       renderAll();
       await chartFullRefresh();
       refreshFreshnessLabels(statusRes.state === 'failed');

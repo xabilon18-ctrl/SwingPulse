@@ -6454,3 +6454,20 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .reel-pos-note { margin: 0; font-size: 13px; color: var(--text-secondary); }
 .reel-pos-note.is-warn { color: var(--sell); }
+
+/* No old price on opening (user, 2026-12-03: "When app opens it shows old price before it updates";
+   app.js quotesWake). Until the first live answer after the app opens or comes back, the price and
+   change cells show a placeholder instead of the old number. */
+.quotes-waking .wl2-price, .quotes-waking .wl2-chg, .quotes-waking .wl2-move,
+.quotes-waking .reel-chg, .quotes-waking .dc-instrument-price strong, .quotes-waking .dc-instrument-price small {
+  color: transparent !important; border-radius: 4px;
+  background: linear-gradient(90deg, rgba(128,128,128,.14) 25%, rgba(128,128,128,.3) 50%, rgba(128,128,128,.14) 75%) 0 0 / 200% 100%;
+  animation: quotes-waking 1.2s linear infinite;
+}
+@keyframes quotes-waking { to { background-position: -200% 0; } }
+/* The age tag describes the hidden price, so it waits with it. */
+.quotes-waking .wl2-tagslot { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .quotes-waking .wl2-price, .quotes-waking .wl2-chg, .quotes-waking .wl2-move,
+  .quotes-waking .reel-chg, .quotes-waking .dc-instrument-price strong, .quotes-waking .dc-instrument-price small { animation: none; }
+}
