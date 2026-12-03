@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-03 (latest) EDIT AND DONE WITHIN REACH. app.js v704, style.css v485. User (screenshot of a list in
+edit mode): "The edit button and done after editing are way out... sometimes i am at the bottom and have to edit
+or done editing and I scroll up then sideways". Edit list / Done used to sit at the far end of the sideways list
+row. Now: an "✎ Edit" button beside the Lists dropdown (`#wl2EditBtn`, reads Done while editing), an
+"✎ Edit <list>" button at the end of the list (`.wl2-endedit`), and the bottom bar (`#wl2SelBar`) shows for the
+whole edit with Done in it ("Editing <list>" until a row is ticked; then "N ✓", ▲ Up, ▼ Down, ✕ clear, Done).
+The chips row keeps only the lists and + New list.
+
 2026-12-03 (later still) TAP A POSITION, GET ITS ADJUSTMENTS. app.js v703, style.css v484. User: "make it
 easy for me so that when i tap it it gives me the adjustments". Tapping a Position's line or any of its pills
 selects it and opens the settings panel on its Position tab (it used to select it with the panel folded).

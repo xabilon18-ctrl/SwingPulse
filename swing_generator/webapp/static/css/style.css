@@ -6396,6 +6396,19 @@ button, [role="button"] { touch-action: manipulation; }
 .wl2-sel-btn.wl2-sel-clear { background: none; color: var(--text-muted); border: 1px solid var(--border); font-weight: 600; }
 #pane-watchlist.wl2-selecting .wl2-body { padding-bottom: 84px; }
 #pane-watchlist.wl2-selecting .wl2-top { display: none; }
+/* Edit / Done within reach (2026-12-03): beside the dropdown, at the list's
+   end, and Done in the bottom bar for the whole edit. */
+#pane-watchlist .wl2-pill.wl2-editbtn { flex: none; height: 32px; padding: 0 11px; border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text-secondary); font-size: .8rem; }
+#pane-watchlist .wl2-pill.wl2-editbtn.on { background: var(--accent); border-color: var(--accent); color: #1a1206; font-weight: 800; box-shadow: none; }
+#pane-watchlist .wl2-pill.wl2-editbtn[hidden] { display: none; }
+.wl2-endedit { display: block; width: 100%; margin: 14px 0 6px; padding: 12px; border: 1px dashed var(--border); border-radius: 12px;
+  background: none; color: var(--text-secondary); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; column-span: all; }
+.wl2-sel-n { overflow: hidden; text-overflow: ellipsis; }
+.wl2-sel-btn[hidden] { display: none; }
+.wl2-sel-btn.wl2-sel-done { background: var(--text-primary); color: var(--bg-card); }
+.wl2-sel-btn.wl2-sel-clear { width: 44px; padding: 0; }
+@media (max-width: 380px) { .wl2-selbar { gap: 6px; padding: 8px; } .wl2-sel-btn { padding: 0 11px; } .wl2-sel-btn.wl2-sel-clear { width: 40px; padding: 0; } }
 @media (min-width: 768px) { .wl2-selbar { bottom: 20px; } }
 
 /* Position drawing (2026-12-02): entry, target and stop lines with rand results. */

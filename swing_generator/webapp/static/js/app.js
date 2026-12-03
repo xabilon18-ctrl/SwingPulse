@@ -1522,9 +1522,9 @@
     if (!lists) return '';
     return [`<button class="wl2-pill${wlUi.list === 'all' ? ' on' : ''}" data-wl-list="all" data-wl-step>All markets <span class="wl2-n">${wlAllCount()}</span></button>`]
       .concat(lists.map(l => `<button class="wl2-pill${wlUi.list === l.id ? ' on' : ''}" data-wl-list="${escText(l.id)}" data-wl-step>${escText(l.name)} <span class="wl2-n">${wlCount(l)}</span></button>`))
-      .concat(wlUi.list !== 'all' ? [wlEdit
-        ? `<button class="wl2-pill wl2-done" data-wl-edit>Done</button>`
-        : `<button class="wl2-pill wl2-edit" data-wl-edit>Edit list</button>`] : [])
+      // Edit / Done are not in this row any more (user, 2026-12-03: "way
+      // out ... I scroll up then sideways"): Edit sits beside the dropdown
+      // (#wl2EditBtn) and at the end of the list, Done in the bottom bar.
       .concat([`<button class="wl2-pill wl2-new" data-wl-new>+ New list</button>`]).join('');
   }
   let wlRowShownMode = null;
@@ -2188,6 +2188,15 @@
       inList.innerHTML = curList ? `${escText(curList.name)} <b aria-hidden="true">✕</b>` : '';
       inList.title = curList ? `Searching ${curList.name} only. Tap to search all markets` : '';
     }
+    // EDIT WITHOUT SCROLLING SIDEWAYS (2026-12-03): a fixed button beside
+    // the dropdown, for the list that is open.
+    const editBtn = document.getElementById('wl2EditBtn');
+    if (editBtn) {
+      editBtn.hidden = wlUi.mode !== 'lists' || !curList || !!wlQuery();
+      editBtn.classList.toggle('on', wlEdit);
+      editBtn.textContent = wlEdit ? 'Done' : '✎ Edit';
+      editBtn.setAttribute('aria-label', wlEdit ? 'Done editing' : `Edit ${curList ? curList.name : 'list'}`);
+    }
     rowEl.dataset.mode = wlUi.mode;
     // The current pick is scrolled into view only when it is not wholly in
     // view (a new view starts from the left, so "In <list>" shows when it
@@ -2374,6 +2383,8 @@
         if (!folded) html += sec.rows.map(rowHtml).join('');
       });
     }
+    // At the end of a list, Edit is here too: no trip back to the top.
+    if (view && wlUi.mode === 'lists') html += `<button type="button" class="wl2-endedit" data-wl-edit>✎ Edit ${escText(view.name)}</button>`;
     body.innerHTML = html;
     wlShown = [...new Set(rows.map(d => d.instrument_name))];
     if (asOf) asOf.textContent = wlAsOfLine();
@@ -2581,20 +2592,26 @@
       bar.innerHTML = `<span class="wl2-sel-n"></span>
         <button type="button" class="wl2-sel-btn" data-sel-step="-1" aria-label="Move ticked rows up">▲ Up</button>
         <button type="button" class="wl2-sel-btn" data-sel-step="1" aria-label="Move ticked rows down">▼ Down</button>
-        <button type="button" class="wl2-sel-btn wl2-sel-clear" data-sel-clear>Clear</button>`;
+        <button type="button" class="wl2-sel-btn wl2-sel-clear" data-sel-clear aria-label="Clear ticks" title="Clear ticks">✕</button>
+        <button type="button" class="wl2-sel-btn wl2-sel-done" data-wl-edit>Done</button>`;
       pane.appendChild(bar);
       wlSelBarWire(bar);
     }
     if (!bar) return;
-    const on = !!(wlEdit && cur && wlSel.size);
+    // The bar shows for the whole edit (2026-12-03), so Done is always under
+    // the thumb; Up / Down / Clear only once a row is ticked.
+    const on = !!(wlEdit && cur);
     bar.hidden = !on;
     pane.classList.toggle('wl2-selecting', on);
     if (!on) return;
+    const ticked = wlSel.size > 0;
+    bar.querySelectorAll('[data-sel-step], [data-sel-clear]').forEach(b => { b.hidden = !ticked; });
+    bar.querySelector('.wl2-sel-n').textContent = ticked ? `${wlSel.size} ✓` : `Editing ${cur.name}`;
+    if (!ticked) return;
     const idx = cur.items.map((n, i) => (wlSel.has(n) ? i : -1)).filter(i => i >= 0);
     // Up is spent once the ticked rows fill the top of the list; Down likewise.
     const upDone = idx.every((i, k) => i === k);
     const downDone = idx.every((i, k) => i === cur.items.length - idx.length + k);
-    bar.querySelector('.wl2-sel-n').textContent = `${wlSel.size} ticked`;
     bar.querySelector('[data-sel-step="-1"]').disabled = upDone;
     bar.querySelector('[data-sel-step="1"]').disabled = downDone;
   }
