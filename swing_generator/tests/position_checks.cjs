@@ -51,6 +51,13 @@ module.exports = async function checkPositions(page0) {
   assert.equal(await lines().count(), 5, 'an add-on adds its entry and stop lines');
   assert.equal(await full.locator('.reel-chart .reel-pos-line.is-dash').count(), 2, '…drawn dashed');
 
+  // Tapping a label of an unselected Position opens its Position tab.
+  await toolbar.locator('[data-act="draw-done"]').click().catch(() => {});
+  if (await full.evaluate(el => el.classList.contains('ch-editing'))) await full.locator('[data-act="channel"]').first().click();
+  await full.locator('.reel-chart .reel-pos-tap').first().click();
+  await full.locator('.reel-pos-panel').waitFor();
+  assert.equal(await toolbar.locator('[data-act="draw-tab"][aria-selected="true"]').getAttribute('data-tab'), 'pos', 'tapping a Position label opens its adjustments');
+
   // Hide positions takes it off the chart; Show positions brings it back.
   await full.locator('.reel-pos-panel [data-act="pos-toggle"]').click();
   assert.equal(await lines().count(), 0, 'Hide positions removes them from the chart');

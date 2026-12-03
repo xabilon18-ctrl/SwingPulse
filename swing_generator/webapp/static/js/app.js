@@ -10188,7 +10188,10 @@
       return pills.map(p => {
         const px = Math.max(L.x0 + 2, L.x1 - 6 - p.w);
         return `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="${(p.h / 3).toFixed(1)}" class="reel-pos-pill ${p.cls}"/>`
-          + `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`;
+          + `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`
+          // Tapping a pill selects the Position like tapping its line; once it
+          // is selected the pills step aside, so they never block a drag.
+          + (editing ? '' : `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" class="reel-pos-tap" data-di="${idx}"/>`);
       }).join('');
     };
     const first = r.stages[0], last = r.stages[r.stages.length - 1];
@@ -13596,6 +13599,12 @@
       } else if (wasTap && c && channelsFor(c.name)[pick.di]) {
         setActiveIdx(c.name, pick.di);
         reel.editing = c.name;
+        // A tapped Position opens straight onto its adjustments (user,
+        // 2026-12-03: "when i tap it it gives me the adjustments").
+        if (channelsFor(c.name)[pick.di].kind === 'pos') {
+          drawToolsCollapsed.delete(chKey(c.name, timeframe));
+          drawAddOpen.delete(chKey(c.name, timeframe));
+        }
         // The click that follows this pointerup must not open the instrument.
         reel.lastGestureAt = Date.now();
         reelRepaint(host);
