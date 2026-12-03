@@ -7,7 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-03 (latest) NO OLD PRICE ON OPENING. app.js v706, style.css v487, new tests/quotes_waking_checks.cjs.
+2026-12-03 (latest) CHANNEL ARROWS BACK TO THEIR ORIGINAL THICKNESS, STILL WHITE. app.js v707 (comment only),
+style.css v488. User: "I said remove the thickness and keep the white". The white arrows from the entry below
+go back to 3.5 wide over a 10-wide halo (were 7 / 20). They stay white (.95) over the dark halo in the
+channel's colour (.28).
+
+2026-12-03 (later, price) NO OLD PRICE ON OPENING. app.js v706, style.css v487, new tests/quotes_waking_checks.cjs.
 User: "When app opens it shows old price before it updates". Opening the app drew the Watchlist with the run's
 price (quotes.json, up to an hour old) and only replaced it once the first /live poll answered (300ms after the
 rows render, plus the relay's round trip); coming back to the app showed the price from when it was last seen

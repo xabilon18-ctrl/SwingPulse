@@ -10395,9 +10395,9 @@
   // screen (over the price history too: the user's second sketch drew them
   // there) and staggered between the two halves, pointing forward in time so
   // they read the slope: up-right on a rising channel, down-right on a
-  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a white open chevron, 7 wide, over a
-  // 20-wide halo in the channel's colour (user, 2026-12-03: "Make the
-  // arrows white and twice the thickness"), and painted in the
+  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a white open chevron, 3.5 wide, over a
+  // 10-wide halo in the channel's colour (user, 2026-12-03: white, at the
+  // original thickness), and painted in the
   // under-layer with the band, so the candles and MAs stay on top. A band
   // too thin to hold two lanes takes one, on the midline. While the channel
   // is being edited they keep above the drawing panel, as the handles do.
