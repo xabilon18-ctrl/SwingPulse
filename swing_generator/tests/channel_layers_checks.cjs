@@ -15,7 +15,7 @@ const zlib = require('zlib');
 //  3. "add arrow in the channel for direction that can be switched on and
 //     off", then one in each half, shorter, "multiple and a shade": the Arrow
 //     switch stores `arrow: true` (off stores nothing) and draws short thin
-//     white arrows (2026-12-04, no halo) along both halves of the band, under
+//     arrows (2026-12-04, no halo, one colour with or without a fill) along both halves of the band, under
 //     the price, pointing forward.
 module.exports = async function checkChannelLayers(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
@@ -105,27 +105,30 @@ module.exports = async function checkChannelLayers(page) {
   assert.equal(arrow.saved, true, 'Arrow on is saved on the channel');
   assert.equal(arrow.checked, 'true', 'the switch shows on');
   assert.ok(arrow.shafts.length >= 2, 'several arrows, across both halves of the band: ' + JSON.stringify(arrow));
-  // White, thin, no halo (user, 2026-12-04: "The thickness on the arrows was not removed").
-  assert.ok(!arrow.halo && arrow.ink === 'rgb(255, 255, 255)', 'a thin white line with no halo: ' + JSON.stringify(arrow));
-  // No fill: white would vanish on the white chart, so the arrow takes the
-  // channel's line colour (user, 2026-12-04: "The white it the white
-  // background is not visible").
+  // Thin, no halo, the channel's dark line colour, not white (user,
+  // 2026-12-04: "The thickness on the arrows was not removed", "The white it
+  // the white background is not visible").
+  assert.ok(!arrow.halo && arrow.ink !== 'rgb(255, 255, 255)', 'a thin dark line with no halo: ' + JSON.stringify(arrow));
+  // The same colour with a strong fill, a faint one and none (user,
+  // 2026-12-04: "Has to be the same with or without background").
   // The Background switch and its Strength slider are on the Fill tab.
+  const inkNow = () => p.evaluate(() => getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke);
+  const fillOn = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].fillOn);
   const fillSw = toolbar.locator('[data-act="draw-fill-toggle"]');
   await toolbar.locator('[data-act="draw-tab"][data-tab="fill"]').click();
-  // A faint fill (user, 2026-12-04, a pale BTCUSD channel: "Still whitr to
-  // me?") leaves the chart near white under the arrows: they turn dark too.
   const strength = toolbar.locator('input[data-act="draw-fill-a"]');
+  await strength.fill('50');
+  assert.equal(await inkNow(), arrow.ink, 'a strong fill keeps the same arrow colour');
   await strength.fill('5');
-  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
-  await toolbar.locator('input[data-act="draw-fill-a"]').fill('40');
-  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow') && !document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
+  assert.equal(await inkNow(), arrow.ink, 'a faint fill keeps the same arrow colour');
+  await strength.fill('40');
+  const wasOn = await fillOn();
   await fillSw.click();
-  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
-  const plainInk = await p.evaluate(() => getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke);
-  assert.notEqual(plainInk, 'rgb(255, 255, 255)', 'on a channel with no fill the arrow is not white: ' + plainInk);
+  await p.waitForFunction(on => !!JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].fillOn !== !!on, wasOn);
+  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow'));
+  assert.equal(await inkNow(), arrow.ink, 'with the fill switched the other way the arrow colour is the same');
   await fillSw.click();
-  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow') && !document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
+  await p.waitForFunction(on => !!JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].fillOn === !!on, wasOn);
   await toolbar.locator('[data-act="draw-tab"][data-tab="style"]').click();
   assert.ok(arrow.shafts.every(([x1, y1, x2, y2]) => x2 > x1 && y2 < y1), 'a rising channel\'s arrows point up and forward in time: ' + JSON.stringify(arrow));
   assert.ok(arrow.under && arrow.beforeBars, 'the arrows are painted under the candles, in the under-layer: ' + JSON.stringify(arrow));
