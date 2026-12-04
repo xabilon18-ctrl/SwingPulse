@@ -6109,6 +6109,9 @@ button, [role="button"] { touch-action: manipulation; }
    dark 10-wide halo round each arrow read as thickness). Were the channel's ink at .32 over a white halo.
    White shows on a coloured channel fill; on a channel with no fill it is close to invisible on the white chart. */
 .reel-ch-arrow-ink { stroke: #fff; stroke-opacity: .95; stroke-width: 3.5; }
+/* No fill: white cannot be seen on the white chart (user, 2026-12-04: "The white it the white background is
+   not visible"), so the same thin line takes the channel's line colour. */
+.reel-ch-arrow.on-plain .reel-ch-arrow-ink { stroke: var(--reel-ch-color, #14140f); stroke-opacity: .7; }
 .reel-draw-under { pointer-events: none; }
 .reel-glass-rim { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-linecap: butt; }
 

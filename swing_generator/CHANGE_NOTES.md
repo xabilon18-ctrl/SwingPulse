@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-04 (later) CHANNEL ARROWS: THE CHANNEL'S COLOUR WHERE THERE IS NO FILL. app.js v709, style.css v490.
+User: "The white it the white background is not visible". A channel with no fill has nothing behind its arrows
+but the white chart, so white vanished there. Those arrows (`.reel-ch-arrow.on-plain`, set in
+`reelChannelArrow` when `drawFillStyle(ch)` is empty) now take the channel's line colour at .7; the same thin
+3.5 line, no halo. On a filled channel they stay white. tests/channel_layers_checks.cjs switches the fill off
+and checks the arrow is no longer white.
+
 2026-12-04 CHANNEL ARROWS: HALO REMOVED, A THIN WHITE LINE. app.js v708, style.css v489. User: "The thickness
 on the arrows was not removed". The line was already back at 3.5; the dark 10-wide halo added on 2026-12-03 drew
 a visible band round each arrow, which read as thickness. The halo path is no longer drawn
