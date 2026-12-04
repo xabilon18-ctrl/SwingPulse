@@ -110,9 +110,16 @@ module.exports = async function checkChannelLayers(page) {
   // No fill: white would vanish on the white chart, so the arrow takes the
   // channel's line colour (user, 2026-12-04: "The white it the white
   // background is not visible").
-  // The Background switch is on the drawing's Fill tab.
+  // The Background switch and its Strength slider are on the Fill tab.
   const fillSw = toolbar.locator('[data-act="draw-fill-toggle"]');
   await toolbar.locator('[data-act="draw-tab"][data-tab="fill"]').click();
+  // A faint fill (user, 2026-12-04, a pale BTCUSD channel: "Still whitr to
+  // me?") leaves the chart near white under the arrows: they turn dark too.
+  const strength = toolbar.locator('input[data-act="draw-fill-a"]');
+  await strength.fill('5');
+  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
+  await toolbar.locator('input[data-act="draw-fill-a"]').fill('40');
+  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow') && !document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
   await fillSw.click();
   await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
   const plainInk = await p.evaluate(() => getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke);

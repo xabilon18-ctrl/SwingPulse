@@ -6069,6 +6069,14 @@
   // The fill's inline style, or '' when the shape has no background.
   const drawFillStyle = d => (d && d.fillOn && DRAW_FILLABLE.has(d.kind))
     ? `style="fill:${drawFillColor(d)};fill-opacity:${drawFillA(d) / 100}"` : '';
+  // How light the chart is under a filled shape: its fill colour at its
+  // strength over the white chart, as relative luminance (0 black, 1 white).
+  // The channel arrows read it to pick white or dark (2026-12-04).
+  function drawFillLuminance(d) {
+    const hex = drawFillColor(d), a = drawFillA(d) / 100;
+    const lin = i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    return 1 - a * (1 - (0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5)));
+  }
   // Line intensity is retired with line colour: lines draw full-strength black.
   const drawAlpha = d => 100;
 
@@ -10397,14 +10405,19 @@
   // they read the slope: up-right on a rising channel, down-right on a
   // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a thin open chevron, 3.5 wide, no halo
   // (user, 2026-12-03/04: white, "remove the thickness"; the halo read as
-  // thickness). White on a filled channel; on one with no fill, where white
-  // cannot be seen on the white chart (user, 2026-12-04: "The white it the
-  // white background is not visible"), the channel's line colour
-  // (`on-plain`). Painted in the
+  // thickness). White where the fill behind them is dark enough for white
+  // to show; on a channel with no fill, or a light one (user, 2026-12-04:
+  // "The white it the white background is not visible", then a BTCUSD
+  // screenshot of a faint pale fill: "Still whitr to me?"), the channel's
+  // line colour (`on-plain`, CH_ARROW_WHITE_MAX_L). Painted in the
   // under-layer with the band, so the candles and MAs stay on top. A band
   // too thin to hold two lanes takes one, on the midline. While the channel
   // is being edited they keep above the drawing panel, as the handles do.
   const CH_ARROW_LEN = 110;
+  // White arrows only where the fill under them is at most this light
+  // (relative luminance). Fills are capped at 50% over the white chart, so
+  // this means a strong, darkish fill; a faint or pale one gets dark arrows.
+  const CH_ARROW_WHITE_MAX_L = 0.65;
   function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing, xAnchor) {
     if (!ch.arrow) return '';
     const k = Math.sqrt(1 + slope * slope), ux = 1 / k, uy = slope / k;
@@ -10450,7 +10463,7 @@
         path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
       }
     });
-    const plain = drawFillStyle(ch) ? '' : ' on-plain';
+    const plain = drawFillStyle(ch) && drawFillLuminance(ch) <= CH_ARROW_WHITE_MAX_L ? '' : ' on-plain';
     return path ? `<g class="reel-ch-arrow${plain}" aria-label="Channel direction"><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
   }
 

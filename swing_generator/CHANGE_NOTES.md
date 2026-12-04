@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-04 (later still) CHANNEL ARROWS: DARK ON A LIGHT FILL TOO. app.js v710, style.css v491. User: "What color
+you make them? Still whitr to me?" with a BTCUSD screenshot: a falling channel with a faint, pale fill, so the
+arrows were white on near-white. White now needs a fill that makes the chart dark enough under the arrows:
+`drawFillLuminance` (fill colour at its strength over white, relative luminance) at most
+`CH_ARROW_WHITE_MAX_L` (0.65). Otherwise (no fill, or a faint or pale one) the arrows take the channel's line
+colour (`on-plain`). Fills are capped at 50%, so white is left for strong, darkish fills (near-black from about 36%,
+blue #3b82f6 from about 46%). tests/channel_layers_checks.cjs also turns the strength down to 5% and checks the
+arrows go dark.
+
 2026-12-04 (later) CHANNEL ARROWS: THE CHANNEL'S COLOUR WHERE THERE IS NO FILL. app.js v709, style.css v490.
 User: "The white it the white background is not visible". A channel with no fill has nothing behind its arrows
 but the white chart, so white vanished there. Those arrows (`.reel-ch-arrow.on-plain`, set in
