@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-04 CHANNEL ARROWS: HALO REMOVED, A THIN WHITE LINE. app.js v708, style.css v489. User: "The thickness
+on the arrows was not removed". The line was already back at 3.5; the dark 10-wide halo added on 2026-12-03 drew
+a visible band round each arrow, which read as thickness. The halo path is no longer drawn
+(`reelChannelArrow`, `.reel-ch-arrow-halo` gone); the arrow is the white line alone (.95, 3.5 wide).
+White on a channel with no fill is close to invisible on the white chart. tests/channel_layers_checks.cjs now
+checks for a white line and no halo.
+
 2026-12-03 (latest) CHANNEL ARROWS BACK TO THEIR ORIGINAL THICKNESS, STILL WHITE. app.js v707 (comment only),
 style.css v488. User: "I said remove the thickness and keep the white". The white arrows from the entry below
 go back to 3.5 wide over a 10-wide halo (were 7 / 20). They stay white (.95) over the dark halo in the
