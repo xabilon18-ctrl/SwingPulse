@@ -107,6 +107,19 @@ module.exports = async function checkChannelLayers(page) {
   assert.ok(arrow.shafts.length >= 2, 'several arrows, across both halves of the band: ' + JSON.stringify(arrow));
   // White, thin, no halo (user, 2026-12-04: "The thickness on the arrows was not removed").
   assert.ok(!arrow.halo && arrow.ink === 'rgb(255, 255, 255)', 'a thin white line with no halo: ' + JSON.stringify(arrow));
+  // No fill: white would vanish on the white chart, so the arrow takes the
+  // channel's line colour (user, 2026-12-04: "The white it the white
+  // background is not visible").
+  // The Background switch is on the drawing's Fill tab.
+  const fillSw = toolbar.locator('[data-act="draw-fill-toggle"]');
+  await toolbar.locator('[data-act="draw-tab"][data-tab="fill"]').click();
+  await fillSw.click();
+  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
+  const plainInk = await p.evaluate(() => getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke);
+  assert.notEqual(plainInk, 'rgb(255, 255, 255)', 'on a channel with no fill the arrow is not white: ' + plainInk);
+  await fillSw.click();
+  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow') && !document.querySelector('#chartFull .reel-ch-arrow.on-plain'));
+  await toolbar.locator('[data-act="draw-tab"][data-tab="style"]').click();
   assert.ok(arrow.shafts.every(([x1, y1, x2, y2]) => x2 > x1 && y2 < y1), 'a rising channel\'s arrows point up and forward in time: ' + JSON.stringify(arrow));
   assert.ok(arrow.under && arrow.beforeBars, 'the arrows are painted under the candles, in the under-layer: ' + JSON.stringify(arrow));
   await toolbar.locator('[data-act="draw-arrow"]').click();
