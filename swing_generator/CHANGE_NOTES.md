@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-04 (later still) CHANNEL ARROWS: ONE DARK COLOUR, WITH OR WITHOUT A FILL. app.js v711, style.css v492.
+User, with a BTCUSD screenshot of a faint pale fill: "What color you make them? Still whitr to me?" (the arrows
+were white whenever there was a fill, so white on near-white), then "Has to be the same with or without
+background". White cannot be seen on the white chart, so the arrows now always take the channel's line colour
+at .7, thin (3.5), no halo; the `on-plain` switch is gone. Fills are capped at 50%, so the dark line shows on
+every fill. tests/channel_layers_checks.cjs checks the colour is not white and stays the same at 50%, 5% and
+with the fill switched.
+
 2026-12-04 (later) CHANNEL ARROWS: THE CHANNEL'S COLOUR WHERE THERE IS NO FILL. app.js v709, style.css v490.
 User: "The white it the white background is not visible". A channel with no fill has nothing behind its arrows
 but the white chart, so white vanished there. Those arrows (`.reel-ch-arrow.on-plain`, set in

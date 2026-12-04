@@ -6104,14 +6104,10 @@ button, [role="button"] { touch-action: manipulation; }
 /* Channel direction arrows (user, 2026-12-01): short, repeated in both halves of the band ahead of price, faint. */
 .reel-ch-arrow { pointer-events: none; }
 .reel-ch-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-/* A thin white line, no halo (user, 2026-12-03: "Make the arrows white and twice the thickness", then
-   "remove the thickness and keep the white"; 2026-12-04: "The thickness on the arrows was not removed", the
-   dark 10-wide halo round each arrow read as thickness). Were the channel's ink at .32 over a white halo.
-   White shows on a coloured channel fill; on a channel with no fill it is close to invisible on the white chart. */
-.reel-ch-arrow-ink { stroke: #fff; stroke-opacity: .95; stroke-width: 3.5; }
-/* No fill: white cannot be seen on the white chart (user, 2026-12-04: "The white it the white background is
-   not visible"), so the same thin line takes the channel's line colour. */
-.reel-ch-arrow.on-plain .reel-ch-arrow-ink { stroke: var(--reel-ch-color, #14140f); stroke-opacity: .7; }
+/* A thin line, no halo, in the channel's line colour, the same with or without a fill (user, 2026-12-03/04:
+   "remove the thickness"; the dark halo read as thickness; white was invisible on the white chart and on a
+   faint fill; "Has to be the same with or without background"). Fills are capped at 50%, so it shows on all. */
+.reel-ch-arrow-ink { stroke: var(--reel-ch-color, #14140f); stroke-opacity: .7; stroke-width: 3.5; }
 .reel-draw-under { pointer-events: none; }
 .reel-glass-rim { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-linecap: butt; }
 

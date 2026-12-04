@@ -10397,13 +10397,14 @@
   // they read the slope: up-right on a rising channel, down-right on a
   // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a thin open chevron, 3.5 wide, no halo
   // (user, 2026-12-03/04: white, "remove the thickness"; the halo read as
-  // thickness). White on a filled channel; on one with no fill, where white
-  // cannot be seen on the white chart (user, 2026-12-04: "The white it the
-  // white background is not visible"), the channel's line colour
-  // (`on-plain`). Painted in the
-  // under-layer with the band, so the candles and MAs stay on top. A band
-  // too thin to hold two lanes takes one, on the midline. While the channel
-  // is being edited they keep above the drawing panel, as the handles do.
+  // thickness). One colour everywhere, with or without a fill: the
+  // channel's line colour (user, 2026-12-04: "Has to be the same with or
+  // without background"; white vanished on the white chart and on a faint
+  // fill). Fills are capped at 50%, so the dark line shows on every fill.
+  // Painted in the under-layer with the band, so the candles and MAs stay on
+  // top. A band too thin to hold two lanes takes one, on the midline. While
+  // the channel is being edited they keep above the drawing panel, as the
+  // handles do.
   const CH_ARROW_LEN = 110;
   function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing, xAnchor) {
     if (!ch.arrow) return '';
@@ -10450,8 +10451,7 @@
         path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
       }
     });
-    const plain = drawFillStyle(ch) ? '' : ' on-plain';
-    return path ? `<g class="reel-ch-arrow${plain}" aria-label="Channel direction"><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
+    return path ? `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
   }
 
   function reelChannelSvg(ch, b, L, sc, bw, editing, idx, isActive) {
