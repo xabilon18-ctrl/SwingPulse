@@ -14,8 +14,9 @@ const zlib = require('zlib');
 //     still takes its own touch.
 //  3. "add arrow in the channel for direction that can be switched on and
 //     off", then one in each half, shorter, "multiple and a shade": the Arrow
-//     switch stores `arrow: true` (off stores nothing) and draws faint short
-//     arrows along both halves of the band, under the price, pointing forward.
+//     switch stores `arrow: true` (off stores nothing) and draws short thin
+//     white arrows (2026-12-04, no halo) along both halves of the band, under
+//     the price, pointing forward.
 module.exports = async function checkChannelLayers(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
@@ -98,12 +99,14 @@ module.exports = async function checkChannelLayers(page) {
     const lastX = ctx.L.x0 + (ctx.b.c.length - 1) * ctx.bw + ctx.bw / 2;
     const g = document.querySelector('#chartFull .reel-ch-arrow'), bar = document.querySelector('#chartFull path[stroke="var(--reel-bar)"]');
     return { shafts, lastX, under: !!g.closest('.reel-draw-under'), beforeBars: !!(bar && (g.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)), halo: !!document.querySelector('#chartFull .reel-ch-arrow-halo'),
+      ink: getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke,
       saved: JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].arrow, checked: document.querySelector('#chartFull [data-act="draw-arrow"]').getAttribute('aria-checked') };
   });
   assert.equal(arrow.saved, true, 'Arrow on is saved on the channel');
   assert.equal(arrow.checked, 'true', 'the switch shows on');
   assert.ok(arrow.shafts.length >= 2, 'several arrows, across both halves of the band: ' + JSON.stringify(arrow));
-  assert.ok(arrow.halo, '…over a soft halo');
+  // White, thin, no halo (user, 2026-12-04: "The thickness on the arrows was not removed").
+  assert.ok(!arrow.halo && arrow.ink === 'rgb(255, 255, 255)', 'a thin white line with no halo: ' + JSON.stringify(arrow));
   assert.ok(arrow.shafts.every(([x1, y1, x2, y2]) => x2 > x1 && y2 < y1), 'a rising channel\'s arrows point up and forward in time: ' + JSON.stringify(arrow));
   assert.ok(arrow.under && arrow.beforeBars, 'the arrows are painted under the candles, in the under-layer: ' + JSON.stringify(arrow));
   await toolbar.locator('[data-act="draw-arrow"]').click();

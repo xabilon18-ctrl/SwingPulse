@@ -10395,9 +10395,9 @@
   // screen (over the price history too: the user's second sketch drew them
   // there) and staggered between the two halves, pointing forward in time so
   // they read the slope: up-right on a rising channel, down-right on a
-  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a white open chevron, 3.5 wide, over a
-  // 10-wide halo in the channel's colour (user, 2026-12-03: white, at the
-  // original thickness), and painted in the
+  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a thin white open chevron, 3.5 wide, with no
+  // halo (user, 2026-12-03/04: white, "remove the thickness"; the halo
+  // read as thickness), and painted in the
   // under-layer with the band, so the candles and MAs stay on top. A band
   // too thin to hold two lanes takes one, on the midline. While the channel
   // is being edited they keep above the drawing panel, as the handles do.
@@ -10447,7 +10447,7 @@
         path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
       }
     });
-    return path ? `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-halo" d="${path}"/><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
+    return path ? `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
   }
 
   function reelChannelSvg(ch, b, L, sc, bw, editing, idx, isActive) {

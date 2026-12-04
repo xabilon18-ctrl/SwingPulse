@@ -6104,11 +6104,10 @@ button, [role="button"] { touch-action: manipulation; }
 /* Channel direction arrows (user, 2026-12-01): short, repeated in both halves of the band ahead of price, faint. */
 .reel-ch-arrow { pointer-events: none; }
 .reel-ch-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-/* White, at the original thickness (user, 2026-12-03: "Make the arrows white and twice the thickness", then
-   "remove the thickness and keep the white"; were the channel's ink at .32 over a white halo, 3.5 / 10 wide).
-   The halo is dark, the channel's own colour, so a white arrow still shows on the white chart where the
-   channel has no fill. */
-.reel-ch-arrow-halo { stroke: var(--reel-ch-color, #14140f); stroke-opacity: .28; stroke-width: 10; }
+/* A thin white line, no halo (user, 2026-12-03: "Make the arrows white and twice the thickness", then
+   "remove the thickness and keep the white"; 2026-12-04: "The thickness on the arrows was not removed", the
+   dark 10-wide halo round each arrow read as thickness). Were the channel's ink at .32 over a white halo.
+   White shows on a coloured channel fill; on a channel with no fill it is close to invisible on the white chart. */
 .reel-ch-arrow-ink { stroke: #fff; stroke-opacity: .95; stroke-width: 3.5; }
 .reel-draw-under { pointer-events: none; }
 .reel-glass-rim { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-linecap: butt; }
