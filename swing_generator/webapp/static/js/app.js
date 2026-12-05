@@ -6,7 +6,7 @@
   'use strict';
   const modules = window.SwingPulseModules;
   const freshness = modules.freshness;
-  const { daysBetween, fmtRvol, fmtPvo, fmtVol, wlFmtPrice, wlFmtPct, wlFmtChange,
+  const { daysBetween, fmtRvol, fmtPvo, fmtVol, wlFmtPrice, wlFmtPct,
           debounce, escText, formatPrice, formatGeneratedAt } = modules.format;
 
   // ── Failures are reported, never swallowed (2026-11-11) ────────────────
@@ -1705,7 +1705,7 @@
         pe.classList.remove('flash'); void pe.offsetWidth; pe.classList.add('flash');
       }
       if (ce) {
-        ce.textContent = x.ch != null ? wlFmtChange(x.ch, x.p) + ' ' + wlFmtPct(x.pct) : '';
+        ce.textContent = x.ch != null ? wlFmtPct(x.pct) : '';
         ce.className = 'wl2-chg' + (x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '');
       }
       if (te) te.innerHTML = wlAgeTag(x, n);
@@ -2374,7 +2374,7 @@
         ${wlBadge(n, d.asset_class)}
         <span class="wl2-names"><span class="wl2-sym">${escText(n)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span>${trendContextHtml(d, '1H', true)}${clusterBadgeHtml(d)}</span>
         <span class="wl2-px"><span class="wl2-price">${x ? wlFmtPrice(x.p) : '—'}</span>
-          <span class="wl2-chg${dir}">${x && x.ch != null ? wlFmtChange(x.ch, x.p) + ' ' + wlFmtPct(x.pct) : ''}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>
+          <span class="wl2-chg${dir}">${x && x.ch != null ? wlFmtPct(x.pct) : ''}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>
       </button>`;
     };
     let html = '';

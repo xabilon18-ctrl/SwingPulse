@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-05 WATCHLIST ROWS: PERCENTAGE ONLY. app.js v712. User, with a Watchlist screenshot ("+28.4 +0.76%" underlined
+under the price): "Let me have the percentage price only in that line. Only removing the number before the percentage
+price and don't touch the above numbers either". The change cell under each row's price (`.wl2-chg`, in the row
+template and `wlPaintLive`) now shows only `wlFmtPct(x.pct)`; the absolute change (`wlFmtChange`) is no longer shown
+there. Price, colour (up/down) and every other place are unchanged. `wlFmtChange` stays in modules/format.js, unused.
+
 2026-12-04 (later still) CHANNEL ARROWS: ONE DARK COLOUR, WITH OR WITHOUT A FILL. app.js v711, style.css v492.
 User, with a BTCUSD screenshot of a faint pale fill: "What color you make them? Still whitr to me?" (the arrows
 were white whenever there was a fill, so white on near-white), then "Has to be the same with or without
