@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-06 REC_IT (REC.MI, RECORDATI) REMOVED: DELISTED. Instruments.txt only. Issue #319 (auto-retired, last daily
+bar 2026-11-24). Respighi BidCo (CVC) took Recordati over at EUR 53 a share, reached 91.9% and squeezed out the rest;
+Borsa Italiana suspended the shares on 20 and 23 Nov and delisted them from Euronext Milan from the 24 Nov session.
+There is no successor listing, so the row (#518) is deleted rather than re-tickered. Header counts updated: full list
+856 -> 855, IT40 MIB — ADDITIONAL 14 -> 13. `tools/retired_issues.py` closes #319 on the next run ("removed from
+Instruments.txt"). Golden snapshot identical.
+
 2026-12-05 WATCHLIST ROWS: PERCENTAGE ONLY. app.js v712. User, with a Watchlist screenshot ("+28.4 +0.76%" underlined
 under the price): "Let me have the percentage price only in that line. Only removing the number before the percentage
 price and don't touch the above numbers either". The change cell under each row's price (`.wl2-chg`, in the row
