@@ -2522,26 +2522,39 @@
   // group. For the sync user 'zabs' only, after a good pull. The done-mark is
   // kept IN the synced store (wlStore.aiCopy), so a second device, which pulls
   // the store with the mark, does not replace the list again over later edits.
-  const WL_AI_COPY = 'ai-group-2026-12-06';
-  function wlAiCopyOnce() {
-    if (syncUser !== 'zabs' || wlStore.aiCopy === WL_AI_COPY || !allData.length) return 0;
-    const ai = WL_GROUP_MATCH.ai, seen = new Set(), items = [];
-    const section = (title, rows) => {
+  // THE SAME FOR FOREX (user, 2026-12-06: "now do one for forex"): the list
+  // named Forex becomes every pair in the Class Forex (asset class Currency),
+  // under Majors / EUR crosses / GBP crosses / Other crosses / Scandinavian /
+  // Exotics, read from each pair's Instruments.txt industry ("EUR/USD Major").
+  // Its own done-mark, wlStore.fxCopy, so each copy happens once.
+  // wlCopyOnce(key, mark, listName, sections): sections is [[title, rows]];
+  // an instrument is listed once, under the first section that has it.
+  function wlCopyOnce(key, mark, listName, sections) {
+    if (syncUser !== 'zabs' || wlStore[key] === mark || !allData.length) return 0;
+    const seen = new Set(), items = [];
+    for (const [title, rows] of sections()) {
       const names = rows.map(d => d.instrument_name).filter(n => !seen.has(n));
-      if (!names.length) return;
+      if (!names.length) continue;
       names.forEach(n => seen.add(n));
       items.push(WL_DIV + title, ...names);
-    };
-    for (const g of ['AI Semi', 'AI Infra', 'AI Energy', 'AI Theme']) section(g, allData.filter(d => (d.group || '').trim() === g));
-    section('AI in other groups', allData.filter(ai));
-    let l = wlStore.lists.find(x => (x.name || '').trim().toLowerCase() === 'ai');
-    if (!l) { l = { id: 'l' + Date.now().toString(36), name: 'AI', items: [] }; wlStore.lists.push(l); }
+    }
+    let l = wlStore.lists.find(x => (x.name || '').trim().toLowerCase() === listName.toLowerCase());
+    if (!l) { l = { id: 'l' + Date.now().toString(36) + key, name: listName, items: [] }; wlStore.lists.push(l); }
     l.items = items;
-    wlStore.aiCopy = WL_AI_COPY;
+    wlStore[key] = mark;
     wlSave();
     if (currentTab === 'watchlist') renderWatchlist();
     return seen.size;
   }
+  const wlAiCopyOnce = () => wlCopyOnce('aiCopy', 'ai-group-2026-12-06', 'AI', () => [
+    ...['AI Semi', 'AI Infra', 'AI Energy', 'AI Theme'].map(g => [g, allData.filter(d => (d.group || '').trim() === g)]),
+    ['AI in other groups', allData.filter(WL_GROUP_MATCH.ai)]]);
+  const FX_KINDS = [['Majors', /\bMajor$/], ['EUR crosses', /\bEUR Cross$/], ['GBP crosses', /\bGBP Cross$/],
+    ['Other crosses', /\bCross$/], ['Scandinavian', /\bScandi$/], ['Exotics', /\bExotic\b/], ['Other pairs', /./]];
+  const wlForexCopyOnce = () => wlCopyOnce('fxCopy', 'forex-class-2026-12-06', 'Forex', () => {
+    const fx = allData.filter(d => d.asset_class === 'Currency');
+    return FX_KINDS.map(([title, re]) => [title, fx.filter(d => re.test((d.industry || '').trim()))]);
+  });
   function wlNewList() {
     const name = (prompt('Name for the new list:') || '').trim();
     if (!name) return null;
@@ -6421,7 +6434,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });

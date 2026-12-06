@@ -7,6 +7,23 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-06 (night) FOREX LIST FROM THE FOREX CLASS; TOP BAR SOLID AND SHARPER. app.js v716, style.css v493.
+User, after the AI list landed: "Good now do one for forex and then let's do something to make this clearer" (an iPhone
+screenshot with the top bar circled), then "It's blurry… leave everything as is just make it clear somehow".
+- Forex: `wlForexCopyOnce`, the same run-once copy as the AI list (both now go through `wlCopyOnce(key, mark, list,
+  sections)`). The list named Forex (made if none) becomes all 57 pairs of the Class Forex (asset class Currency), in
+  Majors 7 / EUR crosses 6 / GBP crosses 5 / Other crosses 10 / Scandinavian 5 / Exotics 24, read from each pair's
+  Instruments.txt industry. Own done-mark `wlStore.fxCopy`; zabs only; after a good pull. The test is renamed
+  `tests/list_copy_browser.cjs` and covers both lists; it fails when the Forex mark is ignored.
+- Top bar: same content, same layout. In the screenshot the date, the 39 alert badge and the logo were soft and faded
+  while the list below was sharp; a headless Chrome render of the live page is sharp, so it is Safari's drawing. The
+  bar was frosted glass (`backdrop-filter: blur(30px) saturate(180%)`, which Safari draws as its own layer, as with the
+  chart bars on 2026-11-14). Now solid in the same colour (white 80% over the page = rgb(253,253,252); dark
+  rgb(10,10,11)). Also: the date in the primary text colour at weight 700 (was the secondary grey), the alert badge
+  20px with a .68rem count (was 18px / .6rem), and a crisp 1px shadow under the logo instead of a 14px gold glow.
+  The bottom bar keeps its blur (not asked). Not checkable off an iPhone; app_smoke.cjs now asserts the top bar has
+  no backdrop blur and a solid background.
+
 2026-12-06 (evening) THE USER'S AI LIST BECOMES A COPY OF THE AI GROUP, ONCE. app.js v715. User: "No the AI in the
 class make a copy of it and replace one under list that will be editable". Their own list named AI lives in the sync
 blob, which cannot be written from a Claude session (the Cloudflare token has no KV access), so the app does it:
