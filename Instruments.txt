@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (855)
+  GANN SCANNER — FULL INSTRUMENT LIST (879)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -993,6 +993,35 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 734  | PWR           | PWR           | AI Infra      | Industrials               | Engineering & Construction
 
 ═══════════════════════════════════════════════════════════════════════════════
+  AI SEMIS, SERVERS & NEOCLOUDS — ADDED 2026-12-06 (24)
+  (memory/HBM, chip equipment & test, optics, Taiwan AI-server makers, neoclouds)
+═══════════════════════════════════════════════════════════════════════════════
+863  | 000660.KS     | SKHYNIX       | AI Semi       | Technology                | Semiconductors
+864  | 005930.KS     | SAMSUNG       | AI Semi       | Technology                | Semiconductors
+865  | 285A.T        | KIOXIA        | AI Semi       | Technology                | Semiconductors
+866  | SNDK          | SNDK          | AI Semi       | Technology                | Computer Hardware
+867  | MTSI          | MTSI          | AI Semi       | Technology                | Semiconductors
+868  | TSEM          | TSEM          | AI Semi       | Technology                | Semiconductors
+869  | AAOI          | AAOI          | AI Semi       | Technology                | Communication Equipment
+870  | ASX           | ASE_TW        | AI Semi       | Technology                | Semiconductor Equipment & Materials
+871  | 6857.T        | ADVANTEST     | AI Semi       | Technology                | Semiconductor Equipment & Materials
+872  | 6146.T        | DISCO         | AI Semi       | Technology                | Semiconductor Equipment & Materials
+873  | 6920.T        | LASERTEC      | AI Semi       | Technology                | Semiconductor Equipment & Materials
+874  | ASM.AS        | ASMI          | AI Semi       | Technology                | Semiconductor Equipment & Materials
+875  | NVMI          | NVMI          | AI Semi       | Technology                | Semiconductor Equipment & Materials
+876  | KLIC          | KLIC          | AI Semi       | Technology                | Semiconductor Equipment & Materials
+877  | ACMR          | ACMR          | AI Semi       | Technology                | Semiconductor Equipment & Materials
+878  | UCTT          | UCTT          | AI Semi       | Technology                | Semiconductor Equipment & Materials
+879  | 2382.TW       | QUANTA_TW     | AI Infra      | Technology                | Computer Hardware
+880  | 6669.TW       | WIWYNN        | AI Infra      | Technology                | Computer Hardware
+881  | 2317.TW       | HONHAI        | AI Infra      | Technology                | Electronic Components
+882  | NTAP          | NTAP          | AI Infra      | Technology                | Computer Hardware
+883  | APLD          | APLD          | AI Infra      | Technology                | Information Technology Services
+884  | CIFR          | CIFR          | AI Infra      | Technology                | Information Technology Services
+885  | CORZ          | CORZ          | AI Infra      | Technology                | Information Technology Services
+886  | BTDR          | BTDR          | AI Infra      | Technology                | Information Technology Services
+
+═══════════════════════════════════════════════════════════════════════════════
   XM THEMATIC INDICES — MT5 CFDs (5)
   (Tracked via closest ETF proxy — display name = XM MT5 symbol)
 ═══════════════════════════════════════════════════════════════════════════════
@@ -1191,9 +1220,12 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   Quantum .................   4  (IONQ, RGTI, QBTS, QUBT)
   Robotics ................   6  (PATH, SYM, ROK, CGNX, SERV, GMED)
   AI Energy ...............   7  (VST, NRG, BWXT, OKLO, GEV, TLN, BE)
-  AI Semi .................   7  (ALAB, CRDO, LSCC, GFS, AMKR, CAMT, FN)
-  AI Infra ................  10  (VRT, DLR, HPE, CLS, WDC, STX, CIEN, MDB, IRM, PWR)
+  AI Semi .................  23  (ALAB, CRDO, LSCC, GFS, AMKR, CAMT, FN + 16 added 2026-12-06:
+                                 SKHYNIX, SAMSUNG, KIOXIA, SNDK, MTSI, TSEM, AAOI, ASE_TW, ADVANTEST,
+                                 DISCO, LASERTEC, ASMI, NVMI, KLIC, ACMR, UCTT)
+  AI Infra ................  18  (VRT, DLR, HPE, CLS, WDC, STX, CIEN, MDB, IRM, PWR + 8 added 2026-12-06:
+                                 QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   5  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV, CHINA_NET→KWEB)
   ─────────────────────────────
-  TOTAL .................. 856  (load_instruments() count, 2026-11-27)
+  TOTAL .................. 879  (load_instruments() count, 2026-12-06)
 ═══════════════════════════════════════════════════════════════════════════════

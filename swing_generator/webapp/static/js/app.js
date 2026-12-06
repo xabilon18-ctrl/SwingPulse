@@ -1426,9 +1426,31 @@
   // Gas, water and waste utilities are in neither. Other groups keep matchesSearch().
   const POWER_INDUSTRIES = new Set(['Utilities - Regulated Electric',
     'Utilities - Independent Power Producers', 'Utilities - Diversified']);
+  // AI BY GROUP AND BY NAME, NOT BY THE LETTERS (user, 2026-12-06: "check my
+  // watch list called AI, if it has all the AI instruments"). The word "ai"
+  // matched 90 rows by spelling (SpAIn35, RetAIl, RAIlroads, AIrlines,
+  // BlockchAIn) and missed NVDA, AMD, AVGO, MU, ASML and the other core names,
+  // which sit in index groups. AI is now every row of the four AI groups in
+  // Instruments.txt (a new one there lands here with no list to keep), plus
+  // AI_ALSO: AI names whose group is an index or another theme.
+  const AI_GROUPS = new Set(['AI Theme', 'AI Semi', 'AI Infra', 'AI Energy']);
+  const AI_ALSO = new Set([
+    // chips, chip equipment, AI servers and networking
+    'NVDA', 'AMD', 'AVGO', 'MRVL', 'TSM', 'MU', 'ARM', 'INTC', 'MPWR', 'ASML', 'AMAT', 'LRCX',
+    'KLAC', 'TER', 'ENTG', 'BESI', 'TOKYOELEC', 'SMCI', 'ANET', 'DELL',
+    // AI platforms and hyperscalers
+    'MSFT', 'GOOGL', 'AMZN', 'META', 'ORCL', 'PLTR', 'SOFTBANK',
+    // neoclouds still grouped as bitcoin miners / crypto
+    'IREN', 'WULF', 'HUT', 'GALAXY',
+    // AI power and data centres
+    'CEG', 'ETN', 'EQIX',
+    // XM's AI index
+    'AI_INDX',
+  ]);
   const WL_GROUP_MATCH = {
     energy: d => d.sector === 'Energy' || (d.sector === 'Commodities' && d.industry === 'Energy'),
     power: d => POWER_INDUSTRIES.has(d.industry),
+    ai: d => AI_GROUPS.has((d.group || '').trim()) || AI_ALSO.has(d.instrument_name),
   };
   const wlGroupMatches = (d, grp) => (WL_GROUP_MATCH[grp] ? WL_GROUP_MATCH[grp](d) : matchesSearch(d, grp));
   const WL_SCOPES = [['all', 'Everything'], ['views', 'My Buy / Sell markers'], ['views-buy', 'My Buy markers'],

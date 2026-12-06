@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-06 (later still) AI GROUP FIXED AND 24 AI INSTRUMENTS ADDED (855 -> 879). app.js v714, Instruments.txt.
+User: "What ai instruments am I missing? Infrastructure semis and neos?", then "check my watch list called AI, if it
+has all the AI instruments. If not, please edit and add them all", and "Both" (the built-in AI group and their own
+list).
+- The Watchlist's AI group was `matchesSearch(d, 'ai')`, so it took every row whose name, group or industry holds the
+  letters "ai": on the live data 60 real AI rows plus 90 others (all of SPAIN35, every "Retail" industry, railroads,
+  airlines, Blockchain, Air Liquide, AIG) and none of NVDA, AMD, AVGO, MU, ARM, ASML and the other core names, which
+  sit in index groups. Its alias `'us100 us100'` / `'nyse nyse'` terms match nothing since sectors were normalised.
+- Now `WL_GROUP_MATCH.ai`: every row of the groups AI Theme, AI Semi, AI Infra and AI Energy, plus `AI_ALSO` (35
+  names in other groups: chips and chip equipment, AI servers and networking, hyperscalers and PLTR, SOFTBANK,
+  IREN/WULF/HUT/GALAXY, CEG, ETN, EQIX, AI_INDX). 119 rows. The typed search is unchanged.
+- Added #863-886, section "AI SEMIS, SERVERS & NEOCLOUDS": AI Semi SKHYNIX (000660.KS), SAMSUNG (005930.KS), KIOXIA
+  (285A.T), SNDK, MTSI, TSEM, AAOI, ASE_TW (ASX), ADVANTEST (6857.T), DISCO (6146.T), LASERTEC (6920.T), ASMI
+  (ASM.AS), NVMI, KLIC, ACMR, UCTT; AI Infra QUANTA_TW (2382.TW), WIWYNN (6669.TW), HONHAI (2317.TW), NTAP, APLD,
+  CIFR, CORZ, BTDR. First Korean (.KS) and Taiwanese (.TW) listings: `data_fetcher.fetch`, `fetch_hourly` and
+  `fetch_5m` were run on all of them before merge (daily from 2014, 1H and 5m current to 4 Dec). KIOXIA (476 daily
+  bars) and SNDK (455) have no MA500 until about Jan and Feb 2027. PSTG was left out: Yahoo returned no US data.
+- The user's own list named AI is in the sync blob (KV), which this session's Cloudflare token cannot read; the user
+  adds names to it in the app.
+- Test: `tests/power_group_test.cjs` now checks the AI group too.
+
 2026-12-06 (later) A SQUEEZED CHART MOVES ALL THE WAY DOWN (AND UP). app.js v713. User, with an NVDA Yearly screenshot
 (40Y grid, price scale squeezed, candles about a fifth of the way up the panel): "Chart doesn't do lower than this
 please fix and check other time frames"; asked what would not go lower: "Move chart down". `reelApplyYPan` capped the
