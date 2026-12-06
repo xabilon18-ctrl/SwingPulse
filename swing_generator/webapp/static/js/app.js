@@ -2513,6 +2513,35 @@
     document.body.appendChild(el);
   }
   function wlCloseSheet() { document.querySelectorAll('.wl2-sheet-wrap').forEach(n => n.remove()); }
+  // THE AI LIST BECOMES A COPY OF THE AI GROUP, ONCE (user, 2026-12-06: "the
+  // AI in the class make a copy of it and replace one under list that will be
+  // editable"). The user's own list named AI is replaced by every instrument
+  // in the Class group AI (WL_GROUP_MATCH.ai), under one division per AI group
+  // and one for the AI names in other groups; a list named AI is made if none
+  // exists. A snapshot: the list is the user's to edit and does not follow the
+  // group. For the sync user 'zabs' only, after a good pull. The done-mark is
+  // kept IN the synced store (wlStore.aiCopy), so a second device, which pulls
+  // the store with the mark, does not replace the list again over later edits.
+  const WL_AI_COPY = 'ai-group-2026-12-06';
+  function wlAiCopyOnce() {
+    if (syncUser !== 'zabs' || wlStore.aiCopy === WL_AI_COPY || !allData.length) return 0;
+    const ai = WL_GROUP_MATCH.ai, seen = new Set(), items = [];
+    const section = (title, rows) => {
+      const names = rows.map(d => d.instrument_name).filter(n => !seen.has(n));
+      if (!names.length) return;
+      names.forEach(n => seen.add(n));
+      items.push(WL_DIV + title, ...names);
+    };
+    for (const g of ['AI Semi', 'AI Infra', 'AI Energy', 'AI Theme']) section(g, allData.filter(d => (d.group || '').trim() === g));
+    section('AI in other groups', allData.filter(ai));
+    let l = wlStore.lists.find(x => (x.name || '').trim().toLowerCase() === 'ai');
+    if (!l) { l = { id: 'l' + Date.now().toString(36), name: 'AI', items: [] }; wlStore.lists.push(l); }
+    l.items = items;
+    wlStore.aiCopy = WL_AI_COPY;
+    wlSave();
+    if (currentTab === 'watchlist') renderWatchlist();
+    return seen.size;
+  }
   function wlNewList() {
     const name = (prompt('Name for the new list:') || '').trim();
     if (!name) return null;
@@ -6392,7 +6421,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['ladders below zero', ladderBelowZeroOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });

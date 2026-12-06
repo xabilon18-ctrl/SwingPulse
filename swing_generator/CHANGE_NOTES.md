@@ -7,6 +7,20 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-06 (evening) THE USER'S AI LIST BECOMES A COPY OF THE AI GROUP, ONCE. app.js v715. User: "No the AI in the
+class make a copy of it and replace one under list that will be editable". Their own list named AI lives in the sync
+blob, which cannot be written from a Claude session (the Cloudflare token has no KV access), so the app does it:
+`wlAiCopyOnce` runs with the other run-once fixes after the startup pull. It replaces the items of the list named AI
+(any case; made if none exists) with every instrument in the Class group AI (`WL_GROUP_MATCH.ai`), under divisions
+AI Semi / AI Infra / AI Energy / AI Theme / AI in other groups. Other lists are not touched. A snapshot: the list is
+the user's to edit and does not follow the group afterwards.
+- Only for sync user `zabs`, only after a good pull, only once: the done-mark is `wlStore.aiCopy`, inside the synced
+  watchlist store, so a second device pulls the mark with the store and does not replace the list over later edits.
+  The server keeps the previous blob at `zabs:prev` (`/sync/backup`) if the old list is wanted back.
+- Test: `tests/ai_list_copy_browser.cjs` (real app, sync Worker in memory): copy and divisions, other list untouched,
+  mark synced, a second device keeps an edit made after the copy, hemi untouched. It fails when the copy is off, when
+  the mark is ignored and when the user check is removed. Not in a workflow (adding it needs a reviewed workflow PR).
+
 2026-12-06 (later still) AI GROUP FIXED AND 24 AI INSTRUMENTS ADDED (855 -> 879). app.js v714, Instruments.txt.
 User: "What ai instruments am I missing? Infrastructure semis and neos?", then "check my watch list called AI, if it
 has all the AI instruments. If not, please edit and add them all", and "Both" (the built-in AI group and their own
