@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (856)
+  GANN SCANNER — FULL INSTRUMENT LIST (855)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -649,7 +649,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 508  | SW.PA         | SW_FR         | FRA40         | Consumer Defensive        | Specialty Business Services
 
 ═══════════════════════════════════════════════════════════════════════════════
-  IT40 MIB — ADDITIONAL (14)
+  IT40 MIB — ADDITIONAL (13)
 ═══════════════════════════════════════════════════════════════════════════════
 509  | A2A.MI        | A2A           | IT40          | Utilities                 | Utilities - Diversified
 510  | BPE.MI        | BPER          | IT40          | Financial Services        | Banks - Regional
@@ -660,7 +660,6 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 515  | FBK.MI        | FBK           | IT40          | Financial Services        | Banks - Regional
 516  | HER.MI        | HERA          | IT40          | Utilities                 | Utilities - Diversified
 517  | PRY.MI        | PRY           | IT40          | Industrials               | Electrical Equipment & Parts
-518  | REC.MI        | REC_IT        | IT40          | Healthcare                | Drug Manufacturers - General
 519  | SRG.MI        | SRG           | IT40          | Utilities                 | Utilities - Regulated Gas
 520  | TRN.MI        | TRN_IT        | IT40          | Utilities                 | Utilities - Regulated Electric
 521  | UNI.MI        | UNI_IT        | IT40          | Financial Services        | Insurance - Property & Casualty
