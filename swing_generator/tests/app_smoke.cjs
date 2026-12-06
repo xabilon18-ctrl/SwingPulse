@@ -68,6 +68,12 @@ let debugPage;
   // as Node sees it (live_page_build.cjs, 2026-11-17).
   if (live) await require('./live_page_build.cjs')(page, process.env.SMOKE_URL);
   await page.locator('.up-skip').click();
+  // The top bar is solid with no backdrop blur: on the iPhone its text and
+  // badges came out soft and faded under one (user, 2026-12-06, "It's blurry").
+  const bar = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.topbar-stack'));
+    return { backdrop: s.backdropFilter || s.webkitBackdropFilter || 'none', bg: s.backgroundColor }; });
+  assert.equal(bar.backdrop, 'none', 'top bar has no backdrop blur: ' + JSON.stringify(bar));
+  assert.match(bar.bg, /^rgb\(/, 'top bar is solid, not see-through: ' + JSON.stringify(bar));
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   assert.equal(await page.locator('[data-tf="30m"]').count(), 0, 'Removed timeframe has no global or chart control');
   assert.equal(await page.evaluate(() => document.body.dataset.tf), '1H', 'Saved 30m chart selection opens on 1H');

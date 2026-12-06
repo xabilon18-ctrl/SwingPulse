@@ -186,9 +186,12 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   top: 0;
   z-index: 100;
   padding-top: env(safe-area-inset-top, 0);   /* clear the iPhone 13 notch */
-  background: rgba(18,18,20,.55);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  /* SOLID, NO BACKDROP BLUR (user, 2026-12-06, iPhone screenshot of this
+     bar: "It's blurry... make it clear"). Safari draws a backdrop-filter as
+     its own layer (see the 2026-11-14 chart bars); the bar's text and badges
+     came out soft and faded on the phone. Same colour as the old frosted bar
+     over the page: rgba(18,18,20,.55) on black. */
+  background: rgb(10,10,11);
   border-bottom: 1px solid rgba(var(--wash-rgb),.06);
 }
 .topbar {
@@ -256,7 +259,7 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   border-radius: 9px;
   position: relative;
   overflow: visible;
-  box-shadow: 0 0 14px rgba(251,191,36,.3);
+  box-shadow: 0 1px 3px rgba(0,0,0,.18);        /* crisp edge; the 14px gold glow read as blur */
 }
 .logo-icon::after {
   content: '';
@@ -272,8 +275,8 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 .date-badge {
   display: flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 4px;
-  font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
-  color: var(--text-secondary); white-space: nowrap; cursor: pointer;
+  font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--text-primary); white-space: nowrap; cursor: pointer;
   list-style: none; border-radius: 8px;
 }
 .date-badge::-webkit-details-marker { display: none; }
@@ -5955,11 +5958,12 @@ button, [role="button"] { touch-action: manipulation; }
    bars, the machined card, the filter menu) and the marks whose dark-theme
    strength reads too faint or too heavy on white. Dark is untouched.
    ═══════════════════════════════════════════════════════════════════════════ */
-[data-theme="light"] .topbar-stack,
 [data-theme="light"] .bottom-nav,
 [data-theme="light"] nav.bottom-nav {
   background: rgba(255,255,255,.8);
 }
+/* The top bar is solid (see .topbar-stack): white at 80% over the page. */
+[data-theme="light"] .topbar-stack { background: rgb(253,253,252); }
 [data-theme="light"] .topbar { border-bottom-color: rgba(217,119,6,.22); }
 [data-theme="light"] .card {
   background: #ffffff;
@@ -6149,10 +6153,10 @@ button, [role="button"] { touch-action: manipulation; }
 .um-chip[data-count]::after {
   content: attr(data-count);
   position: absolute; top: -4px; left: 24px;
-  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
   display: grid; place-items: center;
   background: var(--text-primary); color: var(--bg-surface);
-  font-size: .6rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  font-size: .68rem; font-weight: 800; font-variant-numeric: tabular-nums;
   border: 2px solid var(--bg-base); pointer-events: none;
 }
 @media (max-width: 360px) {

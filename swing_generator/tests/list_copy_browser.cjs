@@ -1,7 +1,9 @@
-// The user's list named AI becomes a copy of the Class group AI, once
-// (app.js wlAiCopyOnce, 2026-12-06). Real app, real sync Worker in memory:
-//  1. zabs, list AI = [old], list Banks = [JPM] -> AI replaced by the group in
-//     divisions, Banks untouched, the done-mark synced.
+// The user's lists named AI and Forex become copies of the Class group AI and
+// the Class Forex, once each (app.js wlCopyOnce, 2026-12-06). Real app, real
+// sync Worker in memory:
+//  1. zabs, list AI = [old], list Banks = [JPM], no Forex list -> AI replaced
+//     by the group in divisions, Forex made from the class in divisions, Banks
+//     untouched, both done-marks synced.
 //  2. A second zabs device pulls the store with the mark and does not replace
 //     the list again, even after the AI list was edited.
 //  3. hemi's list named AI is never touched.
@@ -28,7 +30,10 @@ const { pathToFileURL } = require('node:url');
   const base = sig.data[0];
   const extra = [['NVDA', 'US30/US100', 'Semiconductors'], ['ALAB', 'AI Semi', 'Semiconductors'],
                  ['CRWV', 'AI Theme', 'Software - Infrastructure'], ['JPM', 'US30', 'Banks - Diversified']];
-  sig.data = sig.data.concat(extra.map(([n, g, i]) => ({ ...base, instrument_name: n, group: g, industry: i })));
+  const pairs = [['EURUSD', 'EUR/USD Major'], ['EURGBP', 'EUR/GBP EUR Cross'], ['AUDJPY', 'AUD/JPY Cross'],
+                 ['USDCNH', 'USD/CNH Exotic (CNY=X proxy)']];
+  sig.data = sig.data.concat(extra.map(([n, g, i]) => ({ ...base, instrument_name: n, group: g, industry: i })),
+    pairs.map(([n, i]) => ({ ...base, instrument_name: n, group: 'Currency', sector: 'Currency', industry: i, asset_class: 'Currency' })));
   const signals = JSON.stringify(sig);
 
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -56,7 +61,7 @@ const { pathToFileURL } = require('node:url');
     return page;
   }
   const store = (page, user) => page.evaluate(u => JSON.parse(localStorage.getItem(`sp-watchlists__${u}`) || 'null'), user);
-  const waitMark = (page, user) => page.waitForFunction(u => (JSON.parse(localStorage.getItem(`sp-watchlists__${u}`) || '{}').aiCopy), user);
+  const waitMark = (page, user) => page.waitForFunction(u => { const s = JSON.parse(localStorage.getItem(`sp-watchlists__${u}`) || '{}'); return s.aiCopy && s.fxCopy; }, user);
   const blob = user => JSON.parse(disk.get(user) || '{}');
 
   // 1. First zabs device replaces the AI list.
@@ -67,30 +72,40 @@ const { pathToFileURL } = require('node:url');
   assert.deepEqual(ai1.items, ['§AI Semi', 'ALAB', '§AI Theme', 'CRWV', '§AI in other groups', 'NVDA'], 'AI list is the AI group, in divisions');
   assert.equal(ai1.name, 'AI', 'same list, same name');
   assert.deepEqual(s1.lists.find(l => l.id === 'l2').items, ['JPM'], 'other lists untouched');
-  for (let i = 0; i < 50 && !(blob('zabs').watchlists || {}).aiCopy; i++) await new Promise(r => setTimeout(r, 200));
-  assert.ok(blob('zabs').watchlists.aiCopy, 'done-mark reached the server');
+  const fx1 = s1.lists.find(l => l.name === 'Forex');
+  assert.ok(fx1, 'a Forex list was made');
+  assert.deepEqual(fx1.items, ['§Majors', 'EURUSD', '§EUR crosses', 'EURGBP', '§Other crosses', 'AUDJPY', '§Exotics', 'USDCNH'],
+    'Forex list is the Forex class, in divisions');
+  assert.equal(s1.lists.length, 3, 'one new list, nothing else');
+  for (let i = 0; i < 50 && !((blob('zabs').watchlists || {}).aiCopy && blob('zabs').watchlists.fxCopy); i++) await new Promise(r => setTimeout(r, 200));
+  assert.ok(blob('zabs').watchlists.aiCopy && blob('zabs').watchlists.fxCopy, 'both done-marks reached the server');
 
   // 2. The user edits the list (on the server copy, as from another device); a
   //    new device pulls it and must keep the edit.
   const edited = blob('zabs');
   edited.watchlists.lists.find(l => l.id === 'l1').items = ['NVDA'];
+  edited.watchlists.lists.find(l => l.name === 'Forex').items = ['EURUSD'];
   // Stamped in the past, as an earlier edit is: a copy made after it would win.
   edited.watchlists.mod = Date.now() - 1000;
   edited.lastModified = Date.now() - 1000;
   disk.set('zabs', JSON.stringify(edited));
   const b = await device('zabs', null);
-  await b.waitForFunction(() => (JSON.parse(localStorage.getItem('sp-watchlists__zabs') || '{}').lists || []).length === 2);
+  await b.waitForFunction(() => (JSON.parse(localStorage.getItem('sp-watchlists__zabs') || '{}').lists || []).length === 3);
   await b.waitForTimeout(3000);
-  assert.deepEqual((await store(b, 'zabs')).lists.find(l => l.id === 'l1').items, ['NVDA'], 'second device keeps the edited list');
+  const s2 = await store(b, 'zabs');
+  assert.deepEqual(s2.lists.find(l => l.id === 'l1').items, ['NVDA'], 'second device keeps the edited AI list');
+  assert.deepEqual(s2.lists.find(l => l.name === 'Forex').items, ['EURUSD'], 'second device keeps the edited Forex list');
+  assert.equal(s2.lists.length, 3, 'no second Forex list');
 
   // 3. hemi's AI list is not touched.
   const h = await device('hemi', [{ id: 'h1', name: 'AI', items: ['TEST'] }]);
   await h.waitForTimeout(2500);
   const sh = await store(h, 'hemi');
   assert.deepEqual(sh.lists[0].items, ['TEST'], "hemi's list is untouched");
-  assert.ok(!sh.aiCopy, 'no mark for hemi');
+  assert.equal(sh.lists.length, 1, 'no Forex list for hemi');
+  assert.ok(!sh.aiCopy && !sh.fxCopy, 'no marks for hemi');
 
   assert.deepEqual(errors, [], 'no page errors');
   await browser.close();
-  console.log('PASS: AI list copied from the AI group once, synced mark stops a second copy, hemi untouched');
+  console.log('PASS: AI and Forex lists copied from the AI group and Forex class once, synced marks stop a second copy, hemi untouched');
 })().catch(e => { console.error(e); process.exit(1); });
