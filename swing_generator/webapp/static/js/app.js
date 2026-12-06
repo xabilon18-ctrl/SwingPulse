@@ -13033,6 +13033,14 @@
   // low, which is enough to park price at the very top or bottom of the panel
   // and no further. Without it a flick sends the chart somewhere with nothing
   // in it and no obvious way back.
+  //
+  // On a price scale squeezed well past the bars' own range that was not far
+  // enough: the window is many times taller than the bars, so three quarters
+  // of the bars' range moved them only a little, and they stopped part of the
+  // way up the panel (user, 2026-12-06, NVDA Yearly squeezed: the chart would
+  // not move down any further). The limit is now also half the window less a
+  // margin, so the highest high can come down to just above the bottom edge
+  // and the lowest low up to just below the top, on every timeframe.
   function reelApplyYPan(host, ctx, grab, dy) {
     const plotPx = plotPixelHeight(host, ctx.L);
     if (!plotPx) return false;
@@ -13042,7 +13050,7 @@
     let mid = (grab.hi + grab.lo) / 2 + dy * (span / plotPx);
 
     if (grab.ext) {
-      const pad = grab.ext.span * 0.75;
+      const pad = Math.max(grab.ext.span * 0.75, span * 0.45);
       // ...and a pan may bring 0 just inside the bottom edge.
       mid = Math.min(Math.max(mid, Math.min(grab.ext.lo - pad, span * 0.45)), grab.ext.hi + pad);
     }
