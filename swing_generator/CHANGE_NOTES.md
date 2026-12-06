@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-06 (later) A SQUEEZED CHART MOVES ALL THE WAY DOWN (AND UP). app.js v713. User, with an NVDA Yearly screenshot
+(40Y grid, price scale squeezed, candles about a fifth of the way up the panel): "Chart doesn't do lower than this
+please fix and check other time frames"; asked what would not go lower: "Move chart down". `reelApplyYPan` capped the
+price window's centre at three quarters of the bars' own high-to-low range past the highest high (and lowest low).
+With the scale squeezed the window is many times taller than the bars, so that cap moved them only a little: on the
+live app, twenty full drags down took NVDA Yearly's bars from 49% to 45% of the panel height. The limit is now the
+larger of that and 45% of the window, so the highest high comes down to just above the bottom edge and the lowest low
+up to just below the top. At the opening zoom the old limit is the larger and nothing changes. One function serves
+every timeframe; checked by drag in a phone browser on Yearly, Monthly, Daily and 1H (bars reach the bottom on all
+four). Smoke, saved-work, iPad and desktop browser checks pass.
+
 2026-12-06 REC_IT (REC.MI, RECORDATI) REMOVED: DELISTED. Instruments.txt only. Issue #319 (auto-retired, last daily
 bar 2026-11-24). Respighi BidCo (CVC) took Recordati over at EUR 53 a share, reached 91.9% and squeezed out the rest;
 Borsa Italiana suspended the shares on 20 and 23 Nov and delisted them from Euronext Milan from the 24 Nov session.
