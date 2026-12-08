@@ -5603,6 +5603,8 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
    halo takes the tag's own colour (2026-11-07). */
 .reel-svg.is-overlaid .reel-axis-last.up { stroke: var(--reel-last-up); }
 .reel-svg.is-overlaid .reel-axis-last.dn { stroke: var(--reel-last-dn); }
+.reel-svg.is-overlaid .reel-pos-axis-txt.is-sl { stroke: #dc2626; }
+.reel-svg.is-overlaid .reel-pos-axis-txt.is-tp { stroke: #15803d; }
 
 /* Footer, phone full screen (2026-11-07, user: "Make the bottom same size as
    the one on the left daily one"). Saved | Draw and ‹ n/N › take the
@@ -6440,6 +6442,13 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-lbl.is-entry { fill: #2563eb; }
 .reel-pos-lbl.is-tp { fill: #15803d; }
 .reel-pos-lbl.is-sl { fill: #dc2626; }
+/* SL / TP price tags on the right-hand scale (2026-12-08), regular weight. */
+.reel-pos-axis-tag.is-sl { fill: #dc2626; }
+.reel-pos-axis-tag.is-tp { fill: #15803d; }
+.reel-pos-axis-txt { fill: #fff; font-weight: 400; text-anchor: end; }
+/* Soft box behind each label, so lines and candles under it do not cut the
+   text (user, 2026-12-08: "Maybe we need a shaded background"). */
+.reel-pos-bg { fill: #fff; fill-opacity: .82; stroke: none; pointer-events: none; }
 .reel-pos-tap { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
 /* "N positions hidden · Show" at the top of a chart whose Positions are hidden. */
 .reel-pos-hidden {

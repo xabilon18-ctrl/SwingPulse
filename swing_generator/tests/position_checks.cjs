@@ -27,10 +27,19 @@ module.exports = async function checkPositions(page0) {
   const lines = () => full.locator('.reel-chart .reel-pos-line');
   assert.equal(await lines().count(), 3, 'A new Position draws entry, target and stop');
   const labels = await full.locator('.reel-chart .reel-pos-lbl').allTextContents();
-  assert.ok(labels.some(t => t.startsWith('BUY ')) && labels.some(t => t.startsWith('TP ')) && labels.some(t => t.startsWith('SL ')), 'labelled BUY / TP / SL: ' + labels.join(' | '));
+  assert.ok(labels.some(t => t.startsWith('BUY ')) && labels.some(t => t.startsWith('TP')) && labels.some(t => t.startsWith('SL')), 'labelled BUY / TP / SL: ' + labels.join(' | '));
+  // SL and TP prices sit in tags on the right-hand scale; the labels carry the money only.
+  const axisTags = await full.locator('.reel-chart .reel-pos-axis-tag').evaluateAll(els => els.map(e => e.getAttribute('class')));
+  assert.ok(axisTags.some(c => c.includes('is-sl')) && axisTags.some(c => c.includes('is-tp')), 'SL and TP tags on the price scale: ' + axisTags.join(' | '));
+  assert.equal(await full.locator('.reel-chart .reel-pos-axis-txt').count(), 2, '…each with its price');
+  assert.ok(!labels.some(t => /^(SL|TP) \d/.test(t)), 'the SL / TP labels no longer repeat the price: ' + labels.join(' | '));
   // 2026-12-08: no shading between the lines, no pill behind the labels,
   // text in the line's colour, entry/target/stop dotted.
-  assert.equal(await full.locator('.reel-chart .reel-pos-zone, .reel-chart .reel-pos-pill').count(), 0, 'no shaded zones or label pills');
+  assert.equal(await full.locator('.reel-chart .reel-pos-zone, .reel-chart .reel-pos-pill').count(), 0, 'no shaded zones or coloured label pills');
+  // A soft see-through white box behind each label (2026-12-08, later).
+  assert.equal(await full.locator('.reel-chart .reel-pos-bg').count(), await full.locator('.reel-chart .reel-pos-lbl').count(), 'every label has a soft box behind it');
+  const bg = await full.locator('.reel-chart .reel-pos-bg').first().evaluate(e => { const c = getComputedStyle(e); return [c.fill, +c.fillOpacity]; });
+  assert.ok(bg[0] === 'rgb(255, 255, 255)' && bg[1] > 0.5 && bg[1] < 1, 'the box is see-through white: ' + bg.join(' '));
   assert.equal(await full.locator('.reel-chart .reel-pos-lbl').first().evaluate(e => getComputedStyle(e).fontWeight), '400', 'labels are not bold');
   const fills = await full.locator('.reel-chart .reel-pos-lbl').evaluateAll(els => Object.fromEntries(els.map(e => [e.textContent.split(' ')[0], getComputedStyle(e).fill])));
   assert.equal(fills.BUY, 'rgb(37, 99, 235)', 'entry text is blue');
