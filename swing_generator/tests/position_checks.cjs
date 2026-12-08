@@ -3,10 +3,11 @@ const openChart = require('./chart_open.cjs');
 const { fixturePage } = require('./chart_autoplay_checks.cjs');
 
 // Position drawing (user, 2026-12-02: "apply to chart ... how do i place and
-// removed ... can i hide and unhide"): Draw → Position places entry, target
+// removed ... can i hide and unhide"): Draw → Buy pos. places entry, target
 // and stop lines; its tab edits the numbers and adds pyramid add-ons; "Hide
 // positions" takes every Position off the chart and brings them back; the
-// bin removes it.
+// bin removes it. Draw → Sell pos. places a sell straight away (user,
+// 2026-12-08: "Add a Buy/Sell choice when placing a Position").
 module.exports = async function checkPositions(page0) {
   const page = await fixturePage(page0);
   await openChart(page, '');
@@ -15,9 +16,13 @@ module.exports = async function checkPositions(page0) {
   await full.locator('[data-act="channel"]').click();
   const toolbar = full.locator('.reel-toolbar');
   if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
-  const add = toolbar.locator('[data-act="channel-add"][data-kind="pos"]');
-  if (!(await add.isVisible())) await toolbar.locator('[data-act="draw-add"]').click();
-  await add.click();
+  const addPos = async dir => {
+    if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
+    const add = toolbar.locator(`[data-act="channel-add"][data-kind="pos"][data-dir="${dir}"]`);
+    if (!(await add.isVisible())) await toolbar.locator('[data-act="draw-add"]').click();
+    await add.click();
+  };
+  await addPos('buy');
 
   const lines = () => full.locator('.reel-chart .reel-pos-line');
   assert.equal(await lines().count(), 3, 'A new Position draws entry, target and stop');
@@ -69,6 +74,18 @@ module.exports = async function checkPositions(page0) {
   await toolbar.locator('[data-act="draw-delete"]').click();
   assert.equal(await lines().count(), 0, 'Delete removes the Position');
   assert.equal((await saved()).length, 0, '…from storage too');
+
+  // Sell pos. places a sell: target below the entry, stop above it.
+  await addPos('sell');
+  assert.equal(await lines().count(), 3, 'A new sell Position draws entry, target and stop');
+  const sellLabels = await full.locator('.reel-chart .reel-pos-lbl').allTextContents();
+  assert.ok(sellLabels.some(t => t.startsWith('SELL ')), 'Sell pos. is labelled SELL: ' + sellLabels.join(' | '));
+  await page.waitForFunction(() => (localStorage.getItem('sp-channels') || '').includes('"kind":"pos"'));
+  const [sell] = await saved();
+  assert.ok(sell.tp < sell.p && sell.sl > sell.p, `a sell's target is below its entry and its stop above (${sell.tp} < ${sell.p} < ${sell.sl})`);
+  assert.equal(await full.locator('.reel-pos-panel .reel-pos-kv b').first().textContent(), 'SELL', 'the Position tab says SELL');
+  await toolbar.locator('[data-act="draw-delete"]').click();
+  assert.equal((await saved()).length, 0, 'the sell is deleted too');
   await page.close();
-  console.log('PASS: Position drawing places, edits, pyramids, hides and deletes');
+  console.log('PASS: Position drawing places (buy and sell), edits, pyramids, hides and deletes');
 };

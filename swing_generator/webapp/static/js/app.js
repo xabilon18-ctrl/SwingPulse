@@ -8923,10 +8923,10 @@
          + `<button class="reel-share-btn reel-vm is-sell" data-act="view-mark" data-side="sell" data-name="${escText(name)}" aria-label="Mark a sell" title="Sell">▼</button>`;
   }
 
-  function reelDefaultDrawing(kind, b) {
+  function reelDefaultDrawing(kind, b, dir) {
     if (kind === 'buy' || kind === 'sell') return reelDefaultView(b, kind);
     if (kind === 'entry') return reelDefaultEntry(b);
-    if (kind === 'pos') return reelDefaultPos(b);
+    if (kind === 'pos') return reelDefaultPos(b, dir);
     if (kind === 'trend') return reelDefaultTrend(b);
     if (kind === 'circle') return reelDefaultCircle(b);
     if (kind === 'triangle') return reelDefaultTriangle(b);
@@ -9312,10 +9312,11 @@
   // Add a SECOND (or third) channel to the same chart. Offset from the default
   // so it does not land exactly on top of the one already there — two channels
   // drawn on the same pixels look like one and cannot be told apart to drag.
-  function channelAdd(name, host, kind) {
+  // `dir` ('buy' or 'sell') is the side a new Position starts on.
+  function channelAdd(name, host, kind, dir) {
     const ctx = host && host._reelCtx;
     if (!ctx) return;
-    const def = reelDefaultDrawing(kind || 'channel', ctx.b._bars || ctx.b);
+    const def = reelDefaultDrawing(kind || 'channel', ctx.b._bars || ctx.b, dir);
     if (!def) return;
     if (!def.made) def.made = new Date().toISOString();   // drawn by the user (see reelSeedChannels)
     // Ladders and channels start DASHED (user, 2026-11-17: "Just do the
@@ -10224,23 +10225,27 @@
     return sp.pip ? (d / sp.pip).toFixed(1) + ' pips' : d.toFixed(posDp(sp, d || 1));
   }
 
-  // A new Position sits on the latest bar at its close, the stop just past the
-  // last 20 bars' low and the target twice as far above (a buy). Drag the
-  // lines, or Flip for a sell.
-  function reelDefaultPos(b) {
+  // A new Position sits on the latest bar at its close. A buy has its stop just
+  // below the last 20 bars' low and its target twice as far above; a sell
+  // (user, 2026-12-08: "Add a Buy/Sell choice when placing a Position") its
+  // stop just above their high and its target twice as far below. Drag the
+  // lines, or Flip to change side later.
+  function reelDefaultPos(b, dir) {
     const n = b.c.length;
     let i = n - 1;
     while (i > 0 && b.c[i] == null) i--;
     const p = b.c[i];
     if (p == null) return null;
-    let lo = Infinity;
+    const sell = dir === 'sell', ext = sell ? b.h : b.l;
+    let far = sell ? -Infinity : Infinity;
     for (let k = Math.max(0, i - 20); k <= i; k++) {
-      const v = b.l && b.l[k] != null ? b.l[k] : b.c[k];
-      if (v != null && v < lo) lo = v;
+      const v = ext && ext[k] != null ? ext[k] : b.c[k];
+      if (v != null && (sell ? v > far : v < far)) far = v;
     }
-    let risk = p - lo;
+    let risk = Math.abs(p - far);
     if (!(risk > p * 0.001)) risk = p * 0.01;
-    return { kind: 'pos', t: String(b.t[i]), p, sl: p - risk, tp: p + 2 * risk };
+    const sg = sell ? -1 : 1;
+    return { kind: 'pos', t: String(b.t[i]), p, sl: p - sg * risk, tp: p + sg * 2 * risk };
   }
 
   function reelPosSvg(d, b, L, sc, bw, editing, idx, isActive) {
@@ -14460,7 +14465,7 @@
         return true;
       }
       if (btn.dataset.act === 'channel')       { channelToggleEdit(name, chHost); return true; }
-      if (btn.dataset.act === 'channel-add')   { channelAdd(name, chHost, btn.dataset.kind); return true; }
+      if (btn.dataset.act === 'channel-add')   { channelAdd(name, chHost, btn.dataset.kind, btn.dataset.dir); return true; }
       if (/^pos-(flip|add|rm|size)$/.test(btn.dataset.act)) {
         const d = activeChannel(name);
         if (d && d.kind === 'pos') { posAct(d, btn); channelSave(); if (chHost) reelRepaint(chHost); reelSyncChannelButtons(); }
