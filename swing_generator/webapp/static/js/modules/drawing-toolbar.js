@@ -68,12 +68,16 @@
   }
   function reelDrawStripHtml(name) {
     const collapsed = drawToolsCollapsed.has(keyOf(name));
-    const [label, icon] = DRAW_TOOL_INFO[drawSelectedKind(name)] || ['Drawing', TOOL_CHANNEL];
-    const toggle = collapsed ? 'Expand drawing tools' : 'Collapse drawing tools';
     const drawing = activeChannel(name), locked = !!(drawing && drawing.locked);
+    // A Position's fold control reads "Adjust" (user, 2026-12-08: "The
+    // adjustments for this tool are hard to find"): on a phone every other
+    // drawing's name gives way to its icon.
+    const isPos = !!(drawing && drawing.kind === 'pos');
+    const [label, icon] = isPos ? ['Adjust', TOOL_POS] : DRAW_TOOL_INFO[drawSelectedKind(name)] || ['Drawing', TOOL_CHANNEL];
+    const toggle = isPos ? (collapsed ? 'Adjust this position' : 'Fold the position settings') : collapsed ? 'Expand drawing tools' : 'Collapse drawing tools';
     const lockLabel = locked ? 'Unlock this drawing' : 'Lock this drawing';
     // The drawing's name doubles as the fold: one control instead of two.
-    return `<button class="reel-tool reel-draw-current reel-draw-fold" data-act="draw-tools-toggle" data-name="${name}" aria-label="${toggle}" title="${label}" aria-expanded="${!collapsed}">${icon}<span>${label}</span>${CHEVRON(collapsed)}</button>
+    return `<button class="reel-tool reel-draw-current reel-draw-fold${isPos ? ' is-pos' : ''}" data-act="draw-tools-toggle" data-name="${name}" aria-label="${toggle}" title="${label}" aria-expanded="${!collapsed}">${icon}<span>${label}</span>${CHEVRON(collapsed)}</button>
       <button class="reel-tool reel-draw-lock${locked ? ' on' : ''}" data-act="draw-lock" data-name="${name}" aria-label="${lockLabel}" title="${lockLabel}" aria-pressed="${locked}"${drawing ? '' : ' disabled'}>${locked ? ICON_LOCK : ICON_UNLOCK}</button>
       <button class="reel-tool reel-draw-act" data-act="draw-dup" data-name="${name}" aria-label="Duplicate this drawing" title="Duplicate"${drawing ? '' : ' disabled'}>${ICON_COPY}</button>
       <button class="reel-tool reel-draw-act reel-tool-del" data-act="draw-delete" data-name="${name}" aria-label="Delete this drawing" title="Delete"${drawing ? '' : ' disabled'}>${ICON_TRASH}</button>

@@ -7,6 +7,26 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-08 (later) POSITION: PLAIN COLOURED LABELS, DOTTED LINES, NO SHADING, "ADJUST" BUTTON, HIDDEN TAG. app.js v718,
+style.css v494, drawing-toolbar.js v21. User, with a BTCUSD 1H sell screenshot: "The adjustments for this tool are
+hard to find. And also removed the background and keep the text size but change text colours. [Blue] for entry, red
+for sl and green for tp. And remove the percentage on the text and also remove the highlights in between the entry tp
+and sl and use small dotted lines", then "don't make text bold" and "when this tool is hidden how will i known on the
+chart and how can i unhide ?" ("Yes add the hidden tag and deploy all together").
+- Labels: no pill; regular-weight text in the line's colour (entry #2563eb, TP #15803d, SL #dc2626, TOTAL #111827) at
+  the same size and with the same stacking. The transparent tap area that opens the Position tab is kept.
+- The SL label no longer shows "(x.x% )" of the balance; the Position tab still does.
+- The shaded profit and loss zones (`.reel-pos-zone`) are gone. Entry, target and stop are small round dots
+  (`stroke-dasharray: 0.5 6`, round caps); add-on lines stay dashed so they read apart from the first trade.
+- The drawing bar's fold control reads "Adjust" for a selected Position on every screen (phones hid the drawing's
+  name, leaving an unlabelled icon), blue while the settings are folded.
+- Hidden positions: a chart with any Position shows "N position(s) hidden · Show" at the top of its plot
+  (`posHiddenTagHtml`, an HTML button after the SVG, act `pos-show`); a tap shows them all again. The chart's
+  pointerdown ignores it, so the tap is not a pan. Hide is still all charts, per device.
+- Without a pill, a line or drag handle can cross a label where the lines sit close together.
+- Tests: position_checks asserts no zones or pills, regular weight, the three text colours, no % on the labels, dotted
+  lines, a visible "Adjust", and the hidden tag (its text, a real tap showing the Positions again, then gone).
+
 2026-12-08 POSITION: BUY OR SELL CHOSEN WHEN PLACING. app.js v717, drawing-toolbar.js v20, drawing-icons.js v3.
 User: "Position tool only gives the buy option does it have the sell?", then "Add a Buy/Sell choice when placing a
 Position". Every new Position started as a buy; a sell needed the Flip button inside the Position tab.
