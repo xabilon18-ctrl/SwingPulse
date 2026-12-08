@@ -10261,8 +10261,12 @@
 
   function reelPosSvg(d, b, L, sc, bw, editing, idx, isActive) {
     const r = posEval(d, b), sp = r.sp;
-    const i0 = reelBarIndexForDate(b, d.t);
-    const xa = i0 == null ? L.x0 : Math.max(L.x0, Math.min(L.x1 - 60, L.x0 + i0 * bw + bw / 2));
+    // Entry, target and stop run across the whole plot, left edge to right
+    // (user, 2026-12-08: "The lines for the tool can run across" → "Full
+    // width"); they used to start at the bar the Position was placed on. The
+    // drag handles sit at fixed fractions along them, on the left, clear of
+    // the labels at the right.
+    const xa = L.x0;
     // No shading between entry, target and stop (user, 2026-12-08: "remove the
     // highlights in between the entry tp and sl and use small dotted lines").
     const yE = sc.y(d.p), yT = sc.y(d.tp), yS = sc.y(d.sl);

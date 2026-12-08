@@ -37,6 +37,9 @@ module.exports = async function checkPositions(page0) {
   assert.equal(fills.TP, 'rgb(21, 128, 61)', 'TP text is green');
   assert.equal(fills.SL, 'rgb(220, 38, 38)', 'SL text is red');
   assert.ok(!labels.some(t => /%/.test(t)), 'no percentage on the chart labels: ' + labels.join(' | '));
+  // Full width (2026-12-08): every line starts at the plot's left edge.
+  const xs = await lines().evaluateAll(els => els.map(e => +e.getAttribute('x1')));
+  assert.ok(xs.every(x => x === xs[0]) && xs[0] < 20, 'the lines run across the whole plot: x1 = ' + xs.join(', '));
   const dash = await full.locator('.reel-chart .reel-pos-line.is-tp').first().evaluate(e => getComputedStyle(e).strokeDasharray);
   assert.ok(dash && dash !== 'none', 'the lines are dotted: ' + dash);
   assert.ok((await full.locator('.reel-draw.is-sel [data-h="pt"]').count()) >= 1, 'the target has a drag handle');

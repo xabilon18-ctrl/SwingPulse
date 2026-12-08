@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-08 (evening) POSITION LINES ACROSS THE WHOLE CHART. app.js v719. User: "The lines for the tool can run
+across", then "Full width" when asked whether that meant the lines or the labels.
+- Entry, target, stop and add-on lines now run from the plot's left edge to its right (`reelPosSvg`: `xa = L.x0`);
+  they used to start at the bar the Position was placed on (`d.t`), so a new one was a short stub at the right.
+- The drag handles keep their fractions along the line, which now puts them on the left, clear of the labels.
+- Test: position_checks asserts every Position line starts at the same x near the left edge.
+
 2026-12-08 (later) POSITION: PLAIN COLOURED LABELS, DOTTED LINES, NO SHADING, "ADJUST" BUTTON, HIDDEN TAG. app.js v718,
 style.css v494, drawing-toolbar.js v21. User, with a BTCUSD 1H sell screenshot: "The adjustments for this tool are
 hard to find. And also removed the background and keep the text size but change text colours. [Blue] for entry, red
