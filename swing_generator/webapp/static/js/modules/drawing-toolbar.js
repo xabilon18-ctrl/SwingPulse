@@ -3,7 +3,7 @@
   'use strict';
   function create(deps) {
     const { activeChannel, channelsFor, chKey, getTimeframe, zeroShown, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, ladderStack, chartTfs, drawShownTfs, posPropsHtml } = deps;
-    const { TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, TOOL_POS, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH } = root.SwingPulseModules.drawingIcons;
+    const { TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, TOOL_POS, TOOL_POS_BUY, TOOL_POS_SELL, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH } = root.SwingPulseModules.drawingIcons;
   // Toolbar visibility is independent of drawing mode and selection.
   // Tabs replace More (user, 2026-11-29: "Redesign this menu for better
   // functionality"). The tools show only while adding (`drawAddOpen`, or
@@ -20,6 +20,13 @@
   };
   const TOOL_SHORT = { channel: 'Channel', trend: 'Trend', hline: 'Horiz.', vline: 'Vertical', ladder: 'Ladder',
     entry: 'Entry', circle: 'Circle', triangle: 'Triangle', buy: 'Buy', sell: 'Sell', pos: 'Position' };
+  // The add grid: every kind once, except Position, which comes as a buy and a
+  // sell (user, 2026-12-08: "Add a Buy/Sell choice when placing a Position").
+  // Both add `kind: 'pos'`; `dir` picks which side the target and stop start on.
+  const DRAW_GRID = Object.keys(DRAW_TOOL_INFO).flatMap(kind => kind !== 'pos'
+    ? [{ kind, label: DRAW_TOOL_INFO[kind][0], icon: DRAW_TOOL_INFO[kind][1], short: TOOL_SHORT[kind] }]
+    : [{ kind, dir: 'buy', label: 'Buy position', icon: TOOL_POS_BUY, short: 'Buy pos.' },
+       { kind, dir: 'sell', label: 'Sell position', icon: TOOL_POS_SELL, short: 'Sell pos.' }]);
   const CHEVRON = up => `<svg class="reel-draw-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="${up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>`;
   const keyOf = name => chKey(name, getTimeframe());
   // The tool grid shows while adding: nothing selected, or "+" pressed.
@@ -80,8 +87,8 @@
       <div class="reel-draw-strip" data-draw-strip>${reelDrawStripHtml(name)}</div>
       <div class="reel-draw-body" data-draw-body${collapsed ? ' hidden' : ''}>
         <div class="reel-props" data-props${edit && channelsFor(name).length ? '' : ' hidden'}>${reelPropsHtml(name)}</div>
-        <div class="reel-tools-row reel-tools-grid" role="group" aria-label="Drawing tools" data-draw-tools${drawAdding(name) ? '' : ' hidden'}>${Object.entries(DRAW_TOOL_INFO).map(([kind, [label, icon]]) =>
-          `<button class="reel-tool" data-act="channel-add" data-kind="${kind}" data-name="${name}" title="${label}" aria-label="Add ${label.toLowerCase()}">${icon}<span>${TOOL_SHORT[kind]}</span></button>`).join('')}</div>
+        <div class="reel-tools-row reel-tools-grid" role="group" aria-label="Drawing tools" data-draw-tools${drawAdding(name) ? '' : ' hidden'}>${DRAW_GRID.map(({ kind, dir, label, icon, short }) =>
+          `<button class="reel-tool" data-act="channel-add" data-kind="${kind}"${dir ? ` data-dir="${dir}"` : ''} data-name="${name}" title="${label}" aria-label="Add ${label.toLowerCase()}">${icon}<span>${short}</span></button>`).join('')}</div>
       </div>
     </div>`;
   }

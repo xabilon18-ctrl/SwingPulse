@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-08 POSITION: BUY OR SELL CHOSEN WHEN PLACING. app.js v717, drawing-toolbar.js v20, drawing-icons.js v3.
+User: "Position tool only gives the buy option does it have the sell?", then "Add a Buy/Sell choice when placing a
+Position". Every new Position started as a buy; a sell needed the Flip button inside the Position tab.
+- The Draw grid's single "Position" tile is now two: "Buy pos." and "Sell pos." (three lines with an arrow up or
+  down). Both add `kind: 'pos'`; the button's `data-dir` is passed through `channelAdd` and `reelDefaultDrawing` to
+  `reelDefaultPos(b, dir)`.
+- A sell starts at the latest close with its stop just above the last 20 bars' high and its target twice as far below
+  (the mirror of the buy, which uses the 20-bar low). Flip buy/sell stays in the Position tab for changing side later.
+- Stored drawings are unchanged (no side field: the direction is still read from target vs entry).
+- Tests: drawing_toolbar_checks lists the two tiles; position_checks places a buy as before, then a sell and checks
+  it is labelled SELL, its target is below the entry and its stop above.
+
 2026-12-06 (night) FOREX LIST FROM THE FOREX CLASS; TOP BAR SOLID AND SHARPER. app.js v716, style.css v493.
 User, after the AI list landed: "Good now do one for forex and then let's do something to make this clearer" (an iPhone
 screenshot with the top bar circled), then "It's blurry… leave everything as is just make it clear somehow".
