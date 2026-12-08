@@ -4952,6 +4952,12 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
   .reel-draw-compact .reel-draw-current span { display: none; }
   .reel-draw-compact .reel-draw-current { padding: 5px 4px; }
 }
+/* A selected Position's fold control says "Adjust" in words on every screen,
+   blue while its numbers are folded away (user, 2026-12-08: "The adjustments
+   for this tool are hard to find"). */
+.reel-draw-compact .reel-draw-current.is-pos span { display: inline; max-width: none; }
+.reel-draw-compact .reel-draw-current.is-pos { padding: 5px 10px; }
+.reel-draw-compact.is-collapsed .reel-draw-current.is-pos { background: #2563eb; color: #fff; }
 .reel-draw-compact .reel-draw-done { background: #20252b; color: #fff; padding: 5px 10px; min-width: 48px; }
 .reel-draw-compact.is-collapsed [data-act="draw-redo"] { display: none; }
 /* DRAWING MENU REDESIGN (user, 2026-11-29: "Redesign this menu for better
@@ -6418,21 +6424,30 @@ button, [role="button"] { touch-action: manipulation; }
 @media (min-width: 768px) { .wl2-selbar { bottom: 20px; } }
 
 /* Position drawing (2026-12-02): entry, target and stop lines with rand results. */
-.reel-pos-line { fill: none; stroke-width: 3; stroke-linecap: round; }
-.reel-pos-line.is-dash { stroke-width: 2.4; stroke-dasharray: 12 8; }
+/* Entry, target and stop: small round dots, no shading between them; add-ons
+   stay dashed so they read apart from the first trade (user, 2026-12-08:
+   "remove the highlights ... and use small dotted lines"). */
+.reel-pos-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.5 6; }
+.reel-pos-line.is-dash { stroke-width: 2.4; stroke-dasharray: 12 8; stroke-linecap: butt; }
 .reel-pos-line.is-entry { stroke: #2563eb; }
 .reel-pos-line.is-tp { stroke: #16a34a; }
 .reel-pos-line.is-sl { stroke: #dc2626; }
-.reel-pos-zone { stroke: none; }
-.reel-pos-zone.is-tp { fill: #16a34a; fill-opacity: .12; }
-.reel-pos-zone.is-sl { fill: #dc2626; fill-opacity: .12; }
-.reel-pos-lbl { fill: #fff; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
-.reel-pos-pill { stroke: none; pointer-events: none; }
+/* Labels: coloured text, no pill (user, 2026-12-08: "removed the background
+   and keep the text size but change text colours. Blue for entry, red for sl
+   and green for tp"; then "don't make text bold"). The plot is white in both
+   themes. */
+.reel-pos-lbl { font-weight: 400; font-variant-numeric: tabular-nums; pointer-events: none; fill: #111827; }
+.reel-pos-lbl.is-entry { fill: #2563eb; }
+.reel-pos-lbl.is-tp { fill: #15803d; }
+.reel-pos-lbl.is-sl { fill: #dc2626; }
 .reel-pos-tap { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
-.reel-pos-pill.is-entry { fill: #2563eb; }
-.reel-pos-pill.is-tp { fill: #15803d; }
-.reel-pos-pill.is-sl { fill: #dc2626; }
-.reel-pos-pill.is-total { fill: #111827; }
+/* "N positions hidden · Show" at the top of a chart whose Positions are hidden. */
+.reel-pos-hidden {
+  position: absolute; left: 50%; transform: translateX(-50%); z-index: 3;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid #2563eb;
+  background: #fff; color: #2563eb; font: 500 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
 .reel-pos-panel { display: grid; gap: 10px; width: 100%; font-size: 15px;
   /* Scrolls inside itself, so the bigger text never pushes the drawing bar
      (Delete, Done) up under the chart header on a phone. */

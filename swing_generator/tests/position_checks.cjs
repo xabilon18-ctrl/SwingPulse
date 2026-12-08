@@ -28,10 +28,24 @@ module.exports = async function checkPositions(page0) {
   assert.equal(await lines().count(), 3, 'A new Position draws entry, target and stop');
   const labels = await full.locator('.reel-chart .reel-pos-lbl').allTextContents();
   assert.ok(labels.some(t => t.startsWith('BUY ')) && labels.some(t => t.startsWith('TP ')) && labels.some(t => t.startsWith('SL ')), 'labelled BUY / TP / SL: ' + labels.join(' | '));
-  assert.ok((await full.locator('.reel-chart .reel-pos-zone').count()) >= 1, 'profit and loss zones are shaded');
+  // 2026-12-08: no shading between the lines, no pill behind the labels,
+  // text in the line's colour, entry/target/stop dotted.
+  assert.equal(await full.locator('.reel-chart .reel-pos-zone, .reel-chart .reel-pos-pill').count(), 0, 'no shaded zones or label pills');
+  assert.equal(await full.locator('.reel-chart .reel-pos-lbl').first().evaluate(e => getComputedStyle(e).fontWeight), '400', 'labels are not bold');
+  const fills = await full.locator('.reel-chart .reel-pos-lbl').evaluateAll(els => Object.fromEntries(els.map(e => [e.textContent.split(' ')[0], getComputedStyle(e).fill])));
+  assert.equal(fills.BUY, 'rgb(37, 99, 235)', 'entry text is blue');
+  assert.equal(fills.TP, 'rgb(21, 128, 61)', 'TP text is green');
+  assert.equal(fills.SL, 'rgb(220, 38, 38)', 'SL text is red');
+  assert.ok(!labels.some(t => /%/.test(t)), 'no percentage on the chart labels: ' + labels.join(' | '));
+  const dash = await full.locator('.reel-chart .reel-pos-line.is-tp').first().evaluate(e => getComputedStyle(e).strokeDasharray);
+  assert.ok(dash && dash !== 'none', 'the lines are dotted: ' + dash);
   assert.ok((await full.locator('.reel-draw.is-sel [data-h="pt"]').count()) >= 1, 'the target has a drag handle');
 
-  if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
+  // The fold control says "Adjust" in words, on a phone too (2026-12-08).
+  const fold = toolbar.locator('.reel-draw-fold');
+  assert.equal((await fold.locator('span').textContent()).trim(), 'Adjust', 'a selected Position\'s bar says Adjust');
+  assert.ok(await fold.locator('span').isVisible(), '…and the word is visible');
+  if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await fold.click();
   assert.equal(await toolbar.locator('[data-act="draw-tab"][aria-selected="true"]').getAttribute('data-tab'), 'pos', 'A Position opens on its own tab');
   const props = full.locator('.reel-pos-panel');
   await props.waitFor();
@@ -67,8 +81,15 @@ module.exports = async function checkPositions(page0) {
   await full.locator('.reel-pos-panel [data-act="pos-toggle"]').click();
   assert.equal(await lines().count(), 0, 'Hide positions removes them from the chart');
   assert.equal(await page.evaluate(() => localStorage.getItem('sp-pos-hidden')), '1');
-  await full.locator('[data-act="pos-toggle"]').first().evaluate(b => b.click());
-  assert.equal(await lines().count(), 5, 'Show positions brings them back');
+  // While hidden, the chart says so, and tapping the tag shows them again
+  // (user, 2026-12-08: "when this tool is hidden how will i known on the chart
+  // and how can i unhide ?"). A real tap, so the chart's gestures must let it through.
+  const tag = full.locator('.reel-chart .reel-pos-hidden');
+  assert.equal((await tag.textContent()).trim(), '1 position hidden · Show', 'a hidden Position is announced on the chart');
+  await tag.click();
+  assert.equal(await lines().count(), 5, 'tapping the tag brings them back');
+  assert.equal(await full.locator('.reel-chart .reel-pos-hidden').count(), 0, '…and the tag goes');
+  assert.equal(await page.evaluate(() => localStorage.getItem('sp-pos-hidden')), '0');
 
   // The bin removes it.
   await toolbar.locator('[data-act="draw-delete"]').click();

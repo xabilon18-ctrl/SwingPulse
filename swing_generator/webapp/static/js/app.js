@@ -10196,6 +10196,17 @@
     posHidden = !!on;
     try { localStorage.setItem(POS_HIDE_KEY, posHidden ? '1' : '0'); } catch (_) { /* preference */ }
   }
+  // While positions are hidden, a chart that has any says so at the top of its
+  // plot, and a tap shows them again (user, 2026-12-08: "when this tool is
+  // hidden how will i known on the chart and how can i unhide ?"). Its own act,
+  // `pos-show`: posRepaintAll relabels every `pos-toggle` button.
+  function posHiddenTagHtml(name, L) {
+    if (!posHidden) return '';
+    const n = channelsFor(name).filter(d => d && d.kind === 'pos' && drawShownOn(d, timeframe)).length;
+    if (!n) return '';
+    const top = (L.py0 / L.H * 100).toFixed(2);
+    return `<button type="button" class="reel-act reel-pos-hidden" data-act="pos-show" data-name="${escText(name)}" style="top:calc(${top}% + 6px)">${n} position${n > 1 ? 's' : ''} hidden · Show</button>`;
+  }
   function posSpec(d) {
     const row = allData.find(r => r.instrument_name === d.name) || {};
     return posTool.spec(d.name, row.asset_class);
@@ -10252,15 +10263,10 @@
     const r = posEval(d, b), sp = r.sp;
     const i0 = reelBarIndexForDate(b, d.t);
     const xa = i0 == null ? L.x0 : Math.max(L.x0, Math.min(L.x1 - 60, L.x0 + i0 * bw + bw / 2));
-    const clampY = y => Math.max(L.py0, Math.min(L.py1, y));
+    // No shading between entry, target and stop (user, 2026-12-08: "remove the
+    // highlights in between the entry tp and sl and use small dotted lines").
     const yE = sc.y(d.p), yT = sc.y(d.tp), yS = sc.y(d.sl);
-    const zone = (ya, yb, cls) => {
-      const a = clampY(Math.min(ya, yb)), z = clampY(Math.max(ya, yb));
-      return z - a > 0.5 ? `<rect x="${xa.toFixed(1)}" y="${a.toFixed(1)}" width="${(L.x1 - xa).toFixed(1)}" height="${(z - a).toFixed(1)}" class="reel-pos-zone ${cls}"/>` : '';
-    };
-    const zones = zone(yE, yT, 'is-tp') + (r.stopOk ? zone(yE, yS, 'is-sl') : '');
     let out = '';
-    if (reelUnderSink) reelUnderSink.push(zones); else out += zones;
     const money = (z, q) => r.rate ? ' · ' + posR(z) : (q != null ? ' · ' + (q < 0 ? '−' : '+') + Math.abs(q).toFixed(2) + ' ' + (sp.q || '') : '');
     // Big enough to read on a phone (user, 2026-12-03: "Make letters bigger").
     const fs = window.matchMedia('(min-width: 768px)').matches ? 24 : 40;
@@ -10275,8 +10281,9 @@
         + reelHitLine(xa, y, L.x1, y, idx)
         + (editing ? reelHandle(L, xa + (L.x1 - xa) * hx, y, h, idx, isActive) : '');
     };
-    // White text on a solid pill in the line's colour (user, 2026-12-02:
-    // "I can't see info"), just above its line. Pills that would overlap are
+    // Text in the line's colour with no pill behind it (user, 2026-12-08:
+    // "removed the background and keep the text size but change text colours"),
+    // just above its line; the size is the one set on 2026-12-03. Labels that would overlap are
     // pushed apart, top to bottom, then back up from the bottom edge (user,
     // 2026-12-03: "fix the overlapping letters"); one too wide for the plot
     // gets a smaller font.
@@ -10294,18 +10301,18 @@
       for (let i = pills.length - 1; i >= 0; i--) { const p = pills[i]; p.top = Math.min(p.top, ceil - p.h); ceil = p.top - gap; }
       return pills.map(p => {
         const px = Math.max(L.x0 + 2, L.x1 - 6 - p.w);
-        return `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="${(p.h / 3).toFixed(1)}" class="reel-pos-pill ${p.cls}"/>`
-          + `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`
+        return `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl ${p.cls}" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`
           // Tapping a pill selects the Position like tapping its line; once it
           // is selected the pills step aside, so they never block a drag.
           + (editing ? '' : `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" class="reel-pos-tap" data-di="${idx}"/>`);
       }).join('');
     };
     const first = r.stages[0], last = r.stages[r.stages.length - 1];
-    const pct = r.pctBal != null && r.stopOk ? ` (${r.pctBal.toFixed(1)}%)` : '';
+    // No % of the balance on the SL label (user, 2026-12-08: "remove the
+    // percentage on the text"); the Position tab still shows it.
     const nowTxt = r.nowZ != null ? ' · now ' + posR(r.nowZ) : (r.nowQ != null && !r.rate ? money(null, r.nowQ).replace(' · ', ' · now ') : '');
     out += line(yT, 'is-tp', `TP ${posFmtP(sp, d.tp)}${money(r.profitZ, last.tq)}`, 0.3, 'pt');
-    out += line(yS, 'is-sl', `SL ${posFmtP(sp, d.sl)}${r.stopOk ? money(first.z, first.q) + pct : ' · wrong side'}`, 0.3, 'ps');
+    out += line(yS, 'is-sl', `SL ${posFmtP(sp, d.sl)}${r.stopOk ? money(first.z, first.q) : ' · wrong side'}`, 0.3, 'ps');
     (Array.isArray(d.adds) ? d.adds : []).forEach((a, i) => {
       const st = r.stages[i + 1];
       out += line(sc.y(a.sl), 'is-sl', `SL ${i + 1} ${posFmtP(sp, a.sl)}${st ? money(st.z, st.q) : ''}`, 0.62, 'pz' + i, true);
@@ -11571,7 +11578,7 @@
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
       <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${lastTag}${liveMark}${clipTag}${dates}
-    </svg><div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
+    </svg>${posHiddenTagHtml(name, L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
 
@@ -13307,6 +13314,9 @@
     host.addEventListener('pointerdown', ev => {
       const ctx = host._reelCtx;
       if (!ctx) return;
+      // The "positions hidden" tag is a button, not part of the plot: its tap
+      // must not start a pan or select a drawing.
+      if (ev.target.closest && ev.target.closest('.reel-pos-hidden')) return;
       reelSyncGestureState(ctx);
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
@@ -14440,6 +14450,7 @@
       if (btn.dataset.act === 'chart-expand')  { chartFullOpen(name); return true; }
       if (btn.dataset.act === 'chart-share')   { shareChartImage(name, chHost); return true; }
       if (btn.dataset.act === 'pos-toggle')    { posSetHidden(!posHidden); posRepaintAll(); return true; }
+      if (btn.dataset.act === 'pos-show')      { posSetHidden(false); posRepaintAll(); return true; }
       if (btn.dataset.act === 'chart-view-save') { reelViewToggle(name, chHost); return true; }
       // Anything that CHANGES this chart's drawings commits its seeds first —
       // the two channels a chart opens with are not in the store until then, so
