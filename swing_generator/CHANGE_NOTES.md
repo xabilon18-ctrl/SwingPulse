@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-08 (night) POSITION: SL / TP PRICES ON THE PRICE SCALE, SOFT BOX BEHIND THE LABELS. app.js v720, style.css v495.
+User, with a GOLD 1H sell screenshot (MA lines and candles crossing the plain labels): "Maybe we need a shaded
+background" → "Behind the text"; then "Can the sl and tp price be on the price line itself?" → "On the right scale";
+then "Yes the last image it fine".
+- Each label (TOTAL, entry, SL, TP, add-ons) has a soft see-through white box behind it (`.reel-pos-bg`, white at
+  .82, the old pill shape). Text stays coloured and regular weight; no outline on the label text.
+- SL and TP prices are tags on the right-hand price scale (`posAxisTagsSvg`), red and green, shaped like the
+  live-price tag, under it, outside the plot clip; not drawn while Positions are hidden or off-scale. On overlaid
+  charts the axis halo takes the tag's colour, as for the live-price tag. The SL and TP labels drop the price
+  ("SL · −R522.79", "TP · +R16,119.25"). The entry keeps its price in its label (no entry tag).
+- Tests: position_checks asserts a box per label (see-through white), SL and TP tags with their prices, and no price
+  repeated in the SL / TP labels.
+
 2026-12-08 (evening) POSITION LINES ACROSS THE WHOLE CHART. app.js v719. User: "The lines for the tool can run
 across", then "Full width" when asked whether that meant the lines or the labels.
 - Entry, target, stop and add-on lines now run from the plot's left edge to its right (`reelPosSvg`: `xa = L.x0`);

@@ -10305,7 +10305,11 @@
       for (let i = pills.length - 1; i >= 0; i--) { const p = pills[i]; p.top = Math.min(p.top, ceil - p.h); ceil = p.top - gap; }
       return pills.map(p => {
         const px = Math.max(L.x0 + 2, L.x1 - 6 - p.w);
-        return `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl ${p.cls}" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`
+        // A soft see-through white box behind the text (user, 2026-12-08, on a
+        // GOLD chart where MA lines and candles crossed the labels: "Maybe we
+        // need a shaded background" → "Behind the text").
+        return `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="${(p.h / 3).toFixed(1)}" class="reel-pos-bg"/>`
+          + `<text x="${(px + p.w / 2).toFixed(1)}" y="${(p.top + p.h * 0.7).toFixed(1)}" class="reel-pos-lbl ${p.cls}" style="font-size:${p.fs.toFixed(1)}px" text-anchor="middle">${escText(p.label)}</text>`
           // Tapping a pill selects the Position like tapping its line; once it
           // is selected the pills step aside, so they never block a drag.
           + (editing ? '' : `<rect x="${px.toFixed(1)}" y="${p.top.toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" class="reel-pos-tap" data-di="${idx}"/>`);
@@ -10315,8 +10319,11 @@
     // No % of the balance on the SL label (user, 2026-12-08: "remove the
     // percentage on the text"); the Position tab still shows it.
     const nowTxt = r.nowZ != null ? ' · now ' + posR(r.nowZ) : (r.nowQ != null && !r.rate ? money(null, r.nowQ).replace(' · ', ' · now ') : '');
-    out += line(yT, 'is-tp', `TP ${posFmtP(sp, d.tp)}${money(r.profitZ, last.tq)}`, 0.3, 'pt');
-    out += line(yS, 'is-sl', `SL ${posFmtP(sp, d.sl)}${r.stopOk ? money(first.z, first.q) : ' · wrong side'}`, 0.3, 'ps');
+    // The SL and TP prices are on the price scale (posAxisTagsSvg; user,
+    // 2026-12-08: "Can the sl and tp price be on the price line itself?" →
+    // "On the right scale"), so their labels carry only the money.
+    out += line(yT, 'is-tp', `TP${money(r.profitZ, last.tq)}`, 0.3, 'pt');
+    out += line(yS, 'is-sl', `SL${r.stopOk ? money(first.z, first.q) : ' · wrong side'}`, 0.3, 'ps');
     (Array.isArray(d.adds) ? d.adds : []).forEach((a, i) => {
       const st = r.stages[i + 1];
       out += line(sc.y(a.sl), 'is-sl', `SL ${i + 1} ${posFmtP(sp, a.sl)}${st ? money(st.z, st.q) : ''}`, 0.62, 'pz' + i, true);
@@ -10328,6 +10335,25 @@
     // top of the plot, it takes part in the stacking, so no pill covers it.
     pills.push({ y: L.py0 - 1e6, cls: 'is-total', label: `TOTAL ${posAmt(sp, r.totalAmt)}${nowTxt}` });
     return out + pillsSvg();
+  }
+
+  // SL and TP price tags on the right-hand price scale, red and green, shaped
+  // like the live-price tag, for every Position this chart shows. Drawn
+  // outside the plot clip, under the live-price tag.
+  function posAxisTagsSvg(name, L, sc) {
+    if (posHidden) return '';
+    let out = '';
+    channelsFor(name).forEach(d => {
+      if (!d || d.kind !== 'pos' || !drawShownOn(d, timeframe)) return;
+      const sp = posSpec(d);
+      [[d.sl, 'is-sl'], [d.tp, 'is-tp']].forEach(([v, cls]) => {
+        const y = sc.y(v);
+        if (!Number.isFinite(y) || y < L.py0 || y > L.py1) return;
+        out += `<rect x="${L.x1 + 2}" y="${(y - 16).toFixed(1)}" width="${L.W - L.x1 - 4}" height="32" rx="4" class="reel-pos-axis-tag ${cls}"/>`
+          + `<text x="${(L.W - 8).toFixed(1)}" y="${(y + 8).toFixed(1)}" class="reel-axis reel-pos-axis-txt ${cls}">${escText(posFmtP(sp, v))}</text>`;
+      });
+    });
+    return out ? `<g class="reel-pos-axis" pointer-events="none">${out}</g>` : '';
   }
 
   // Dragging one of a Position's lines sets that price only.
@@ -11581,7 +11607,7 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${lastTag}${liveMark}${clipTag}${dates}
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc)}${lastTag}${liveMark}${clipTag}${dates}
     </svg>${posHiddenTagHtml(name, L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
