@@ -169,7 +169,8 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
     (`rotation.py`) and market ranking.
   - Nothing asks the user to type anything in (no journal; user, 2026-09-27),
     except the **Position** drawing (user, 2026-12-02: "Yes" to overriding the
-    rule for it): Draw → Position, with entry, target, stop, amount, balance,
+    rule for it): Draw → Buy pos. or Sell pos. (`kind: 'pos'`; Flip changes side
+    later), with entry, target, stop, amount, balance,
     max loss % and hold days typed in its own tab. Maths in
     `modules/position-tool.js`; sizes and swaps are the user's XM Standard
     statements (Nov 2026). "Hide positions" is a per-device switch
