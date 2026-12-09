@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (890)
+  GANN SCANNER — FULL INSTRUMENT LIST (902)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -1052,6 +1052,26 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 897  | XLRE          | REAL_ESTATE   | Sector Index  | Real Estate               | S&P 500 Real Estate Sector
 
 ═══════════════════════════════════════════════════════════════════════════════
+  US INDUSTRY INDICES (12)  (added 2026-12-09)
+  The Nasdaq, PHLX, NYSE Arca, KBW and Dow indices Yahoo serves WITH history.
+  ^SOX is already under SEMICONDUCTORS. ^SP500-60 is the one S&P 500 sector index
+  with history (REAL_ESTATE/XLRE above tracks the same sector). Yahoo reports zero
+  volume for all but ^SP500-60, ^DJT and ^DJU, so volume flags never fire on them.
+═══════════════════════════════════════════════════════════════════════════════
+898  | ^NBI          | BIOTECH       | Industry Index| Healthcare                | Nasdaq Biotechnology Index
+899  | ^BKX          | BANKS         | Industry Index| Financial Services        | KBW Bank Index
+900  | ^IXCO         | COMPUTERS     | Industry Index| Technology                | Nasdaq Computer Index
+901  | ^NDXT         | NDX_TECH      | Industry Index| Technology                | Nasdaq-100 Technology Sector Index
+902  | ^XOI          | OIL           | Industry Index| Energy                    | NYSE Arca Oil Index
+903  | ^OSX          | OIL_SERVICE   | Industry Index| Energy                    | PHLX Oil Service Sector Index
+904  | ^HGX          | HOUSING       | Industry Index| Consumer Cyclical         | PHLX Housing Sector Index
+905  | ^XAU          | GOLD_MINERS   | Industry Index| Basic Materials           | PHLX Gold/Silver Sector Index
+906  | ^UTY          | PHLX_UTIL     | Industry Index| Utilities                 | PHLX Utility Sector Index
+907  | ^DJT          | TRANSPORTS    | Industry Index| Industrials               | Dow Jones Transportation Average
+908  | ^DJU          | DOW_UTIL      | Industry Index| Utilities                 | Dow Jones Utility Average
+909  | ^SP500-60     | SPX_RE        | Industry Index| Real Estate               | S&P 500 Real Estate Sector Index
+
+═══════════════════════════════════════════════════════════════════════════════
   CURRENCY — MAJORS (7)
 ═══════════════════════════════════════════════════════════════════════════════
 742  | EURUSD=X      | EURUSD        | Currency      | Currency                  | EUR/USD Major
@@ -1246,6 +1266,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   5  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV, CHINA_NET→KWEB)
   Sector Index ............  11  (SPDR sector funds XLE…XLRE, named by sector — 2026-12-09)
+  Industry Index ..........  12  (NBI, BKX, IXCO, NDXT, XOI, OSX, HGX, XAU, UTY, DJT, DJU, SP500-60 — 2026-12-09)
   ─────────────────────────────
-  TOTAL .................. 890  (load_instruments() count, 2026-12-09)
+  TOTAL .................. 902  (load_instruments() count, 2026-12-09)
 ═══════════════════════════════════════════════════════════════════════════════

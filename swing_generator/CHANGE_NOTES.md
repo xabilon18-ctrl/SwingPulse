@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-09 (later) 12 US INDUSTRY INDICES ADDED (890 -> 902). app.js v722, Instruments.txt. User: "add the
+industry indices with history too" (the indices with Yahoo history listed earlier the same day; ^SOX was already in).
+- Added #898-909, group Industry Index, section "US INDUSTRY INDICES": BIOTECH (^NBI), BANKS (^BKX), COMPUTERS (^IXCO),
+  NDX_TECH (^NDXT), OIL (^XOI), OIL_SERVICE (^OSX), HOUSING (^HGX), GOLD_MINERS (^XAU), PHLX_UTIL (^UTY), TRANSPORTS
+  (^DJT), DOW_UTIL (^DJU), SPX_RE (^SP500-60). Same handling as Sector Index: asset class Index, not in
+  compute_flow_volumes' REGION_MAP, GP_REGION_MAP Americas.
+- SPX_RE is the S&P 500 Real Estate index itself; REAL_ESTATE (XLRE) tracks the same sector.
+- `data_fetcher.fetch` and `fetch_hourly` run on all 12 before merge: daily from 2013-12-10, last bar 2026-12-09, 1H
+  current. Yahoo reports zero volume for all but ^SP500-60, ^DJT and ^DJU (last 250 days), so their volume flags never
+  fire, as with VIX.
+- Monthly/Yearly charts need `publish-htf.yml` run by hand after the merge (it runs only on the 3rd-5th).
+
 2026-12-09 11 US SECTORS ADDED AS SPDR SECTOR FUNDS, NAMED BY SECTOR (879 -> 890). app.js v721, Instruments.txt.
 User: "Are there sector indices from yahoo finaces?", then "Add but name them by sector. But confirm if thier chart
 are close?" (after being told the indices have no history and what the SPDR funds are).
