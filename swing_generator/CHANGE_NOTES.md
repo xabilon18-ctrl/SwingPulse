@@ -7,6 +7,26 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-09 11 US SECTORS ADDED AS SPDR SECTOR FUNDS, NAMED BY SECTOR (879 -> 890). app.js v721, Instruments.txt.
+User: "Are there sector indices from yahoo finaces?", then "Add but name them by sector. But confirm if thier chart
+are close?" (after being told the indices have no history and what the SPDR funds are).
+- Yahoo serves only the latest quote for 10 of the 11 S&P 500 sector indices (^SP500-15 to -55, ^GSPE; ^SP500-10 is
+  not found); only ^SP500-60 (Real Estate) has history. The Dow Jones US sector indices (^DJUSxx) and S&P Select
+  Industry indices (^SPSIxx) are the same. So each sector is its Select Sector SPDR fund.
+- Added #887-897, group Sector Index, section "US SECTORS — SPDR SECTOR FUNDS": ENERGY (XLE), MATERIALS (XLB),
+  INDUSTRIALS (XLI), CONS_DISC (XLY), CONS_STAPLES (XLP), HEALTHCARE (XLV), FINANCIALS (XLF), TECHNOLOGY (XLK),
+  COMM_SERV (XLC), UTILITIES (XLU), REAL_ESTATE (XLRE). The sector column is the canonical sector; the group ends in
+  "Index", so asset_class_of() gives Index: they are scored as indices and the rotation wheel and radar count them
+  under Index, not inside their own sector. Not in main.compute_flow_volumes' REGION_MAP (that sums index volume by
+  region; adding them would count S&P 500 volume twice). app.js GP_REGION_MAP puts the group under Americas.
+- `data_fetcher.fetch` and `fetch_hourly` run on all 11 before merge: daily from 2013-12-10 (XLRE 2015-10-08, XLC
+  2018-06-19, 2130 bars), last bar 2026-12-08; 1H current.
+- Fund vs index: XLRE vs ^SP500-60 over 10 years: daily return correlation 0.995, same weekly direction 98% of weeks,
+  price change 10y +40.8% vs +47.0% (1y +8.2% vs +9.4%). The other ten could not be compared: no index history on
+  Yahoo, and the fund pages (ssga.com, sectorspdrs.com) are not reachable from the Claude sandbox. The funds track
+  the Select Sector indices, which hold the same S&P 500 stocks with single-stock weight caps; the caps matter most
+  for TECHNOLOGY (XLK) and COMM_SERV (XLC).
+
 2026-12-08 (night) POSITION: SL / TP PRICES ON THE PRICE SCALE, SOFT BOX BEHIND THE LABELS. app.js v720, style.css v495.
 User, with a GOLD 1H sell screenshot (MA lines and candles crossing the plain labels): "Maybe we need a shaded
 background" → "Behind the text"; then "Can the sl and tp price be on the price line itself?" → "On the right scale";
