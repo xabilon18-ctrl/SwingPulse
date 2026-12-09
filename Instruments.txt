@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (879)
+  GANN SCANNER — FULL INSTRUMENT LIST (890)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -1033,6 +1033,25 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 740  | SPCX          | SPACEX        | Space         | Industrials               | Aerospace & Defense
 
 ═══════════════════════════════════════════════════════════════════════════════
+  US SECTORS — SPDR SECTOR FUNDS (11)  (added 2026-12-09)
+  Yahoo has no price history for 10 of the 11 S&P 500 sector indices (^SP500-xx:
+  latest quote only), so each sector is tracked by its Select Sector SPDR fund,
+  named by sector. Group ends in "Index", so asset_class_of() scores them as Index
+  and the rotation wheel and radar count them under Index, not their sector.
+═══════════════════════════════════════════════════════════════════════════════
+887  | XLE           | ENERGY        | Sector Index  | Energy                    | S&P 500 Energy Sector
+888  | XLB           | MATERIALS     | Sector Index  | Basic Materials           | S&P 500 Materials Sector
+889  | XLI           | INDUSTRIALS   | Sector Index  | Industrials               | S&P 500 Industrials Sector
+890  | XLY           | CONS_DISC     | Sector Index  | Consumer Cyclical         | S&P 500 Consumer Discretionary Sector
+891  | XLP           | CONS_STAPLES  | Sector Index  | Consumer Defensive        | S&P 500 Consumer Staples Sector
+892  | XLV           | HEALTHCARE    | Sector Index  | Healthcare                | S&P 500 Health Care Sector
+893  | XLF           | FINANCIALS    | Sector Index  | Financial Services        | S&P 500 Financials Sector
+894  | XLK           | TECHNOLOGY    | Sector Index  | Technology                | S&P 500 Information Technology Sector
+895  | XLC           | COMM_SERV     | Sector Index  | Communication Services    | S&P 500 Communication Services Sector
+896  | XLU           | UTILITIES     | Sector Index  | Utilities                 | S&P 500 Utilities Sector
+897  | XLRE          | REAL_ESTATE   | Sector Index  | Real Estate               | S&P 500 Real Estate Sector
+
+═══════════════════════════════════════════════════════════════════════════════
   CURRENCY — MAJORS (7)
 ═══════════════════════════════════════════════════════════════════════════════
 742  | EURUSD=X      | EURUSD        | Currency      | Currency                  | EUR/USD Major
@@ -1226,6 +1245,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   AI Infra ................  18  (VRT, DLR, HPE, CLS, WDC, STX, CIEN, MDB, IRM, PWR + 8 added 2026-12-06:
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   5  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV, CHINA_NET→KWEB)
+  Sector Index ............  11  (SPDR sector funds XLE…XLRE, named by sector — 2026-12-09)
   ─────────────────────────────
-  TOTAL .................. 879  (load_instruments() count, 2026-12-06)
+  TOTAL .................. 890  (load_instruments() count, 2026-12-09)
 ═══════════════════════════════════════════════════════════════════════════════

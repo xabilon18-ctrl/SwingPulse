@@ -4826,6 +4826,7 @@
     'AI Theme':'Themes','Blockchain':'Themes','Space':'Themes',
     'Quantum':'Themes','Robotics':'Themes','AI Energy':'Themes',
     'AI Semi':'Themes','AI Infra':'Themes','XM Index':'Themes',
+    'Sector Index':'Americas',
   };
 
 
