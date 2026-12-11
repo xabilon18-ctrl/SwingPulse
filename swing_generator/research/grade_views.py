@@ -60,11 +60,29 @@ def view_marks(blob: dict) -> list[dict]:
             continue
         for tf, lst in per.items():
             for d in lst if isinstance(lst, list) else []:
-                if isinstance(d, dict) and d.get('kind') == 'entry' and d.get('side') in ('buy', 'sell'):
-                    marks.append({'name': name, 'chart': d.get('tf') or tf, 'side': d['side'],
+                side = _view_side(d)
+                if side:
+                    marks.append({'name': name, 'chart': d.get('tf') or tf, 'side': side,
                                   't': pd.Timestamp(str(d['t'])[:16]), 'p': float(d['p']),
                                   'made': pd.Timestamp(d['made']) if d.get('made') else None})
     return sorted(marks, key=lambda m: m['t'])
+
+
+def _view_side(d) -> str | None:
+    """'buy' / 'sell' for a view: a Buy / Sell marker, or a Position placed from
+    the chart's ▲ / ▼ (2026-12-11: it carries the line, `vt0`, and `made`), its
+    side read from its target. Other drawings: None."""
+    if not isinstance(d, dict):
+        return None
+    if d.get('kind') == 'entry' and d.get('side') in ('buy', 'sell'):
+        return d['side']
+    if d.get('kind') == 'pos' and d.get('vt0') and d.get('made'):
+        try:
+            tp, p = float(d['tp']), float(d['p'])
+        except (KeyError, TypeError, ValueError):
+            return None
+        return 'buy' if tp > p else 'sell' if tp < p else None
+    return None
 
 
 def daily_frame(ticker: str) -> pd.DataFrame | None:

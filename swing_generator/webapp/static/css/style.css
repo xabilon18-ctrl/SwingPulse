@@ -5569,16 +5569,6 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 #chartFull:not(.desktop-chart) .cf-actions > .reel-share-btn.reel-vm { font-size: 18px; padding: 0; }
 #chartFull:not(.desktop-chart) .cf-actions > .reel-share-btn > svg { width: 18px; height: 18px; }
 #chartFull:not(.desktop-chart) .cf-actions-more > summary { font-size: 27px; }
-/* ▲ / ▼ open a Line / Position menu (2026-12-11): the triangles keep their
-   colour and size; the menu items carry a coloured triangle. */
-#chartFull .cf-vm-pick > summary.reel-vm { font-size: 15px; font-weight: 900; line-height: 1; }
-#chartFull:not(.desktop-chart) .cf-vm-pick > summary.reel-vm { font-size: 18px; }
-#chartFull .cf-vm-pick > summary.reel-vm.is-buy { color: #16a34a; }
-#chartFull .cf-vm-pick > summary.reel-vm.is-sell { color: #dc2626; }
-.cf-vm-pick .cf-actions-menu { min-width: 190px; }
-.cf-vm-ico { font-weight: 900; font-size: 14px; }
-.cf-vm-ico.is-buy { color: #16a34a; }
-.cf-vm-ico.is-sell { color: #dc2626; }
 #chartFull:not(.desktop-chart) .cf-actions > .cf-close { font-size: 18px; }
 /* Icons (▲ ▼, bookmark, grid, ···, ✕) get the same halo as the letters. */
 #chartFull:not(.desktop-chart) > .cf-head svg {

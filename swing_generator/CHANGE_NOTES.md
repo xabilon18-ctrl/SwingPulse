@@ -7,6 +7,29 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-11 (later) ▲ / ▼ PLACE ONE TOOL: THE BUY / SELL LINE WITH ITS TP AND SL. app.js v723, style.css v497.
+User, with a GOLD Daily screenshot of a Sell Position (SL / SELL / TP labels circled): "What do you mean... this should be
+embedded with the buy ans sell buttons". The Line / Position menu from earlier the same day (v722) is gone.
+- One tap on ▲ / ▼ places a Position (`channelAdd(name, host, 'pos', side)`) that carries the Buy / Sell line on its
+  entry: `vt0` / `vt2` (the line's ends, fitted to the channel half as for the plain line: `reelDefaultView`), `made`
+  and `tf`. Draw opens on its Position tab, as before. The Position now starts at the newest bar of the whole bundle
+  even when the chart is panned back (`reelDefaultPos(b._src || b)`), the same bar as the line.
+- `posViewLineSvg`: the line is solid, Thin (5 units), green for a buy and red for a sell, read from the target, so
+  Flip recolours it; a dot on the bar it was placed at. It rides the entry price when the entry is dragged; its ends
+  keep their dates. The dotted full-width entry, TP and SL lines and their labels are unchanged.
+- Positions count as trades in the Watchlist (`drawTradeSide`): the Buy / Sell tag, "My Buy / Sell markers" scopes and
+  the sheet's delete button, now "Delete Buy / Sell trade(s)", which removes Positions too.
+- `research/grade_views.py` grades a Position placed from ▲ / ▼ (`vt0` and `made` set) like a marker, side from its
+  target.
+- The plain Buy / Sell line (no TP / SL) is still in the Draw grid's Buy / Sell tiles.
+- Hide positions (user: "And i should have the option to hide like i did before but still keep the green and red line
+  in the channel"): hidden, a Position draws only its Buy / Sell line (`reel-pos-hidden-line`, no labels, tags or
+  handles, not tappable); the "N position(s) hidden · Show" tag and the switch are unchanged. Positions placed before
+  this have no line, so they still vanish completely when hidden.
+- Tests: chart_view_mark_checks taps ▲ and ▼ (entry, TP, SL and a Thin coloured line with its dot; no menu) and keeps
+  the 4 : 6 channel-half check on the embedded line; position_checks places from ▲ / ▼ and asserts a hidden
+  Position keeps its line and loses its labels.
+
 2026-12-11 BUY / SELL LINE FITTED TO THE CHANNEL HALF; POSITION MOVED ONTO THE ▲ / ▼ MENUS. app.js v722, style.css v496,
 drawing-toolbar.js v22. User, with a GOLD Daily screenshot (a green buy line across a falling channel): "Can the line for
 sell and buy fit perfectly inside the channel in the half side where price is and can the option with the pt and sl be
