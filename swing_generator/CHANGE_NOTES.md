@@ -22,8 +22,13 @@ embedded with the buy ans sell buttons". The Line / Position menu from earlier t
 - `research/grade_views.py` grades a Position placed from ▲ / ▼ (`vt0` and `made` set) like a marker, side from its
   target.
 - The plain Buy / Sell line (no TP / SL) is still in the Draw grid's Buy / Sell tiles.
+- Hide positions (user: "And i should have the option to hide like i did before but still keep the green and red line
+  in the channel"): hidden, a Position draws only its Buy / Sell line (`reel-pos-hidden-line`, no labels, tags or
+  handles, not tappable); the "N position(s) hidden · Show" tag and the switch are unchanged. Positions placed before
+  this have no line, so they still vanish completely when hidden.
 - Tests: chart_view_mark_checks taps ▲ and ▼ (entry, TP, SL and a Thin coloured line with its dot; no menu) and keeps
-  the 4 : 6 channel-half check on the embedded line; position_checks places from ▲ / ▼.
+  the 4 : 6 channel-half check on the embedded line; position_checks places from ▲ / ▼ and asserts a hidden
+  Position keeps its line and loses its labels.
 
 2026-12-11 BUY / SELL LINE FITTED TO THE CHANNEL HALF; POSITION MOVED ONTO THE ▲ / ▼ MENUS. app.js v722, style.css v496,
 drawing-toolbar.js v22. User, with a GOLD Daily screenshot (a green buy line across a falling channel): "Can the line for

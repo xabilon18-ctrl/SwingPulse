@@ -95,6 +95,10 @@ module.exports = async function checkPositions(page0) {
   await full.locator('.reel-pos-panel [data-act="pos-toggle"]').click();
   assert.equal(await lines().count(), 0, 'Hide positions removes them from the chart');
   assert.equal(await page.evaluate(() => localStorage.getItem('sp-pos-hidden')), '1');
+  // …but its Buy / Sell line stays (user, 2026-12-11: "still keep the green
+  // and red line in the channel"), on its own: no labels, nothing to grab.
+  assert.equal(await full.locator('.reel-chart .reel-pos-view').count(), 1, 'a hidden Position keeps its Buy / Sell line');
+  assert.equal(await full.locator('.reel-chart .reel-pos-lbl').count(), 0, '…without its labels');
   // While hidden, the chart says so, and tapping the tag shows them again
   // (user, 2026-12-08: "when this tool is hidden how will i known on the chart
   // and how can i unhide ?"). A real tap, so the chart's gestures must let it through.

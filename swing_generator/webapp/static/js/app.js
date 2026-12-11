@@ -8127,7 +8127,8 @@
       } else if (d.kind === 'hline' || d.kind === 'entry') {
         take(d.p);
       } else if (d.kind === 'pos') {
-        if (posHidden) continue;
+        // Hidden, only the Buy / Sell line on the entry is still drawn.
+        if (posHidden) { if (d.vt0) take(d.p); continue; }
         take(d.p); take(d.tp); take(d.sl);
         if (Array.isArray(d.adds)) d.adds.forEach(a => { take(a.p); take(a.sl); });
       } else if (d.kind === 'circle' || d.kind === 'triangle') {
@@ -9562,7 +9563,13 @@
       // old links stay off Daily). It is kept but not drawn elsewhere, skipped
       // in place so every other drawing keeps its index for taps and edits.
       if (d && !drawShownOn(d, timeframe)) return '';
-      if (d && d.kind === 'pos' && posHidden) return '';
+      // Hidden Positions keep their Buy / Sell line in the channel (user,
+      // 2026-12-11: "the option to hide like i did before but still keep the
+      // green and red line in the channel"): the line alone, nothing to grab.
+      if (d && d.kind === 'pos' && posHidden) {
+        const line = posViewLineSvg(d, b, L, sc.y(d.p), bw, drawTradeSide(d));
+        return line ? `<g class="reel-draw reel-pos-hidden-line" pointer-events="none">${line}</g>` : '';
+      }
       const sel = editing && i === activeI;
       const a = drawAlpha(d);
       // A ladder's glow stays on while it is switched on, selected or not
