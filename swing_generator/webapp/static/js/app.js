@@ -8889,7 +8889,7 @@
   // and stamped with when it was placed (`made`) and on which chart (`tf`), so
   // a call made live can be told apart from one drawn back in history. Read
   // from the synced drawings and graded by research/grade_views.py.
-  function reelDefaultView(vb, side) {
+  function reelDefaultView(vb, side, chans) {
     // Always the NEWEST bar of the whole bundle, even when the chart is panned
     // back — a view is a call about now.
     const b = vb._src || vb;
@@ -8897,13 +8897,54 @@
     let i = n - 1;
     while (i > 0 && b.c[i] == null) i--;
     if (b.c[i] == null) return null;
+    const made = new Date().toISOString().slice(0, 16);
+    // Inside a channel the line fills the HALF of it the price is in, from
+    // the middle line to the edge (user, 2026-12-11: "fit perfectly inside
+    // the channel in the half side where price is").
+    const fit = reelViewChannelFit(b, i, b.c[i], chans);
+    if (fit) return { kind: 'entry', side, t0: fit[0], t: String(b.t[i]), p: b.c[i], t2: fit[1], made, tf: timeframe };
     // Centred on the EXACT price and bar it was pressed at (user, 2026-09-30:
     // "a mid point in exact point price is when i press it"), a short line
     // either side; ← / → in the props row run it to the chart's edge.
     const len = Math.max(4, Math.round(vb.c.length * 0.06));
     const t0 = reelDateForBarIndex(b, i - len), t2 = reelDateForBarIndex(b, i + len);
-    return t2 ? { kind: 'entry', side, t0, t: String(b.t[i]), p: b.c[i], t2,
-                  made: new Date().toISOString().slice(0, 16), tf: timeframe } : null;
+    return t2 ? { kind: 'entry', side, t0, t: String(b.t[i]), p: b.c[i], t2, made, tf: timeframe } : null;
+  }
+  // The two dates where price `p` meets the middle line and the edge of the
+  // half of a channel it sits in at bar `i`, or null when no channel shown on
+  // this chart holds the price there (or the channel is too flat to meet it
+  // within a bundle's length). The narrowest channel wins when they overlap.
+  // Dates are exact, not snapped to a bar, so the ends sit ON the lines.
+  function reelViewChannelFit(b, i, p, chans) {
+    let best = null;
+    for (const d of chans || []) {
+      if (!d || d.kind !== 'channel' || !drawShownOn(d, timeframe)) continue;
+      const i1 = reelBarIndexForDate(b, d.t1), i2 = reelBarIndexForDate(b, d.t2);
+      if (i1 == null || i2 == null || Math.abs(i2 - i1) < 1e-6) continue;
+      const m = (d.p2 - d.p1) / (i2 - i1);                 // price per bar
+      const spine = d.p1 + m * (i - i1);
+      const top = spine + Math.max(d.up, d.dn), bot = spine + Math.min(d.up, d.dn), mid = spine + (d.up + d.dn) / 2;
+      if (!(p <= top && p >= bot) || !(Math.abs(m) > 0)) continue;
+      const edge = p >= mid ? top : bot;
+      const ja = i + (p - mid) / m, jb = i + (p - edge) / m;
+      const lo = Math.min(ja, jb), hi = Math.max(ja, jb);
+      if (!isFinite(lo) || !isFinite(hi) || hi - lo > b.c.length) continue;
+      if (!best || top - bot < best.w) best = { w: top - bot, lo, hi };
+    }
+    if (!best) return null;
+    const t0 = reelDateAtIndex(b, best.lo), t2 = reelDateAtIndex(b, best.hi);
+    return t0 && t2 ? [t0, t2] : null;
+  }
+  // The exact date at a fractional bar index of a FULL bundle: between two
+  // bars it is interpolated, the inverse of reelBarIndexForDate; outside the
+  // bundle reelDateForBarIndex projects it with the same spacing.
+  function reelDateAtIndex(b, fi) {
+    const bt = reelBarTimes(b), n = bt.length;
+    if (!(fi >= 0 && fi <= n - 1)) return reelDateForBarIndex(b, fi);
+    const k = Math.min(Math.floor(fi), n - 2), f = fi - k;
+    if (n < 2 || !isFinite(bt[k]) || !isFinite(bt[k + 1])) return reelDateForBarIndex(b, fi);
+    const d = new Date(bt[k] + (bt[k + 1] - bt[k]) * f);
+    return isNaN(d) ? null : d.toISOString().slice(0, 16).replace('T', ' ');
   }
 
   // One tap from the chart's top row (user, 2026-09-30: "place it there"): the
@@ -8911,7 +8952,7 @@
   function viewMarkAdd(name, host, side) {
     const ctx = host && host._reelCtx;
     if (!ctx) return;
-    const def = reelDefaultView(ctx.b._bars || ctx.b, side);
+    const def = reelDefaultView(ctx.b._bars || ctx.b, side, channelsFor(name));
     if (!def) return;
     addChannelFor(name, def);
     channelSave();
@@ -8919,13 +8960,24 @@
     const card = document.querySelector(`#chartReel .reel-card[data-name="${CSS.escape(name)}"] .reel-chart`);
     if (card && card !== host && card._reelCtx) reelRepaint(card);
   }
+  // ▲ and ▼ each open a two-item menu (user, 2026-12-11: the Position "with
+  // the pt and sl" moved onto these buttons and off the Draw menu; "Small
+  // menu: Line or Position"): the coloured line, or a Position on that side.
+  // The menu is a `.cf-actions-more` so the header's open/close rules apply.
   function viewMarkBtns(name) {
-    return `<button class="reel-share-btn reel-vm is-buy" data-act="view-mark" data-side="buy" data-name="${escText(name)}" aria-label="Mark a buy" title="Buy">▲</button>`
-         + `<button class="reel-share-btn reel-vm is-sell" data-act="view-mark" data-side="sell" data-name="${escText(name)}" aria-label="Mark a sell" title="Sell">▼</button>`;
+    const n = escText(name);
+    const pick = (side, glyph, word) =>
+      `<details class="cf-actions-more cf-vm-pick is-${side}">`
+      + `<summary class="reel-vm is-${side}" aria-label="${word}: line or position" title="${word}">${glyph}</summary>`
+      + `<div class="cf-actions-menu" role="menu">`
+      + `<button class="reel-share-btn" role="menuitem" data-act="view-mark" data-side="${side}" data-name="${n}" aria-label="Mark a ${side}"><b class="cf-vm-ico is-${side}">${glyph}</b><span>${word} line</span></button>`
+      + `<button class="reel-share-btn" role="menuitem" data-act="channel-add" data-kind="pos" data-dir="${side}" data-name="${n}" aria-label="Add ${side} position"><b class="cf-vm-ico is-${side}">${glyph}</b><span>${word} position · TP / SL</span></button>`
+      + `</div></details>`;
+    return pick('buy', '▲', 'Buy') + pick('sell', '▼', 'Sell');
   }
 
-  function reelDefaultDrawing(kind, b, dir) {
-    if (kind === 'buy' || kind === 'sell') return reelDefaultView(b, kind);
+  function reelDefaultDrawing(kind, b, dir, name) {
+    if (kind === 'buy' || kind === 'sell') return reelDefaultView(b, kind, name ? channelsFor(name) : []);
     if (kind === 'entry') return reelDefaultEntry(b);
     if (kind === 'pos') return reelDefaultPos(b, dir);
     if (kind === 'trend') return reelDefaultTrend(b);
@@ -9317,7 +9369,7 @@
   function channelAdd(name, host, kind, dir) {
     const ctx = host && host._reelCtx;
     if (!ctx) return;
-    const def = reelDefaultDrawing(kind || 'channel', ctx.b._bars || ctx.b, dir);
+    const def = reelDefaultDrawing(kind || 'channel', ctx.b._bars || ctx.b, dir, name);
     if (!def) return;
     if (!def.made) def.made = new Date().toISOString();   // drawn by the user (see reelSeedChannels)
     // Ladders and channels start DASHED (user, 2026-11-17: "Just do the
