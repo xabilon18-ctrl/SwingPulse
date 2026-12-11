@@ -169,9 +169,10 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
     (`rotation.py`) and market ranking.
   - Nothing asks the user to type anything in (no journal; user, 2026-09-27),
     except the **Position** drawing (user, 2026-12-02: "Yes" to overriding the
-    rule for it): the chart header's ▲ / ▼ menu → Buy / Sell position · TP / SL
-    (`kind: 'pos'`; not in the Draw grid since 2026-12-11; Flip changes side
-    later), with entry, target, stop, amount, balance,
+    rule for it): one tap on the chart header's ▲ / ▼ (`kind: 'pos'`, with the
+    Buy / Sell line on its entry, fitted to the channel half: `vt0`/`vt2`; not
+    in the Draw grid since 2026-12-11; Flip changes side later), with entry,
+    target, stop, amount, balance,
     max loss % and hold days typed in its own tab. Maths in
     `modules/position-tool.js`; sizes and swaps are the user's XM Standard
     statements (Nov 2026). "Hide positions" is a per-device switch
