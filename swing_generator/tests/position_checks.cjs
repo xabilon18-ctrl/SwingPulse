@@ -63,6 +63,17 @@ module.exports = async function checkPositions(page0) {
   assert.equal(await toolbar.locator('[data-act="draw-tab"][aria-selected="true"]').getAttribute('data-tab'), 'pos', 'A Position opens on its own tab');
   const props = full.locator('.reel-pos-panel');
   await props.waitFor();
+  // Flip / Add-on / Hide sit at the top of the tab, then the line's weight
+  // (user, 2026-12-11: "the option to make red and green line bold not there
+  // and the hide options ... are at the bottom. Move up").
+  assert.equal(await props.evaluate(el => el.firstElementChild.querySelector('[data-act="pos-toggle"]') != null), true, 'Hide is in the first row of the Position tab');
+  assert.deepEqual(await props.locator('[data-act="pos-vw"]').allTextContents(), ['Thin', 'Medium', 'Thick'], 'the Buy / Sell line has Thin / Medium / Thick');
+  const lineW = () => full.locator('.reel-chart .reel-pos-view').evaluate(e => parseFloat(getComputedStyle(e).strokeWidth));
+  assert.equal(await lineW(), 5, 'the line starts Thin');
+  await props.locator('[data-act="pos-vw"][data-v="3"]').click();
+  assert.equal(await lineW(), 16, 'Thick makes the line bold');
+  await page.waitForFunction(() => (localStorage.getItem('sp-channels') || '').includes('"vw":3'));
+  assert.equal(await full.locator('.reel-pos-panel [data-act="pos-vw"][data-v="3"]').getAttribute('aria-pressed'), 'true', '…and shows as chosen');
 
   // Flip turns the buy into a sell.
   await props.locator('[data-act="pos-flip"]').click();

@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-11 (evening) POSITION: BUY / SELL LINE WEIGHT; FLIP / ADD-ON / HIDE AT THE TOP OF THE TAB. app.js v724,
+style.css v498. User, after the one-tap ▲ / ▼ went live: "Good! But the option to make red and green line bold not
+there and the hide options and options next to it are at the bottom. Move up in the me[nu]".
+- The Position tab opens with Flip buy/sell · + Add-on · Hide positions (were under the inputs, the add-ons and the
+  sizing note), then "Line: Thin · Medium · Thick" for the Buy / Sell line on the entry (`vw` 1-3, `pos-vw`; widths are
+  REEL_VIEW_W, the plain line's 5 / 9 / 16; the dot grows with it). Shown only on a Position that has the line (`vt0`).
+- Tests: position_checks asserts Hide is in the tab's first row, the three weights, Thin at first, Thick drawing 16
+  units, stored and shown as chosen.
+
 2026-12-11 (later) ▲ / ▼ PLACE ONE TOOL: THE BUY / SELL LINE WITH ITS TP AND SL. app.js v723, style.css v497.
 User, with a GOLD Daily screenshot of a Sell Position (SL / SELL / TP labels circled): "What do you mean... this should be
 embedded with the buy ans sell buttons". The Line / Position menu from earlier the same day (v722) is gone.

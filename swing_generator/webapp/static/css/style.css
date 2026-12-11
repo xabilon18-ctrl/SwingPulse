@@ -6479,6 +6479,9 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-pos-add > b { align-self: center; font-size: 14px; }
 @media (max-width: 520px) { .reel-pos-add { grid-template-columns: repeat(3, minmax(0, 1fr)); } .reel-pos-add > b { grid-column: 1 / -1; } }
 .reel-pos-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+/* The Buy / Sell line's weight, under Flip / Add-on / Hide (2026-12-11). */
+.reel-pos-vw { align-items: center; }
+.reel-pos-vw > span { font-weight: 650; margin-right: 4px; }
 .reel-pos-note { margin: 0; font-size: 13px; color: var(--text-secondary); }
 .reel-pos-note.is-warn { color: var(--sell); }
 
