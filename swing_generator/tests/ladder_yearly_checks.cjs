@@ -14,9 +14,11 @@ const zlib = require('zlib');
 // Fresh context: it starts from a device with that old ladder saved.
 // { ccy: true }: TEST is served as a currency (group Currency), where a
 // Yearly ladder takes the CURRENCY set (user, 2026-11-27: "10% yearly -
-// M/3, D/6, H/12", then 1H by 18 the same day).
+// M/3, D/6, H/12", then 1H by 18 the same day). 2H takes 1H's split in
+// each set (user, 2026-12-12: "The 1h split for 10% yearly should apply
+// across all hourly time frames").
 module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
-  const parts = ccy ? { M: 3, D: 6, '1H': 18 } : { M: 2, D: 4, '1H': 12 };
+  const parts = ccy ? { M: 3, D: 6, '2H': 18, '1H': 18 } : { M: 2, D: 4, '2H': 12, '1H': 12 };
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
   const errors = [];
@@ -43,10 +45,10 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-2026-11-26'), null, { timeout: 60000 });
   const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   let got = await stored();
-  for (const tf of ['Y', 'M', 'D', '1H']) {
+  for (const tf of ['Y', 'M', 'D', '2H', '1H']) {
     const l = (got[tf] || []).filter(d => d && d.kind === 'ladder');
-    assert.ok(l.length === 1 && l[0].home === 'Y' && l[0].link && ['Y', 'M', 'D', '1H'].every(t => l[0].tfs.includes(t)),
-      tf + ': the old Yearly ladder is linked and shown on Yearly, Monthly, Daily and 1H: ' + JSON.stringify(got[tf]));
+    assert.ok(l.length === 1 && l[0].home === 'Y' && l[0].link && ['Y', 'M', 'D', '2H', '1H'].every(t => l[0].tfs.includes(t)),
+      tf + ': the old Yearly ladder is linked and shown on Yearly, Monthly, Daily, 2H and 1H: ' + JSON.stringify(got[tf]));
   }
 
   if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
@@ -82,7 +84,7 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
     await p.reload({ waitUntil: 'networkidle' });
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   };
-  for (const tf of ['M', 'D', '1H']) {
+  for (const tf of ['M', 'D', '2H', '1H']) {
     await fitTo(tf);
     await openFull(tf);
     const b = await between();
@@ -95,11 +97,11 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   await p.locator('#chartFull .reel-toolbar [data-kind="ladder"]').click();
   got = await stored();
   const fresh = (got.Y || []).filter(d => d && d.kind === 'ladder' && d.made);
-  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['1H', 'D', 'M', 'Y'].filter(t => fresh[0].tfs.includes(t)).join() && fresh[0].tfs.length === 4,
-    'a new Yearly ladder is home Y on Yearly, Monthly, Daily and 1H: ' + JSON.stringify(fresh));
+  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['1H', '2H', 'D', 'M', 'Y'].join(),
+    'a new Yearly ladder is home Y on Yearly, Monthly, Daily, 2H and 1H: ' + JSON.stringify(fresh));
   assert.ok((got.D || []).some(d => d && d.link === fresh[0].link), 'its copy is on Daily');
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 1H'
-                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 1H; old ones linked once');
+  console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 2H and 1H'
+                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 2H and 1H; old ones linked once');
 };

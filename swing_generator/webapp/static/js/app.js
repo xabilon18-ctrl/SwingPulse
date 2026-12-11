@@ -6443,7 +6443,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every hourly timeframe', ladderYearlyHourlyOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -9193,6 +9193,30 @@
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
+  // YEARLY LADDERS ON EVERY HOURLY TIMEFRAME, ONCE PER DEVICE (2026-12-12):
+  // a Yearly ladder shown on 1H is also shown on the other hourly timeframes
+  // (2H), split as on 1H (LADDER_HOME_SUB.Y). One with 1H switched off stays
+  // off them. Its chips still turn any off.
+  const LADDER_Y_HOURLY_KEY = 'sp-ladder-yearly-hourly-2026-12-12';
+  function ladderYearlyHourlyOnce() {
+    try { if (localStorage.getItem(sk(LADDER_Y_HOURLY_KEY))) return 0; } catch (_) { return 0; }
+    const all = tabTfs('charts');
+    const add = all.filter(t => t !== '1H' && INTRADAY_TFS.has(t) && (LADDER_HOME_SUB.Y[t] || []).length);
+    let n = 0;
+    if (add.length) for (const name of Object.keys(instChannels)) {
+      for (const list of Object.values(instChannels[name] || {})) {
+        if (!Array.isArray(list)) continue;
+        for (const d of list) {
+          if (!d || d.kind !== 'ladder' || ladderHome(d) !== 'Y' || !Array.isArray(d.tfs) || !d.tfs.includes('1H') || add.every(t => d.tfs.includes(t))) continue;
+          d.tfs = all.filter(t => d.tfs.includes(t) || add.includes(t)); n++;
+        }
+      }
+    }
+    if (n) channelSave();
+    try { localStorage.setItem(sk(LADDER_Y_HOURLY_KEY), String(Date.now())); } catch (_) {}
+    if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
+    return n;
+  }
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
@@ -9955,6 +9979,11 @@
   // ladders on currency are unchanged). Keep sync-worker ladder-alerts.js
   // HOME_SUB_CCY equal to the 1H tiers.
   const LADDER_HOME_SUB_CCY = { Y: { M: [3], D: [6], '1H': [18] } };
+  // Every hourly timeframe takes 1H's Yearly split, in each set (user,
+  // 2026-12-12: "The 1h split for 10% yearly should apply across all hourly
+  // time frames"): 2H in twelve, on a currency in eighteen. Daily and Monthly
+  // ladders stay off them. Alerts are unchanged (they read the 1H tiers).
+  for (const tf of INTRADAY_TFS) if (tf !== '1H') for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency

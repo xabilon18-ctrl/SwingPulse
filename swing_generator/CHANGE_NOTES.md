@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-12 YEARLY LADDERS ON 2H, SPLIT AS ON 1H. app.js v725.
+User: "The 1h split for 10% yearly should apply across all hourly time frames" (after a BTCUSD 1H screenshot with
+a Daily ladder's 2% steps and a Yearly ladder's 0.83% steps on top of each other, and asking whether 2H had added
+ladders to 1H / Daily: checked in the browser on the live 2H build, it had not).
+- `LADDER_HOME_SUB.Y` / `LADDER_HOME_SUB_CCY.Y`: every intraday timeframe other than 1H (from the table, today 2H)
+  takes 1H's tier: 12 on a standard instrument, 18 on a currency. So a new Yearly ladder shows on 2H too.
+- `ladderYearlyHourlyOnce` (`sp-ladder-yearly-hourly-2026-12-12`, after a sync pull like the other ladder updates):
+  a saved Yearly ladder shown on 1H gets 2H added to its `tfs`; channelSave copies it onto 2H. A Yearly ladder with
+  1H switched off stays off 2H.
+- Unchanged: Daily and Monthly ladders stay off 2H; 1H itself; the ladder alerts (sync-worker reads the 1H tiers).
+- Tests: `ladder_yearly_checks.cjs` measures the split on 2H (12, currency 18) and a new ladder's `tfs`;
+  `ladder_yearly_hourly_checks.cjs` (app_smoke) checks the once-per-device update.
+
 2026-12-11 (latest) 2H CHART BACK, UNDER 1H IN THE TIMEFRAME MENU. app.js v724, grid-geometry.js v23.
 User: "added to our time frame ... at a 2 hours time frame". Asked, as 2H had been removed twice (2026-11-02 and
 2026-11-20, "2 and 4h will never be used ever again"): "Chart only" and "Drop-down under 1H". 4H stays removed.
