@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-11 (latest) 2H CHART BACK, UNDER 1H IN THE TIMEFRAME MENU. app.js v724, grid-geometry.js v23.
+User: "added to our time frame ... at a 2 hours time frame". Asked, as 2H had been removed twice (2026-11-02 and
+2026-11-20, "2 and 4h will never be used ever again"): "Chart only" and "Drop-down under 1H". 4H stays removed.
+- `config.TIMEFRAME_TABLE` has a 2H row between 1H and Daily: `signals: False` (no columns, alerts, trend read,
+  ledger or backtest), `chart: 'run'`, built every hourly run by `chart_feed.build_2h` (restored from #236):
+  `load_1h` in 2-hour bars counted from each session's open (`_frame_nh` -> `main._resample_4h(hours=2)`, 4 bars a
+  US session), exact 50/250/500, CARRY_MONTHS_2H (12), capped at 4,400 bars, with a forming bar (`_attach_forming`).
+- `publish.RETIRED_CHART_TFS` no longer lists 2H (4H stays on it), so its R2 folder is kept.
+- "Under 1H": the header timeframe bar the 20 Nov drop-down hung from was removed on 2026-11-29, so 2H is listed
+  straight after 1H in the chart's own timeframe pill menu and in its ‹ › order (1H, 2H, Daily, Monthly, Yearly).
+  No `group` flag or header menu code came back.
+- app.js: `barsLabel` (120 min a bar), `OV_TF_MS`, `OV_PROJ_DIV` (month) and the opening frame
+  (`REEL_FRAME_VIEW['2H']`: the 1H month frame). grid-geometry.js: bold year lines on 2H as on 1H.
+- Not extended to 2H (ask first): live-price following of the last bar (`LIVE_CHART_TFS`), ladder splits (no
+  `LADDER_HOME_SUB` tier, so new ladders do not show on 2H; which ladder set would be asked), Alerts and Watchlist.
+- Tests: `four_hour_test.py` (2H session-anchored bars and forming bar, no 4H), `htf_feed_test.py` (table, app list,
+  prune list), `yearly_chart_checks.cjs` (timeframe list), release validator (2H chunk for the checked instrument,
+  ribbon, no signals, bar spacing; 2H in and 4H out of the live table). `chart_tf_step_checks.cjs` now ends on 1H
+  explicitly: its last step (‹ from Daily) used to land on 1H by chance, and the ▲ / ▼ and Position checks after it
+  open on the saved timeframe; on Daily or 2H the fixture's TP fell off-scale and they failed.
+
 2026-12-11 (later) ▲ / ▼ PLACE ONE TOOL: THE BUY / SELL LINE WITH ITS TP AND SL. app.js v723, style.css v497.
 User, with a GOLD Daily screenshot of a Sell Position (SL / SELL / TP labels circled): "What do you mean... this should be
 embedded with the buy ans sell buttons". The Line / Position menu from earlier the same day (v722) is gone.

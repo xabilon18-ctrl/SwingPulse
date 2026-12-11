@@ -461,6 +461,12 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h4_'}
 TIMEFRAME_TABLE = (
     {'code': '1H', 'prefix': 'h1_', 'label': '1H', 'name': 'Hourly', 'bar': 'hourly bars', 'bar_short': '25-bar',
      'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_1h', 'enabled': True},
+    # 2H (user, 2026-12-11: chart only, "Drop-down under 1H"): no signals,
+    # built each hourly run from the 1H feed in bars counted from each
+    # session's open (chart_feed.build_2h). Its row sits after 1H, so the
+    # chart's timeframe menu and ‹ › list it straight under 1H.
+    {'code': '2H', 'prefix': '', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True},
     {'code': 'D', 'prefix': '', 'label': 'Daily', 'name': 'Daily', 'bar': 'days', 'bar_short': '25-day',
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
     {'code': 'M', 'prefix': '', 'label': 'Monthly', 'name': 'Monthly', 'bar': 'months', 'bar_short': '25-month',

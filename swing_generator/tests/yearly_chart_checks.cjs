@@ -42,7 +42,7 @@ module.exports = async browser => {
   };
   await page.clock.install();
   await open();
-  assert.deepEqual(await page.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['1H', 'D', 'M', 'Y'],
+  assert.deepEqual(await page.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['1H', '2H', 'D', 'M', 'Y'],
     'Yearly comes after Monthly');
 
   // Its own chunk map, like Monthly.

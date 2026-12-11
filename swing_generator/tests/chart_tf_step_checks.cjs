@@ -37,6 +37,11 @@ module.exports = async function checkChartTfStep(page, name = 'TEST') {
     assert.ok(fit.over <= 1 && fit.rows === 1 && fit.right <= fit.edge + 1, w + 'px: footer fits on one row: ' + JSON.stringify(fit));
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  // Leave the chart on 1H, where its last step (‹ from Daily) left it until
+  // 2H joined the list between them (2026-12-11): the checks after this one
+  // (▲ / ▼, Position) open on the saved timeframe and were written against
+  // 1H's saved view, where entry, TP and SL all fit the price scale.
+  await openChart(page, name, '1H');
   await page.locator('#chartFull [data-act="chart-full-close"]').click();
   console.log('PASS: full-screen ‹ › step through timeframes and wrap; footer fits at 375 and 390px');
 };

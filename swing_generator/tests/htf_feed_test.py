@@ -558,12 +558,12 @@ class TimeframeTableTests(unittest.TestCase):
     def test_current_table(self):
         import config
         self.assertEqual(config.TIMEFRAMES, (('1H', 'h1_'), ('D', '')))
-        self.assertEqual(config.RUN_CHART_BUILDERS, {'1H': 'build_1h', 'D': 'build_daily'})
+        self.assertEqual(config.RUN_CHART_BUILDERS, {'1H': 'build_1h', '2H': 'build_2h', 'D': 'build_daily'})
         # Weekly's chart was removed on 2026-11-16, and its row on the same day.
-        # Yearly added 2026-11-23.
-        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1H', 'D', 'M', 'Y'])
+        # Yearly added 2026-11-23. 2H back as a chart only on 2026-12-11.
+        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1H', '2H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
-        self.assertEqual([t['code'] for t in config.app_timeframes()], ['1H', 'D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.app_timeframes()], ['1H', '2H', 'D', 'M', 'Y'])
         for t in config.TIMEFRAME_TABLE:
             self.assertTrue(hasattr(chart_feed, t['builder']), t['builder'])
 
@@ -574,8 +574,23 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('M', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('1H'))
         self.assertEqual(d['signal'], (('D', ''),))
-        self.assertEqual(d['run_charts'], {'D': 'build_daily'})
+        self.assertEqual(d['run_charts'], {'2H': 'build_2h', 'D': 'build_daily'})
         self.assertNotIn('1H', [t['code'] for t in d['app']])
+        d = config.derive_timeframes(self._without('2H'))
+        self.assertEqual(d['run_charts'], {'1H': 'build_1h', 'D': 'build_daily'})
+
+    def test_two_hour_is_a_chart_only(self):
+        # User, 2026-12-11: 2H back, "Chart only": no signals, no column
+        # prefix, listed straight after 1H in the chart's timeframe menu.
+        import config
+        app = [t['code'] for t in config.app_timeframes()]
+        self.assertEqual(app.index('2H'), app.index('1H') + 1)
+        two = next(t for t in config.app_timeframes() if t['code'] == '2H')
+        self.assertTrue(two['chartOnly'])
+        self.assertFalse(two['signals'])
+        self.assertEqual(two['prefix'], '')
+        self.assertNotIn('2H', dict(config.TIMEFRAMES))
+        self.assertNotIn('4H', app)
 
     def test_weekly_job_keeps_the_activity_strip_without_a_chart(self):
         # The chart is off, the Monday job still runs: the Watchlist strip's
@@ -592,9 +607,11 @@ class TimeframeTableTests(unittest.TestCase):
     def test_app_and_server_read_the_table(self):
         import publish
         import server
-        self.assertEqual(sorted(server._CHART_BUILDERS), ['1H', 'D', 'M', 'Y'])
-        self.assertEqual(set(publish._LIVE_CHART_TFS), {'1H', 'D', 'M', 'Y'})
+        self.assertEqual(sorted(server._CHART_BUILDERS), ['1H', '2H', 'D', 'M', 'Y'])
+        self.assertEqual(set(publish._LIVE_CHART_TFS), {'1H', '2H', 'D', 'M', 'Y'})
         self.assertNotIn('Y', publish.RETIRED_CHART_TFS)
+        self.assertNotIn('2H', publish.RETIRED_CHART_TFS)
+        self.assertIn('4H', publish.RETIRED_CHART_TFS)
         self.assertIn('W', publish.RETIRED_CHART_TFS)
         template = (Path(__file__).resolve().parents[1] / 'webapp' / 'templates' / 'index.html').read_text()
         self.assertIn('window.SP_TIMEFRAMES = __SP_TIMEFRAMES__;', template)
