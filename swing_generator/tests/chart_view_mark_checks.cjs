@@ -5,34 +5,33 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-// Buy / Sell markers (user, 2026-11-25: "Make the thick of buy and sell line
-// thicker and remove any text on it"): a marker placed from the full-screen
-// chart's ▲ / ▼ draws its line at the new Thin width (5 units, was 1.3), with
-// an anchor dot and no BUY / SELL word.
-// ▲ / ▼ open a Line / Position menu, and a line placed inside a channel
-// fills the half of it the price is in (user, 2026-12-11).
+// ▲ / ▼ (user, 2026-12-11: "this should be embedded with the buy and sell
+// buttons"): one tap places a Position (entry, TP, SL) whose entry carries the
+// solid Buy / Sell line, green or red, Thin (5 units, user 2026-11-25), with a
+// dot and no BUY / SELL word on the line itself. Inside a channel that line
+// fills the half of it the price is in.
 module.exports = async function checkViewMarks(page0) {
   const page = await fixturePage(page0);
   await openChart(page, '');
   await page.locator('#chartFull .reel-chart svg.reel-svg').waitFor();
   for (const side of ['buy', 'sell']) {
-    // ▲ / ▼ open a menu (2026-12-11): the line, or a Position on that side.
-    await page.locator(`#chartFull .cf-vm-pick.is-${side} > summary`).click();
-    const items = await page.locator(`#chartFull .cf-vm-pick.is-${side} .cf-actions-menu`).innerText();
-    assert.ok(/line/i.test(items) && /position/i.test(items), `the ${side} menu offers a line and a position: ` + items);
     await page.locator(`#chartFull [data-act="view-mark"][data-side="${side}"]`).click();
-    assert.equal(await page.locator(`#chartFull .cf-vm-pick.is-${side}`).evaluate(e => e.open), false, 'the menu closes on a pick');
-    const g = page.locator(`#chartFull .reel-chart .reel-draw[data-stroke-kind="${side}"]`).last();
-    await g.waitFor();
-    const got = await g.evaluate(e => ({
-      texts: [...e.querySelectorAll('text')].map(t => t.textContent),
-      width: parseFloat(getComputedStyle(e.querySelector('.reel-entry')).strokeWidth),
-      r: parseFloat(e.querySelector('.reel-view-tri').getAttribute('r')),
+    const seg = page.locator(`#chartFull .reel-chart .reel-pos-view.is-${side}`);
+    await seg.waitFor({ state: 'attached' });
+    const got = await seg.evaluate(e => ({
+      width: parseFloat(getComputedStyle(e).strokeWidth),
+      dot: !!e.parentNode.querySelector('.reel-view-tri.is-' + (e.classList.contains('is-buy') ? 'buy' : 'sell')),
+      lines: e.closest('svg').querySelectorAll('.reel-pos-line').length,
     }));
-    assert.deepEqual(got.texts, [], `no text on the ${side} line: ` + JSON.stringify(got));
     assert.equal(got.width, 5, `${side} line Thin is 5 units: ` + JSON.stringify(got));
-    assert.ok(got.r >= 5, `${side} anchor dot drawn: ` + JSON.stringify(got));
+    assert.ok(got.dot, `${side} anchor dot drawn: ` + JSON.stringify(got));
+    assert.ok(got.lines >= 3, `one tap placed entry, TP and SL: ` + JSON.stringify(got));
+    const labels = await page.locator('#chartFull .reel-chart .reel-pos-lbl').allTextContents();
+    assert.ok(labels.some(t => t.startsWith(side.toUpperCase() + ' ')) && labels.some(t => t.startsWith('TP')) && labels.some(t => t.startsWith('SL')),
+      `${side}: labelled ${side.toUpperCase()} / TP / SL: ` + labels.join(' | '));
+    await page.locator('#chartFull .reel-toolbar [data-act="draw-delete"]').click();
   }
+  assert.equal(await page.locator('#chartFull .cf-vm-pick').count(), 0, 'no menu: ▲ / ▼ place straight away');
 
   // Inside a channel the line fills the half the price is in (user,
   // 2026-12-11: "fit perfectly inside the channel in the half side where
@@ -67,14 +66,13 @@ module.exports = async function checkViewMarks(page0) {
   await p.reload({ waitUntil: 'networkidle' });
   if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   await openChart(p, 'TEST', 'D');
-  await p.locator('#chartFull .cf-vm-pick.is-buy > summary').click();
   await p.locator('#chartFull [data-act="view-mark"][data-side="buy"]').click();
-  const fit = await p.locator('#chartFull .reel-chart .reel-draw[data-stroke-kind="buy"]').last().evaluate(e => {
-    const ln = e.querySelector('line.reel-entry'), dot = e.querySelector('.reel-view-tri');
+  const fit = await p.locator('#chartFull .reel-chart .reel-pos-view.is-buy').evaluate(ln => {
+    const dot = ln.parentNode.querySelector('.reel-view-tri.is-buy');
     const x1 = +ln.getAttribute('x1'), x2 = +ln.getAttribute('x2'), cx = +dot.getAttribute('cx');
     return { x1, x2, cx, ratio: (cx - x1) / (x2 - cx) };
   });
   assert.ok(Math.abs(fit.ratio - 4 / 6) < 0.02, 'the buy line runs from the middle line to the top edge (4 : 6 about the dot): ' + JSON.stringify(fit));
   await context.close();
-  console.log('PASS: Buy / Sell markers draw thicker with no text, from a Line / Position menu, fitted to the channel half');
+  console.log('PASS: ▲ / ▼ place a Position with the Buy / Sell line on its entry, fitted to the channel half');
 };

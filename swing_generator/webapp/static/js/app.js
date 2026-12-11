@@ -1307,13 +1307,21 @@
   // need a way to locate them quickly"). A trade is a Buy or Sell marker on
   // the instrument's chart, any timeframe (the user's choice); the one placed
   // last gives the side. Same reading as the "My Buy / Sell markers" scope.
+  // A Position is a trade too (2026-12-11: ▲ / ▼ place Positions), its side
+  // read from its target.
+  function drawTradeSide(d) {
+    if (!d) return '';
+    if (d.side === 'buy' || d.side === 'sell') return d.side;
+    if (d.kind === 'pos' && Number.isFinite(d.tp) && Number.isFinite(d.p) && d.tp !== d.p) return d.tp > d.p ? 'buy' : 'sell';
+    return '';
+  }
   function wlTradeSide(name) {
     let best = '', side = '';
     for (const list of Object.values(instChannels[name] || {}))
       for (const d of Array.isArray(list) ? list : [])
-        if (d && (d.side === 'buy' || d.side === 'sell')) {
+        if (drawTradeSide(d)) {
           const k = String(d.made || d.t || '0');
-          if (!side || k > best) { best = k; side = d.side; }
+          if (!side || k > best) { best = k; side = drawTradeSide(d); }
         }
     return side;
   }
@@ -1325,7 +1333,7 @@
     const live = new Set(tabTfs('charts'));
     const out = [];
     for (const [tf, list] of Object.entries(instChannels[name] || {})) {
-      const n = (Array.isArray(list) ? list : []).filter(d => d && (d.side === 'buy' || d.side === 'sell')).length;
+      const n = (Array.isArray(list) ? list : []).filter(d => drawTradeSide(d)).length;
       if (n) out.push({ tf, n, label: live.has(tf) ? WL_TF_NAME[tf] || tf : `${tf} (old chart)` });
     }
     return out;
@@ -1342,7 +1350,7 @@
     for (const tf of Object.keys(per)) {
       const list = per[tf];
       if (!Array.isArray(list)) continue;
-      const keep = list.filter(d => !(d && (d.side === 'buy' || d.side === 'sell')));
+      const keep = list.filter(d => !drawTradeSide(d));
       if (keep.length !== list.length) { n += list.length - keep.length; per[tf] = keep; }
     }
     if (n) channelSave();
@@ -2109,7 +2117,7 @@
         let best = '';
         for (const list of Object.values(instChannels[name] || {}))
           for (const d of Array.isArray(list) ? list : [])
-            if (d && d.side && (!want || d.side === want)) {
+            if (drawTradeSide(d) && (!want || drawTradeSide(d) === want)) {
               const k = String(d.made || d.t || '');
               if (k > best || !best) best = k || '0';
             }
@@ -2481,7 +2489,7 @@
         ${x ? `<div class="wl2-sheet-px">${wlFmtPrice(x.p)} <span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlFmtPct(x.pct)}</span></div>` : ''}</div>
       <button class="wl2-act" data-wl-act="chart">Open chart in app</button>
       <button class="wl2-act" data-wl-act="details">Details &amp; signal</button>
-      ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">Delete Buy / Sell marker${total === 1 ? '' : 's'}<small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
+      ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">Delete Buy / Sell trade${total === 1 ? '' : 's'}<small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
       <button class="wl2-act wl2-act-lists${listsOpen ? ' open' : ''}" data-wl-act="lists" aria-expanded="${listsOpen}">Watchlists<small>${escText(sum)}</small><i aria-hidden="true">▾</i></button>
       ${listsOpen ? `<div class="wl2-sub">${lists.map(l => {
         const on = l.items.includes(name);
@@ -8947,39 +8955,21 @@
     return isNaN(d) ? null : d.toISOString().slice(0, 16).replace('T', ' ');
   }
 
-  // One tap from the chart's top row (user, 2026-09-30: "place it there"): the
-  // marker is added without opening Draw mode; drag or delete it from Draw.
-  function viewMarkAdd(name, host, side) {
-    const ctx = host && host._reelCtx;
-    if (!ctx) return;
-    const def = reelDefaultView(ctx.b._bars || ctx.b, side, channelsFor(name));
-    if (!def) return;
-    addChannelFor(name, def);
-    channelSave();
-    reelRepaint(host);
-    const card = document.querySelector(`#chartReel .reel-card[data-name="${CSS.escape(name)}"] .reel-chart`);
-    if (card && card !== host && card._reelCtx) reelRepaint(card);
-  }
-  // ▲ and ▼ each open a two-item menu (user, 2026-12-11: the Position "with
-  // the pt and sl" moved onto these buttons and off the Draw menu; "Small
-  // menu: Line or Position"): the coloured line, or a Position on that side.
-  // The menu is a `.cf-actions-more` so the header's open/close rules apply.
+  // ▲ / ▼ place ONE tool with one tap (user, 2026-12-11: "this should be
+  // embedded with the buy and sell buttons"): a Position whose entry carries
+  // the Buy / Sell line, fitted to the channel half the price is in
+  // (reelDefaultView), with its target and stop. channelAdd places it and
+  // opens its Position tab, as the Draw tile did.
   function viewMarkBtns(name) {
     const n = escText(name);
-    const pick = (side, glyph, word) =>
-      `<details class="cf-actions-more cf-vm-pick is-${side}">`
-      + `<summary class="reel-vm is-${side}" aria-label="${word}: line or position" title="${word}">${glyph}</summary>`
-      + `<div class="cf-actions-menu" role="menu">`
-      + `<button class="reel-share-btn" role="menuitem" data-act="view-mark" data-side="${side}" data-name="${n}" aria-label="Mark a ${side}"><b class="cf-vm-ico is-${side}">${glyph}</b><span>${word} line</span></button>`
-      + `<button class="reel-share-btn" role="menuitem" data-act="channel-add" data-kind="pos" data-dir="${side}" data-name="${n}" aria-label="Add ${side} position"><b class="cf-vm-ico is-${side}">${glyph}</b><span>${word} position · TP / SL</span></button>`
-      + `</div></details>`;
-    return pick('buy', '▲', 'Buy') + pick('sell', '▼', 'Sell');
+    return `<button class="reel-share-btn reel-vm is-buy" data-act="view-mark" data-side="buy" data-name="${n}" aria-label="Place a buy: line with TP / SL" title="Buy">▲</button>`
+         + `<button class="reel-share-btn reel-vm is-sell" data-act="view-mark" data-side="sell" data-name="${n}" aria-label="Place a sell: line with TP / SL" title="Sell">▼</button>`;
   }
 
   function reelDefaultDrawing(kind, b, dir, name) {
     if (kind === 'buy' || kind === 'sell') return reelDefaultView(b, kind, name ? channelsFor(name) : []);
     if (kind === 'entry') return reelDefaultEntry(b);
-    if (kind === 'pos') return reelDefaultPos(b, dir);
+    if (kind === 'pos') return reelDefaultPos(b._src || b, dir);
     if (kind === 'trend') return reelDefaultTrend(b);
     if (kind === 'circle') return reelDefaultCircle(b);
     if (kind === 'triangle') return reelDefaultTriangle(b);
@@ -9380,6 +9370,11 @@
     // A Position belongs to this instrument and starts with the account's
     // last balance and risk limit; placing one shows hidden positions again.
     if (def.kind === 'pos') {
+      // The Buy / Sell line on its entry, from the newest bar: `vt0`..`vt2`,
+      // with when (`made`) and on which chart (`tf`) it was placed, as a view
+      // marker carries them (research/grade_views.py reads both).
+      const v = reelDefaultView(ctx.b._bars || ctx.b, dir === 'sell' ? 'sell' : 'buy', channelsFor(name));
+      if (v) Object.assign(def, { vt0: v.t0, vt2: v.t2, made: v.made, tf: v.tf });
       const acc = posAccount();
       Object.assign(def, { name, bal: acc.bal, risk: acc.risk, hold: 0, opened: new Date().toISOString().slice(0, 10) });
       def.amt = posSpec(def).min;
@@ -10383,11 +10378,28 @@
       out += line(sc.y(a.p), 'is-entry', `ADD ${i + 1} · ${posAmt(sp, a.amt > 0 ? a.amt : sp.min)} @ ${posFmtP(sp, a.p)}`, 0.62, 'pa' + i, true);
     });
     out += line(yE, 'is-entry', `${(r.dir || 'trade').toUpperCase()} ${posAmt(sp, r.amt).replace(/ \S+$/, '')} @ ${posFmtP(sp, d.p)}`, 0.15, 'pe');
+    out += posViewLineSvg(d, b, L, yE, bw, r.dir);
     // TOTAL: the whole trade added up, first trade and every add-on, with its
     // result now; the TP pill is the whole trade at the target. Pinned to the
     // top of the plot, it takes part in the stacking, so no pill covers it.
     pills.push({ y: L.py0 - 1e6, cls: 'is-total', label: `TOTAL ${posAmt(sp, r.totalAmt)}${nowTxt}` });
     return out + pillsSvg();
+  }
+
+  // The Buy / Sell line embedded in a Position placed from ▲ / ▼ (2026-12-11):
+  // solid, green for a buy and red for a sell (from the direction, so Flip
+  // recolours it), with its dot on the bar it was placed at. It rides the
+  // entry price; its ends keep the dates they were fitted to.
+  function posViewLineSvg(d, b, L, y, bw, dir) {
+    if (!d.vt0 || !d.vt2 || (dir !== 'buy' && dir !== 'sell') || y < L.py0 - 2 || y > L.py1 + 2) return '';
+    const i0 = reelBarIndexForDate(b, d.vt0), i2 = reelBarIndexForDate(b, d.vt2), i1 = reelBarIndexForDate(b, d.t);
+    if (i0 == null || i2 == null) return '';
+    const xAt = fi => L.x0 + fi * bw + bw / 2;
+    const xl = Math.max(L.x0, xAt(Math.min(i0, i2))), xr = Math.min(L.x1, xAt(Math.max(i0, i2)));
+    if (!(xr > xl)) return '';
+    const x1 = i1 == null ? null : xAt(i1);
+    return `<line x1="${xl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y.toFixed(1)}" class="reel-entry reel-pos-view is-${dir}" style="stroke-width:${REEL_VIEW_W[0]}"/>`
+      + (x1 != null && x1 >= L.x0 && x1 <= L.x1 ? `<circle cx="${x1.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="reel-view-tri is-${dir}"/>` : '');
   }
 
   // SL and TP price tags on the right-hand price scale, red and green, shaped
@@ -14565,7 +14577,7 @@
         if (d && d.kind === 'pos') { posAct(d, btn); channelSave(); if (chHost) reelRepaint(chHost); reelSyncChannelButtons(); }
         return true;
       }
-      if (btn.dataset.act === 'view-mark')     { viewMarkAdd(name, chHost, btn.dataset.side); return true; }
+      if (btn.dataset.act === 'view-mark')     { channelAdd(name, chHost, 'pos', btn.dataset.side === 'sell' ? 'sell' : 'buy'); return true; }
       if (btn.dataset.act === 'draw-lock')   { const d = activeChannel(name); if (d) channelSetLocked(name, !d.locked, chHost); return true; }
       if (btn.dataset.act === 'draw-undo') { drawHistoryStep(name, chHost, -1); return true; }
       if (btn.dataset.act === 'draw-redo') { drawHistoryStep(name, chHost, 1); return true; }

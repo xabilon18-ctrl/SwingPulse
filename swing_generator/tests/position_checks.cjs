@@ -3,12 +3,12 @@ const openChart = require('./chart_open.cjs');
 const { fixturePage } = require('./chart_autoplay_checks.cjs');
 
 // Position drawing (user, 2026-12-02: "apply to chart ... how do i place and
-// removed ... can i hide and unhide"): ▲ → Buy position places entry, target
+// removed ... can i hide and unhide"): ▲ places entry, target
 // and stop lines; its tab edits the numbers and adds pyramid add-ons; "Hide
 // positions" takes every Position off the chart and brings them back; the
-// bin removes it. ▼ → Sell position places a sell straight away (user,
-// 2026-12-08: "Add a Buy/Sell choice when placing a Position"; on the header
-// menus since 2026-12-11).
+// bin removes it. ▼ places a sell straight away (user, 2026-12-08: "Add a
+// Buy/Sell choice when placing a Position"; one tap on the header ▲ / ▼, with
+// the Buy / Sell line on the entry, since 2026-12-11).
 module.exports = async function checkPositions(page0) {
   const page = await fixturePage(page0);
   await openChart(page, '');
@@ -22,8 +22,7 @@ module.exports = async function checkPositions(page0) {
   // from the drawing menu").
   assert.equal(await toolbar.locator('[data-act="channel-add"][data-kind="pos"]').count(), 0, 'the Draw grid has no Position tiles');
   const addPos = async dir => {
-    await full.locator(`.cf-vm-pick.is-${dir} > summary`).click();
-    await full.locator(`.cf-vm-pick.is-${dir} [data-act="channel-add"][data-kind="pos"][data-dir="${dir}"]`).click();
+    await full.locator(`[data-act="view-mark"][data-side="${dir}"]`).click();
   };
   await addPos('buy');
 
