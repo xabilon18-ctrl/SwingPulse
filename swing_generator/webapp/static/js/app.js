@@ -505,7 +505,7 @@
     'channel-add', 'view-mark', 'draw-ext', 'draw-lock', 'draw-dup', 'draw-bold', 'draw-labels', 'draw-alert', 'draw-glow', 'draw-glow-color', 'draw-stack',
     'draw-delete', 'draw-color', 'draw-undo', 'draw-redo', 'draw-link', 'draw-tfs',
     'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'draw-arrow', 'chart-weight',
-    'pos-flip', 'pos-add', 'pos-rm', 'pos-size',
+    'pos-flip', 'pos-add', 'pos-rm', 'pos-size', 'pos-vw',
   ]);
 
   // Commit this chart's seeds into the store, by REFERENCE — a drag already
@@ -10405,9 +10405,13 @@
     const xl = Math.max(L.x0, xAt(Math.min(i0, i2))), xr = Math.min(L.x1, xAt(Math.max(i0, i2)));
     if (!(xr > xl)) return '';
     const x1 = i1 == null ? null : xAt(i1);
-    return `<line x1="${xl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y.toFixed(1)}" class="reel-entry reel-pos-view is-${dir}" style="stroke-width:${REEL_VIEW_W[0]}"/>`
-      + (x1 != null && x1 >= L.x0 && x1 <= L.x1 ? `<circle cx="${x1.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="reel-view-tri is-${dir}"/>` : '');
+    const w = REEL_VIEW_W[posViewW(d) - 1];
+    return `<line x1="${xl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y.toFixed(1)}" class="reel-entry reel-pos-view is-${dir}" style="stroke-width:${w}"/>`
+      + (x1 != null && x1 >= L.x0 && x1 <= L.x1 ? `<circle cx="${x1.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(5, w * 0.8).toFixed(1)}" class="reel-view-tri is-${dir}"/>` : '');
   }
+  // The line's weight: Thin / Medium / Thick (`vw` 1-3), as for a plain Buy /
+  // Sell line (REEL_VIEW_W); Thin when not set.
+  const posViewW = d => (d.vw === 2 || d.vw === 3 ? d.vw : 1);
 
   // SL and TP price tags on the right-hand price scale, red and green, shaped
   // like the live-price tag, for every Position this chart shows. Drawn
@@ -10475,18 +10479,28 @@
     const stages = r.stages.length > 1 && r.rate
       ? `<div class="reel-pos-stages">${r.stages.map(st => `<div class="reel-pos-kv${st === r.worst && st.z < 0 ? ' is-worst' : ''}"><span>${escText(st.label)} · ${escText(posAmt(sp, st.amt))} · stop ${escText(posFmtP(sp, st.stop))}</span><b class="${st.z < 0 ? 'is-sl' : 'is-tp'}">${escText(posR(st.z))}</b></div>`).join('')}</div>` : '';
     const adds = (Array.isArray(d.adds) ? d.adds : []).map((a, i) => `<div class="reel-pos-add"><b>Add ${i + 1}</b>${field('ap', fmtIn(a.p), 'Entry', i)}${field('aa', a.amt, 'Amount', i)}${field('as', fmtIn(a.sl), 'Move stop to', i)}<button class="reel-tool reel-tool-pct" data-act="pos-rm" data-i="${i}" data-name="${nm}" aria-label="Remove add ${i + 1}">Remove</button></div>`).join('');
+    // Flip, Add-on and Hide first, then the Buy / Sell line's weight (user,
+    // 2026-12-11: "the option to make red and green line bold not there and
+    // the hide options ... are at the bottom. Move up").
+    const vw = posViewW(d);
+    const weight = d.vt0 ? `<div class="reel-pos-btns reel-pos-vw"><span>Line</span>${[[1, 'Thin'], [2, 'Medium'], [3, 'Thick']].map(([v, label]) =>
+      `<button class="reel-tool reel-weight-btn${vw === v ? ' on' : ''}" data-act="pos-vw" data-v="${v}" data-name="${nm}" aria-pressed="${vw === v}" aria-label="${label} buy / sell line">${label}</button>`).join('')}</div>` : '';
     return `<div class="reel-pos-panel">`
+      + `<div class="reel-pos-btns"><button class="reel-tool reel-tool-pct" data-act="pos-flip" data-name="${nm}">Flip buy/sell</button><button class="reel-tool reel-tool-pct" data-act="pos-add" data-name="${nm}">+ Add-on</button><button class="reel-tool reel-tool-pct" data-act="pos-toggle" data-name="${nm}">${posHidden ? 'Show positions' : 'Hide positions'}</button></div>`
+      + weight
       + `<div class="reel-pos-sum">${sum}</div>${issues}${stages}`
       + `<div class="reel-pos-grid">${field('amt', r.amt, `Amount (${escText(sp.unit)})`)}${field('p', fmtIn(d.p), 'Entry')}${field('tp', fmtIn(d.tp), 'Target')}${field('sl', fmtIn(d.sl), 'Stop')}${field('bal', d.bal, 'Balance (R)')}${field('risk', d.risk, 'Max loss %')}${field('hold', d.hold || 0, 'Hold days')}</div>`
       + size + adds
-      + `<div class="reel-pos-btns"><button class="reel-tool reel-tool-pct" data-act="pos-flip" data-name="${nm}">Flip buy/sell</button><button class="reel-tool reel-tool-pct" data-act="pos-add" data-name="${nm}">+ Add-on</button><button class="reel-tool reel-tool-pct" data-act="pos-toggle" data-name="${nm}">${posHidden ? 'Show positions' : 'Hide positions'}</button></div>`
       + `<p class="reel-pos-note">Remove: the bin above. Prices are SwingPulse's feed, which can differ a little from XM (gold most). Not included: spread, commission, slippage.</p>`
       + `</div>`;
   }
 
   function posAct(d, btn) {
     const act = btn.dataset.act;
-    if (act === 'pos-flip') {
+    if (act === 'pos-vw') {
+      const v = +btn.dataset.v;
+      if (v === 1 || v === 2 || v === 3) d.vw = v;
+    } else if (act === 'pos-flip') {
       const f = v => 2 * d.p - v;
       d.tp = f(d.tp); d.sl = f(d.sl);
       (d.adds || []).forEach(a => { a.p = f(a.p); a.sl = f(a.sl); });
@@ -14579,7 +14593,7 @@
       }
       if (btn.dataset.act === 'channel')       { channelToggleEdit(name, chHost); return true; }
       if (btn.dataset.act === 'channel-add')   { channelAdd(name, chHost, btn.dataset.kind, btn.dataset.dir); return true; }
-      if (/^pos-(flip|add|rm|size)$/.test(btn.dataset.act)) {
+      if (/^pos-(flip|add|rm|size|vw)$/.test(btn.dataset.act)) {
         const d = activeChannel(name);
         if (d && d.kind === 'pos') { posAct(d, btn); channelSave(); if (chHost) reelRepaint(chHost); reelSyncChannelButtons(); }
         return true;
