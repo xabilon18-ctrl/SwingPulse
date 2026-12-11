@@ -67,6 +67,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
 | `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
+| `2H` | none (chart only, back 2026-12-11): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a forming bar. Listed straight after 1H in the chart's timeframe menu and ‹ › | — | `chart_feed.build_2h`, every hourly run |
 | `D`  | full B1–S4 set | *(none)* | `main.py`; chart `chart_feed.build_daily` |
 | `W`  | none; no chart and no table row (removed 2026-11-16). Built only for the Watchlist strip's Week row (`activity/W.json`) | — | `tools/publish_htf.py` (`publish-htf.yml`, Mondays) |
 | `M`  | none (chart only): closed months, plus the month in progress as a live forming candle (2026-11-26) | — | `tools/publish_htf.py` (`publish-htf.yml`, 3rd–5th of the month); the month in progress from every hourly run (`chart_feed.forming_feed` → `chart/M/forming.json`) |
@@ -83,7 +84,9 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   table.
 - Hourly entries are NOT added to the Daily performance ledger.
 - **Removed, and not to be brought back unless the user asks by name:**
-  5m/10m/15m/30m/2H/4H/12H/3D charts and 30m/4H signals. The 5m download
+  5m/10m/15m/30m/4H/12H/3D charts and 30m/4H signals. 2H came back as a
+  chart only on 2026-12-11 (user asked by name; it had been removed on
+  2026-11-02 and 2026-11-20). The 5m download
   stays for `quotes.json` and the currency indices. Their old R2 folders are
   deleted by `publish.prune_retired_chart_folders`.
 - **Finished bars only.** No timeframe is computed on a bar whose session is
