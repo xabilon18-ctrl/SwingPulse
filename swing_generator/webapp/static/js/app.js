@@ -1128,7 +1128,7 @@
   // A bar count as the reader's unit: days on Daily, TRADING time intraday
   // ("30m", "3h") — a 30m run of 4 bars is two hours, not four days.
   function barsLabel(n) {
-    const per = { '1H': 60 }[timeframe];
+    const per = { '1H': 60, '2H': 120 }[timeframe];
     if (timeframe === 'M') return `${n}mo`;
     if (timeframe === 'Y') return `${n}y`;
     if (!per) return `${n}d`;
@@ -6581,7 +6581,7 @@
   // drawings controlled per time frame"): bars, ribbon and drawings each get an
   // opacity, applied through CSS custom properties so a slider moves without a
   // repaint. Device-only, like saved views.
-  const OV_TF_MS = { '1H': 36e5, 'D': 864e5,
+  const OV_TF_MS = { '1H': 36e5, '2H': 2 * 36e5, 'D': 864e5,
                      'M': 31 * 864e5, 'Y': 366 * 864e5 };
   const OV_PARTS = [['bars', 'Bars'], ['ma', 'MAs'], ['draw', 'Drawings']];
   // Grid contrast (user, 2026-09-26: "remember i need to be able to contrast the
@@ -6699,7 +6699,7 @@
     if (!OV_MA_WIDTHS.some(([v]) => v === g.w)) g.w = 0.6;
     return g;
   }
-  const OV_PROJ_DIV = { '1H': 'month', 'D': 'year' };
+  const OV_PROJ_DIV = { '1H': 'month', '2H': 'month', 'D': 'year' };
   // The instant the NEXT division after the one holding `t` ends (UTC).
   function ovProjEnd(t) {
     const d = new Date(t), Y = d.getUTCFullYear(), M = d.getUTCMonth();
@@ -7991,12 +7991,15 @@
   //        before the current term's opening line to a year past its closing
   //        line, mid-2023 to 2030 in the 2025 term. Priced 'all'. It was last
   //        year's line to two year lines ahead (2025 to 2028) from 2026-10-22.
+  //   2H — the 1H month frame (back 2026-12-11, chart only): candles twice
+  //        as wide.
   // They replace per-market frames: 1H was a quarter on stocks, ~3 weeks before the quarter line on indices and
   // 30 days back / 35 ahead on crypto, forex and commodities; Daily the
   // 2025-2029 term on stocks (0 at the bottom) and indices, with 0 forced onto
   // crypto's scale.
   const REEL_FRAME_VIEW = {
     '1H': { unit: 1 / 12,  fit: 'centre' },
+    '2H': { unit: 1 / 12,  fit: 'centre' },
     'D':  { term: 4, before: 1.5, after: 1, fit: 'all' },
   };
   // MONTHLY (back 2026-10-19), the same on every market, ending on the
@@ -12097,7 +12100,7 @@
         // ‹ › around the timeframe pill (user, 2026-11-13: "an option to
         // screen through times by clicking right or left like the
         // instrument"): the next / previous chart timeframe in the switch's
-        // order (1H, Daily, Monthly), wrapping like the instruments.
+        // order (1H, 2H, Daily, Monthly, Yearly), wrapping like the instruments.
         const tfStep = e.target.closest('[data-act="chart-tf-step"]');
         if (tfStep) {
           const tfs = tabTfs('charts'), i = tfs.indexOf(timeframe);

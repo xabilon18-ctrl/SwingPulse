@@ -150,7 +150,8 @@ BARS_BY_TF = {
     'Y':  150,    # 150 years — all of it (US500 has the most: from 1927)
     # 1H (2026-09-27): the ceiling on CARRY_MONTHS_1H of a 24/7 instrument.
     '1H': 4500,
-    # 2H (2026-10-01): the ceiling on CARRY_MONTHS_2H of a 24/7 instrument.
+    # 2H (2026-10-01, back 2026-12-11): the ceiling on CARRY_MONTHS_2H of a
+    # 24/7 instrument.
     '2H': 4400,
     # 12H (2026-10-01): as deep as the Daily. A 24h market only reaches ~960
     # bars past MA500's warm-up (the hourly cache is ~2 years).
@@ -451,6 +452,33 @@ def build_1h(cache_dir: str, ticker: str) -> dict | None:
     deep = max(0, min(n_deep, BARS_BY_TF['1H'] + DEEP_BARS_BY_TF['1H'], max(warm_cap, 1)) - bars)
     return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars, context_tf='1H', deep=deep),
                            df_1h, frame, 1)
+
+
+def _frame_nh(df_1h: pd.DataFrame, hours: int) -> pd.DataFrame:
+    """The 1H chart's frame in N-hour bars counted from each session's own
+    open (main._resample_4h), so a US stock is 4 bars a session on 2H
+    whatever the season, as TradingView draws them."""
+    return _resample_4h(_frame_1h(df_1h), hours=hours)
+
+
+def build_2h(cache_dir: str, ticker: str) -> dict | None:
+    """2H chart (back 2026-12-11, chart only): build_1h's feed in
+    session-anchored 2-hour bars, EXACT 50/250/500, CARRY_MONTHS_2H of
+    calendar, capped so MA500 is warm at the left edge, with its forming bar."""
+    df_1h = load_1h(ticker)
+    if df_1h is None or df_1h.empty:
+        return None
+    frame = _frame_nh(df_1h, 2)
+    if len(frame) < 2:
+        return None
+    periods = _m1h_ma_periods(frame)
+    if len(periods) < MIN_RIBBON_LINES:
+        return None
+    cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_2H)
+    n_carry = int((frame.index > cutoff).sum()) or len(frame)
+    warm_cap = len(frame) - max(periods)
+    bars = min(n_carry, BARS_BY_TF['2H'], max(warm_cap, 1))
+    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars), df_1h, frame, 2)
 
 
 def _read_daily(cache_dir: str, ticker: str) -> pd.DataFrame | None:
