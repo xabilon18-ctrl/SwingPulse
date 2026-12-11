@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-11 BUY / SELL LINE FITTED TO THE CHANNEL HALF; POSITION MOVED ONTO THE ▲ / ▼ MENUS. app.js v722, style.css v496,
+drawing-toolbar.js v22. User, with a GOLD Daily screenshot (a green buy line across a falling channel): "Can the line for
+sell and buy fit perfectly inside the channel in the half side where price is and can the option with the pt and sl be
+[moved] with this buttons of buy and sell and removed from the drawing menu", then "Small menu: Line or Position" when
+asked what a tap on ▲ should do.
+- Fit: a Buy / Sell line (header menu or the Draw grid's Buy / Sell tiles) placed while the latest close is inside a
+  channel shown on that chart runs from where that price meets the channel's middle line to where it meets the edge of
+  the half the price is in (`reelViewChannelFit`; top half above the middle, bottom half below). The ends are stored as
+  exact interpolated dates (`reelDateAtIndex`), not snapped to a bar, so they sit on the lines at any zoom. Where
+  channels overlap, the narrowest one holding the price wins. No channel holding the price, or one too flat to meet it
+  within a bundle's length: the old short line centred on the bar (6% of the visible bars each side). The line is fitted
+  when placed only; moving the channel later does not move it.
+- ▲ and ▼ each open a two-item menu (`viewMarkBtns`, a `.cf-actions-more` so the header's open/close rules apply):
+  "Buy line" / "Buy position · TP / SL" (and Sell). The position item is `channel-add` with `kind: 'pos'`, as the Draw
+  tile was, so it opens Draw with the Position tab showing.
+- The Draw grid no longer has "Buy pos." / "Sell pos."; a selected Position is still edited from Draw ("Adjust").
+- Tests: chart_view_mark_checks opens each menu (a line and a position offered, closes on a pick) and, in its own
+  browser context, places a buy line in a falling channel built so the dot must split it 4 : 6; position_checks places
+  both sides from the header and asserts no Position tile in the Draw grid; drawing_toolbar_checks' tile list drops
+  them.
+
 2026-12-09 11 US SECTORS ADDED AS SPDR SECTOR FUNDS, NAMED BY SECTOR (879 -> 890). app.js v721, Instruments.txt.
 User: "Are there sector indices from yahoo finaces?", then "Add but name them by sector. But confirm if thier chart
 are close?" (after being told the indices have no history and what the SPDR funds are).
