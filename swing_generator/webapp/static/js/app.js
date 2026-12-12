@@ -6443,7 +6443,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every hourly timeframe', ladderYearlyHourlyOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -9193,27 +9193,27 @@
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
-  // YEARLY LADDERS ON EVERY HOURLY TIMEFRAME, ONCE PER DEVICE (2026-12-12):
-  // a Yearly ladder shown on 1H is also shown on the other hourly timeframes
-  // (2H), split as on 1H (LADDER_HOME_SUB.Y). One with 1H switched off stays
-  // off them. Its chips still turn any off.
-  const LADDER_Y_HOURLY_KEY = 'sp-ladder-yearly-hourly-2026-12-12';
-  function ladderYearlyHourlyOnce() {
-    try { if (localStorage.getItem(sk(LADDER_Y_HOURLY_KEY))) return 0; } catch (_) { return 0; }
-    const all = tabTfs('charts');
-    const add = all.filter(t => t !== '1H' && INTRADAY_TFS.has(t) && (LADDER_HOME_SUB.Y[t] || []).length);
+  // YEARLY LADDERS ON EVERY TIMEFRAME, ONCE PER DEVICE (user, 2026-12-12: "as
+  // a standard yearly ladder should show on all timeframes with its splits"):
+  // every Yearly ladder is switched on for Yearly, Monthly, Daily, 2H and 1H,
+  // split there as LADDER_HOME_SUB.Y says, including ones with a timeframe
+  // switched off before. Its chips still turn any off afterwards.
+  const LADDER_Y_ALL_KEY = 'sp-ladder-yearly-all-2026-12-12';
+  function ladderYearlyAllOnce() {
+    try { if (localStorage.getItem(sk(LADDER_Y_ALL_KEY))) return 0; } catch (_) { return 0; }
+    const want = tabTfs('charts').filter(t => t === 'Y' || (LADDER_HOME_SUB.Y[t] || []).length);
     let n = 0;
-    if (add.length) for (const name of Object.keys(instChannels)) {
+    for (const name of Object.keys(instChannels)) {
       for (const list of Object.values(instChannels[name] || {})) {
         if (!Array.isArray(list)) continue;
         for (const d of list) {
-          if (!d || d.kind !== 'ladder' || ladderHome(d) !== 'Y' || !Array.isArray(d.tfs) || !d.tfs.includes('1H') || add.every(t => d.tfs.includes(t))) continue;
-          d.tfs = all.filter(t => d.tfs.includes(t) || add.includes(t)); n++;
+          if (!d || d.kind !== 'ladder' || ladderHome(d) !== 'Y' || !d.link || (Array.isArray(d.tfs) && d.tfs.join() === want.join())) continue;
+          d.tfs = want.slice(); n++;
         }
       }
     }
     if (n) channelSave();
-    try { localStorage.setItem(sk(LADDER_Y_HOURLY_KEY), String(Date.now())); } catch (_) {}
+    try { localStorage.setItem(sk(LADDER_Y_ALL_KEY), String(Date.now())); } catch (_) {}
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }

@@ -7,15 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-12 YEARLY LADDERS ON 2H, SPLIT AS ON 1H. app.js v725.
+2026-12-12 YEARLY LADDERS ON 2H, SPLIT AS ON 1H; ON EVERY TIMEFRAME AS STANDARD. app.js v725.
 User: "The 1h split for 10% yearly should apply across all hourly time frames" (after a BTCUSD 1H screenshot with
 a Daily ladder's 2% steps and a Yearly ladder's 0.83% steps on top of each other, and asking whether 2H had added
 ladders to 1H / Daily: checked in the browser on the live 2H build, it had not).
 - `LADDER_HOME_SUB.Y` / `LADDER_HOME_SUB_CCY.Y`: every intraday timeframe other than 1H (from the table, today 2H)
   takes 1H's tier: 12 on a standard instrument, 18 on a currency. So a new Yearly ladder shows on 2H too.
-- `ladderYearlyHourlyOnce` (`sp-ladder-yearly-hourly-2026-12-12`, after a sync pull like the other ladder updates):
-  a saved Yearly ladder shown on 1H gets 2H added to its `tfs`; channelSave copies it onto 2H. A Yearly ladder with
-  1H switched off stays off 2H.
+- User, next: "as a standard yearly ladder should show on all timeframes with its splits". `ladderYearlyAllOnce`
+  (`sp-ladder-yearly-all-2026-12-12`, after a sync pull like the other ladder updates): every saved Yearly ladder is
+  switched on for Yearly, Monthly, Daily, 2H and 1H, including ones with a timeframe switched off before;
+  channelSave copies it onto 2H. Its chips still turn any off afterwards.
 - Unchanged: Daily and Monthly ladders stay off 2H; 1H itself; the ladder alerts (sync-worker reads the 1H tiers).
 - Tests: `ladder_yearly_checks.cjs` measures the split on 2H (12, currency 18) and a new ladder's `tfs`;
   `ladder_yearly_hourly_checks.cjs` (app_smoke) checks the once-per-device update.
