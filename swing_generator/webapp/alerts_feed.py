@@ -4,7 +4,8 @@ alerts_feed.py — the Alerts tab's data (2026-09-27, replaced the Signals tab).
 Built at publish from the SAME chart bundles the Charts tab draws, so an alert
 is exactly a marker you can see on a chart:
 
-    B1 / S1   1H and Daily fires
+    B1 / S1   intraday (SIGNAL_TF_INTRADAY: 2H since 2026-12-12, 1H before)
+              and Daily fires
 
 X (a close through a Daily MA that held) and T (a touch that did not) were read
 from the 30m bundle and went with it on 2026-11-11 — see _events_for. The
@@ -33,6 +34,14 @@ import bisect
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
+import os
+import sys
+# The project root, for _active_config (the chart feed has it on the path
+# already; a module imported on its own may not).
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from _active_config import SIGNAL_TF_INTRADAY  # noqa: E402
 
 HORIZONS = (('1h', timedelta(hours=1)), ('1d', timedelta(days=1)), ('1w', timedelta(days=7)))
 # Recent enough to list: intraday alerts from the last 5 calendar days, Daily
@@ -74,8 +83,8 @@ class _Series:
 def _events_for(name: str, bundles: dict, d_fires: list) -> list:
     """Every alert in this instrument's bundles: (tf, kind, period, dir, i, series)."""
     out = []
-    b1h, bd = bundles.get('1H'), bundles.get('D')
-    for tf, b in (('1H', b1h),):
+    b1h, bd = bundles.get(SIGNAL_TF_INTRADAY), bundles.get('D')
+    for tf, b in ((SIGNAL_TF_INTRADAY, b1h),):
         if not b:
             continue
         s = _Series(b, False)
@@ -111,15 +120,15 @@ def _median(v):
 
 
 def build_alerts(built: dict, d_fires: dict, now: datetime | None = None) -> dict:
-    """built = {'1H': {name: bundle}, 'D': {...}} with marks attached."""
+    """built = {SIGNAL_TF_INTRADAY: {name: bundle}, 'D': {...}} with marks attached."""
     now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     names = set()
-    for tf in ('1H', 'D'):
+    for tf in (SIGNAL_TF_INTRADAY, 'D'):
         names |= set(built.get(tf, {}))
 
     ev, acc = [], {}
     base = {}   # (tf, h) -> [n_up, n_down, n]  over every bar: the "anyway" rate
-    for tf in ('1H', 'D'):
+    for tf in (SIGNAL_TF_INTRADAY, 'D'):
         for b in built.get(tf, {}).values():
             s = _Series(b, tf == 'D')
             step = 1 if tf == 'D' else 4   # a sample of bars is plenty
@@ -134,7 +143,7 @@ def build_alerts(built: dict, d_fires: dict, now: datetime | None = None) -> dic
                     k[2] += 1
 
     for name in sorted(names):
-        bundles = {tf: built.get(tf, {}).get(name) for tf in ('1H', 'D')}
+        bundles = {tf: built.get(tf, {}).get(name) for tf in (SIGNAL_TF_INTRADAY, 'D')}
         for tf, kind, p, dr, i, s in _events_for(name, bundles, d_fires.get(name) or []):
             moves = {h: _move(s, i, dr, dt) for h, dt in HORIZONS}
             a = acc.setdefault(f'{tf}|{kind}', {'n': 0, 'h': {h: [] for h, _ in HORIZONS}, 'dir': []})

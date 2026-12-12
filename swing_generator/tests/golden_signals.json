@@ -245,6 +245,153 @@
    }
   ]
  },
+ "AAPL|2H": {
+  "bars": 2046,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2024-12-17",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-01-16",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-01-28",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-02-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-02-13",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-03-05",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-07-22",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-01",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-06",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-02",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-13",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-23",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-15",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "69305e6525dfefd4",
+  "trend_transitions": [
+   {
+    "date": "2024-06-20",
+    "trend": ""
+   },
+   {
+    "date": "2024-12-18",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-01-16",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-01-28",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-02-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-02-13",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-03-05",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-07-22",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-01",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-06",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-20",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-02",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-13",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-23",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-15",
+    "trend": "UPTREND"
+   }
+  ]
+ },
  "AAPL|D": {
   "bars": 2600,
   "fires": [
@@ -1147,6 +1294,126 @@
    },
    {
     "date": "2026-07-03",
+    "trend": "UPTREND"
+   }
+  ]
+ },
+ "BTC-USD|2H": {
+  "bars": 3253,
+  "fires": [
+   {
+    "code": "S1",
+    "date": "2025-11-16",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-02",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-04",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-07",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-21",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-23",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-26",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-06",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-18",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-07-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "7e4e498eaa40f70f",
+  "trend_transitions": [
+   {
+    "date": "2025-10-05",
+    "trend": ""
+   },
+   {
+    "date": "2025-11-16",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-02",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-20",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-04",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-07",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-10",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-22",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-23",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-26",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-06",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-18",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-07-10",
     "trend": "UPTREND"
    }
   ]
@@ -2155,6 +2422,216 @@
    }
   ]
  },
+ "CL=F|2H": {
+  "bars": 3402,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2025-07-18",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-07-22",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-07-28",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-01",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-02",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-16",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-18",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-29",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-28",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-12-04",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-12-08",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-06",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-06",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-08",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-04-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-06",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-05-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "3050cb20f17b3e86",
+  "trend_transitions": [
+   {
+    "date": "2025-05-16",
+    "trend": ""
+   },
+   {
+    "date": "2025-07-18",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-07-22",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-07-28",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-01",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-02",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-16",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-18",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-24",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-29",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-24",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-28",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-12-04",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-12-08",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-06",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-06",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-08",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-04-17",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-24",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-06",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-05-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-20",
+    "trend": "DOWNTREND"
+   }
+  ]
+ },
  "CL=F|D": {
   "bars": 2600,
   "fires": [
@@ -2971,6 +3448,126 @@
    }
   ]
  },
+ "CRWV|2H": {
+  "bars": 1278,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2025-09-29",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-22",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-27",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-04",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-27",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-25",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-27",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-09",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-06-11",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-06-15",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-06-26",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "8ce471f6b094e162",
+  "trend_transitions": [
+   {
+    "date": "2025-03-28",
+    "trend": ""
+   },
+   {
+    "date": "2025-09-29",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-22",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-27",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-04",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-27",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-25",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-27",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-09",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-06-11",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-06-15",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-06-26",
+    "trend": "DOWNTREND"
+   }
+  ]
+ },
  "CRWV|D": {
   "bars": 322,
   "fires": [],
@@ -3377,6 +3974,126 @@
    },
    {
     "date": "2026-07-02",
+    "trend": "UPTREND"
+   }
+  ]
+ },
+ "ETH-USD|2H": {
+  "bars": 3253,
+  "fires": [
+   {
+    "code": "S1",
+    "date": "2025-11-16",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-12-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-12-15",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-02",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-11",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-27",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-01",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-04-02",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-06",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-12",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-07-04",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "8bfca715e81e8bb3",
+  "trend_transitions": [
+   {
+    "date": "2025-10-05",
+    "trend": ""
+   },
+   {
+    "date": "2025-11-16",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-12-10",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-12-15",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-02",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-20",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-27",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-01",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-04-02",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-06",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-12",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-07-04",
     "trend": "UPTREND"
    }
   ]
@@ -4506,6 +5223,216 @@
    }
   ]
  },
+ "EURUSD=X|2H": {
+  "bars": 3278,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2025-08-19",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-20",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-21",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-22",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-25",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-28",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-02",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-05",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-25",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-29",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-02",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-16",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-13",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-27",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-08",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-20",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-19",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-07",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-14",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "1f06742cd6e5e6d0",
+  "trend_transitions": [
+   {
+    "date": "2025-06-20",
+    "trend": ""
+   },
+   {
+    "date": "2025-08-19",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-20",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-20",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-21",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-22",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-25",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-28",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-02",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-05",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-25",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-29",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-02",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-17",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-20",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-13",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-17",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-27",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-08",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-20",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-19",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-08",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-15",
+    "trend": "DOWNTREND"
+   }
+  ]
+ },
  "EURUSD=X|D": {
   "bars": 2600,
   "fires": [
@@ -5511,6 +6438,216 @@
    }
   ]
  },
+ "GC=F|2H": {
+  "bars": 3397,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2025-07-22",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-07-25",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-07-30",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-07-30",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-01",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-19",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-20",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-19",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-21",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-21",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-24",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-13",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-17",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-04-23",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-05-07",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-11",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-05-11",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-12",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-05-12",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-05-13",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "ecd502655cdffb31",
+  "trend_transitions": [
+   {
+    "date": "2025-05-22",
+    "trend": ""
+   },
+   {
+    "date": "2025-07-22",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-07-25",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-07-30",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-07-30",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-01",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-19",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-20",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-17",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-19",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-21",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-21",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-24",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-24",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-13",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-17",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-04-23",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-05-07",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-11",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-05-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-12",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-05-12",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-05-13",
+    "trend": "DOWNTREND"
+   }
+  ]
+ },
  "GC=F|D": {
   "bars": 2600,
   "fires": [
@@ -6298,6 +7435,225 @@
    }
   ]
  },
+ "NVDA|2H": {
+  "bars": 2046,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2024-12-23",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-01-27",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-02-14",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-02-24",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-05-13",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-12-11",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-12-23",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-14",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-15",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-20",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-01-23",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-06",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-13",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-17",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-27",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-10",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-11",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-12",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-06-25",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-07-10",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "cb05d90a0fa627c0",
+  "trend_transitions": [
+   {
+    "date": "2024-06-20",
+    "trend": ""
+   },
+   {
+    "date": "2024-12-23",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-01-27",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-02-14",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-02-25",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-05-13",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-12-11",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-12-23",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-14",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-15",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-20",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-01-23",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-06",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-13",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-17",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-27",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-10",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-10",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-12",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-10",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-06-25",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-07-10",
+    "trend": "UPTREND"
+   }
+  ]
+ },
  "NVDA|D": {
   "bars": 2600,
   "fires": [
@@ -6819,6 +8175,171 @@
    },
    {
     "date": "2026-06-09",
+    "trend": "DOWNTREND"
+   }
+  ]
+ },
+ "TEF.MC|2H": {
+  "bars": 2611,
+  "fires": [
+   {
+    "code": "S1",
+    "date": "2024-11-07",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2024-11-19",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2024-12-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-02-11",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-04-07",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-04-16",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-20",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-28",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-28",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-30",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-27",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-11",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-18",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-23",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-03-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-06-16",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "ab70baccdd19b08c",
+  "trend_transitions": [
+   {
+    "date": "2024-06-20",
+    "trend": ""
+   },
+   {
+    "date": "2024-11-07",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2024-11-20",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2024-12-17",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-02-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-04-07",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-04-16",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-20",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-28",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-28",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-30",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-27",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-12",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-18",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-23",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-03-24",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-06-16",
     "trend": "DOWNTREND"
    }
   ]
@@ -8085,6 +9606,243 @@
    }
   ]
  },
+ "USDJPY=X|2H": {
+  "bars": 3287,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2025-08-18",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-22",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-08-27",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-08-28",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-02",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-05",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-07",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-08",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-11",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-11",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-12",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-15",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-09-18",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-01",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-03",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-05",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-01-23",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-04",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-02-09",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-02-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-04-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-21",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-04-30",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-05-15",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "ff996b836105d8d1",
+  "trend_transitions": [
+   {
+    "date": "2025-06-18",
+    "trend": ""
+   },
+   {
+    "date": "2025-08-18",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-22",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-08-27",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-08-28",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-02",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-05",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-08",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-08",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-11",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-12",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-15",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-09-18",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-01",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-03",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-06",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-01-23",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-04",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-02-09",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-02-24",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-04-17",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-21",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-04-30",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-05-15",
+    "trend": "UPTREND"
+   }
+  ]
+ },
  "USDJPY=X|D": {
   "bars": 2600,
   "fires": [
@@ -8973,6 +10731,189 @@
    }
   ]
  },
+ "^GDAXI|2H": {
+  "bars": 2600,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2024-11-07",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-04-04",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-04-25",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-09-02",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-01",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-10-21",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-10-31",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-03",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-04",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-11-11",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-11-14",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-12-05",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-12-17",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-12-18",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-16",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-06-10",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-06-15",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "be6f2ba491f75b52",
+  "trend_transitions": [
+   {
+    "date": "2024-06-20",
+    "trend": ""
+   },
+   {
+    "date": "2024-11-07",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-04-04",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-04-25",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-09-02",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-01",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-17",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-10-21",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-10-31",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-03",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-04",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-11-11",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-11-14",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-12-05",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-12-18",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-12-18",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-03",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-16",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-06-10",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-06-15",
+    "trend": "UPTREND"
+   }
+  ]
+ },
  "^GDAXI|D": {
   "bars": 2600,
   "fires": [
@@ -9693,6 +11634,63 @@
    },
    {
     "date": "2026-02-27",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2026-04-09",
+    "trend": "UPTREND"
+   }
+  ]
+ },
+ "^GSPC|2H": {
+  "bars": 2046,
+  "fires": [
+   {
+    "code": "B1",
+    "date": "2024-12-24",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2025-02-27",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2025-05-12",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "S1",
+    "date": "2026-03-03",
+    "status": "Trend breakdown \u2014 S1: price crossed below all MAs (MA50\u2013MA500)"
+   },
+   {
+    "code": "B1",
+    "date": "2026-04-09",
+    "status": "Trend breakout \u2014 B1: price crossed above all MAs (MA50\u2013MA500)"
+   }
+  ],
+  "hash": "50968f7cecfe78ed",
+  "trend_transitions": [
+   {
+    "date": "2024-06-20",
+    "trend": ""
+   },
+   {
+    "date": "2024-12-26",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2025-02-27",
+    "trend": "DOWNTREND"
+   },
+   {
+    "date": "2025-05-12",
+    "trend": "UPTREND"
+   },
+   {
+    "date": "2026-03-03",
     "trend": "DOWNTREND"
    },
    {

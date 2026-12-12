@@ -81,6 +81,8 @@ MAX_PENETRATION_DAILY = 0.020  # 2.0%  (was 1.5%)
 # contract — the same "recent enough to still matter" intent, read on the
 # faster bar.
 SIGNAL_LOOKBACK_1H     = 120
+# 2H (signals since 2026-12-12): the same ~17 sessions as 1H's 120 bars.
+SIGNAL_LOOKBACK_2H     = 60
 SIGNAL_LOOKBACK_4H     = 60
 SIGNAL_LOOKBACK_DAILY  = 20
 # Weekly bars are slow: 12 bars is a quarter, which is how long a weekly setup
@@ -94,6 +96,10 @@ SIGNAL_LOOKBACK_15M    = 96    # one 24h day of 15m bars
 SIGNAL_LOOKBACK_30M    = 48    # one 24h day of 30m bars
 FIFTEEN_MIN_SIGNAL_CODES      = ('B1', 'S1')
 FIFTEEN_MIN_SIGNAL_LIVE_HOURS = 24
+# How long an intraday B1/S1 stays live, by column prefix. 1H: 24 hours. 2H
+# (user, 2026-12-12, asked "24 hours (12 bars) or 24 bars (48 hours)": "keep
+# 48"): 48 hours.
+SIGNAL_LIVE_HOURS = {'h1_': FIFTEEN_MIN_SIGNAL_LIVE_HOURS, 'h2_': 48}
 # 30m bars are RESAMPLED from the 5m download (2026-09-29, user: "replace 15
 # with 30m" — 15m had replaced 5m on 2026-09-25). Six 5m bars make one 30m bar.
 # A session opening on a quarter hour (xx:15/xx:45) starts with a short bar.
@@ -430,7 +436,7 @@ RETIRED_FILE = os.path.join(OUTPUT_DIR, 'retired_instruments.json')
 # 30m (2026-09-29, replaced 15m): a day holds up to 48 thirty-minute bars.
 # 1H (2026-09-27, back with the hourly download): up to 24 bars a day.
 # 4H (2026-09-29, back, resampled from the hourly download): up to 6 a day.
-INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h4_'}
+INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h4_'}
 
 # THE timeframe table — every timeframe the app knows, ONE row each, ordered
 # fast to slow. To switch a timeframe off, set `enabled` to False; the run,
@@ -448,6 +454,8 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h4_'}
 #   builder   the chart_feed function that builds its chart from the local
 #             cache (the hourly run, and server.py for M; publish_htf.py
 #             builds M from the whole Yahoo history instead)
+#   hidden    computed and built as usual, but not in the app's list (so no
+#             chart button, alerts, setups or trend reads in the app)
 #
 # Weekly has no row: its chart was removed on 2026-11-16 (user: "Delete
 # weekly no more hiding") and its dormant code deleted the same day.
@@ -459,14 +467,17 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h4_'}
 # 30m, 2H, 4H, 12H, 3D, W were deleted) cannot be switched back on here alone:
 # restore its code from git history first. History: CHANGE_NOTES.md.
 TIMEFRAME_TABLE = (
+    # 1H HIDDEN (user, 2026-12-12: "hide 1h on the app ... the signals move to
+    # 2h"; asked, "Keep hidden"): its h1_ signal columns and its chart are
+    # still computed every run, so bringing it back is this one switch.
     {'code': '1H', 'prefix': 'h1_', 'label': '1H', 'name': 'Hourly', 'bar': 'hourly bars', 'bar_short': '25-bar',
-     'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_1h', 'enabled': True},
-    # 2H (user, 2026-12-11: chart only, "Drop-down under 1H"): no signals,
-    # built each hourly run from the 1H feed in bars counted from each
-    # session's open (chart_feed.build_2h). Its row sits after 1H, so the
-    # chart's timeframe menu and ‹ › list it straight under 1H.
-    {'code': '2H', 'prefix': '', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True},
+     'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_1h', 'enabled': True, 'hidden': True},
+    # 2H (user, 2026-12-11: chart only, "Drop-down under 1H"; signals from
+    # 2026-12-12, taking over 1H's): built each hourly run from the 1H feed in
+    # bars counted from each session's open (chart_feed.build_2h, main.py
+    # _compute_2h_state). The app's intraday signal timeframe (SIGNAL_TF_INTRADAY).
+    {'code': '2H', 'prefix': 'h2_', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
+     'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True, 'hours': 2},
     {'code': 'D', 'prefix': '', 'label': 'Daily', 'name': 'Daily', 'bar': 'days', 'bar_short': '25-day',
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
     {'code': 'M', 'prefix': '', 'label': 'Monthly', 'name': 'Monthly', 'bar': 'months', 'bar_short': '25-month',
@@ -488,6 +499,8 @@ def derive_timeframes(table=TIMEFRAME_TABLE) -> dict:
         'enabled': enabled,
         # Signal timeframes the run computes: (code, prefix), fast to slow.
         'signal': tuple((t['code'], t['prefix']) for t in enabled if t['signals']),
+        # ...and those the app shows (alerts, setups, trend reads): not hidden.
+        'shown_signal': tuple(t['code'] for t in enabled if t['signals'] and not t.get('hidden')),
         # Charts built by the hourly run / by tools/publish_htf.py: code -> builder.
         'run_charts': {t['code']: t['builder'] for t in enabled if t['chart'] == 'run'},
         'htf_charts': {t['code']: t['builder'] for t in enabled if t['chart'] == 'htf'},
@@ -496,7 +509,7 @@ def derive_timeframes(table=TIMEFRAME_TABLE) -> dict:
         'app': [{'code': t['code'], 'prefix': t['prefix'], 'label': t['label'],
                  'name': t.get('name', t['label']), 'bar': t['bar'],
                  'barShort': t['bar_short'], 'signals': t['signals'], 'intraday': t['intraday'],
-                 **({} if t['signals'] else {'chartOnly': True})} for t in enabled],
+                 **({} if t['signals'] else {'chartOnly': True})} for t in enabled if not t.get('hidden')],
     }
 
 
@@ -505,6 +518,15 @@ ENABLED_TIMEFRAMES = _TF['enabled']
 # Every consumer that loops over signal timeframes (column emission, context
 # modifiers, the ledger, the backtest) reads TIMEFRAMES rather than restating it.
 TIMEFRAMES = _TF['signal']
+# The signal timeframes the app shows, fast to slow (2H and D since 2026-12-12).
+SHOWN_SIGNAL_TFS = _TF['shown_signal']
+# The app's intraday signal timeframe: its alerts, setups, entries and trend
+# read (2H since 2026-12-12; 1H before). Every module that meant "the hourly
+# signal chart" reads this, not a literal.
+SIGNAL_TF_INTRADAY = next(t['code'] for t in ENABLED_TIMEFRAMES
+                          if t['code'] in SHOWN_SIGNAL_TFS and t['intraday'])
+# Its bar length in hours (a bar is final this long after its start).
+SIGNAL_TF_HOURS = next(t.get('hours', 1) for t in ENABLED_TIMEFRAMES if t['code'] == SIGNAL_TF_INTRADAY)
 RUN_CHART_BUILDERS = _TF['run_charts']
 HTF_CHART_BUILDERS = _TF['htf_charts']
 
@@ -600,8 +622,11 @@ OUTPUT_COLUMNS = [
     'instrument_name', 'group', 'sector', 'industry', 'asset_class', 'signal_rule_version',
     # ── Daily (full signals + indicators — unprefixed, same engine as 4H) ──
     *_tf_signal_columns(''),
-    # ── 1H (B1/S1 only, see TIMEFRAMES). m30_ and h4_ went 2026-11-11. ──
+    # ── 1H (B1/S1 only, see TIMEFRAMES; hidden in the app since 2026-12-12).
+    # m30_ and h4_ went 2026-11-11. ──
     *_tf_signal_columns('h1_'),
+    # ── 2H (B1/S1 only, the app's intraday signals since 2026-12-12) ──
+    *_tf_signal_columns('h2_'),
     'pct_1d', 'pct_1w', 'pct_1m', 'pct_1y',
     'neutral_oscillation', 'ma_fast_cross_count', 'new_trend_flag',
     'key_level_price', 'key_level_type', 'key_level_date',

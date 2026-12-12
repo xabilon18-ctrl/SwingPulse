@@ -59,7 +59,8 @@ FIXTURE_TICKERS = ['AAPL', 'NVDA', 'BTC-USD', 'ETH-USD', 'EURUSD=X',
 # Every signal timeframe in config.TIMEFRAMES must be pinned here or listed as
 # unpinned with the reason — check_coverage() fails otherwise.
 # 4H (pinned) and 30m (unpinned: no 5m fixture) left production 2026-11-11.
-PINNED_TFS   = ('D', '1H')
+# 2H (signals from 2026-12-12) is pinned on the same hourly fixtures.
+PINNED_TFS   = ('D', '1H', '2H')
 UNPINNED_TFS = {}
 
 _DAILY_BARS  = 2600   # fixture size: enough for MA500 + years of signals
@@ -98,7 +99,7 @@ def make_fixtures() -> None:
 # ---------------------------------------------------------------------------
 def _signal_frame(ticker: str, tf: str):
     """Signal columns for one fixture, from the functions production calls."""
-    from main import _daily_signal_frame, _intraday_signal_frame, _frame_1h
+    from main import _daily_signal_frame, _intraday_signal_frame, _frame_1h, _frame_2h
     if tf == 'D':
         return _daily_signal_frame(pd.read_parquet(_fixture_path(ticker, 'D')))
     hourly = pd.read_parquet(_fixture_path(ticker, '1h'))
@@ -106,6 +107,9 @@ def _signal_frame(ticker: str, tf: str):
         # tf '1h' and asset_class as _compute_1h_state passes them; class only
         # moves signal_confidence, which the golden excludes.
         return _intraday_signal_frame(_frame_1h(hourly), '1h', 'Equity')
+    if tf == '2H':
+        # As _compute_2h_state: the 1H frame in session-anchored 2-hour bars.
+        return _intraday_signal_frame(_frame_2h(hourly), '2h', 'Equity')
     raise ValueError(f'no golden frame for timeframe {tf!r}')
 
 

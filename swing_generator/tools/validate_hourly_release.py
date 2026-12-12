@@ -63,42 +63,40 @@ def read(relative):
     return json.loads(raw)
 
 rows = read('signals.json')['data']
-assert rows and all('h1_primary_signal' in r and 'h1_close' in r for r in rows)
-assert all(r['h1_primary_signal'] in ('', 'B1', 'S1') for r in rows)
+# 1H keeps computing its B1/S1 columns, hidden in the app; 2H's are the app's
+# intraday signals since 2026-12-12.
+for pre in ('h1_', 'h2_'):
+    assert rows and all(f'{pre}primary_signal' in r and f'{pre}close' in r for r in rows), f'{pre} columns missing'
+    assert all(r[f'{pre}primary_signal'] in ('', 'B1', 'S1') for r in rows), f'{pre} signal other than B1/S1'
 index = read('chart/index.json')
 trends = read('trend_channels.json')['tf']
-assert all(tf in trends for tf in ('1H', 'D'))
+assert all(tf in trends for tf in ('2H', 'D'))
 # 30m removed 2026-11-11: no trend read, chart events, alerts or columns.
 assert '30m' not in trends, '30m trend read is back'
 assert '30m' not in index.get('events_by_tf', {}), '30m chart events are back'
 assert not any(k.startswith(('m30_', 'h4_')) for k in rows[0]), '30m/4H columns are back'
-# 4H removed 2026-11-04 as a signal timeframe and its chart for good on
-# 2026-11-20. 2H is back as a CHART ONLY on 2026-12-11 (checked below).
-assert '4H' not in trends and '2H' not in trends, '2H/4H trend read: they are charts only'
-assert not {'2H', '4H'} & set(index.get('events_by_tf', {})), '2H/4H chart events: they are charts only'
-assert len(trends['1H']) >= len(rows) * 0.8, 'Hourly chart coverage below 80%; stopping release'
+# 4H removed for good on 2026-11-20. 1H is hidden since 2026-12-12: no trend
+# read, chart events or alerts (its chart is still built).
+assert '4H' not in trends and '1H' not in trends, '1H/4H trend read: 1H is hidden, 4H removed'
+assert not {'1H', '4H'} & set(index.get('events_by_tf', {})), '1H/4H chart events: 1H is hidden, 4H removed'
+assert len(trends['2H']) >= len(rows) * 0.8, '2-hour chart coverage below 80%; stopping release'
 alerts = read('alerts.json')
-assert all(e[1] in ('1H', 'D') for e in alerts['ev'])
-name = next(iter(trends['1H']))
+assert all(e[1] in ('2H', 'D') for e in alerts['ev']), 'An alert on a timeframe other than 2H / Daily'
+name = next(iter(trends['2H']))
 cid = index['chunks'][name]
-chunk = read(f'chart/1H/{cid}.json')
-bundle = chunk['data'][name]
-assert bundle['p'] in ([50, 250], [50, 250, 500])
-assert bundle['t'] and 'sg' in bundle and 'xm' in bundle
+bundle = read(f'chart/2H/{cid}.json')['data'][name]
+assert bundle['p'] in ([50], [50, 250], [50, 250, 500]), '2H ribbon is not 50/250/500'
+assert bundle['t'] and 'sg' in bundle and 'xm' in bundle and 'context' in bundle, '2H chart without its signals'
 assert all(code in ('B1', 'S1') for _, code in bundle['sg'])
-# 2H chart (back 2026-12-11, chart only): built for the same instrument,
-# session-anchored bars counted from the 1H feed, the exact ribbon, and fewer
-# bars per day than 1H.
-for tf, per_hour in (('2H', 2),):
-    tf_bundle = read(f'chart/{tf}/{cid}.json')['data'].get(name)
-    assert tf_bundle and tf_bundle['t'], f'{tf} chart missing for {name}'
-    assert tf_bundle['p'] in ([50], [50, 250], [50, 250, 500]), f'{tf} ribbon is not 50/250/500'
-    assert 'sg' not in tf_bundle and 'context' not in tf_bundle, f'{tf} carries signals; it is chart only'
-    # The TYPICAL spacing: a bar starts at its first hourly bar, so a hole in
-    # the hourly feed can put one start closer to the last.
-    stamps = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in tf_bundle['t'][-60:]]
-    gaps = sorted((b - a).total_seconds() / 3600 for a, b in zip(stamps, stamps[1:]))
-    assert gaps and gaps[len(gaps) // 2] >= per_hour - 1e-9, f'{tf} bars typically under {per_hour}h apart: {gaps[:5]}'
+# Session-anchored bars counted from the 1H feed: the TYPICAL spacing is 2
+# hours (a bar starts at its first hourly bar, so a hole in the hourly feed
+# can put one start closer to the last).
+stamps = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in bundle['t'][-60:]]
+gaps = sorted((b - a).total_seconds() / 3600 for a, b in zip(stamps, stamps[1:]))
+assert gaps and gaps[len(gaps) // 2] >= 2 - 1e-9, f'2H bars typically under 2h apart: {gaps[:5]}'
+# The hidden 1H chart is still built.
+h1 = read(f'chart/1H/{cid}.json')['data'].get(name)
+assert h1 and h1['t'] and 'context' not in h1, '1H chart missing, or still carrying signal context'
 if args.live:
     template = (ROOT / 'webapp' / 'templates' / 'index.html').read_text()
     expected_asset = re.search(r'app\.js\?v=\d+', template).group(0)
@@ -113,12 +111,12 @@ if args.live:
         # injects (config.TIMEFRAME_TABLE -> window.SP_TIMEFRAMES, 2026-11-11),
         # so the released page is recognised by that table, not by button markup.
         codes = live_timeframes(html)
-        if codes is not None and '1H' in codes and expected_asset in html:
+        if codes is not None and '2H' in codes and expected_asset in html:
             assert '30m' not in codes, 'Retired 30m control remains live'
             assert '4H' not in codes, 'Retired 4H control remains live'
-            assert '2H' in codes, '2H chart missing from the live timeframe table'
+            assert '1H' not in codes, 'Hidden 1H is in the live timeframe table'
             break
         assert time.monotonic() < deadline, 'Live UI is still the previous build'
         print('Waiting for the new Pages assets to reach the production URL', flush=True)
         time.sleep(5)
-print(f'PASS: {len(rows)} instruments, {len(trends["1H"])} hourly charts, 2H chart only, no 4H, B1/S1 markers, alerts and trend payloads')
+print(f'PASS: {len(rows)} instruments, {len(trends["2H"])} 2-hour charts with signals, 1H hidden, no 4H, B1/S1 markers, alerts and trend payloads')

@@ -1,8 +1,9 @@
-// Live last candle on 1H and Daily (user, 2026-11-23: "price feed changes
-// must happen on open chart", then "Do the smaller version, 1H and Daily").
+// Live last candle on 2H and Daily (user, 2026-11-23: "price feed changes
+// must happen on open chart", then "Do the smaller version, 1H and Daily";
+// 2H since 1H was hidden, 2026-12-12: "keep the 2h active bar updated").
 // The fixture's bars are old, so each page here serves TEST's Daily bundle
-// with its last bar re-dated, its 1H bundle with a forming hour for the
-// current hour, a quote, and a live relay whose price the test sets.
+// with its last bar re-dated, its 2H bundle with a forming bar for the
+// current two hours, a quote, and a live relay whose price the test sets.
 // Checks: today's open Daily bar and the forming hour follow the live price
 // (close, high, MA end points), on the full-screen chart; a price off
 // the candle's level changes nothing; yesterday's closed bar takes no live
@@ -20,7 +21,7 @@ module.exports = async browser => {
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
   const yesterday = new Date(now.getTime() - 864e5).toISOString().slice(0, 10);
-  const hour = new Date(Math.floor(now.getTime() / 36e5) * 36e5);
+  const hour = new Date(Math.floor(now.getTime() / 72e5) * 72e5);   // the 2H bar in progress
   const fmtHour = d => d.toISOString().slice(0, 13).replace('T', ' ') + ':00';
   const read = rel => {
     const file = path.join(dataDir, rel);
@@ -44,7 +45,7 @@ module.exports = async browser => {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: { TEST: {
           p: s.dailyClose, pc: s.dailyClose, t: new Date(Date.now() - 600e3).toISOString(), y: 'TEST-Y' } } }) });
       let body = read(rel);
-      if (/^chart\/(D|1H)\/\d+\.json$/.test(rel)) {
+      if (/^chart\/(D|2H)\/\d+\.json$/.test(rel)) {
         const chunk = JSON.parse(body), b = chunk.data && chunk.data.TEST;
         if (b) {
           const n = b.t.length;
@@ -52,7 +53,7 @@ module.exports = async browser => {
             b.t[n - 1] = lastDay;
           } else {
             s.hourClose = b.c[n - 1];
-            b.forming = { t: fmtHour(hour), closes_at: new Date(hour.getTime() + 36e5).toISOString().replace('.000', ''),
+            b.forming = { t: fmtHour(hour), closes_at: new Date(hour.getTime() + 72e5).toISOString().replace('.000', ''),
               o: s.hourClose, h: s.hourClose, l: s.hourClose, c: s.hourClose, m: b.m.map(x => x[x.length - 1]) };
           }
         }
@@ -113,12 +114,12 @@ module.exports = async browser => {
   await waitClose(s.page, down, '#chartFull .reel-chart');
   assert.equal((await lastBar(s.page, '#chartFull .reel-chart')).t, today);
 
-  // 1H: the forming hour follows the live price.
-  await s.page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
+  // 2H: the forming bar follows the live price.
+  await s.page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
   await s.page.waitForFunction(() => {
     const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b;
     // The forming hour is on the whole bundle; ctx.b is the window on screen
-    // (reelSlice), which keeps only the bars. The 1H opening view is last
+    // (reelSlice), which keeps only the bars. The 2H opening view is last
     // month plus this one, so early in a month it is shorter than the
     // fixture's history and ctx.b is a slice without `forming` (2026-12-01:
     // this wait timed out on the 1st while the chart showed the hour).
@@ -130,10 +131,10 @@ module.exports = async browser => {
   await poll(s.page);
   await waitClose(s.page, h1);
   const hb = await lastBar(s.page);
-  assert.equal(hb.t, fmtHour(hour), 'the forming hour is the last candle');
+  assert.equal(hb.t, fmtHour(hour), 'the forming 2H bar is the last candle');
   assert.equal(hb.h, h1, 'its high widens to the live price');
   // ...with the dot, and no time-left box under the price tag (removed 2026-11-27).
-  assert.equal(await s.page.locator('#chartFull .reel-live-mark').count() > 0, true, 'the forming hour has its dot');
+  assert.equal(await s.page.locator('#chartFull .reel-live-mark').count() > 0, true, 'the forming 2H bar has its dot');
   assert.equal(await s.page.locator('#chartFull .reel-live-left, #chartFull [data-live-left]').count(), 0, 'no countdown under the price tag');
   await s.context.close();
 

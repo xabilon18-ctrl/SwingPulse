@@ -39,7 +39,7 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
   await tb.locator('[data-act="draw-stack"][data-dir="up"][data-d="1"]').click();
   const d = await stored();
   assert.ok(d && d.moves === true, 'the ladder is saved with Move % on');
-  assert.ok(d.link && d.home === 'Y' && d.tfs.includes('1H'), 'a Yearly ladder carries it to 1H: ' + JSON.stringify(d && d.tfs));
+  assert.ok(d.link && d.home === 'Y' && d.tfs.includes('2H'), 'a Yearly ladder carries it to 2H: ' + JSON.stringify(d && d.tfs));
   let m = await moves();
   assert.ok(m.length >= 5, 'Yearly: a move label in most gaps: ' + JSON.stringify(m));
   for (const x of m) {
@@ -63,7 +63,7 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
   await page.locator('#chartFull [data-act="channel"]').click();
   await close();
 
-  for (const tf of ['1H']) {
+  for (const tf of ['2H']) {
     await openFull(tf);
     let got = await moves();
     // Zoom the price scale OUT until at least one 10% gap's middle is on screen.
@@ -82,5 +82,5 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
     }
     await close();
   }
-  console.log('PASS: ladder Move % labels each 10% gap on Y and 1H');
+  console.log('PASS: ladder Move % labels each 10% gap on Y and 2H');
 };

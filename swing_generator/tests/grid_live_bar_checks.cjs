@@ -52,13 +52,13 @@ module.exports = async browser => {
   });
   const poll = () => page.clock.fastForward(31000);
 
-  await openChart(page, 'TEST', '1H');
+  await openChart(page, 'TEST', '2H');
   await page.locator('#chartFull [data-act="tf-menu"]').click();
   const sw = page.locator('.reel-tf-menu [data-act="ov-htf"][data-tf="D"]');
   if (await sw.getAttribute('aria-checked') !== 'true') await sw.click();
   await page.locator('#chartFull [data-act="tf-menu"]').click();
   await page.waitForFunction(() => document.querySelector('#chartFullHost .reel-ov polyline'), null, { timeout: 30000 });
-  assert.ok((await grid()).lines > 0, '1H with the Daily overlay has its grid');
+  assert.ok((await grid()).lines > 0, '2H with the Daily overlay has its grid');
 
   const today = new Date().toISOString().slice(0, 10);
   for (const step of ['Daily', 'after a live poll', 'closed and reopened', 'reopened, after a poll']) {

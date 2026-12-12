@@ -36,7 +36,7 @@ async function open(page,width){
   if(live)await require('./live_page_build.cjs')(page,url,{reload:load});
   await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
   // The chart screen: full screen below 1024px, the workspace above (no
   // Charts tab or small cards since 2026-11-27).
   await ready(page);
@@ -143,7 +143,7 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    const weights={};await page.locator('#chartFull [data-act="channel"]').click();
    const toolbar=page.locator('#chartFull .reel-toolbar');
    // The Ladder tool is on the Yearly chart only (2026-12-12), so it is
-   // weighed there; a Yearly ladder shows on 1H too, where it is read again
+   // weighed there; a Yearly ladder shows on 2H too, where it is read again
    // after expanding.
    const weigh=async(kind,selector)=>{
     if(await toolbar.evaluate(e=>e.classList.contains('is-collapsed')))await toolbar.locator('.reel-draw-fold').click();
@@ -164,25 +164,25 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
     if(kind!=='ladder')await toolbar.locator('[data-act="draw-delete"]').click();
    };
    for(const [kind,selector] of Object.entries({channel:'.reel-ch-edge',trend:'.reel-ch-edge',hline:'.reel-ch-edge',vline:'.reel-ch-edge',circle:'.reel-circle',triangle:'.reel-tri',entry:'.reel-entry',buy:'.reel-entry',sell:'.reel-entry'}))await weigh(kind,selector);
-   assert.equal(await toolbar.locator('[data-kind="ladder"]').count(),0,'no Ladder tool on 1H');
+   assert.equal(await toolbar.locator('[data-kind="ladder"]').count(),0,'no Ladder tool on 2H');
    await toolbar.locator('[data-act="draw-done"]').click();
    await toTf(page,'Y');
    await page.locator('#chartFull [data-act="channel"]').click();
    await weigh('ladder','.reel-ladder:not(.reel-ladder-key)');
    await toolbar.locator('[data-act="draw-done"]').click();
-   await toTf(page,'1H');
-   // On 1H a Yearly ladder is split (12 steps a 10%), so its lines are drawn
+   await toTf(page,'2H');
+   // On 2H a Yearly ladder is split (12 steps a 10%), so its lines are drawn
    // at the split widths: read those, and the same after expanding.
-   const ladderOn1H='.reel-ladder.reel-ladder-daily:not(.reel-ladder-key)',ladder1H=await widthOf(page,ladderOn1H);
+   const ladderOnHourly='.reel-ladder.reel-ladder-daily:not(.reel-ladder-key)',ladderHourly=await widthOf(page,ladderOnHourly);
    const normalAxis=await axis(page);noOverlap(normalAxis);
    const channels=await page.evaluate(()=>localStorage.getItem('sp-channels'));
    const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('sp-overlay')));
-   assert.equal(prefs.nativeW['1H'],1);assert.equal(prefs.maW.D,.6);assert.equal(prefs.proj.w,.6);
+   assert.equal(prefs.nativeW['2H'],1);assert.equal(prefs.maW.D,.6);assert.equal(prefs.proj.w,.6);
    await page.screenshot({path:`${out}/${w}-thin.png`});
    console.log(`READABILITY_IMAGE_${w}=`+(await page.screenshot({type:'jpeg',quality:60})).toString('base64'));
    if(w>=1024){
     await page.locator('[data-act="desktop-expand"]').click();await ready(page);noOverlap(await axis(page));
-    assert.equal(await widthOf(page,'.reel-native-ma'),native[0]);assert.equal(await widthOf(page,ladderOn1H),ladder1H);
+    assert.equal(await widthOf(page,'.reel-native-ma'),native[0]);assert.equal(await widthOf(page,ladderOnHourly),ladderHourly);
     await page.keyboard.press('Escape');await ready(page);
    }else{
     // Closed and opened again (it reopens on the chart last looked at).

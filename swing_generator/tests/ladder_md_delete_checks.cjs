@@ -59,7 +59,7 @@ module.exports = async function checkLadderMdDelete(page) {
   for (const tf of ['Y', 'M', 'D', '2H', '1H'])
     assert.deepEqual((got[tf] || []).find(d => d.link === 'Lh').tfs, ['1H', '2H'], tf + ': the 1H / 2H ladder still shows on 1H and 2H only');
   const y = (got.Y || []).find(d => d.link === 'Lyr');
-  assert.ok(y && y.home === 'Y' && y.p1 === 60 && y.tfs.join() === '1H,2H,D,M,Y', 'the Yearly ladder is unchanged: ' + JSON.stringify(y));
+  assert.ok(y && y.home === 'Y' && y.p1 === 60 && y.tfs.join() === '2H,D,M,Y', 'the Yearly ladder is kept, on the timeframes the app shows (1H hidden): ' + JSON.stringify(y));
   assert.equal((got['1H'] || []).filter(x => x.kind === 'trend').length, 1, 'other drawings are untouched');
   // Once only: a ladder put on Daily after it (as an older device's sync
   // might) survives a reload.

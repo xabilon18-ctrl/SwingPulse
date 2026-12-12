@@ -15,9 +15,9 @@ module.exports = async function checkChartFraming(page, name = 'TEST') {
     });
   };
   const near = (a,b,label) => assert.ok(Math.abs(a-b) <= Math.max(Math.abs(b)*0.015,1e-9),label+': '+a+' vs '+b);
-  for (const tf of ['1H','D']) {   // 4H removed 2026-11-04
+  for (const tf of ['2H','D']) {   // 4H removed 2026-11-04; 1H hidden 2026-12-12
     // Changing timeframe clears transient zoom/pan but restores saved views.
-    await openChart(page, name, tf==='D'?'1H':'D');
+    await openChart(page, name, tf==='D'?'2H':'D');
     await openChart(page, name, tf);
     const host=page.locator('#chartFull .reel-chart');
     const opened=await read(host);
@@ -25,7 +25,7 @@ module.exports = async function checkChartFraming(page, name = 'TEST') {
       // Daily (years) on every market is priced 'all'
       // (REEL_FRAME_VIEW, 2026-10-22): every candle in view fits, with a
       // margin either side.
-      // 1H ('centre') falls through to the centred check below.
+      // 2H ('centre') falls through to the centred check below.
       assert.ok(opened.lo < opened.barLo && opened.hi > opened.barHi,
         tf+' fits every candle in view: '+JSON.stringify([opened.lo, opened.barLo, opened.barHi, opened.hi]));
     } else if (opened.lo === 0) {
@@ -121,5 +121,5 @@ module.exports = async function checkChartFraming(page, name = 'TEST') {
     assert.equal(await slots(),before,'after a data refresh, a drag keeps the saved window width');
     await page.locator('#chartFull [data-act="chart-full-close"]').click();
   }
-  console.log('PASS: 1H/Daily default full-screen framing and saved-frame restoration');
+  console.log('PASS: 2H/Daily default full-screen framing and saved-frame restoration');
 };

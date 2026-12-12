@@ -38,8 +38,9 @@ module.exports = async function checkLadderYearlyHourly(page) {
   const got = await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   const tfsOf = (tf, link) => ((got[tf] || []).find(d => d && d.link === link) || {}).tfs;
   for (const tf of ['1H', 'D', 'M', 'Y']) {
-    assert.deepEqual(tfsOf(tf, 'Lyr'), ['1H', '2H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
-    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['1H', '2H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with 1H off is switched back on everywhere');
+    // Every timeframe the app shows: 1H is hidden since 2026-12-12.
+    assert.deepEqual(tfsOf(tf, 'Lyr'), ['2H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
+    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['2H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
     assert.equal(tfsOf(tf, 'Lmon'), undefined, tf + ': a Monthly ladder is not made Yearly (it is deleted)');
     assert.equal(tfsOf(tf, 'Lday'), undefined, tf + ': a Daily ladder is not made Yearly (it is deleted)');
   }
