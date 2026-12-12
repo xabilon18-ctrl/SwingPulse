@@ -24,6 +24,15 @@ drawings that live only on 1H are left there ("leave hidden on 1"), not copied t
 - Confidence on 2H is the fixed intraday 'standard' (no 2H tier in `confidence_map.json`); alerts' "1h"
   follow-through horizon reads the next 2H bar.
 
+2026-12-12 RELEASE FIX: THE READABILITY CHECK WEIGHS THE LADDER ON YEARLY. Test only, no app change.
+The main release of the Yearly-only ladders (#339) stopped before production at 03:21 SAST:
+`chart_readability_browser.cjs` (run only on main, against the release-check preview, so PR CI never ran it)
+picked the Ladder tool on the 1H chart, where it no longer exists. The check now weighs the nine other tools
+on 1H, asserts no Ladder tool there, weighs the ladder on Yearly, and after Expand compares the ladder's 1H
+split-line width (`.reel-ladder-daily`, wider by design) with the same line before expanding. A new `toTf`
+waits for the NEW chart after a timeframe switch: `ready()` alone passed on the old chart still showing.
+Run this check locally before changing ladders or drawing tools.
+
 2026-12-12 ONLY YEARLY LADDERS; MONTHLY AND DAILY LADDERS DELETED. app.js v726, drawing-toolbar.js v23.
 User, after "How many ladders are there" (Daily, Monthly, Yearly): "Remove last two", and asked hide or delete:
 "Delete". Applies to both ladder sets (the standard and currency splits of the Yearly ladder are unchanged).
