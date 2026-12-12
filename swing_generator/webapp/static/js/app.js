@@ -6150,6 +6150,7 @@
     activeChannel, channelsFor, chKey, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, DRAW_BOLDABLE, ladderStack: (d, dir) => ladderStack(d, dir),
     getTimeframe: () => timeframe, getEditing: () => reel.editing, zeroShown: name => reelZeroShown(name),
     chartTfs: () => tabTfs('charts'), drawShownTfs, posPropsHtml: (d, name) => posPropsHtml(d, name),
+    ladderToolOn: () => timeframe === LADDER_DRAW_TF,
   });
   const drawToolsCollapsed = drawingToolbar.collapsed, drawAddOpen = drawingToolbar.addOpen;
   function reelZeroShown(name) { const lk = reel.lockY.get(name); return !!(lk && lk._zero); }
@@ -6443,7 +6444,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -9193,6 +9194,43 @@
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
+  // ONLY YEARLY LADDERS (user, 2026-12-12: "The only ladder should be the
+  // yearly", then of the Daily and Monthly ladders: "Remove last two",
+  // "Delete"). New ladders are drawn on Yearly only (the tool is offered
+  // there alone, channelAdd refuses elsewhere); the sync worker alerts on no
+  // other kind.
+  const LADDER_DRAW_TF = 'Y';
+  // ONCE PER DEVICE, after a sync pull like the other ladder updates: every
+  // Monthly ladder (`home: 'M'`) and Daily ladder (linked, shown on Daily, no
+  // home; or any other non-Yearly ladder shown on the Daily or Monthly
+  // chart) is deleted with all its linked copies. It saves like any edit, so the
+  // deletions reach the other devices as the newer edit of those charts.
+  // Yearly ladders, and a ladder drawn on its own on 1H / 2H, are not touched.
+  const LADDER_MD_DEL_KEY = 'sp-ladder-md-delete-2026-12-12';
+  // A ladder SHOWN on the Daily or Monthly chart that is not Yearly is one of
+  // them (its whole link goes). Every linked drawing keeps a hidden copy in
+  // every timeframe's list (channelLinkSync): a ladder drawn on 1H and
+  // linked to 2H has one on Daily too, and is not deleted for it.
+  const ladderIsMonthlyOrDaily = (d, tf) => !!(d && d.kind === 'ladder' && ladderHome(d) !== 'Y'
+    && (ladderHome(d) === 'M' || ladderIsDaily(d) || ((tf === 'M' || tf === 'D') && drawShownOn(d, tf))));
+  function ladderMonthlyDailyDeleteOnce() {
+    try { if (localStorage.getItem(sk(LADDER_MD_DEL_KEY))) return 0; } catch (_) { return 0; }
+    let n = 0;
+    for (const name of Object.keys(instChannels)) {
+      const per = instChannels[name] || {};
+      const links = new Set();
+      for (const tf of Object.keys(per)) for (const d of Array.isArray(per[tf]) ? per[tf] : []) if (ladderIsMonthlyOrDaily(d, tf) && d.link) links.add(d.link);
+      for (const tf of Object.keys(per)) {
+        if (!Array.isArray(per[tf])) continue;
+        const keep = per[tf].filter(d => !(ladderIsMonthlyOrDaily(d, tf) || (d && d.kind === 'ladder' && d.link && links.has(d.link))));
+        if (keep.length !== per[tf].length) { n += per[tf].length - keep.length; per[tf] = keep; }
+      }
+    }
+    if (n) channelSave();
+    try { localStorage.setItem(sk(LADDER_MD_DEL_KEY), String(Date.now())); } catch (_) {}
+    if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
+    return n;
+  }
   // YEARLY LADDERS ON EVERY TIMEFRAME, ONCE PER DEVICE (user, 2026-12-12: "as
   // a standard yearly ladder should show on all timeframes with its splits"):
   // every Yearly ladder is switched on for Yearly, Monthly, Daily, 2H and 1H,
@@ -9387,6 +9425,8 @@
   function channelAdd(name, host, kind, dir) {
     const ctx = host && host._reelCtx;
     if (!ctx) return;
+    // Ladders are drawn on Yearly only (LADDER_DRAW_TF).
+    if (kind === 'ladder' && timeframe !== LADDER_DRAW_TF) return;
     const def = reelDefaultDrawing(kind || 'channel', ctx.b._bars || ctx.b, dir, name);
     if (!def) return;
     if (!def.made) def.made = new Date().toISOString();   // drawn by the user (see reelSeedChannels)
@@ -9412,21 +9452,9 @@
     // lines should be on medium and not strong"): Daily ladders started Thin
     // and Monthly ones Thick. Thin / Thick are still a tap away.
     if (def.kind === 'ladder') def.strokeWeight = 2;
-    // A ladder drawn on Daily also shows on 1H and 4H, subdivided there
-    // (ladderSubTiers; 4H was off 2026-11-04, back 2026-11-05). The
-    // timeframe chips still turn any of them on or off.
-    if (def.kind === 'ladder' && timeframe === 'D') {
-      def.link = drawLinkId();
-      def.tfs = tabTfs('charts').filter(t => t === 'D' || LADDER_SUB_TFS.has(t));
-      // Daily ladders are dashed (user, 2026-11-07: "Replace all daily chart
-      // percentages lines with dash lines"), on Medium since 2026-11-20 (above).
-      def.dash = true;
-    }
-    // A ladder drawn on Monthly also shows on Daily, each 10% gap split in
-    // three there, and on 1H in ten (LADDER_HOME_SUB,
-    // 2026-11-13). It keeps the new-ladder weight (Thick), which tells it
-    // from the Thin Daily ladders now both start dashed (2026-11-17).
-    else if (def.kind === 'ladder' && LADDER_HOME_SUB[timeframe]) {
+    // A ladder (Yearly only since 2026-12-12) also shows on every timeframe
+    // below, each 10% gap split there as LADDER_HOME_SUB.Y says.
+    if (def.kind === 'ladder' && LADDER_HOME_SUB[timeframe]) {
       def.link = drawLinkId();
       def.home = timeframe;
       def.tfs = tabTfs('charts').filter(t => t === timeframe || (LADDER_HOME_SUB[timeframe][t] || []).length);

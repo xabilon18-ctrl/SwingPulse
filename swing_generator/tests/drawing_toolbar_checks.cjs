@@ -3,8 +3,20 @@ const assert = require('node:assert/strict');
 // Exercise real delegated controls and chart handles in a mobile expanded chart.
 module.exports = async function checkDrawingToolbar(page, screenshots) {
   const viewport = page.viewportSize();
+    const openChart=require('./chart_open.cjs');
     await page.locator('#chartFull [data-act="channel"]').click();
     const toolbar=page.locator('#chartFull .reel-toolbar');
+    // ONLY YEARLY LADDERS (user, 2026-12-12): the Ladder tool is offered on
+    // the Yearly chart alone. Off Yearly (here 1H) it is not in the tools;
+    // the rest of this check draws on Yearly, then goes back to 1H.
+    const homeTf=await page.evaluate(()=>document.body.dataset.tf);
+    assert.notEqual(homeTf,'Y');
+    assert.deepEqual(await toolbar.locator('[data-draw-tools] .reel-tool span').allTextContents(),
+      ['Channel','Trend','Horiz.','Vertical','Entry','Circle','Triangle','Buy','Sell'],`No Ladder tool on ${homeTf}`);
+    await toolbar.locator('[data-act="draw-done"]').click();
+    const chartName=await page.locator('#chartFull').getAttribute('data-name');
+    await openChart(page,chartName,'Y');
+    await page.locator('#chartFull [data-act="channel"]').click();
     screenshots=screenshots||process.env.DRAW_SHOTS;
     // The menu (2026-11-29 redesign): the drawing's name folds it; Style ·
     // Fill · Show on · Ladder tabs show one group of settings at a time; the
@@ -115,27 +127,28 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.ok(await tfBtns.count()>=3,'Show on lists the chart timeframes');
     const own=toolbar.locator('[data-act="draw-tfs"][data-own="1"]');
     const ownTf=await own.getAttribute('data-tf');
+    assert.equal(ownTf,'Y');
     assert.equal(await own.getAttribute('aria-pressed'),'true','A drawing shows on its own timeframe');
-    assert.equal(await toolbar.locator('[data-act="draw-tfs"][aria-pressed="true"]').count(),1,'…and only there by default');
-    assert.ok(await own.isDisabled(),'The last timeframe cannot be switched off');
-    const other=toolbar.locator(`[data-act="draw-tfs"]:not([data-tf="${ownTf}"])`).first();
-    const otherTf=await other.getAttribute('data-tf');
-    const ladderOn=tf=>page.evaluate(([tf])=>{const all=JSON.parse(localStorage.getItem('sp-channels')||'{}');
-      return Object.values(all).map(per=>(per[tf]||[]).find(d=>d&&d.kind==='ladder')).find(Boolean)||null;},[tf]);
-    await other.click();
-    const copy=await ladderOn(otherTf), orig=await ladderOn(ownTf);
-    assert.ok(copy&&orig&&copy.link&&copy.link===orig.link,`Showing on ${otherTf} copies the drawing there, linked`);
-    assert.deepEqual([...orig.tfs].sort(),[ownTf,otherTf].sort(),'It records exactly the chosen timeframes');
+    // A Yearly ladder shows on every timeframe with its splits (2026-12-12).
+    const onTfs=async()=>(await toolbar.locator('[data-act="draw-tfs"][aria-pressed="true"]').evaluateAll(bs=>bs.map(b=>b.dataset.tf))).sort();
+    assert.deepEqual(await onTfs(),['1H','2H','D','M','Y'],'…and a Yearly ladder on every timeframe by default');
+    const other=toolbar.locator('[data-act="draw-tfs"][data-tf="D"]');
+    const otherTf='D';
+    const ladderOn=tf=>page.evaluate(([tf,n])=>{const all=JSON.parse(localStorage.getItem('sp-channels')||'{}');
+      return ((all[n]||{})[tf]||[]).find(d=>d&&d.kind==='ladder')||null;},[tf,chartName]);
+    const orig=await ladderOn(ownTf), copy=await ladderOn(otherTf);
+    assert.ok(copy&&orig&&orig.link&&copy.link===orig.link&&orig.home==='Y',`It is copied onto ${otherTf}, linked`);
     if (screenshots) await page.screenshot({path:`${screenshots}/drawing-show-on-v512.png`});
+    await other.click();
+    assert.deepEqual([...(await ladderOn(ownTf)).tfs].sort(),['1H','2H','M','Y'],`Switched off on ${otherTf}: it records exactly the chosen timeframes`);
     await own.click();
     assert.equal(await page.locator('#chartFull .reel-draw.is-sel').count(),0,'Switched off here: not drawn on this chart');
     assert.ok(await ladderOn(ownTf),'…but kept, so it can be switched back on');
-    assert.equal(await toolbar.locator('[data-act="draw-tfs"][aria-pressed="true"]').count(),1);
     await own.click();
     assert.equal(await page.locator('#chartFull .reel-draw.is-sel').count(),1,'Switched back on');
     await other.click();
-    assert.equal(await ladderOn(otherTf),null,`Only its own chart again: the ${otherTf} copy is removed`);
-    assert.ok(!(await ladderOn(ownTf)).link,'…and the drawing is unlinked');
+    assert.ok((await ladderOn(ownTf)).tfs.includes(otherTf),`Back on ${otherTf}`);
+    assert.deepEqual(await onTfs(),['1H','2H','D','M','Y']);
     assert.ok(await toolbar.evaluate(el=>el.getBoundingClientRect().right<=innerWidth),'Show on fits a narrow phone');
     // Channel line weight (2026-10-20): thin (default) / thick / thicker.
     await addTool('channel');
@@ -288,7 +301,6 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
       // "0" frames the price scale from zero (user, 2026-11-01).
       const lo=()=>page.evaluate(()=>document.querySelector('#chartFullHost')._reelCtx.sc.lo);
       const zeroBtn=()=>toolbar.locator('[data-act="chart-zero"]');
-      const loBefore=await lo();
       await zeroBtn().click();
       assert.ok(await lo()<=0,'"0" brings zero onto the price scale');
       assert.equal(await zeroBtn().getAttribute('aria-pressed'),'true');
@@ -328,9 +340,13 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
       // A manual price zoom replaces the zero window (reel.lockY), so put "0"
       // back on before checking that it turns off again.
       if (widened && await zeroBtn().getAttribute('aria-pressed')!=='true') await zeroBtn().click();
+      const loZero=await lo();
       await zeroBtn().click();
       assert.equal(await zeroBtn().getAttribute('aria-pressed'),'false','"0" again goes back to the normal scale');
-      assert.ok(await lo()>0||loBefore<=0,'…and zero leaves the scale');
+      // On Yearly the chart frames the whole ladder, and this one now sits on
+      // 0, so the normal scale can still reach 0: it must differ from the
+      // "0" window, not lie above 0.
+      assert.notEqual(await lo(),loZero,'…and the scale leaves the "0" window');
       await toolbar.locator('.reel-draw-fold').click();
     }
     const back=await spot('line');
@@ -407,9 +423,21 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     await page.mouse.move(ga.x+ga.width/2,ga.y+ga.height/2-40,{steps:8}); await page.mouse.up();
     const turned=await channelOn();
     assert.ok(turned.p1!==anchors.p1&&turned.t2===anchors.t2&&turned.p2===anchors.p2,'The edge handle re-anchors its end; the other end stays put: '+JSON.stringify({anchors,turned}));
+    // Delete the Yearly ladder so it does not show on the later checks'
+    // charts (it is on every timeframe).
+    {
+      if (!(await toolbar.evaluate(el=>el.classList.contains('is-collapsed')))) await toolbar.locator('.reel-draw-fold').click();
+      const lad=await spot('other');
+      assert.ok(lad,'Found the ladder to tap');
+      await page.mouse.click(lad.x,lad.y);
+      assert.ok(await sel().locator('.reel-ladder').count()>0,'The ladder is selected');
+      await toolbar.locator('[data-draw-strip] [data-act="draw-delete"]').click();
+      assert.equal(await ladderOn('1H'),null,'Deleted on Yearly, its copies go too');
+    }
     await toolbar.locator('[data-act="draw-done"]').click();
     assert.equal(await page.locator('#chartFull').evaluate(el=>el.classList.contains('ch-editing')),false);
     assert.equal(await toolbar.isVisible(),false);
     await page.setViewportSize(viewport);
+    await openChart(page,chartName,homeTf);
     return {collapsedHeight, expandedHeight};
 };

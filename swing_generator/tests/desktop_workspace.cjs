@@ -131,8 +131,13 @@ async function layout(page) {
     await page.locator('#reelSearch').fill('');await ready(page);
     // Existing save action and drawing gestures, including restored absolute scale.
     if(!live) {
+      // Ladders are drawn on Yearly only (2026-12-12): none in the 1H tools.
       await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');await ready(page);
       const full=page.locator('#chartFull');
+      await full.locator('[data-act="channel"]').click();
+      assert.equal(await full.locator('.reel-toolbar [data-kind="ladder"]').count(),0,'no Ladder tool on 1H');
+      await full.locator('[data-act="channel"]').click();
+      await page.evaluate(tf => window.SP.setTimeframe(tf), 'Y');await ready(page);
       await full.locator('[data-act="channel"]').click();
       await full.locator('.reel-toolbar [data-kind="ladder"]').click();
       assert.equal(await full.locator('.reel-draw.is-sel .reel-ladder').count(),11);

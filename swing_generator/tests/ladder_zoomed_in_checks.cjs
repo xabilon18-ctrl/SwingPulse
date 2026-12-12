@@ -8,15 +8,17 @@ const { fixturePage } = require('./chart_autoplay_checks.cjs');
 // lines can be on screen; the whole ladder used to give way to the off-scale
 // tag until a 10% line came back into view.
 module.exports = async function checkLadderZoomedIn(page0) {
-  // A linked Daily ladder with 10% lines at 0, 500, 1000 ...: on TEST's 1H
-  // (price ~60-200) no 10% line is in view, only the fifths at 100 and 200.
-  await page0.evaluate(() => {
+  // A Yearly ladder (ladders are Yearly only since 2026-12-12; a Daily one
+  // before) with 10% lines at 0, 500, 1000 ...: on TEST's 1H (price ~60-200)
+  // no 10% line is in view, only the twelfths between 0 and 500.
+  const TFS = ['1H', '2H', 'D', 'M', 'Y'];
+  await page0.evaluate(TFS => {
     const all = JSON.parse(localStorage.getItem('sp-channels') || '{}');
-    const lad = { kind: 'ladder', p1: 0, p4: 1500, link: 'Lzoom', tfs: ['D', '1H'], made: '2026-11-20T00:00:00Z' };
+    const lad = { kind: 'ladder', p1: 0, p4: 1500, link: 'Lzoom', home: 'Y', tfs: TFS, made: '2026-11-20T00:00:00Z' };
     all.TEST = all.TEST || {};
-    for (const tf of ['D', '1H']) all.TEST[tf] = [...(all.TEST[tf] || []).filter(d => !d || d.link !== 'Lzoom'), { ...lad }];
+    for (const tf of TFS) all.TEST[tf] = [...(all.TEST[tf] || []).filter(d => !d || d.link !== 'Lzoom'), { ...lad }];
     localStorage.setItem('sp-channels', JSON.stringify(all));
-  });
+  }, TFS);
   const page = await fixturePage(page0);
   await openChart(page, 'TEST', '1H');
   const seen = await page.evaluate(() => {
@@ -31,10 +33,10 @@ module.exports = async function checkLadderZoomedIn(page0) {
   assert.ok(seen.sub > 0, 'the split lines in view are drawn: ' + JSON.stringify(seen));
   assert.ok(!seen.offScale.some(t => /ladder/.test(t)), 'no "ladder off-scale" tag while its lines are on screen: ' + JSON.stringify(seen));
   await page.close();
-  await page0.evaluate(() => {
+  await page0.evaluate(TFS => {
     const all = JSON.parse(localStorage.getItem('sp-channels') || '{}');
-    for (const tf of ['D', '1H']) if (all.TEST && all.TEST[tf]) all.TEST[tf] = all.TEST[tf].filter(d => !d || d.link !== 'Lzoom');
+    for (const tf of TFS) if (all.TEST && all.TEST[tf]) all.TEST[tf] = all.TEST[tf].filter(d => !d || d.link !== 'Lzoom');
     localStorage.setItem('sp-channels', JSON.stringify(all));
-  });
+  }, TFS);
   console.log('PASS: a ladder zoomed in between its 10% lines still draws its split lines on 1H');
 };

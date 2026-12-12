@@ -73,6 +73,19 @@ export function ladderAlertLevels(d, ccy = false) {
   return out;
 }
 
+// ONLY YEARLY LADDERS (user, 2026-12-12: "Remove last two" — the Monthly
+// and Daily ladders — then "Delete"): the app deletes every Monthly ladder
+// (`home: 'M'`), every Daily ladder (linked, shown on D, no home) and any
+// other non-Yearly ladder shown on M or D (app.js ladderIsMonthlyOrDaily; a
+// linked drawing keeps a hidden copy in every timeframe's list, which does
+// not count). Until a device has run that update and synced, the stored blob
+// may still hold them: they do not alert. A ladder drawn on its own on 1H /
+// 2H still does.
+const shownOn = (d, tf) => !d.link || (Array.isArray(d.tfs) ? d.tfs.includes(tf) : tf !== 'D');
+export const isMonthlyOrDailyLadder = (d, tf) => !!(d && d.kind === 'ladder' && d.home !== 'Y'
+  && (d.home === 'M' || (d.link && Array.isArray(d.tfs) && d.tfs.includes('D'))
+      || ((tf === 'M' || tf === 'D') && shownOn(d, tf))));
+
 // The ladders a user has switched alerts on for: [{ name, id, d }]. A linked
 // ladder is copied onto every timeframe; it counts once.
 export function alertLadders(blob) {
@@ -84,7 +97,7 @@ export function alertLadders(blob) {
     for (const tf of Object.keys(per)) {
       const list = Array.isArray(per[tf]) ? per[tf] : [];
       for (const d of list) {
-        if (!d || d.kind !== 'ladder' || !d.alert) continue;
+        if (!d || d.kind !== 'ladder' || !d.alert || isMonthlyOrDailyLadder(d, tf)) continue;
         const id = d.link || `${tf}:${d.p1}:${d.p4}`;
         const k = name + '|' + id;
         if (seen.has(k)) continue;

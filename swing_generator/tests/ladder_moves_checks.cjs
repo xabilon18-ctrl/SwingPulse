@@ -2,11 +2,10 @@ const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
 
 // "Move %" on a ladder (user, 2026-11-06): the actual price move of each gap
-// between two Daily 10% lines, written in the middle of the gap, through the
-// stacks (past 100%), and on 1H for a Daily ladder too (4H removed
-// 2026-11-07). Equal price
-// steps mean the move shrinks as price climbs; a reversed ladder measures
-// down from the upper line.
+// between two 10% lines, written in the middle of the gap, through the
+// stacks (past 100%), and on 1H too. Equal price steps mean the move shrinks
+// as price climbs; a reversed ladder measures down from the upper line.
+// Drawn on Yearly: ladders are Yearly only since 2026-12-12 (Daily before).
 module.exports = async function checkLadderMoves(page, name = 'TEST') {
   const openFull = async tf => {
     await openChart(page, name, tf);
@@ -16,7 +15,7 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
     .map(e => ({ t: e.textContent, from: +e.dataset.from, to: +e.dataset.to, y: +e.getAttribute('y') })));
   const stored = () => page.evaluate(n => {
     const all = JSON.parse(localStorage.getItem('sp-channels') || '{}');
-    return ((all[n] && all[n].D) || []).filter(d => d && d.kind === 'ladder' && d.moves).pop() || null;
+    return ((all[n] && all[n].Y) || []).filter(d => d && d.kind === 'ladder' && d.moves).pop() || null;
   }, name);
   const fmt = v => { const a = Math.abs(v); return (v < 0 ? '-' : '+') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)) + '%'; };
   // The move each gap should show, from the saved ladder's two anchors.
@@ -26,7 +25,7 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
     return fmt(d.reverse ? (lo - hi) / hi * 100 : (hi - lo) / lo * 100);
   };
 
-  await openFull('D');
+  await openFull('Y');
   await page.locator('#chartFull [data-act="channel"]').click();
   const tb = page.locator('#chartFull .reel-toolbar');
   await tb.locator('[data-kind="ladder"]').click();
@@ -40,12 +39,12 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
   await tb.locator('[data-act="draw-stack"][data-dir="up"][data-d="1"]').click();
   const d = await stored();
   assert.ok(d && d.moves === true, 'the ladder is saved with Move % on');
-  assert.ok(d.link && d.tfs.includes('1H') && !d.tfs.includes('4H'), 'a Daily ladder carries it to 1H (not 4H): ' + JSON.stringify(d && d.tfs));
+  assert.ok(d.link && d.home === 'Y' && d.tfs.includes('1H'), 'a Yearly ladder carries it to 1H: ' + JSON.stringify(d && d.tfs));
   let m = await moves();
-  assert.ok(m.length >= 5, 'Daily: a move label in most gaps: ' + JSON.stringify(m));
+  assert.ok(m.length >= 5, 'Yearly: a move label in most gaps: ' + JSON.stringify(m));
   for (const x of m) {
-    assert.equal(x.to - x.from, 10, 'each label sits on one Daily 10% gap: ' + JSON.stringify(x));
-    assert.equal(x.t, want(d, x), 'Daily: the actual move of the ' + x.from + '-' + x.to + '% gap');
+    assert.equal(x.to - x.from, 10, 'each label sits on one 10% gap: ' + JSON.stringify(x));
+    assert.equal(x.t, want(d, x), 'Yearly: the actual move of the ' + x.from + '-' + x.to + '% gap');
   }
   assert.ok(m.some(x => x.from >= 100), 'labels carry on through the block above 100%: ' + m.map(x => x.from).join(' '));
   // Equal price steps: the higher the gap, the smaller its % move.
@@ -67,7 +66,7 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
   for (const tf of ['1H']) {
     await openFull(tf);
     let got = await moves();
-    // Zoom the price scale OUT until at least one Daily gap's middle is on screen.
+    // Zoom the price scale OUT until at least one 10% gap's middle is on screen.
     for (let i = 0; i < 6 && !got.length; i++) {
       let g = null;
       for (let k = 0; k < 40 && !g; k++) { g = await page.locator('#chartFull .reel-ygrip').boundingBox({ timeout: 1000 }).catch(() => null); if (!g) await page.waitForTimeout(50); }
@@ -76,12 +75,12 @@ module.exports = async function checkLadderMoves(page, name = 'TEST') {
       await page.mouse.move(g.x + g.width / 2, g.y + g.height * .45 + 160, { steps: 8 }); await page.mouse.up();
       got = await moves();
     }
-    assert.ok(got.length, tf + ': the Daily ladder shows its move labels');
+    assert.ok(got.length, tf + ': the Yearly ladder shows its move labels');
     for (const x of got) {
-      assert.equal(x.to - x.from, 10, tf + ': labels are on the Daily gaps, not the finer steps: ' + JSON.stringify(x));
-      assert.equal(x.t, want(d, x), tf + ': same move as on Daily for the ' + x.from + '-' + x.to + '% gap');
+      assert.equal(x.to - x.from, 10, tf + ': labels are on the 10% gaps, not the finer steps: ' + JSON.stringify(x));
+      assert.equal(x.t, want(d, x), tf + ': same move as on Yearly for the ' + x.from + '-' + x.to + '% gap');
     }
     await close();
   }
-  console.log('PASS: ladder Move % labels each Daily gap on D and 1H');
+  console.log('PASS: ladder Move % labels each 10% gap on Y and 1H');
 };

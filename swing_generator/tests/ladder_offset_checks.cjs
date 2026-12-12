@@ -13,7 +13,9 @@ const zlib = require('zlib');
 // eight unseen copies were enough to put every line there, and nothing
 // appeared. TEST trades 69 to 131, so it takes 25 here. A ladder left
 // wholly below zero by that is deleted once, with its linked copies; others
-// are kept.
+// are kept. Since 2026-12-12 ladders are drawn on Yearly only: the unseen
+// copies are 25 lines linked to Daily and 1H (any linked drawing counted),
+// and the new ladder is drawn on Yearly.
 module.exports = async function checkLadderOffset(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
@@ -26,34 +28,35 @@ module.exports = async function checkLadderOffset(page) {
     if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
     await route.fulfill({ contentType: 'application/json', body });
   });
-  // 25 Daily ladders (shown on Daily and 1H, copies in the Monthly list),
-  // and one Monthly ladder already saved below zero by the old offset.
-  const daily = [...Array(25)].map((_, i) => ({ kind: 'ladder', p1: 90 + i, p4: 95 + i, link: 'Lday' + i, tfs: ['D', '1H'], strokeWeight: 2 }));
-  const ghost = { kind: 'ladder', p1: -900, p4: -800, link: 'Lghost', home: 'M', tfs: ['1H', 'D', 'M'], strokeWeight: 2 };
-  const list = () => [...daily.map(d => ({ ...d })), { ...ghost }];
+  // 25 lines shown on Daily and 1H (copies in the Yearly list), and one
+  // Yearly ladder already saved below zero by the old offset.
+  const TFS = ['Y', 'M', 'D', '2H', '1H'];
+  const hidden = [...Array(25)].map((_, i) => ({ kind: 'hline', p: 90 + i, link: 'Lline' + i, tfs: ['D', '1H'] }));
+  const ghost = { kind: 'ladder', p1: -900, p4: -800, link: 'Lghost', home: 'Y', tfs: ['1H', '2H', 'D', 'M', 'Y'], strokeWeight: 2 };
+  const list = () => [...hidden.map(d => ({ ...d })), { ...ghost }];
   await p.addInitScript(s => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('sp-channels', JSON.stringify(s));
-  }, { TEST: { M: list(), D: list(), '1H': list() } });
+  }, { TEST: Object.fromEntries(TFS.map(tf => [tf, list()])) });
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   await p.waitForFunction(() => localStorage.getItem('sp-ladder-subzero-2026-11-26'), null, { timeout: 60000 });
-  const saved = () => p.evaluate(() => {
+  const saved = () => p.evaluate(TFS => {
     const a = JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {};
-    return Object.fromEntries(['M', 'D', '1H'].map(tf => [tf, (a[tf] || []).filter(d => d && d.kind === 'ladder')]));
-  });
+    return Object.fromEntries(TFS.map(tf => [tf, a[tf] || []]));
+  }, TFS);
   let s = await saved();
-  assert.deepEqual(['M', 'D', '1H'].map(tf => s[tf].filter(d => d.link === 'Lghost').length), [0, 0, 0], 'the ladder wholly below zero is deleted on every timeframe');
-  assert.deepEqual(['M', 'D', '1H'].map(tf => s[tf].filter(d => /^Lday/.test(d.link)).length), [25, 25, 25], 'the Daily ladders are kept');
+  assert.deepEqual(TFS.map(tf => s[tf].filter(d => d.link === 'Lghost').length), [0, 0, 0, 0, 0], 'the ladder wholly below zero is deleted on every timeframe');
+  assert.deepEqual(TFS.map(tf => s[tf].filter(d => /^Lline/.test(d.link)).length), [25, 25, 25, 25, 25], 'the other drawings are kept');
 
-  await openChart(p, 'TEST', 'M');
-  assert.equal(await p.locator('#chartFull .reel-draw .reel-ladder').count(), 0, 'Monthly shows none of the Daily ladders');
+  await openChart(p, 'TEST', 'Y');
+  assert.equal(await p.locator('#chartFull .reel-draw').count(), 0, 'Yearly shows none of the Daily lines');
   await p.locator('#chartFull [data-act="channel"]').click();
   await p.locator('#chartFull .reel-toolbar [data-kind="ladder"]').click();
   s = await saved();
-  const mine = s.M.filter(d => d.home === 'M');
-  assert.equal(mine.length, 1, 'one new Monthly ladder saved');
+  const mine = s.Y.filter(d => d.kind === 'ladder' && d.home === 'Y');
+  assert.equal(mine.length, 1, 'one new Yearly ladder saved');
   const lines = await p.locator('#chartFull .reel-draw .reel-ladder').count();
   assert.ok(lines >= 6, 'the new ladder is on screen: ' + lines + ' lines, ' + JSON.stringify({ p1: mine[0].p1, p4: mine[0].p4 }));
   assert.deepEqual(errors, []);

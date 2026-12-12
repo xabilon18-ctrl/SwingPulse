@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-12 (latest) ONLY YEARLY LADDERS; MONTHLY AND DAILY LADDERS DELETED. app.js v726, drawing-toolbar.js v23.
+User, after "How many ladders are there" (Daily, Monthly, Yearly): "Remove last two", and asked hide or delete:
+"Delete". Applies to both ladder sets (the standard and currency splits of the Yearly ladder are unchanged).
+- New ladders are drawn on Yearly only (`LADDER_DRAW_TF`): the Ladder tool is offered there alone (drawing-toolbar
+  `ladderToolOn`), `channelAdd` refuses one elsewhere, and the Daily-ladder branch of `channelAdd` is gone.
+- `ladderMonthlyDailyDeleteOnce` (`sp-ladder-md-delete-2026-12-12`, after a sync pull like the other ladder updates,
+  after `ladderYearlyAllOnce`): deletes every Monthly ladder (`home: 'M'`), every Daily ladder (`ladderIsDaily`) and
+  any other non-Yearly ladder SHOWN on the Daily or Monthly chart, with all their linked copies. A linked drawing's
+  hidden copy in the D / M list does not count (a ladder drawn on 1H and linked to 2H is kept). Saved like any edit,
+  so it reaches the other devices. Yearly ladders and ladders drawn on their own on 1H / 2H are untouched (no new
+  ones of those can be drawn).
+- Sync worker `ladder-alerts.js` `isMonthlyOrDailyLadder`: those ladders no longer alert, so a blob not yet updated
+  by a device sends nothing for them. Yearly and 1H / 2H ladders alert as before.
+- Left in place: the older once-per-device ladder updates (cleanup, dashes, Monthly passes); their results are now
+  deleted by this one. `LADDER_HOME_SUB.M` / `LADDER_SUB_BY_TF` remain for the code that reads them.
+- Tests: `ladder_daily_sub_checks` became `ladder_alert_labels_checks` (no Ladder tool off Yearly; bell and 1H labels
+  on a Yearly ladder); `ladder_cleanup_checks` became `ladder_md_delete_checks` (the delete); `ladder_monthly_sub_checks`
+  removed. Moves, dash, scale dot, zero scale, zoomed-in, offset, hidden copy, the drawing toolbar and the desktop
+  workspace now draw on Yearly. The scale-dot check drags toward the plot's middle (on Yearly the dot sits near the
+  top); the toolbar's "0" check asserts the scale leaves the "0" window (Yearly frames the whole ladder, now on 0).
+
 2026-12-12 YEARLY LADDERS ON 2H, SPLIT AS ON 1H; ON EVERY TIMEFRAME AS STANDARD. app.js v725.
 User: "The 1h split for 10% yearly should apply across all hourly time frames" (after a BTCUSD 1H screenshot with
 a Daily ladder's 2% steps and a Yearly ladder's 0.83% steps on top of each other, and asking whether 2H had added
@@ -21,7 +42,7 @@ ladders to 1H / Daily: checked in the browser on the live 2H build, it had not).
 - Tests: `ladder_yearly_checks.cjs` measures the split on 2H (12, currency 18) and a new ladder's `tfs`;
   `ladder_yearly_hourly_checks.cjs` (app_smoke) checks the once-per-device update.
 
-2026-12-11 (latest) 2H CHART BACK, UNDER 1H IN THE TIMEFRAME MENU. app.js v724, grid-geometry.js v23.
+2026-12-11 2H CHART BACK, UNDER 1H IN THE TIMEFRAME MENU. app.js v724, grid-geometry.js v23.
 User: "added to our time frame ... at a 2 hours time frame". Asked, as 2H had been removed twice (2026-11-02 and
 2026-11-20, "2 and 4h will never be used ever again"): "Chart only" and "Drop-down under 1H". 4H stays removed.
 - `config.TIMEFRAME_TABLE` has a 2H row between 1H and Daily: `signals: False` (no columns, alerts, trend read,

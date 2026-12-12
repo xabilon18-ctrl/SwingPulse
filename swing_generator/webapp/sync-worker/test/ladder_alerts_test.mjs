@@ -18,10 +18,20 @@ assert.equal(stacked[0].pct, -100); assert.equal(stacked.at(-1).pct, 200, 'stack
 assert.ok(ladderAlertLevels({ ...ladder, p1: 10, p4: 40, down: 1 }).every(l => l.price >= 0), 'no line below price 0');
 assert.equal(ladderAlertLevels({ ...ladder, reverse: true })[0].pct, 100, 'reversed counts from the top');
 
-// Only ladders with the bell on, a linked copy once.
-const blob = { channels: { GOLD: { D: [ladder, { kind: 'ladder', p1: 1, p4: 2 }], '1H': [{ ...ladder }], '4H': [{ ...ladder }] },
+// Only ladders with the bell on, a linked copy once. Since 2026-12-12 only
+// Yearly ladders and ladders drawn on their own on 1H / 2H alert: a Daily
+// (linked, shown on D, no home) or Monthly ladder, or any non-Yearly ladder
+// on the D or M chart, is deleted by the app and stays silent until then.
+const daily = { ...ladder, link: 'L0', tfs: ['1H', '2H', 'D'] };
+assert.deepEqual(alertLadders({ channels: { GOLD: { D: [daily], '1H': [{ ...daily }], '2H': [{ ...daily }] } } }), [], 'a Daily ladder does not alert');
+assert.deepEqual(alertLadders({ channels: { GOLD: { D: [{ kind: 'ladder', p1: 1, p4: 2, alert: true }], M: [{ kind: 'ladder', p1: 1, p4: 2, alert: true }] } } }), [], 'nor an unlinked ladder on D or M');
+assert.deepEqual(alertLadders({ channels: { GOLD: { M: [{ ...ladder, home: 'M' }], D: [{ ...ladder, home: 'M' }], '1H': [{ ...ladder, home: 'M' }] } } }), [], 'nor a Monthly ladder');
+const own1h = { ...ladder, tfs: ['1H', '2H'] };
+assert.deepEqual(alertLadders({ channels: { GOLD: { '1H': [own1h], '2H': [{ ...own1h }], D: [{ ...own1h }], M: [{ ...own1h }] } } }).map(x => x.id), ['L1'],
+  'a ladder of its own on 1H / 2H alerts, its hidden copies on D and M do not stop it');
+const blob = { channels: { GOLD: { '1H': [ladder, { kind: 'ladder', p1: 1, p4: 2 }], '2H': [{ ...ladder }] },
                                SILVER: { D: [{ kind: 'channel', alert: true }] } } };
-assert.deepEqual(alertLadders(blob).map(x => x.name + ':' + x.id), ['GOLD:L1']);
+assert.deepEqual(alertLadders(blob).map(x => x.name + ':' + x.id), ['GOLD:L1'], 'a ladder of its own on 1H, linked to 2H, alerts once');
 
 // A crossing between runs fires; the same line does not fire again for 6h;
 // a market with no new data is skipped.
@@ -47,12 +57,12 @@ const mv = ladderAlertLevels(monthly);
 assert.equal(mv.length, 101, 'a Monthly block has 101 alert lines: every 1%');
 assert.deepEqual(mv.slice(0, 11).map(l => [l.pct, l.tier]), [[0, 'own'], [1, 'fine'], [2, 'fine'], [3, 'fine'], [4, 'fine'], [5, 'fine'], [6, 'fine'], [7, 'fine'], [8, 'fine'], [9, 'fine'], [10, 'own']]);
 assert.ok(Math.abs(mv[1].price - 101) < 1e-9 && mv[1].tier === 'fine', 'the first 1H step is a tenth of the 10% gap');
+// Monthly ladders are deleted since 2026-12-12: one left in a stored blob
+// does not alert.
 const mblob = { channels: { GOLD: { M: [monthly], D: [{ ...monthly }], '1H': [{ ...monthly }] } } };
 let mrun = checkAlerts({ users: { zabs: mblob }, quotes: { q: { GOLD: { p: 101.5, t: 'a' } } }, state: {}, now: t0 });
-mrun = checkAlerts({ users: { zabs: mblob }, quotes: { q: { GOLD: { p: 103.6, h: 103.7, l: 101.5, t: 'b' } } }, state: mrun.state, now: t0 + 3600e3 });
-assert.deepEqual(mrun.alerts.zabs.map(alertTitle), ['GOLD · 1H 2%', 'GOLD · 1H 3%'], 'a Monthly ladder alerts on its 1H 1% steps, once (linked copies)');
-mrun = checkAlerts({ users: { zabs: mblob }, quotes: { q: { GOLD: { p: 110.2, h: 110.3, l: 109.8, t: 'c' } } }, state: mrun.state, now: t0 + 2 * 3600e3 });
-assert.ok(mrun.alerts.zabs.map(alertTitle).includes('GOLD · Monthly 10%'), 'its own 10% line alerts as Monthly: ' + mrun.alerts.zabs.map(alertTitle));
+mrun = checkAlerts({ users: { zabs: mblob }, quotes: { q: { GOLD: { p: 110.2, h: 110.3, l: 101.5, t: 'b' } } }, state: mrun.state, now: t0 + 3600e3 });
+assert.deepEqual(mrun.alerts, {}, 'a Monthly ladder no longer alerts');
 
 // A ladder drawn on Yearly (home 'Y', 2026-11-26): its 1H steps split each
 // 10% gap in twelve (0.83%; ten until 2026-11-29), its own lines named Yearly.
