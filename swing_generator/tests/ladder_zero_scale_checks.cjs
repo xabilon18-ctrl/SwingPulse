@@ -9,7 +9,9 @@ const zlib = require('zlib');
 // big, it doesn't move because of the zero"). A ladder with a block below 0%
 // whose bottom line rests on price 0: the scale dot and the 40% dot make it
 // bigger and smaller with the bottom held on zero. Before, bigger was refused
-// and smaller lifted the ladder off zero. Fresh context, seeded ladder.
+// and smaller lifted the ladder off zero. Fresh context, seeded ladder: a
+// Yearly one (ladders are Yearly only since 2026-12-12; a Daily one, as
+// before, would now be deleted on load).
 module.exports = async function checkLadderZeroScale(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
@@ -23,7 +25,7 @@ module.exports = async function checkLadderZeroScale(page) {
     await route.fulfill({ contentType: 'application/json', body });
   });
   // 0% at 50, 5 a step, one block below (bottom at 0), one above (top 150).
-  const seed = { TEST: { D: [{ kind: 'ladder', p1: 50, p4: 65, up: 1, down: 1, strokeWeight: 1, dash: true }] } };
+  const seed = { TEST: { Y: [{ kind: 'ladder', p1: 50, p4: 65, up: 1, down: 1, strokeWeight: 1, dash: true, link: 'Lzero', home: 'Y', tfs: ['1H', '2H', 'D', 'M', 'Y'] }] } };
   await p.addInitScript(s => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
@@ -31,7 +33,7 @@ module.exports = async function checkLadderZeroScale(page) {
   }, seed);
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await p.locator('.up-skip').isVisible()) await p.locator('.up-skip').click();
-  await openChart(p, 'TEST', 'D');
+  await openChart(p, 'TEST', 'Y');
   await p.locator('#chartFull [data-act="channel"]').click();
   // Tap a ladder line ABOVE the open drawing panel: a tap under it lands on
   // the panel (since 2026-11-29 on a tool button, which adds a drawing).
@@ -45,7 +47,7 @@ module.exports = async function checkLadderZeroScale(page) {
   assert.ok(lb, 'a ladder line shows above the drawing panel');
   await p.mouse.click(lb.x + lb.width * 0.8, lb.y + lb.height / 2);   // select it
 
-  const st = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0]);
+  const st = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.Y[0]);
   const step = d => (d.p4 - d.p1) / 3, bottom = d => d.p1 - 10 * step(d);
   const drag = async (sel, dy) => {
     const dot = p.locator(`#chartFull .reel-ch-h${sel}:not(.is-idle)`);

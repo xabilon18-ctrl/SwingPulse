@@ -7,8 +7,9 @@ const zlib = require('zlib');
 // yearly should apply across all hourly time frames", then "as a standard
 // yearly ladder should show on all timeframes with its splits"): once per
 // device, every saved Yearly ladder is switched on for Yearly, Monthly,
-// Daily, 2H and 1H, one with 1H switched off included; Daily and Monthly
-// ladders are left alone.
+// Daily, 2H and 1H, one with 1H switched off included. Daily and Monthly
+// ladders are left alone by it, and then deleted by the update after it
+// (ladder_md_delete_checks).
 // Fresh context: it starts from a device with those ladders saved.
 module.exports = async function checkLadderYearlyHourly(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
@@ -33,17 +34,17 @@ module.exports = async function checkLadderYearlyHourly(page) {
     localStorage.setItem('sp-channels', JSON.stringify(s));
   }, { TEST: per });
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
-  await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-all-2026-12-12'), null, { timeout: 60000 });
+  await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-all-2026-12-12') && localStorage.getItem('sp-ladder-md-delete-2026-12-12'), null, { timeout: 60000 });
   const got = await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   const tfsOf = (tf, link) => ((got[tf] || []).find(d => d && d.link === link) || {}).tfs;
   for (const tf of ['1H', 'D', 'M', 'Y']) {
     assert.deepEqual(tfsOf(tf, 'Lyr'), ['1H', '2H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
     assert.deepEqual(tfsOf(tf, 'Lyroff'), ['1H', '2H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with 1H off is switched back on everywhere');
-    assert.deepEqual(tfsOf(tf, 'Lmon'), ['1H', 'D', 'M'], tf + ': a Monthly ladder is unchanged');
-    assert.deepEqual(tfsOf(tf, 'Lday'), ['1H', 'D'], tf + ': a Daily ladder is unchanged');
+    assert.equal(tfsOf(tf, 'Lmon'), undefined, tf + ': a Monthly ladder is not made Yearly (it is deleted)');
+    assert.equal(tfsOf(tf, 'Lday'), undefined, tf + ': a Daily ladder is not made Yearly (it is deleted)');
   }
   assert.ok((got['2H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 2H: ' + JSON.stringify(got['2H']));
   assert.deepEqual(errors, []);
   await context.close();
-  console.log('PASS: every Yearly ladder on every timeframe once per device; Monthly and Daily ladders untouched');
+  console.log('PASS: every Yearly ladder on every timeframe once per device; Monthly and Daily ladders not made Yearly');
 };

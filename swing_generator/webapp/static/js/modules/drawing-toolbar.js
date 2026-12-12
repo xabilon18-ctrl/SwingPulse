@@ -2,7 +2,7 @@
 (function(root) {
   'use strict';
   function create(deps) {
-    const { activeChannel, channelsFor, chKey, getTimeframe, zeroShown, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, ladderStack, chartTfs, drawShownTfs, posPropsHtml } = deps;
+    const { activeChannel, channelsFor, chKey, getTimeframe, zeroShown, drawCanStep, DRAW_FILLABLE, drawFillColor, drawFillA, DRAW_COLORS, FILL_MIN, FILL_MAX, ladderStack, chartTfs, drawShownTfs, posPropsHtml, ladderToolOn } = deps;
     const { TOOL_CHANNEL, TOOL_TREND, TOOL_HLINE, TOOL_VLINE, TOOL_LADDER, TOOL_CIRCLE, TOOL_TRIANGLE, TOOL_ENTRY, TOOL_BUY, TOOL_SELL, TOOL_POS, ICON_UNDO, ICON_REDO, ICON_COPY, ICON_LOCK, ICON_UNLOCK, ICON_TRASH } = root.SwingPulseModules.drawingIcons;
   // Toolbar visibility is independent of drawing mode and selection.
   // Tabs replace More (user, 2026-11-29: "Redesign this menu for better
@@ -89,7 +89,7 @@
       <div class="reel-draw-strip" data-draw-strip>${reelDrawStripHtml(name)}</div>
       <div class="reel-draw-body" data-draw-body${collapsed ? ' hidden' : ''}>
         <div class="reel-props" data-props${edit && channelsFor(name).length ? '' : ' hidden'}>${reelPropsHtml(name)}</div>
-        <div class="reel-tools-row reel-tools-grid" role="group" aria-label="Drawing tools" data-draw-tools${drawAdding(name) ? '' : ' hidden'}>${DRAW_GRID.map(({ kind, label, icon, short }) =>
+        <div class="reel-tools-row reel-tools-grid" role="group" aria-label="Drawing tools" data-draw-tools${drawAdding(name) ? '' : ' hidden'}>${DRAW_GRID.filter(t => t.kind !== 'ladder' || !ladderToolOn || ladderToolOn()).map(({ kind, label, icon, short }) =>
           `<button class="reel-tool" data-act="channel-add" data-kind="${kind}" data-name="${name}" title="${label}" aria-label="Add ${label.toLowerCase()}">${icon}<span>${short}</span></button>`).join('')}</div>
       </div>
     </div>`;
