@@ -72,7 +72,13 @@ module.exports = async function checkViewMarks(page0) {
     const x1 = +ln.getAttribute('x1'), x2 = +ln.getAttribute('x2'), cx = +dot.getAttribute('cx');
     return { x1, x2, cx, ratio: (cx - x1) / (x2 - cx) };
   });
-  assert.ok(Math.abs(fit.ratio - 4 / 6) < 0.02, 'the buy line runs from the middle line to the top edge (4 : 6 about the dot): ' + JSON.stringify(fit));
+  // Where the dot belongs: 4 / 10 of the way along the line. The SVG writes
+  // each coordinate to 0.1 (posViewLineSvg), so it can be 0.1 off that. The
+  // ratio itself was checked to 0.02 until 2026-12-12, when the fixture's
+  // dates moved a day, the line came out 4.9 units long and rounding alone put
+  // the ratio at 0.633: a 1 : 1 line would still miss here by about 0.5.
+  const want = fit.x1 + (fit.x2 - fit.x1) * 0.4;
+  assert.ok(fit.x2 > fit.x1 && Math.abs(fit.cx - want) <= 0.1 + 1e-9, 'the buy line runs from the middle line to the top edge (4 : 6 about the dot): ' + JSON.stringify({ ...fit, want }));
   await context.close();
   console.log('PASS: ▲ / ▼ place a Position with the Buy / Sell line on its entry, fitted to the channel half');
 };
