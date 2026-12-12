@@ -7,7 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-12 (latest) DAILY OVERLAY AT THE WEEKLY / MONTHLY WIDTH; BUY / SELL LINE OF A POSITION THIN / MEDIUM / THICK.
+2026-12-12 (latest) RELEASE FIX: THE LIVE CHECK RETRIES A PAGES SERVER ERROR. Test tooling only, no app change.
+The main release of #343 (Daily overlay width, Position line weight) stopped twice: on the first run at the
+release-check preview (06:35 UTC = 08:35 SAST), and on the one re-run after production was deployed
+(06:43 UTC = 08:43 SAST). Both times `validate_hourly_release.py --live` got HTTP 500 on its first request,
+3 s after the Pages deploy; the preview passed seconds later on the re-run. The loop already waited up to 60 s for
+an old build but raised on any request error. Now a 5xx, a dropped connection or a timeout is retried every 5 s
+until that deadline; a 4xx still fails at once. Tested locally against a server answering 500 twice, then the page.
+
+2026-12-12 (later) DAILY OVERLAY AT THE WEEKLY / MONTHLY WIDTH; BUY / SELL LINE OF A POSITION THIN / MEDIUM / THICK.
 app.js v728, style.css v498. User: "Make the daily overlay same size as monthly and weekly. Then the Sell and buy line
 that fits in the half way point of channel needs an option it had before to make medium and bolder".
 - `reelOverlaySvg`: the Daily overlay MAs are drawn at `wW * 1.6` (was `wW`), the Weekly and Monthly width; the dash

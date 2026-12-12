@@ -103,10 +103,28 @@ if args.live:
     # Pages publication can finish before its production alias updates.
     deadline = time.monotonic() + 60
     while True:
-        with urllib.request.urlopen(urllib.request.Request(
-                f'{args.url.rstrip("/")}/?releasecheck={time.time_ns()}',
-                headers={'User-Agent': 'SwingPulse-releasecheck/1.0'}), timeout=20) as response:
-            html = response.read().decode()
+        # Pages can answer 500 for a few seconds right after a deploy (release
+        # of 2026-12-12 06:35 and 06:43 UTC: both checks failed on their first
+        # request, 3 s after the deploy, while the same page passed seconds
+        # later). A server error or a dropped connection is retried until the
+        # deadline like an old build; a 4xx still fails at once.
+        try:
+            with urllib.request.urlopen(urllib.request.Request(
+                    f'{args.url.rstrip("/")}/?releasecheck={time.time_ns()}',
+                    headers={'User-Agent': 'SwingPulse-releasecheck/1.0'}), timeout=20) as response:
+                html = response.read().decode()
+        except urllib.error.HTTPError as error:
+            if error.code < 500 or time.monotonic() >= deadline:
+                raise
+            print(f'Pages answered HTTP {error.code}; retrying', flush=True)
+            time.sleep(5)
+            continue
+        except (urllib.error.URLError, TimeoutError) as error:
+            if time.monotonic() >= deadline:
+                raise
+            print(f'Pages request failed ({error}); retrying', flush=True)
+            time.sleep(5)
+            continue
         # The timeframe buttons are built by app.js from the table the build
         # injects (config.TIMEFRAME_TABLE -> window.SP_TIMEFRAMES, 2026-11-11),
         # so the released page is recognised by that table, not by button markup.
