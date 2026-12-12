@@ -59,7 +59,7 @@ module.exports = async browser => {
   };
 
   // Every chart timeframe (no Weekly since 2026-11-16).
-  for (const tf of ['1H', 'D', 'M']) {
+  for (const tf of ['2H', 'D', 'M']) {
     await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
     await page.waitForFunction(tf => document.body.dataset.tf === tf, tf);
     await chart.locator('svg').waitFor({ timeout: 60000 });

@@ -45,10 +45,11 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-2026-11-26'), null, { timeout: 60000 });
   const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   let got = await stored();
-  for (const tf of ['Y', 'M', 'D', '2H', '1H']) {
+  // On the timeframes the app shows: 1H is hidden (2026-12-12), so not on it.
+  for (const tf of ['Y', 'M', 'D', '2H']) {
     const l = (got[tf] || []).filter(d => d && d.kind === 'ladder');
-    assert.ok(l.length === 1 && l[0].home === 'Y' && l[0].link && ['Y', 'M', 'D', '2H', '1H'].every(t => l[0].tfs.includes(t)),
-      tf + ': the old Yearly ladder is linked and shown on Yearly, Monthly, Daily, 2H and 1H: ' + JSON.stringify(got[tf]));
+    assert.ok(l.length === 1 && l[0].home === 'Y' && l[0].link && ['Y', 'M', 'D', '2H'].every(t => l[0].tfs.includes(t)),
+      tf + ': the old Yearly ladder is linked and shown on Yearly, Monthly, Daily and 2H: ' + JSON.stringify(got[tf]));
   }
 
   if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
@@ -84,7 +85,7 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
     await p.reload({ waitUntil: 'networkidle' });
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   };
-  for (const tf of ['M', 'D', '2H', '1H']) {
+  for (const tf of ['M', 'D', '2H']) {
     await fitTo(tf);
     await openFull(tf);
     const b = await between();
@@ -97,11 +98,11 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   await p.locator('#chartFull .reel-toolbar [data-kind="ladder"]').click();
   got = await stored();
   const fresh = (got.Y || []).filter(d => d && d.kind === 'ladder' && d.made);
-  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['1H', '2H', 'D', 'M', 'Y'].join(),
-    'a new Yearly ladder is home Y on Yearly, Monthly, Daily, 2H and 1H: ' + JSON.stringify(fresh));
+  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['2H', 'D', 'M', 'Y'].join(),
+    'a new Yearly ladder is home Y on Yearly, Monthly, Daily and 2H: ' + JSON.stringify(fresh));
   assert.ok((got.D || []).some(d => d && d.link === fresh[0].link), 'its copy is on Daily');
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 2H and 1H'
-                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 2H and 1H; old ones linked once');
+  console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 2H'
+                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 2H; old ones linked once');
 };

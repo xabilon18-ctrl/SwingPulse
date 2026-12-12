@@ -29,7 +29,7 @@ async function open(page,width){
   if(live)await require('./live_page_build.cjs')(page,url,{reload:load});
   await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
   // The chart screen: full screen below 1024px, the workspace above (no
   // Charts tab or small cards since 2026-11-27).
   await ready(page);
@@ -157,7 +157,7 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    const normalAxis=await axis(page);noOverlap(normalAxis);
    const channels=await page.evaluate(()=>localStorage.getItem('sp-channels'));
    const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('sp-overlay')));
-   assert.equal(prefs.nativeW['1H'],1);assert.equal(prefs.maW.D,.6);assert.equal(prefs.proj.w,.6);
+   assert.equal(prefs.nativeW['2H'],1);assert.equal(prefs.maW.D,.6);assert.equal(prefs.proj.w,.6);
    await page.screenshot({path:`${out}/${w}-thin.png`});
    console.log(`READABILITY_IMAGE_${w}=`+(await page.screenshot({type:'jpeg',quality:60})).toString('base64'));
    if(w>=1024){

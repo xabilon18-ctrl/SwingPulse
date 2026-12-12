@@ -40,7 +40,7 @@ let debugPage;
       const relative = decodeURIComponent(url.pathname.split('/ma500/')[1]);
       const file = path.join(dataDir, relative);
       if (relative === 'summary.json') summaries++;
-      if (relative.startsWith('chart/1H/') && relative.endsWith('.json')) chunks++;
+      if (relative.startsWith('chart/2H/') && relative.endsWith('.json')) chunks++;
       let body = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from('null');
       if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
       if (relative === 'summary.json') {
@@ -76,19 +76,19 @@ let debugPage;
   assert.match(bar.bg, /^rgb\(/, 'top bar is solid, not see-through: ' + JSON.stringify(bar));
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   assert.equal(await page.locator('[data-tf="30m"]').count(), 0, 'Removed timeframe has no global or chart control');
-  assert.equal(await page.evaluate(() => document.body.dataset.tf), '1H', 'Saved 30m chart selection opens on 1H');
-  assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-chart-tf')), '1H');
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
-  await page.waitForFunction(() => document.body.dataset.tf === '1H');
+  assert.equal(await page.evaluate(() => document.body.dataset.tf), '2H', 'Saved 30m chart selection opens on 2H (1H hidden 2026-12-12)');
+  assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-chart-tf')), '2H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
+  await page.waitForFunction(() => document.body.dataset.tf === '2H');
   await page.locator('.reel-chart svg').first().waitFor({ timeout: 60000 });
   assert.equal(errors.length, 0, errors.join('\n'));
   assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-reel-range')), null, 'stored Chart range is dropped');
   assert.equal(await rangeOn(), '0', 'charts open on their frames, not a stored range');
   if (!live) {
-    assert.ok(chunks > 0, '1H chart chunk was fetched');
+    assert.ok(chunks > 0, '2H chart chunk was fetched');
     const oldSummaries = summaries, oldChunks = chunks;
     const refreshedSummary = page.waitForResponse(r => r.url().includes('/ma500/summary.json'));
-    const refreshedChart = page.waitForResponse(r => r.url().includes('/ma500/chart/1H/'));
+    const refreshedChart = page.waitForResponse(r => r.url().includes('/ma500/chart/2H/'));
     revision++;
     await page.clock.fastForward(30 * 60 * 1000 + 1000);
     await Promise.all([refreshedSummary, refreshedChart]);
@@ -212,8 +212,8 @@ let debugPage;
     await page.locator('#chartFull [data-act="tf-menu"]').first().click();
     // Per timeframe, every instrument (2026-11-16: "daily must apply across
     // all charts but never affect other time frames"): on over Daily is on
-    // for every Daily chart, off over 1H; switching it on over 1H and then
-    // off over Daily leaves 1H on.
+    // for every Daily chart, off over 2H; switching it on over 2H and then
+    // off over Daily leaves 2H on.
     const monthlyLines = () => page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-chart .reel-ov text')].filter(t => /^M\d/.test(t.textContent)).length);
     const monthlySwitch = async tap => {
       await page.locator('#chartFull [data-act="tf-menu"]').first().click();
@@ -225,25 +225,25 @@ let debugPage;
     };
     const paintedDaily = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-chart')].filter(h => h._reelCtx).map(h => !!h.querySelector('.reel-ov polyline')));
     assert.ok(paintedDaily.length >= 1 && paintedDaily.every(Boolean), 'Monthly overlay on over Daily draws on every painted Daily chart: ' + JSON.stringify(paintedDaily));
-    await toTf('1H');
-    assert.equal(await monthlySwitch(false), 'false', 'Monthly on over Daily is not on over 1H');
-    assert.equal(await monthlyLines(), 0, 'and 1H draws no Monthly lines');
+    await toTf('2H');
+    assert.equal(await monthlySwitch(false), 'false', 'Monthly on over Daily is not on over 2H');
+    assert.equal(await monthlyLines(), 0, 'and 2H draws no Monthly lines');
     assert.equal(await monthlySwitch(true), 'true');
     await page.waitForFunction(() => [...document.querySelectorAll('#chartFull .reel-chart .reel-ov text')].some(t => /^M\d/.test(t.textContent)), null, { timeout: 60000 });
     await toTf('D');
     assert.equal(await monthlySwitch(true), 'false', 'Monthly switched off over Daily');
     await page.waitForFunction(() => ![...document.querySelectorAll('#chartFull .reel-chart .reel-ov text')].some(t => /^M\d/.test(t.textContent)));
-    await toTf('1H');
-    assert.equal(await monthlySwitch(false), 'true', 'switching Daily off leaves 1H on');
+    await toTf('2H');
+    assert.equal(await monthlySwitch(false), 'true', 'switching Daily off leaves 2H on');
     assert.equal(await monthlySwitch(true), 'false');
     await toTf('D');
     assert.equal(errors.length, 0, errors.join('\n'));
   }
   // 4H removed 2026-11-04, its chart back 2026-11-05, removed permanently
-  // 2026-11-07: no button, and the full-screen checks run on 1H.
+  // 2026-11-07: no button, and the full-screen checks run on 2H.
   assert.equal(await page.evaluate(() => window.SP_TIMEFRAMES.some(t => t.code === '4H')), false, 'no 4H timeframe');
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
-  await page.waitForFunction(() => document.body.dataset.tf === '1H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
+  await page.waitForFunction(() => document.body.dataset.tf === '2H');
   await page.locator('#chartFull .reel-chart svg').waitFor({ timeout: 60000 });
   // The shared picture is 9:16 from the tall full-screen chart and from the
   // card alike (2026-11-12: it used to copy the screen's shape, 1 : 2.5 here),
@@ -305,8 +305,8 @@ let debugPage;
     await page.mouse.up();
   }
   // The yearly-reference checks that stood here ran on 4H (removed
-  // 2026-11-04). The fixture's 1H history is under a year, so no year line
-  // can show; time_grid_test.cjs covers the 1H yearly lines.
+  // 2026-11-04). The fixture's 2H history is under a year, so no year line
+  // can show; time_grid_test.cjs covers the hourly yearly lines.
   // The time grid in use sits after the timeframe in the header (2026-10-28)
   // and follows a new choice at once.
   const gridTag = () => page.locator('#chartFull [data-cf-grid]').innerText();
@@ -321,13 +321,13 @@ let debugPage;
   await page.locator('.reel-grid-menu [data-act="grid-set"][data-part="on"]').click();
   const bandXs = () => page.locator('#chartFull .reel-band-g rect').evaluateAll(rs => rs.map(r => r.getAttribute('x')).join(','));
   const unswapped = await bandXs();
-  assert.ok(unswapped.length > 0, 'Shading draws bands on 1H');
+  assert.ok(unswapped.length > 0, 'Shading draws bands on 2H');
   const market = await page.locator('.reel-grid-menu [data-division="M"]').getAttribute('data-grid-scope');
   assert.ok(await page.evaluate(m => Object.hasOwn(window.SwingPulseModules.chartPreferences.scopes, m), market), 'The menu names a known market');
   if (!live) assert.equal(market, 'stocks', 'TEST is a stock');
   await page.locator('.reel-grid-menu [data-part="flip"]').click();
   await page.waitForFunction(before => [...document.querySelectorAll('#chartFull .reel-band-g rect')].map(r => r.getAttribute('x')).join(',') !== before, unswapped);
-  const shade4h = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('sp-overlay')))).shade['1H']);
+  const shade4h = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('sp-overlay')))).shade['2H']);
   assert.deepEqual(Object.keys(shade4h.flipBy), [market], 'Only the open chart\'s market is swapped');
   assert.equal(shade4h.flipBy[market], true);
   await page.locator('.reel-grid-menu [data-part="flip"]').click();
@@ -366,14 +366,14 @@ let debugPage;
   }
   await require('./drawing_toolbar_checks.cjs')(page);
   await require('./saved_work_checks.cjs')(page);
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '1H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
   await page.screenshot({ path: 'hourly-chart-mobile.png', fullPage: false });
   await page.locator('.nav-tab[data-tab="scanner"]').click();
-  // Alerts: Daily and 1H since 4H went (2026-11-04).
-  await page.locator('.al-chips [data-al-tf="1H"]').waitFor();
+  // Alerts: Daily and 2H since 4H went (2026-11-04).
+  await page.locator('.al-chips [data-al-tf="2H"]').waitFor();
   await page.locator('.al-chips [data-al-tf="D"]').waitFor();
   assert.equal(await page.locator('[data-al-tf="4H"]').count(), 0, 'no 4H in Alerts');
-  assert.ok((await page.locator('#alertsPane').innerText()).includes('1H setups and entry detail'));
+  assert.ok((await page.locator('#alertsPane').innerText()).includes('2H setups and entry detail'));
   assert.ok(!/\b4H\b/.test(await page.locator('#alertsPane').innerText()), 'Alerts never names 4H');
   assert.equal(await page.locator('[data-al-tf="30m"]').count(), 0);
   await page.locator('.nav-tab[data-tab="watchlist"]').click();
@@ -612,6 +612,6 @@ let debugPage;
   if (!live) await require('./chart_early_open_checks.cjs')(browser);
   if (!live) await require('./grid_live_bar_checks.cjs')(browser);
   if (!live) await require('./monthly_forming_checks.cjs')(browser);
-  console.log('PASS: mobile 1H/Daily/Monthly charts (no 4H), removed 30m, alerts, compact drawing toolbar, refresh and chart-cache invalidation');
+  console.log('PASS: mobile 2H/Daily/Monthly charts (no 4H), removed 30m, alerts, compact drawing toolbar, refresh and chart-cache invalidation');
   await browser.close();
 })().catch(async e => { console.error(e); if(debugPage&&!debugPage.isClosed()){console.log('SMOKE_FAILURE='+(await debugPage.screenshot({type:'jpeg',quality:55})).toString('base64'));console.log('TOOLBAR_BOXES',await debugPage.locator('#chartFull .reel-toolbar, #chartFull .reel-props-main, #chartFull [data-act=draw-more]').evaluateAll(es=>es.map(e=>({class:e.className,rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollWidth,width:e.clientWidth}))));} process.exit(1); });

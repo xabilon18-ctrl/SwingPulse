@@ -20,7 +20,7 @@ module.exports = async function checkLadderZoomedIn(page0) {
     localStorage.setItem('sp-channels', JSON.stringify(all));
   }, TFS);
   const page = await fixturePage(page0);
-  await openChart(page, 'TEST', '1H');
+  await openChart(page, 'TEST', '2H');
   const seen = await page.evaluate(() => {
     const g = [...document.querySelectorAll('#chartFull .reel-draw')].find(x => x.querySelector('.reel-ladder-sub, .reel-clip-tag'));
     const ctx = document.querySelector('#chartFull .reel-chart')._reelCtx;
@@ -38,5 +38,5 @@ module.exports = async function checkLadderZoomedIn(page0) {
     for (const tf of TFS) if (all.TEST && all.TEST[tf]) all.TEST[tf] = all.TEST[tf].filter(d => !d || d.link !== 'Lzoom');
     localStorage.setItem('sp-channels', JSON.stringify(all));
   }, TFS);
-  console.log('PASS: a ladder zoomed in between its 10% lines still draws its split lines on 1H');
+  console.log('PASS: a ladder zoomed in between its 10% lines still draws its split lines on 2H');
 };

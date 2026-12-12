@@ -7,8 +7,24 @@ from __future__ import annotations
 
 import math
 import pandas as pd
+import os
+import sys
+# The project root, for _active_config (the chart feed has it on the path
+# already; a module imported on its own may not).
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from _active_config import SIGNAL_TF_INTRADAY, SIGNAL_TF_HOURS, TIMEFRAME_TABLE  # noqa: E402
 
 UP, DOWN, UNKNOWN = 'UPTREND', 'DOWNTREND', 'NEUTRAL'
+
+
+def _tf_hours(tf):
+    """An intraday timeframe's bar length in hours (TIMEFRAME_TABLE `hours`,
+    1 when not given; 4H's 4 from before its row went)."""
+    if tf == '4H':
+        return 4
+    return next((t.get('hours', 1) for t in TIMEFRAME_TABLE if t['code'] == tf), 1)
 
 
 def _num(value):
@@ -20,7 +36,7 @@ def frame_context(frame, tf, now=None):
     now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz='UTC')
     now = now.tz_localize('UTC') if now.tzinfo is None else now.tz_convert('UTC')
     times = pd.to_datetime(frame.index, utc=True)
-    duration = pd.Timedelta(days=1) if tf == 'D' else pd.Timedelta(hours=4 if tf == '4H' else 1)
+    duration = pd.Timedelta(days=1) if tf == 'D' else pd.Timedelta(hours=_tf_hours(tf))
     closed = frame.loc[times + duration <= now]
     if closed.empty:
         return {'direction': UNKNOWN, 'asOf': None, 'mas': {}, 'events': []}
@@ -59,8 +75,8 @@ def frame_context(frame, tf, now=None):
         flip = len(closed) - 1 - closed.index.get_loc(changed[-1]) if len(changed) else None
         stack = {'state': state, 'gap': gap, 'pair': pair, 'flip': flip}
     # The chart feed and production rows use the exact same signal engine.
-    # 1H took 4H's place on 2026-11-04 (4H removed).
-    if tf in ('D', '1H', '4H'):
+    # 1H took 4H's place on 2026-11-04 (4H removed), 2H took 1H's on 2026-12-12.
+    if tf in ('D', '1H', '2H', '4H'):
         from workflow_signals import add_workflow_signals
         signalled = add_workflow_signals(closed, tf=tf)
         events = [{'at': pd.Timestamp(stamp).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
@@ -74,16 +90,17 @@ def frame_context(frame, tf, now=None):
 def workflow_context(built):
     """Compact all-instrument context; no per-chart downloads needed for filters."""
     return {tf: {name: b['context'] for name, b in built.get(tf, {}).items() if b.get('context')}
-            for tf in ('D', '1H')}
+            for tf in ('D', SIGNAL_TF_INTRADAY)}
 
 
 def workflow_alerts(built, now=None):
-    """Independent Daily/1H signals (1H took 4H's place on 2026-11-04); 1H MA
-    interactions in the 1H direction are entry context."""
+    """Independent Daily and intraday signals (SIGNAL_TF_INTRADAY: 1H took 4H's
+    place on 2026-11-04, 2H took 1H's on 2026-12-12); its MA interactions in its
+    own direction are entry context."""
     now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz='UTC')
     now = now.tz_localize('UTC') if now.tzinfo is None else now.tz_convert('UTC')
     ev = []
-    for tf in ('D', '1H'):
+    for tf in ('D', SIGNAL_TF_INTRADAY):
         cutoff = now - pd.Timedelta(days=10 if tf == 'D' else 5)
         for name, b in built.get(tf, {}).items():
             for e in b.get('context', {}).get('events', []):
@@ -93,9 +110,9 @@ def workflow_alerts(built, now=None):
                 ev.append([name, tf, e['code'], 500 if e['code'] in ('B1', 'S1') else 0,
                            1 if e['code'].startswith('B') else -1, e['at'], e['price'], None, None, None])
     # Current entry context is explicitly separate from historical setup events.
-    # These are completed 1H interactions, not a second independent signal stream.
+    # These are completed intraday interactions, not a second independent signal stream.
     entries = {}
-    for name, b in built.get('1H', {}).items():
+    for name, b in built.get(SIGNAL_TF_INTRADAY, {}).items():
         h1 = b.get('context', {})
         direction = h1.get('swingDirection') or h1.get('direction')
         if direction not in (UP, DOWN):
@@ -115,7 +132,7 @@ def workflow_alerts(built, now=None):
             if j >= len(b['t']):
                 continue
             stamp = pd.Timestamp(b['t'][j], tz='UTC')
-            if stamp + pd.Timedelta(hours=1) > now or stamp < now - pd.Timedelta(days=5):
+            if stamp + pd.Timedelta(hours=SIGNAL_TF_HOURS) > now or stamp < now - pd.Timedelta(days=5):
                 continue
             dr = UP if (side == 'up' if kind == 'after' else side == 'dn') else DOWN
             if dr != direction:

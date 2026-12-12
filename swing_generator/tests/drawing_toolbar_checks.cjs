@@ -7,8 +7,8 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     await page.locator('#chartFull [data-act="channel"]').click();
     const toolbar=page.locator('#chartFull .reel-toolbar');
     // ONLY YEARLY LADDERS (user, 2026-12-12): the Ladder tool is offered on
-    // the Yearly chart alone. Off Yearly (here 1H) it is not in the tools;
-    // the rest of this check draws on Yearly, then goes back to 1H.
+    // the Yearly chart alone. Off Yearly (here 2H) it is not in the tools;
+    // the rest of this check draws on Yearly, then goes back to 2H.
     const homeTf=await page.evaluate(()=>document.body.dataset.tf);
     assert.notEqual(homeTf,'Y');
     assert.deepEqual(await toolbar.locator('[data-draw-tools] .reel-tool span').allTextContents(),
@@ -131,7 +131,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.equal(await own.getAttribute('aria-pressed'),'true','A drawing shows on its own timeframe');
     // A Yearly ladder shows on every timeframe with its splits (2026-12-12).
     const onTfs=async()=>(await toolbar.locator('[data-act="draw-tfs"][aria-pressed="true"]').evaluateAll(bs=>bs.map(b=>b.dataset.tf))).sort();
-    assert.deepEqual(await onTfs(),['1H','2H','D','M','Y'],'…and a Yearly ladder on every timeframe by default');
+    assert.deepEqual(await onTfs(),['2H','D','M','Y'],'…and a Yearly ladder on every timeframe by default');
     const other=toolbar.locator('[data-act="draw-tfs"][data-tf="D"]');
     const otherTf='D';
     const ladderOn=tf=>page.evaluate(([tf,n])=>{const all=JSON.parse(localStorage.getItem('sp-channels')||'{}');
@@ -140,7 +140,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.ok(copy&&orig&&orig.link&&copy.link===orig.link&&orig.home==='Y',`It is copied onto ${otherTf}, linked`);
     if (screenshots) await page.screenshot({path:`${screenshots}/drawing-show-on-v512.png`});
     await other.click();
-    assert.deepEqual([...(await ladderOn(ownTf)).tfs].sort(),['1H','2H','M','Y'],`Switched off on ${otherTf}: it records exactly the chosen timeframes`);
+    assert.deepEqual([...(await ladderOn(ownTf)).tfs].sort(),['2H','M','Y'],`Switched off on ${otherTf}: it records exactly the chosen timeframes`);
     await own.click();
     assert.equal(await page.locator('#chartFull .reel-draw.is-sel').count(),0,'Switched off here: not drawn on this chart');
     assert.ok(await ladderOn(ownTf),'…but kept, so it can be switched back on');
@@ -148,7 +148,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.equal(await page.locator('#chartFull .reel-draw.is-sel').count(),1,'Switched back on');
     await other.click();
     assert.ok((await ladderOn(ownTf)).tfs.includes(otherTf),`Back on ${otherTf}`);
-    assert.deepEqual(await onTfs(),['1H','2H','D','M','Y']);
+    assert.deepEqual(await onTfs(),['2H','D','M','Y']);
     assert.ok(await toolbar.evaluate(el=>el.getBoundingClientRect().right<=innerWidth),'Show on fits a narrow phone');
     // Channel line weight (2026-10-20): thin (default) / thick / thicker.
     await addTool('channel');
@@ -432,7 +432,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
       await page.mouse.click(lad.x,lad.y);
       assert.ok(await sel().locator('.reel-ladder').count()>0,'The ladder is selected');
       await toolbar.locator('[data-draw-strip] [data-act="draw-delete"]').click();
-      assert.equal(await ladderOn('1H'),null,'Deleted on Yearly, its copies go too');
+      assert.equal(await ladderOn('2H'),null,'Deleted on Yearly, its copies go too');
     }
     await toolbar.locator('[data-act="draw-done"]').click();
     assert.equal(await page.locator('#chartFull').evaluate(el=>el.classList.contains('ch-editing')),false);

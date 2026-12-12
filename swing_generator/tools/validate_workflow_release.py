@@ -34,22 +34,24 @@ def validate(directory, require_ledger=True):
     assert channels.get('workflow_version') == 1 and alerts.get('workflow_version') == 1, 'New workflow feed missing'
     contexts = channels['workflow']
     assert '4H' not in contexts, '4H workflow context is back (removed 2026-11-04)'
-    assert len(contexts['D']) >= len(rows)*0.8 and len(contexts['1H']) >= len(rows)*0.8, 'Workflow chart coverage below 80%'
+    # The intraday workflow is on 2H since 2026-12-12 (1H hidden).
+    assert '1H' not in contexts, '1H workflow context: 1H is hidden since 2026-12-12'
+    assert len(contexts['D']) >= len(rows)*0.8 and len(contexts['2H']) >= len(rows)*0.8, 'Workflow chart coverage below 80%'
     for name, context in contexts['D'].items():
         price, anchor = context.get('close'), context.get('mas', {}).get('500')
         if price is not None and anchor is not None and abs(price-anchor)>max(1,abs(anchor))*1e-12:
             assert context['direction'] == ('UPTREND' if price>anchor else 'DOWNTREND'), f'Daily MA500 mismatch: {name}'
         if anchor is None:
             assert context['direction'] == 'NEUTRAL', f'Missing Daily anchor substituted: {name}'
-    assert all(e[1] in ('D','1H') for e in alerts['workflow_ev']), 'A timeframe other than Daily/1H in the Alerts workflow'
+    assert all(e[1] in ('D','2H') for e in alerts['workflow_ev']), 'A timeframe other than Daily/2H in the Alerts workflow'
     assert all(e[2] in ('B1','S1','B2','S2','B3','S3','B4','S4') for e in alerts['workflow_ev'])
-    setup_count = sum(bool(c.get('setup')) for c in contexts['1H'].values())
+    setup_count = sum(bool(c.get('setup')) for c in contexts['2H'].values())
     assert setup_count >= len(rows)*0.8, 'Higher-timeframe setup references missing'
-    for context in contexts['1H'].values():
+    for context in contexts['2H'].values():
         setup = context.get('setup')
         if not setup:
             continue
-        assert setup['asOf'] == context['asOf'], 'Setup and 1H direction use different completed bars'
+        assert setup['asOf'] == context['asOf'], 'Setup and 2H direction use different completed bars'
         assert all(level['id'] in ('D50','D250','D500','W50','W250','W500','M50') for level in setup['levels'])
     if (Path(directory) / 'ledger_summary.json').exists():
         ledger = read('ledger_summary.json')

@@ -5,8 +5,10 @@
 then "Even from the code"); 2H and 4H were back for a day on 2026-11-20 and
 removed again. 2H is back on 2026-12-11 as a CHART ONLY (user: "Chart
 only", "Drop-down under 1H"): built from the 1H feed in bars counted from
-each session's open, with a forming bar, and no signals. 4H stays gone. This
-file keeps its old name only because the CI workflows run it by name.
+each session's open, with a forming bar, and no signals; its signals (B1/S1,
+trend context, setups) came on 2026-12-12, when 1H was hidden. 4H stays
+gone. This file keeps its old name only because the CI workflows run it by
+name.
 """
 import sys
 from pathlib import Path
@@ -54,9 +56,10 @@ class HourlyFormingBarTests(unittest.TestCase):
              patch.object(chart_feed, 'load_1h', return_value=hourly):
             self.assertNotIn('forming', chart_feed.build_1h('', 'TEST'))
 
-    def test_two_hour_chart_only_and_no_four_hour(self):
+    def test_two_hour_signal_chart_and_no_four_hour(self):
         self.assertEqual(chart_feed.CHART_BUILDERS['2H'], 'build_2h')
-        self.assertNotIn('2H', chart_feed.SIGNAL_CHART_TFS)
+        self.assertIn('2H', chart_feed.SIGNAL_CHART_TFS)
+        self.assertNotIn('1H', chart_feed.SIGNAL_CHART_TFS, '1H is hidden since 2026-12-12')
         self.assertNotIn('4H', chart_feed.CHART_BUILDERS)
         self.assertFalse(hasattr(chart_feed, 'build_4h'))
         self.assertFalse(hasattr(chart_feed, 'build_4h_live'))
@@ -85,8 +88,11 @@ class HourlyFormingBarTests(unittest.TestCase):
                          ['2026-11-19 14:30', '2026-11-19 16:30', '2026-11-19 18:30', '2026-11-19 20:30'],
                          'four 2H bars a US session, from its open')
         self.assertEqual(two['p'], [50, 250, 500])
-        for key in ('sg', 'xm', 'context'):
-            self.assertNotIn(key, two, 'chart only: no signals or trend read')
+        # Its trend context (2026-12-12) reads completed 2H bars only.
+        self.assertEqual(two['context']['asOf'], '2026-11-19 20:30')
+        # The markers (`sg`, `xm`) are put on by build_chart_feed, not here.
+        for key in ('sg', 'xm'):
+            self.assertNotIn(key, two)
 
     def test_forming_bar_stays_out_of_completed_bars(self):
         now = pd.Timestamp('2026-10-10 15:05')

@@ -7,7 +7,24 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-12 (latest) ONLY YEARLY LADDERS; MONTHLY AND DAILY LADDERS DELETED. app.js v726, drawing-toolbar.js v23.
+2026-12-12 (latest) SIGNALS MOVE TO 2H; 1H HIDDEN IN THE APP. app.js v727, trend-context.js v6.
+User: "hide 1h on the app and keep the 2h active bar updated. And the signals move to 2h". Answers to the
+questions asked first: 1H signals "Keep hidden" (still computed, `h1_` columns and `h1_fires.json` kept, not in
+the app); a 2H signal lasts "48" hours (`config.SIGNAL_LIVE_HOURS['h2_']`, wall-clock hours, 24 2H bars);
+drawings that live only on 1H are left there ("leave hidden on 1"), not copied to 2H.
+- Engine: the 2H row of `config.TIMEFRAME_TABLE` has `signals`, prefix `h2_`, `hours: 2`; 1H has `hidden`.
+  `main._compute_2h_state` runs the intraday engine on `_frame_2h` (1H bars in 2-hour buckets from each
+  session's open, finished bars only); `SIGNAL_LOOKBACK_2H` 60; writes `h2_fires.json`. Golden pins 2H.
+- Feed: `config.SIGNAL_TF_INTRADAY` ('2H') is the one intraday signal timeframe: the chart's B1/S1 markers,
+  `events_by_tf`, workflow context, setups, entries and alerts read it (`chart_feed`, `trend_context_feed`,
+  `setup_context`, `alerts_feed`, `server.py`). The 1H chart is still built, without signals or context.
+- App: `SPTrendContext.SIGNAL_TF` / `SIGNAL_PREFIX` from the page's table (its script now loads before the
+  modules); Alerts, Watchlist filters, setup cards and trend reads say 2H; a saved 1H chart, Alerts chip or
+  Watchlist setting opens on 2H. `LIVE_CHART_TFS` has 2H, so its forming bar follows the live price.
+- Confidence on 2H is the fixed intraday 'standard' (no 2H tier in `confidence_map.json`); alerts' "1h"
+  follow-through horizon reads the next 2H bar.
+
+2026-12-12 ONLY YEARLY LADDERS; MONTHLY AND DAILY LADDERS DELETED. app.js v726, drawing-toolbar.js v23.
 User, after "How many ladders are there" (Daily, Monthly, Yearly): "Remove last two", and asked hide or delete:
 "Delete". Applies to both ladder sets (the standard and currency splits of the Yearly ladder are unchanged).
 - New ladders are drawn on Yearly only (`LADDER_DRAW_TF`): the Ladder tool is offered there alone (drawing-toolbar

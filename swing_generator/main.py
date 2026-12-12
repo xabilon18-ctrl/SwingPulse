@@ -34,8 +34,8 @@ import _active_config as config
 from _active_config import (
     MA_PERIODS,
     OUTPUT_COLUMNS,  # noqa: F401 -- re-exported: tests/hourly_test.py reads main.OUTPUT_COLUMNS
-    SIGNAL_LOOKBACK_1H, SIGNAL_LOOKBACK_4H, SIGNAL_LOOKBACK_DAILY,
-    FIFTEEN_MIN_SIGNAL_CODES, FIFTEEN_MIN_SIGNAL_LIVE_HOURS, THIRTY_MIN_RULE, ACTIVE_PROFILE,
+    SIGNAL_LOOKBACK_1H, SIGNAL_LOOKBACK_2H, SIGNAL_LOOKBACK_4H, SIGNAL_LOOKBACK_DAILY,
+    FIFTEEN_MIN_SIGNAL_CODES, FIFTEEN_MIN_SIGNAL_LIVE_HOURS, SIGNAL_LIVE_HOURS, THIRTY_MIN_RULE, ACTIVE_PROFILE,
     CONTEXT_RULES, CONF_TIER_ORDER,
     H1_SESSION_NORMALIZE, H1_BARS_PER_SESSION_TARGET,
     INTRADAY_PREFIXES, TIMEFRAMES, WEEKLY_RESAMPLE_RULE, THREE_DAY_EPOCH, THREE_DAY_SIZE, FIVE_MIN_MAX_AGE_HOURS,
@@ -751,6 +751,24 @@ def _compute_1h_state(df_1h: pd.DataFrame, asset_class: str, run_date: date):
                            asset_class, run_date)
 
 
+def _frame_2h(df_1h: pd.DataFrame) -> pd.DataFrame:
+    """The 2H chart's and 2H signals' frame: the 1H frame in 2-hour bars
+    counted from each session's own open (_resample_4h(hours=2), finished bars
+    only), the same bars chart_feed.build_2h draws."""
+    return _resample_4h(_frame_1h(df_1h), hours=2)
+
+
+def _compute_2h_state(df_1h: pd.DataFrame, asset_class: str, run_date: date):
+    """The 2H pass (user, 2026-12-12: "the signals move to 2h"): _compute_1h_state
+    on 2-hour bars. B1/S1 only, EXACT 50/250/500 on 2H bars, live for
+    SIGNAL_LIVE_HOURS['h2_'] (48 hours). tf '2h' has no confidence_map tier, so
+    every fire is 'standard', as on 1H."""
+    if df_1h is None or df_1h.empty:
+        return None
+    return _intraday_state(_frame_2h(df_1h), 'h2_', '2h', SIGNAL_LOOKBACK_2H,
+                           asset_class, run_date)
+
+
 def _frame_4h(df_1h: pd.DataFrame) -> pd.DataFrame:
     """The 4H chart's and 4H signals' frame (2026-09-29, user: "add the 4h"):
     the 1H feed (data_fetcher.load_1h — same sources and cash/spot level as the
@@ -802,7 +820,7 @@ def _intraday_state(five: pd.DataFrame, prefix: str, tf: str, lookback: int,
     # Only fires that can still be live: `now` is never before the last bar,
     # so anything older than the window measured from the last bar never is.
     fr = five[five['primary_signal'].isin(FIFTEEN_MIN_SIGNAL_CODES)]
-    fr = fr[fr.index >= five.index[-1] - pd.Timedelta(hours=FIFTEEN_MIN_SIGNAL_LIVE_HOURS)]
+    fr = fr[fr.index >= five.index[-1] - pd.Timedelta(hours=_live_hours(prefix))]
     fires = [(ts, r['primary_signal'], r.get('signal_confidence', '') or '',
               r.get('confirmation_status', '') or '') for ts, r in fr.iterrows()]
     # EVERY B1/S1 in the frame, for the markers on the chart (2026-09-26,
@@ -813,8 +831,13 @@ def _intraday_state(five: pd.DataFrame, prefix: str, tf: str, lookback: int,
     return data, fires, all_fires
 
 
+def _live_hours(prefix: str) -> int:
+    """How long a fire on this intraday prefix stays live (1H 24h, 2H 48h)."""
+    return SIGNAL_LIVE_HOURS.get(prefix, FIFTEEN_MIN_SIGNAL_LIVE_HOURS)
+
+
 def _live_intraday(state, now_utc: Optional[pd.Timestamp] = None, prefix: str = 'h1_') -> dict:
-    """Apply the wall-clock half: a fire stays LIVE for FIFTEEN_MIN_SIGNAL_LIVE_HOURS
+    """Apply the wall-clock half: a fire stays LIVE for _live_hours(prefix)
     (runs are ~30 min apart, so "fired on the latest bar" would list almost
     nothing). While live, h1_primary_signal / confidence / status and h1_date/
     h1_datetime describe the FIRE bar; the price fields stay the latest bar's."""
@@ -823,7 +846,7 @@ def _live_intraday(state, now_utc: Optional[pd.Timestamp] = None, prefix: str = 
     data, fires = state[0], state[1]
     data = dict(data)
     now = now_utc if now_utc is not None else pd.Timestamp.now('UTC').tz_localize(None)
-    live = [f for f in fires if f[0] >= now - pd.Timedelta(hours=FIFTEEN_MIN_SIGNAL_LIVE_HOURS)]
+    live = [f for f in fires if f[0] >= now - pd.Timedelta(hours=_live_hours(prefix))]
     if live:
         ts, code, conf, status = live[-1]
         data.update({
@@ -1120,16 +1143,30 @@ def _process_worker(args: tuple) -> tuple:
                 h1_state = None
             rc.update(h1_fp=h1_fp, h1_state=h1_state)
             hit_h1 = False
+        # 2H (2026-12-12): the same hourly bars, so the same rule.
+        h2_fp = _fp('2H', run_date, asset_class_of(inst_meta.get('group', '')), df_1h)
+        if rc.get('h2_fp') == h2_fp:
+            h2_state, hit_h2 = rc['h2_state'], True
+        else:
+            try:
+                h2_state = _compute_2h_state(df_1h, asset_class_of(inst_meta.get('group', '')), run_date)
+            except Exception as exc:
+                print(f'  WARN {ticker} 2-hour signals unavailable: {exc}')
+                h2_state = None
+            rc.update(h2_fp=h2_fp, h2_state=h2_state)
+            hit_h2 = False
         # 30m and 4H removed 2026-11-11: drop their halves from the row cache.
         stale_h = [k for k in ('m15_fp', 'm15_state', 'm5_fp', 'm5_state',
                                'm30_fp', 'm30_state', 'h4_fp', 'h4_state') if k in rc]
         for k in stale_h:
             rc.pop(k, None)
-        if stale_h or not (hit_d and hit_h1):
+        if stale_h or not (hit_d and hit_h1 and hit_h2):
             _rowcache_save(ticker, rc)
-        row = ({**row_d, **_live_intraday(h1_state, prefix='h1_')} if row_d else None)
+        row = ({**row_d, **_live_intraday(h1_state, prefix='h1_'), **_live_intraday(h2_state, prefix='h2_')}
+               if row_d else None)
         if row is not None:
             row['_h1_fires'] = list(h1_state[2]) if h1_state and len(h1_state) > 2 else []
+            row['_h2_fires'] = list(h2_state[2]) if h2_state and len(h2_state) > 2 else []
 
         if row:
             d_primary = row.get('primary_signal', '')
@@ -1137,7 +1174,7 @@ def _process_worker(args: tuple) -> tuple:
             # Name only hit flags that exist: a removed timeframe's flag here
             # crashed every instrument in the 2026-09-30 19:31 UTC run
             # ("name 'hit_h1' is not defined").
-            hits = (('D', hit_d), ('1H', hit_h1))
+            hits = (('D', hit_d), ('1H', hit_h1), ('2H', hit_h2))
             reuse = ('' if not any(h for _, h in hits) else
                      ' (reused ' + '+'.join(x for x, h in hits if h) + ')')
             status_str = f'OK{d_tag}{reuse}'.strip()
@@ -1336,6 +1373,7 @@ def main():
     rows      = []
     all_trends = {}
     h1_fires   = {}
+    h2_fires   = {}
     d_fires    = {}   # Daily B1/S1 dates, for the Alerts tab
     no_row     = {}   # ticker → reason (processed but produced no output row)
     total      = len(worker_args)
@@ -1350,6 +1388,7 @@ def main():
             print(f'  [{done:3d}/{total}] {ticker:<15}  {status_str}')
             if row:
                 h1_fires[row['instrument_name']] = row.pop('_h1_fires', [])
+                h2_fires[row['instrument_name']] = row.pop('_h2_fires', [])
                 d_fires[row['instrument_name']] = row.pop('_d_fires', [])
                 rows.append(row)
                 all_trends[row['instrument_name']] = trend_segs
@@ -1394,6 +1433,9 @@ def main():
     # 1H B1/S1 fire times for the chart markers (chart_feed reads these).
     with open(os.path.join(output_dir, 'h1_fires.json'), 'w') as ff:
         json.dump(h1_fires, ff, separators=(',', ':'))
+    # 2H's, the markers on the 2H chart (the app's intraday signals since 2026-12-12).
+    with open(os.path.join(output_dir, 'h2_fires.json'), 'w') as ff:
+        json.dump(h2_fires, ff, separators=(',', ':'))
     with open(os.path.join(output_dir, 'd_fires.json'), 'w') as ff:
         json.dump(d_fires, ff, separators=(',', ':'))
 

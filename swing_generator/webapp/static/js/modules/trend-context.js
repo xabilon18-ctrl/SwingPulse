@@ -3,6 +3,13 @@
   'use strict';
   const UP = 'UPTREND', DOWN = 'DOWNTREND', UNKNOWN = 'NEUTRAL';
   const isDirection = value => value === UP || value === DOWN;
+  // The intraday signal timeframe: its setups, entries and native read (2H
+  // since 2026-12-12, when 1H was hidden; 1H before). From the timeframe table
+  // the page injects (window.SP_TIMEFRAMES, config.TIMEFRAME_TABLE), else 2H.
+  const tfTable = root && Array.isArray(root.SP_TIMEFRAMES) ? root.SP_TIMEFRAMES : [];
+  const sigRow = tfTable.find(t => t.intraday && t.signals);
+  const SIGNAL_TF = sigRow ? sigRow.code : '2H';
+  const SIGNAL_PREFIX = sigRow ? sigRow.prefix : 'h2_';
   function number(value) {
     if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
     const result = Number(value);
@@ -19,9 +26,10 @@
   }
   function native(row, tf, channels) {
     if (tf === 'D') return daily(row, channels);
-    // Only 1H has a native read (4H removed 2026-11-07). The Monthly chart
-    // has none, and must not fall through to the 1H columns below.
-    if (tf !== '1H') return UNKNOWN;
+    // Only the intraday signal timeframe has a native read (4H removed
+    // 2026-11-07; 1H's moved to 2H on 2026-12-12). The Monthly chart has
+    // none, and must not fall through to the intraday columns below.
+    if (tf !== SIGNAL_TF) return UNKNOWN;
     const measured = snapshot(row, tf, channels);
     if (measured) {
       // The setup timeframe's direction includes a minor swing that started
@@ -29,7 +37,7 @@
       const direction = measured.swingDirection || measured.direction;
       return isDirection(direction) ? direction : UNKNOWN;
     }
-    const prefix = 'h1_';
+    const prefix = SIGNAL_PREFIX;
     // Compatible with older published rows when their native values exist.
     // Channel geometry, quotes and the Daily direction are never fallbacks.
     return main({close: row && row[prefix + 'close'], ma_500: row && row[prefix + 'ma_500']});
@@ -49,13 +57,15 @@
   }
   function label(direction) { return direction === UP ? 'Up' : direction === DOWN ? 'Down' : 'Unavailable'; }
   function glyph(direction) { return direction === UP ? '▲' : direction === DOWN ? '▼' : '—'; }
-  // 4H REMOVED 2026-11-04 (user: "take all its signals to 1h"): 1H is the
-  // setup and entry timeframe, so the relation every screen shows is 1H's.
+  // 4H REMOVED 2026-11-04 (user: "take all its signals to 1h"): 1H was the
+  // setup and entry timeframe, 2H since 2026-12-12 (SIGNAL_TF), so the
+  // relation every screen shows is its. (`h1` / `h1Relation` keep their names:
+  // they are the intraday signal timeframe's.)
   function context(row, channels) {
-    const mainDirection = daily(row, channels), h1 = native(row, '1H', channels);
+    const mainDirection = daily(row, channels), h1 = native(row, SIGNAL_TF, channels);
     return { main: mainDirection, h1, h1Relation: relationship(mainDirection, h1), asOf: snapshot(row,'D',channels)?.asOf || row && row.date || null };
   }
-  function relationText(mainDirection, direction, tf = '1H') {
+  function relationText(mainDirection, direction, tf = SIGNAL_TF) {
     const relation = relationship(mainDirection, direction);
     if (relation === 'unknown') return tf + ' direction unavailable';
     return tf + ' ' + (relation === 'minor' ? 'minor ' : 'aligned ') + label(direction).toLowerCase();
@@ -71,7 +81,7 @@
     return p === null || m === null || m === 0 ? null : 100 * (p - m) / Math.abs(m);
   }
   function clusters(row, channels, width = 0.25) {
-    const setup = snapshot(row, '1H', channels)?.setup;
+    const setup = snapshot(row, SIGNAL_TF, channels)?.setup;
     if (!setup || !(number(setup.atr) > 0)) return {available:false, zones:[]};
     const levels = (setup.levels || []).filter(l => number(l.value) !== null).slice().sort((a,b) => a.value-b.value);
     const span = setup.atr * width, zones = [];
@@ -109,7 +119,7 @@
     return result.available && result.zones.some(z => mode==='any' || mode==='multi'&&z.crossTimeframe ||
       mode==='near'&&z.distance<=result.atr*0.5 || z.state===mode);
   }
-  const api = Object.freeze({ UP, DOWN, UNKNOWN, main, daily, native, snapshot, relationship, context, matches, label, glyph, relationText, distance, clusters, matchesCluster });
+  const api = Object.freeze({ UP, DOWN, UNKNOWN, SIGNAL_TF, SIGNAL_PREFIX, main, daily, native, snapshot, relationship, context, matches, label, glyph, relationText, distance, clusters, matchesCluster });
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root) root.SPTrendContext = api;
 })(typeof window === 'object' ? window : null);

@@ -27,7 +27,7 @@ module.exports = async function checkChartTfStep(page, name = 'TEST') {
   assert.equal(order[at], 'D', 'stepping right wraps back round to Daily');
   await step(-1);
   assert.equal((await label()).trim(), labels[order[(order.indexOf('D') - 1 + order.length) % order.length]], 'previous steps back, wrapping');
-  // One footer row at phone widths, on the widest pill (1H with its overlays).
+  // One footer row at phone widths, on the widest pill (2H with its overlays).
   for (const w of [390, 375]) {
     await page.setViewportSize({ width: w, height: 844 });
     await page.waitForTimeout(200);
@@ -37,11 +37,11 @@ module.exports = async function checkChartTfStep(page, name = 'TEST') {
     assert.ok(fit.over <= 1 && fit.rows === 1 && fit.right <= fit.edge + 1, w + 'px: footer fits on one row: ' + JSON.stringify(fit));
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  // Leave the chart on 1H, where its last step (‹ from Daily) left it until
+  // Leave the chart on 2H, where its last step (‹ from Daily) left it until
   // 2H joined the list between them (2026-12-11): the checks after this one
   // (▲ / ▼, Position) open on the saved timeframe and were written against
-  // 1H's saved view, where entry, TP and SL all fit the price scale.
-  await openChart(page, name, '1H');
+  // 2H's saved view, where entry, TP and SL all fit the price scale.
+  await openChart(page, name, '2H');
   await page.locator('#chartFull [data-act="chart-full-close"]').click();
   console.log('PASS: full-screen ‹ › step through timeframes and wrap; footer fits at 375 and 390px');
 };
