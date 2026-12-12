@@ -6462,6 +6462,9 @@ button, [role="button"] { touch-action: manipulation; }
      (Delete, Done) up under the chart header on a phone. */
   max-height: min(42vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .reel-pos-sum, .reel-pos-stages { display: grid; gap: 2px; }
+/* The Buy / Sell line's Thin / Medium / Thick (2026-12-12). */
+.reel-pos-linew { display: flex; align-items: center; gap: 10px; }
+.reel-pos-linew > span:first-child { font-size: 13px; color: var(--text-secondary); font-weight: 600; }
 .reel-pos-kv { display: flex; justify-content: space-between; gap: 10px; min-width: 0; }
 .reel-pos-kv span { color: var(--text-secondary); min-width: 0; overflow-wrap: anywhere; }
 .reel-pos-kv b { color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }

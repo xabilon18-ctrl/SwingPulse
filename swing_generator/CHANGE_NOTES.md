@@ -7,7 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-12 (latest) SIGNALS MOVE TO 2H; 1H HIDDEN IN THE APP. app.js v727, trend-context.js v6.
+2026-12-12 (latest) DAILY OVERLAY AT THE WEEKLY / MONTHLY WIDTH; BUY / SELL LINE OF A POSITION THIN / MEDIUM / THICK.
+app.js v728, style.css v498. User: "Make the daily overlay same size as monthly and weekly. Then the Sell and buy line
+that fits in the half way point of channel needs an option it had before to make medium and bolder".
+- `reelOverlaySvg`: the Daily overlay MAs are drawn at `wW * 1.6` (was `wW`), the Weekly and Monthly width; the dash
+  follows the width. Colour and projection width unchanged.
+- `posViewLineSvg`: the Buy / Sell line a Position carries (placed from ▲ / ▼, fitted to the channel half) takes
+  Thin / Medium / Thick, 5 / 9 / 16 units (`REEL_VIEW_W`, as the plain marker); the dot stays wider than the line.
+  Thin until one is picked. The choice is the drawing's `strokeWeight`, set by the usual `draw-weight` buttons, now
+  shown at the top of the Position tab ("Line", `.reel-pos-linew`) on a Position that has the line. A hidden Position's
+  line keeps its weight.
+- Test: chart_view_mark_checks picks Medium and Thick on each side and reads 9 and 16 units.
+
+2026-12-12 (later) SIGNALS MOVE TO 2H; 1H HIDDEN IN THE APP. app.js v727, trend-context.js v6.
 User: "hide 1h on the app and keep the 2h active bar updated. And the signals move to 2h". Answers to the
 questions asked first: 1H signals "Keep hidden" (still computed, `h1_` columns and `h1_fires.json` kept, not in
 the app); a 2H signal lasts "48" hours (`config.SIGNAL_LIVE_HOURS['h2_']`, wall-clock hours, 24 2H bars);
