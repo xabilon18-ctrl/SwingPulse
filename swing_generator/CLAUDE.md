@@ -66,8 +66,8 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
-| `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
-| `2H` | none (chart only, back 2026-12-11): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a forming bar. Listed straight after 1H in the chart's timeframe menu and ‹ › | — | `chart_feed.build_2h`, every hourly run |
+| `1H` | HIDDEN in the app (2026-12-12, `hidden` in the table): B1/S1 still computed (24-hour lifetime, `h1_fires.json`), its chart still built without signals or context; no app button, alert, Watchlist or setup reads it | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
+| `2H` | THE intraday signal timeframe since 2026-12-12 (`config.SIGNAL_TF_INTRADAY`; user: "the signals move to 2h"): B1/S1, primary crosses, 48-hour signal lifetime (`SIGNAL_LIVE_HOURS`), standard confidence; the chart's markers, workflow context, setups, entries, alerts and Watchlist reads. The 1H feed in 2-hour bars counted from each session's open, finished bars only; the chart has a forming bar that follows the live price | `h2_` | `main._compute_2h_state` (`_frame_2h`); chart `chart_feed.build_2h`, every hourly run |
 | `D`  | full B1–S4 set | *(none)* | `main.py`; chart `chart_feed.build_daily` |
 | `W`  | none; no chart and no table row (removed 2026-11-16). Built only for the Watchlist strip's Week row (`activity/W.json`) | — | `tools/publish_htf.py` (`publish-htf.yml`, Mondays) |
 | `M`  | none (chart only): closed months, plus the month in progress as a live forming candle (2026-11-26) | — | `tools/publish_htf.py` (`publish-htf.yml`, 3rd–5th of the month); the month in progress from every hourly run (`chart_feed.forming_feed` → `chart/M/forming.json`) |
@@ -95,7 +95,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   UTC day after its date has begun). The cache keeps the raw bar so a late volume can still heal.
   **Display exceptions (charts only; no signal, alert or ledger reads them):**
   the Daily chart's last bar is today's bar in progress (`build_daily` reads
-  the cache, which keeps the raw bar); 1H carries the forming hour
+  the cache, which keeps the raw bar); 1H and 2H carry their forming bar
   (`chart_feed._attach_forming`); Monthly and Yearly the month and year in
   progress (user, 2026-11-26: "Yes monthly can also show progress"):
   `chart_feed.forming_feed` writes them, with the period before (`prev`), to
@@ -119,7 +119,9 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   `python3 backtest.py --since 2016-01-01`, then shifted ±1 by
   `config.CONTEXT_RULES` in `main.apply_context_confidence` (reason in
   `confidence_context`). **Re-run the backtest after any signal-rule change.**
-- Column prefix: Daily has none, 1H is `h1_`. In `app.js`, `f(field)` adds the
+- Column prefix: Daily has none, 1H is `h1_`, 2H is `h2_`. Never hard-code
+  the intraday signal timeframe: Python reads `config.SIGNAL_TF_INTRADAY`, the
+  app `SPTrendContext.SIGNAL_TF` / app.js `SIGNAL_TF`. In `app.js`, `f(field)` adds the
   active prefix: pass the UNPREFIXED name (`f('volume_spike_flag')`); an
   already-prefixed name double-prefixes and silently reads `undefined`.
 
