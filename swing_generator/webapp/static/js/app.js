@@ -7360,8 +7360,11 @@
       // dash in proportion to that width, the last closed value carried flat
       // to the newest bar, and the Weekly's projection width. Colour stays
       // blue (--reel-ov-d). It was thinner (dW), dashed 14/9 or 18/10, and
-      // stopped at the last daily close.
-      under += `<g class="reel-ov" ${ovLayerStyle('oD', 'ma')}>${ribbonSvg(ot, mi, ps, ms, 'D', wW, `${Math.round(wW * 2.4)} ${Math.round(wW * 1.1)}`, true, OV_COLOUR.D)}${projG(proj)}</g>`;
+      // stopped at the last daily close. Since 2026-12-12 (user: "Make the
+      // daily overlay same size as monthly and weekly") at their width,
+      // wW * 1.6 (was wW); the dash follows the width.
+      const dWide = wW * 1.6;
+      under += `<g class="reel-ov" ${ovLayerStyle('oD', 'ma')}>${ribbonSvg(ot, mi, ps, ms, 'D', dWide, `${Math.round(dWide * 2.4)} ${Math.round(dWide * 1.1)}`, true, OV_COLOUR.D)}${projG(proj)}</g>`;
     }
     return { under, draw: '' };
   }
@@ -10473,8 +10476,12 @@
     const xl = Math.max(L.x0, xAt(Math.min(i0, i2))), xr = Math.min(L.x1, xAt(Math.max(i0, i2)));
     if (!(xr > xl)) return '';
     const x1 = i1 == null ? null : xAt(i1);
-    return `<line x1="${xl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y.toFixed(1)}" class="reel-entry reel-pos-view is-${dir}" style="stroke-width:${REEL_VIEW_W[0]}"/>`
-      + (x1 != null && x1 >= L.x0 && x1 <= L.x1 ? `<circle cx="${x1.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="reel-view-tri is-${dir}"/>` : '');
+    // Thin / Medium / Thick from the Position tab (user, 2026-12-12: "needs
+    // an option it had before to make medium and bolder"), the plain marker's
+    // REEL_VIEW_W; Thin until one is picked. The dot stays wider than the line.
+    const w = REEL_VIEW_W[modules.chartReadability.drawingLevel(d) - 1];
+    return `<line x1="${xl.toFixed(1)}" y1="${y.toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y.toFixed(1)}" class="reel-entry reel-pos-view is-${dir}" style="stroke-width:${w}"/>`
+      + (x1 != null && x1 >= L.x0 && x1 <= L.x1 ? `<circle cx="${x1.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(5, w * 0.8).toFixed(1)}" class="reel-view-tri is-${dir}"/>` : '');
   }
 
   // SL and TP price tags on the right-hand price scale, red and green, shaped
@@ -10543,7 +10550,19 @@
     const stages = r.stages.length > 1 && r.rate
       ? `<div class="reel-pos-stages">${r.stages.map(st => `<div class="reel-pos-kv${st === r.worst && st.z < 0 ? ' is-worst' : ''}"><span>${escText(st.label)} · ${escText(posAmt(sp, st.amt))} · stop ${escText(posFmtP(sp, st.stop))}</span><b class="${st.z < 0 ? 'is-sl' : 'is-tp'}">${escText(posR(st.z))}</b></div>`).join('')}</div>` : '';
     const adds = (Array.isArray(d.adds) ? d.adds : []).map((a, i) => `<div class="reel-pos-add"><b>Add ${i + 1}</b>${field('ap', fmtIn(a.p), 'Entry', i)}${field('aa', a.amt, 'Amount', i)}${field('as', fmtIn(a.sl), 'Move stop to', i)}<button class="reel-tool reel-tool-pct" data-act="pos-rm" data-i="${i}" data-name="${nm}" aria-label="Remove add ${i + 1}">Remove</button></div>`).join('');
+    // The Buy / Sell line's thickness (2026-12-12), only on a Position that
+    // carries one (placed from ▲ / ▼). Same buttons as a marker's Style tab,
+    // so the draw-weight handler stores `strokeWeight`.
+    const cr = modules.chartReadability;
+    const lineW = d.vt0 && d.vt2
+      ? `<div class="reel-pos-linew"><span>Line</span><span class="reel-dash-seg reel-weight-seg" role="group" aria-label="Buy / Sell line thickness">`
+        + cr.levels.map(([v, label]) => {
+          const on = cr.drawingLevel(d) === v;
+          return `<button class="reel-tool reel-weight-btn${on ? ' on' : ''}" data-act="draw-weight" data-v="${v}" data-name="${nm}" aria-pressed="${on}" aria-label="${label} line">${label}</button>`;
+        }).join('') + '</span></div>'
+      : '';
     return `<div class="reel-pos-panel">`
+      + lineW
       + `<div class="reel-pos-sum">${sum}</div>${issues}${stages}`
       + `<div class="reel-pos-grid">${field('amt', r.amt, `Amount (${escText(sp.unit)})`)}${field('p', fmtIn(d.p), 'Entry')}${field('tp', fmtIn(d.tp), 'Target')}${field('sl', fmtIn(d.sl), 'Stop')}${field('bal', d.bal, 'Balance (R)')}${field('risk', d.risk, 'Max loss %')}${field('hold', d.hold || 0, 'Hold days')}</div>`
       + size + adds

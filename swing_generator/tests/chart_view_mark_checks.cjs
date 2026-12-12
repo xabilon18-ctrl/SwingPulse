@@ -29,6 +29,17 @@ module.exports = async function checkViewMarks(page0) {
     const labels = await page.locator('#chartFull .reel-chart .reel-pos-lbl').allTextContents();
     assert.ok(labels.some(t => t.startsWith(side.toUpperCase() + ' ')) && labels.some(t => t.startsWith('TP')) && labels.some(t => t.startsWith('SL')),
       `${side}: labelled ${side.toUpperCase()} / TP / SL: ` + labels.join(' | '));
+    // Medium and Thick from the Position tab (user, 2026-12-12: "needs an
+    // option it had before to make medium and bolder"): 9 and 16 units, as
+    // a plain marker's.
+    for (const [v, want] of [[2, 9], [3, 16]]) {
+      await page.locator(`#chartFull .reel-pos-linew [data-act="draw-weight"][data-v="${v}"]`).click();
+      await page.waitForFunction(([s, w]) => {
+        const e = document.querySelector(`#chartFull .reel-chart .reel-pos-view.is-${s}`);
+        return e && parseFloat(getComputedStyle(e).strokeWidth) === w;
+      }, [side, want]);
+      assert.equal(await page.locator(`#chartFull .reel-pos-linew [data-v="${v}"]`).getAttribute('aria-pressed'), 'true', `${side}: weight ${v} shown as picked`);
+    }
     await page.locator('#chartFull .reel-toolbar [data-act="draw-delete"]').click();
   }
   assert.equal(await page.locator('#chartFull .cf-vm-pick').count(), 0, 'no menu: ▲ / ▼ place straight away');
