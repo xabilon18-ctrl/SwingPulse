@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-15 (01:20 SAST) MA LABELS ON SIGNAL CODES; SIGNAL LABELS ON THE CHART; DAILY | 2H SWITCH. app.js v737, style.css v502.
+User: "Yes, add the MA labels"; "Add labels but with option to turn off as I like my charts clearly most of the times";
+"Watchlist too, and drop the All view".
+- `SIG_MA` / `sigName()` / `sigStack()`: a code shows the MA it fires at ("B3 · MA250", B1/S1 "all MAs"): signal chip in
+  the detail sheet, instrument track record, similar-instrument badges, Market leaders tag, track-record sheet (MA on a
+  second line), trend cards, notification list (second line), share text.
+- Chart: `sgSvg()` draws the bundle's `sg` events (already published, never drawn before) as a triangle at the bar
+  with "B3 · MA250", on Daily and the intraday signal timeframe. Switch "Signal labels" in the chart's grid menu,
+  OFF by default, per device (`tfOverlay.sigLbl === 1`). These are the workflow engine's codes (B1/S1 = close across
+  MA500), so MA500 whipsaws show; the user chose that knowingly.
+- Watchlist: a Daily | 2H switch (`#wl2TfSwitch`, `wlUi.ttf`, which had no reader) sets the timeframe the signal
+  filters read (Fired today, Any open signal, Buys, Sells). The 2H-only filters are offered in 2H mode only.
+- Alerts: the "All · 2H setups · Daily" chips became a Daily | 2H switch; no All view (a saved 'all' opens on Daily).
+- Fixed two Alerts chips that printed a literal "${SIGNAL_TF}" (single quotes inside a template).
+
 2026-12-14 (23:55 SAST) CONTEXT RULE R2b REMOVED: IT MARKED EVERY DAILY B1 DOWN. config.py, SIGNAL_RULES.md 4a.
 R2b lowered a Daily B1 one tier when `ma_order_score <= 5`. The threshold came from the edge audit on the old
 20-MA ribbon (19 adjacent pairs, score 0-19). The ribbon is now MA50/250/500 (2 pairs, score 0-2), so the test
