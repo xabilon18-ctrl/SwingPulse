@@ -7,7 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (latest) MA SHADE STRONGER. app.js v733. User: "make the shade stronger".
+2026-12-14 (latest) MA SHADE STRENGTH REVERTED. app.js v734. User: "Revert to the old colors on the shade. To strong".
+- `RIB_MAX` back to 0.35 (Light / Medium / Strong ~12 / 23 / 35% fill), undoing v733's 0.6 the same evening.
+
+2026-12-14 (later, reverted) MA SHADE STRONGER. app.js v733. User: "make the shade stronger".
 - `RIB_MAX` 0.35 -> 0.6: Light / Medium / Strong fill ~21 / 39 / 60% (were ~12 / 23 / 35%). A device keeps its chosen
   step; each step is now stronger. The bars are drawn on top, so price still reads.
 
