@@ -7,7 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (latest) CANDLES AND GREEN / RED REMOVED. app.js v731, style.css v500. User: "Ok remove the colors and the
+2026-12-14 (latest) MA SHADE: FROM THE MA500 TO PRICE, PULLBACKS IN THE OTHER COLOUR. app.js v732. User: "the shade from
+the 50 to go touch price ... let it pass and go touch price ... in between the 500-day moving average and ... the pricing",
+then "those reactions they must give a shade of red between price and the [50] ... on the way down we need that bit of
+red". Previewed on real data (AMZN, ADI, AXON, ABT, GOLD, NVDA, BTCUSD) and approved before release.
+- The Grid menu's MA shade (renamed "Shade from the MA500 to price") is two bands. Trend = MA50 vs MA500, green above,
+  red below, as before. Trend band, trend colour: from the MA500 to the side of each bar facing it (the low above the
+  MA500, the high below), past the MA50/MA250. Reaction band, other colour: while price is on the wrong side of the MA50
+  (pullback in an uptrend, rally in a downtrend), from the bar's facing side to the MA50. Once price is past the MA500
+  too, only the reaction band is drawn. A bar straddling a line pins its band to it.
+- Built per bar, with the MA50 and MA500 interpolated between the feed's MA samples (`b.ms`). Same classes, colours,
+  strengths and per-timeframe switch as before. It used to span only the three MAs.
+
+2026-12-14 (later) CANDLES AND GREEN / RED REMOVED. app.js v731, style.css v500. User: "Ok remove the colors and the
 candle sticks".
 - Back to black OHLC bars only, as before #345: the Bars / Candles choice and the Green and red switch are gone from the
   Grid menu, with `reelPriceStyle`, the `--reel-bar-up` / `--reel-bar-dn` tokens and tests/price_style_checks.cjs.
