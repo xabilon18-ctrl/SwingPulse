@@ -6673,10 +6673,11 @@
   // that move with price, with an option to change colour and intensity ...
   // on 15, 1h and daily"): the band from the highest to the lowest of the
   // chart's own three MAs, per timeframe like the grid shading. Off by default.
-  // Tried at 0.6 on 2026-12-14 for one release; back to 0.35 the same day
-  // (user: "Revert ... To strong" [too strong]). Light / Medium / Strong
-  // ~12 / 23 / 35% fill.
-  const RIB_MAX = 0.35;       // Strong = 35% fill: the bars still read through
+  // 0.35 until 2026-12-14; 0.6 (user: "make the shade stronger"), reverted,
+  // then back to 0.6 the same evening (user: "bring back the colors. I like
+  // that strong color"). Light / Medium / Strong ~21 / 39 / 60% fill. The
+  // bars are drawn on top.
+  const RIB_MAX = 0.6;        // Strong = 60% fill
   function ribShade(tf) {
     const all = tfOverlay.rib || (tfOverlay.rib = {});
     const g = all[tf] || (all[tf] = {});
