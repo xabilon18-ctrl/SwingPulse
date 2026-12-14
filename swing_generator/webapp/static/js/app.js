@@ -11806,7 +11806,7 @@
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
       <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc)}${lastTag}${liveMark}${clipTag}${dates}
-    </svg>${posHiddenTagHtml(name, L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
+    </svg>${posHiddenTagHtml(name, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
 
@@ -13507,6 +13507,98 @@
     read.style.display = parts.length ? '' : 'none';
   }
 
+  // LONG PRESS: MAGNIFIER OR TIME LINE (user, 2026-12-14: "Add a vertical line
+  // onto the chart ... it's going to compete with the magnifying glass ... Tap
+  // 1 ... tap 2, and it switches ... 1 will be for the magnifying glass, and the
+  // other one is to see time ... it must show me the year and the month").
+  // Single and double taps on the chart are already taken (open / select a
+  // drawing; snap back to the newest bar), so the switch is a button in the
+  // corner where the price scale meets the date row: a tap flips what the long
+  // press shows. Full screen only, like the magnifier; kept on this device.
+  const PRESS_MODE_KEY = 'sp-press-mode';
+  let pressMode = 'loupe';
+  try { if (localStorage.getItem(PRESS_MODE_KEY) === 'time') pressMode = 'time'; } catch (_) { /* preference */ }
+  function pressModeSet(m) {
+    pressMode = m === 'time' ? 'time' : 'loupe';
+    try { localStorage.setItem(PRESS_MODE_KEY, pressMode); } catch (_) { /* preference */ }
+    document.querySelectorAll('.reel-press-mode').forEach(pressModeBtnSync);
+  }
+  // The icons are CSS masks (style.css), not <svg>: the chart host holds one
+  // SVG, the chart, and checks find it as `.reel-chart svg`.
+  const PRESS_ICON = '<span class="reel-press-ico" aria-hidden="true"></span>';
+  const pressModeLabel = () => (pressMode === 'time'
+    ? 'Long press shows the time line. Tap for the magnifier'
+    : 'Long press shows the magnifier. Tap for the time line');
+  function pressModeBtnSync(b) {
+    b.classList.toggle('is-time', pressMode === 'time');
+    b.setAttribute('aria-label', pressModeLabel());
+    b.title = pressModeLabel();
+  }
+  // On the date row, raised clear of the see-through footer; as wide as the price scale (from the layout that
+  // drew them). Hidden outside full screen by CSS, where there is no long press.
+  function reelPressModeBtnHtml(L) {
+    const st = `top:calc(${(L.dateY / L.H * 100).toFixed(2)}% - 30px);width:${(((L.W - L.x1) / L.W) * 100).toFixed(2)}%`;
+    const time = pressMode === 'time';
+    return `<button type="button" class="reel-act reel-press-mode${time ? ' is-time' : ''}" data-act="press-mode" style="${st}" aria-label="${pressModeLabel()}" title="${pressModeLabel()}">${PRESS_ICON}</button>`;
+  }
+  // The date under the time line: always the month and year. Daily adds the
+  // weekday and day; 1H and 2H the day and the hour, in SAST (the user's zone;
+  // the feed's bar times are UTC). Yearly is the year alone.
+  function reelTimeLineLabel(raw, tf) {
+    const t = reelParseTs(raw);
+    if (!isFinite(t)) return '';
+    const d = new Date(t);
+    if (tf === 'Y') return String(d.getUTCFullYear());
+    if (tf === 'M') return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+    if (tf === '1H' || tf === '2H') {
+      const z = { timeZone: 'Africa/Johannesburg' };
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...z })
+        + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, ...z }) + ' SAST';
+    }
+    return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  function reelTimeLineEnd(host) { host.querySelectorAll(':scope > .reel-tline').forEach(l => l.remove()); }
+  // A vertical line through the bar under the finger, from the top of the plot
+  // to the date row, and that bar's date in a pill on the date row. It snaps to
+  // bar centres and follows the finger sideways until release.
+  function reelTimeLineMove(host, cx) {
+    const svg = host.querySelector('svg.reel-svg'), ctx = host._reelCtx;
+    if (!svg || !ctx || !ctx.b || !(ctx.bw > 0)) return;
+    const hr = host.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+    if (!sr.width || !sr.height) return;
+    const { L, bw } = ctx, n = ctx.b.c ? ctx.b.c.length : 0;
+    const kx = sr.width / L.W, ky = sr.height / L.H;
+    const xv = Math.max(0, Math.min(L.x1, (cx - sr.left) / kx));
+    let i = Math.round((xv - L.x0 - bw / 2) / bw);
+    const xOf = k => L.x0 + k * bw + bw / 2;
+    if (xOf(i) > L.x1) i -= 1;
+    if (xOf(i) < 0) i += 1;
+    // The empty space ahead of the newest bar still has dates (projected with
+    // the bars' own spacing, as a drawing's anchor there is).
+    const raw = n ? reelDateForBarIndex(ctx.b, i) : null;
+    const text = raw ? reelTimeLineLabel(raw, timeframe) : '';
+    let el = host.querySelector(':scope > .reel-tline');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'reel-tline';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = '<div class="reel-tline-bar"></div><div class="reel-tline-date"></div>';
+      host.appendChild(el);
+    }
+    const x = sr.left - hr.left + xOf(i) * kx;
+    const top = sr.top - hr.top + L.py0 * ky, dateMid = sr.top - hr.top + (L.dateY - 4) * ky;
+    const bar = el.firstChild, pill = el.lastChild;
+    bar.style.transform = `translate(${x.toFixed(1)}px, ${top.toFixed(1)}px)`;
+    bar.style.height = Math.max(0, dateMid - top).toFixed(1) + 'px';
+    pill.textContent = text;
+    pill.style.display = text ? '' : 'none';
+    // Centred on the line, kept inside the plot (left of the price scale).
+    const pw = pill.offsetWidth, plotR = sr.left - hr.left + L.x1 * kx;
+    const px = Math.max(2, Math.min(plotR - pw - 2, x - pw / 2));
+    pill.style.transform = `translate(${px.toFixed(1)}px, ${(dateMid - pill.offsetHeight / 2).toFixed(1)}px)`;
+    el.dataset.bar = String(i);
+  }
+
   function reelWireChart(host) {
     if (host.dataset.gestureWired) return;
     host.dataset.gestureWired = '1';
@@ -13523,8 +13615,10 @@
     // pinch. Keyed by pointerId; the values are updated in place on move.
     const pts = new Map();
     let pinch = null;        // spreads + windows captured when the 2nd finger landed
-    let holdTimer = 0;       // long press -> magnifier (reelLoupeMove)
+    let holdTimer = 0;       // long press -> magnifier (reelLoupeMove) or time line (reelTimeLineMove)
+    let pressKind = 'loupe'; // which of the two this press opened (pressMode when it opened)
     const holdCancel = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } };
+    const pressMove = (x, y) => (pressKind === 'time' ? reelTimeLineMove(host, x) : reelLoupeMove(host, x, y));
 
     // Coalesce redraws to one per frame. rAF is the right scheduler while the
     // page is visible, but a backgrounded or hidden tab never runs it — and a
@@ -13544,7 +13638,7 @@
       if (!ctx) return;
       // The "positions hidden" tag is a button, not part of the plot: its tap
       // must not start a pan or select a drawing.
-      if (ev.target.closest && ev.target.closest('.reel-pos-hidden')) return;
+      if (ev.target.closest && ev.target.closest('.reel-pos-hidden, .reel-press-mode')) return;
       reelSyncGestureState(ctx);
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
@@ -13644,12 +13738,15 @@
         holdTimer = setTimeout(() => {
           holdTimer = 0;
           if (pid !== hp || mode !== null || pts.size !== 1) return;
+          // 'loupe' is the held-finger mode for both: no pan, no pinch, no
+          // tap on release. pressKind says which of the two it draws.
           mode = 'loupe';
+          pressKind = pressMode;
           tapPick = null;
           try { host.setPointerCapture(pid); } catch (_) {}
           host.classList.add('is-loupe');
           const at = pts.get(pid);
-          if (at) reelLoupeMove(host, at.x, at.y);
+          if (at) pressMove(at.x, at.y);
         }, REEL_LOUPE_MS);
       }
 
@@ -13698,7 +13795,7 @@
       const dx = ev.clientX - sx, dy = ev.clientY - sy;
 
       if (holdTimer && Math.hypot(dx, dy) > TAP_SLOP_PX) holdCancel();
-      if (mode === 'loupe') { ev.preventDefault(); reelLoupeMove(host, ev.clientX, ev.clientY); return; }
+      if (mode === 'loupe') { ev.preventDefault(); pressMove(ev.clientX, ev.clientY); return; }
 
       if (mode === 'yzoom') {
         ev.preventDefault();
@@ -13986,7 +14083,7 @@
           ((mode === 'yzoom' || mode === 'tzoom') && grab && grab.moved)) {
         reel.lastGestureAt = Date.now();
       }
-      if (mode === 'loupe') reelLoupeEnd(host);
+      if (mode === 'loupe') { reelLoupeEnd(host); reelTimeLineEnd(host); }
       host.classList.remove('is-yzooming', 'is-tzooming', 'is-panning', 'is-pinching', 'is-loupe');
       try { host.releasePointerCapture(pid); } catch (_) {}
       pid = null; mode = null; handle = null; chIdx = -1; grab = null; moveStart = null;
@@ -14679,6 +14776,7 @@
       if (btn.dataset.act === 'chart-share')   { shareChartImage(name, chHost); return true; }
       if (btn.dataset.act === 'pos-toggle')    { posSetHidden(!posHidden); posRepaintAll(); return true; }
       if (btn.dataset.act === 'pos-show')      { posSetHidden(false); posRepaintAll(); return true; }
+      if (btn.dataset.act === 'press-mode')    { pressModeSet(pressMode === 'time' ? 'loupe' : 'time'); return true; }
       if (btn.dataset.act === 'chart-view-save') { reelViewToggle(name, chHost); return true; }
       // Anything that CHANGES this chart's drawings commits its seeds first —
       // the two channels a chart opens with are not in the store until then, so

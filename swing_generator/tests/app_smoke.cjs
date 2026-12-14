@@ -390,6 +390,7 @@ let debugPage;
   if (!live) await require('./chart_tf_step_checks.cjs')(page);
   await require('./chart_autoplay_checks.cjs')(page, live);
   await require('./chart_loupe_checks.cjs')(page, live);
+  if (!live) await require('./chart_time_line_checks.cjs')(page);
   if (!live) await require('./chart_view_mark_checks.cjs')(page);
   if (!live) await require('./position_checks.cjs')(page);
   if (!live) await require('./search_all_checks.cjs')(page);
