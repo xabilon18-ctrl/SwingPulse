@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css?v=501">
+  <link rel="stylesheet" href="/static/css/style.css?v=502">
   <script>window.__BUILD_ID__ = '__BUILDSTAMP__';</script>
 </head>
 <body data-profile="__APP_PROFILE__">
@@ -180,6 +180,8 @@
           <input type="text" id="wl2Search" class="search-input" placeholder="Search instruments…" autocomplete="off">
           <button class="fsearch-clear" id="wl2SearchClear" type="button" aria-label="Clear search" hidden>×</button>
         </div>
+        <!-- DAILY | 2H (2026-12-14): which timeframe the signal filters read (app.js wlUi.ttf). -->
+        <div class="tf-switch" id="wl2TfSwitch" role="group" aria-label="Signals timeframe"></div>
         <button class="fdrop-btn wl2-sortbtn" type="button" id="wl2DdSort" data-fdrop="wl2MenuSort" aria-haspopup="menu" aria-expanded="false" aria-label="Sort"><svg class="wl2-sort-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span class="fdrop-lbl">Sort</span><span class="fdrop-val"></span></button>
         <!-- MY TRADES (2026-11-30): instruments with a Buy or Sell chart marker. -->
         <button class="wl2-trades" id="wl2Trades" type="button" aria-pressed="false" hidden>Trades</button>
@@ -408,7 +410,7 @@
   <script src="/static/js/modules/grid-geometry.js?v=23"></script>
   <script src="/static/js/modules/saved-work.js?v=3"></script>
   <script src="/static/js/modules/fund-moves.js?v=1"></script>
-  <script src="/static/js/app.js?v=736"></script>
+  <script src="/static/js/app.js?v=737"></script>
 </body>
 </html>
 

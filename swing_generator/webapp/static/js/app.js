@@ -218,6 +218,12 @@
     if (!SIGNAL_TFS.has(timeframe)) timeframe = tfPrefs.signals;
     try { return fn(); } finally { timeframe = saved; }
   }
+  // Run fn with `tf` as the active timeframe (synchronous, like withSignalTf).
+  function withTf(tf, fn) {
+    const saved = timeframe;
+    timeframe = tf;
+    try { return fn(); } finally { timeframe = saved; }
+  }
   let openModalName = null;   // instrument whose detail modal is currently open (for tf re-render)
   let trendsData = {};       // instrument_name → [{direction, start, end, days}]
   localStorage.removeItem('sp-signal-history');   // retired per-device tracker (2026-07-15)
@@ -1280,7 +1286,14 @@
   // In memory only; cleared when Edit list closes.
   const wlSel = new Set();
   try { Object.assign(wlUi, JSON.parse(localStorage.getItem('swingpulse-wl-ui') || '{}')); } catch (_) {}
+  // DAILY | 2H SWITCH (user, 2026-12-14: "Watchlist too, and drop the All
+  // view"): which timeframe the signal filters read. The 2H-only filters are
+  // offered in 2H mode only.
   if (wlUi.ttf === '30m' || wlUi.ttf === '1H') wlUi.ttf = SIGNAL_TF;
+  if (wlUi.ttf !== 'D' && wlUi.ttf !== SIGNAL_TF) wlUi.ttf = 'D';
+  const WL_INTRADAY_SCOPES = new Set(['watch', 'm15sig', 'dxpre', 'dxafter']);
+  const wlScopeOk = sc => wlUi.ttf !== 'D' || !WL_INTRADAY_SCOPES.has(sc);
+  if (!wlScopeOk(wlUi.scope)) wlUi.scope = 'all';
 
   // DIVISIONS (2026-09-24): a list entry beginning with WL_DIV is a heading
   // inside the list ("European markets"), not an instrument — kept in the same
@@ -1545,7 +1558,7 @@
       return sep('Daily') + WL_TRENDS.map(([k, l]) => pill(wlUi.trend === k, `data-wl-trend="${k}" data-wl-step`, l + n({ trend: k }))).join('')
         + sep(SIGNAL_TF) + WL_RELATIONS.map(([k, l]) => pill((wlUi.relation || 'all') === k, `data-wl-relation="${k}"`, ({ all: 'Any', aligned: 'Aligned', minor: 'Minor against' }[k] || l) + n({ relation: k }))).join('');
     if (wlUi.mode === 'scope')
-      return WL_SCOPES.map(([k, l]) => pill((wlUi.scope || 'all') === k, `data-wl-scope="${k}" data-wl-step`, l + n({ scope: k }))).join('');
+      return WL_SCOPES.filter(([k]) => wlScopeOk(k)).map(([k, l]) => pill((wlUi.scope || 'all') === k, `data-wl-scope="${k}" data-wl-step`, l + n({ scope: k }))).join('');
     if (wlUi.mode === 'cluster')
       return sep('Clusters') + `<span class="wl2-cscope" data-cluster-scope="watchlist">`
         + CLUSTER_OPTIONS.map(([k, l]) => pill(wlUi.cluster === k, `data-cluster-mode="${k}" data-wl-step`, (k === 'all' ? 'Any' : l) + n({ cluster: k }))).join('')
@@ -2092,7 +2105,8 @@
     // mean two different things on two tabs.
     if (st.stack && st.stack !== 'all') rows = withSignalTf(() => rows.filter(d => matchesStackFilter(d, st.stack)));
     let ranked = false;
-    const scope = st.scope || 'all', near = st.near || 'all';
+    const sigTf = st.ttf === SIGNAL_TF ? SIGNAL_TF : 'D';
+    const scope = (sigTf === 'D' && WL_INTRADAY_SCOPES.has(st.scope)) ? 'all' : (st.scope || 'all'), near = st.near || 'all';
     if (near !== 'all' || WL_EV_KEY[scope]) {
       const idx = wlChartIndex();
       if (!idx) return { rows: null };
@@ -2133,8 +2147,8 @@
       rows = keyed.map(([d]) => d);
       ranked = true;
     }
-    // Signal scopes read the signal timeframe.
-    if (['today', 'signal', 'buy', 'sell', 'watch'].includes(scope)) rows = withSignalTf(() => {
+    // Signal scopes read the timeframe on the Daily | 2H switch.
+    if (['today', 'signal', 'buy', 'sell', 'watch'].includes(scope)) rows = withTf(sigTf, () => {
       switch (scope) {
         case 'today':  return rows.filter(firedOnLatestBar);
         case 'signal': return rows.filter(d => !!d[f('primary_signal')]);
@@ -2288,6 +2302,9 @@
         `<button class="wl2-chip${(wlUi.move || '1d') === k ? ' on' : ''}" data-wl-move="${k}">${l}</button>`).join('')}</div>`;
     }
     fdropSync({ wl2DdSort: wlSortValue() }, null);
+    const tfSw = document.getElementById('wl2TfSwitch');
+    if (tfSw) tfSw.innerHTML = [['D', 'Daily'], [SIGNAL_TF, SIGNAL_TF]].map(([k, l]) =>
+      `<button type="button" class="tf-seg${wlUi.ttf === k ? ' on' : ''}" data-wl-ttf="${k}" aria-pressed="${wlUi.ttf === k}">${l}</button>`).join('');
     const reset = document.getElementById('wl2Clear');
     if (reset) reset.hidden = !nSet && !wlSortValue().length;
     const search = document.getElementById('wl2Search'); if (search && search.value !== wlUi.q) search.value = wlUi.q;
@@ -2851,7 +2868,7 @@
       const rp = t.closest('[data-wl-relation]');
       if (rp) { wlUi.relation = rp.dataset.wlRelation; wlSaveUi(); return renderWatchlist(); }
       const ttp = t.closest('[data-wl-ttf]');
-      if (ttp) { wlUi.ttf = ttp.dataset.wlTtf; wlSaveUi(); return renderWatchlist(); }
+      if (ttp) { wlUi.ttf = ttp.dataset.wlTtf === SIGNAL_TF ? SIGNAL_TF : 'D'; if (!wlScopeOk(wlUi.scope)) wlUi.scope = 'all'; wlSaveUi(); return renderWatchlist(); }
       if (t.closest('#wl2Clear')) { Object.assign(wlUi, WL_FILTER_DEFAULTS); wlSaveUi(); return renderWatchlist(); }
       if (t.closest('#wl2SearchClear')) { wlUi.q = ''; wlSaveUi(); return renderWatchlist(); }
       if (t.closest('#wl2Trades')) return wlToggleTrades();
@@ -3031,11 +3048,13 @@
   // 2H and Daily since 1H was hidden (2026-12-12).
   const AL_TFS = [SIGNAL_TF, 'D'];
   const AL_LINE_TFS = [SIGNAL_TF, 'D'];
-  const alUi = { cluster: 'all', scope: 'mine', tf: 'all', kind: 'all', more: 0, main: 'all', relation: 'all' };
+  const alUi = { cluster: 'all', scope: 'mine', tf: 'D', kind: 'all', more: 0, main: 'all', relation: 'all' };
   try { Object.assign(alUi, JSON.parse(localStorage.getItem('swingpulse-al-ui') || '{}')); } catch (_) {}
   if (['30m', '4H', '1H'].includes(alUi.tf)) alUi.tf = SIGNAL_TF;
   alUi.more = 0;
-  const alTfOk = () => { if (alUi.tf !== 'all' && !AL_TFS.includes(alUi.tf)) alUi.tf = 'all'; };
+  // DAILY | 2H SWITCH (user, 2026-12-14): the whole tab is one timeframe;
+  // the "All" view is gone, so a saved 'all' opens on Daily.
+  const alTfOk = () => { if (!AL_TFS.includes(alUi.tf)) alUi.tf = 'D'; };
   alTfOk();   // a saved 15m/1H/4H chip would otherwise match nothing
   const alSaveUi = () => { try { localStorage.setItem('swingpulse-al-ui', JSON.stringify({ scope: alUi.scope, tf: alUi.tf, kind: alUi.kind, main: alUi.main, relation: alUi.relation, cluster: alUi.cluster })); } catch (_) {} };
   const AL_PAGE = 120;
@@ -3366,11 +3385,12 @@
     let h = `<div class="al-head"><h2>Alerts</h2><span>Daily main trend · ${SIGNAL_TF} setups and entry detail</span></div>
       <div class="al-chips">
         ${hasLists ? alChipRow('scope', [['mine', 'My lists'], ['all', 'All']], scope) + '<i class="al-sep"></i>' : ''}
-        ${alChipRow('tf', [['all', 'All'], [SIGNAL_TF, SIGNAL_TF + ' setups'], ['D', 'Daily']], alUi.tf)}
+        <span class="tf-switch" role="group" aria-label="Alerts timeframe">${[['D', 'Daily'], [SIGNAL_TF, SIGNAL_TF]].map(([v, l]) =>
+          `<button type="button" class="al-chip tf-seg${alUi.tf === v ? ' on' : ''}" data-al-tf="${v}" aria-pressed="${alUi.tf === v}">${l}</button>`).join('')}</span>
       </div>
       <div class="al-chips">${alChipRow('main', [['all', 'Main: All'], ['UPTREND', 'Main ▲'], ['DOWNTREND', 'Main ▼'], ['NEUTRAL', 'Unavailable']], alUi.main)}</div>
-      <div class="al-chips">${alChipRow('relation', [['all', '${SIGNAL_TF}: All'], ['aligned', 'Aligned'], ['minor', 'Minor trend']], alUi.relation)}</div>
-      <div class="al-chips">${alChipRow('kind', [['all', 'Everything'], ['sig', 'Signals & pullbacks'], ['ma', '${SIGNAL_TF} entry context'], ['lines', 'My lines']], alUi.kind)}</div>
+      <div class="al-chips">${alChipRow('relation', [['all', `${SIGNAL_TF}: All`], ['aligned', 'Aligned'], ['minor', 'Minor trend']], alUi.relation)}</div>
+      <div class="al-chips">${alChipRow('kind', [['all', 'Everything'], ['sig', 'Signals & pullbacks'], ['ma', `${SIGNAL_TF} entry context`], ['lines', 'My lines']], alUi.kind)}</div>
       ${clusterFilterHtml('alerts', alUi.cluster)}<div id="alLines" class="al-lines"></div>`;
     if (!alertsData?.workflow_version) {
       h += `<div class="al-empty">Updated Daily and ${SIGNAL_TF} alerts arrive with the next data run.</div>`;
@@ -4522,6 +4542,12 @@
     return 5;
   }
 
+  // The MA each code fires at, shown next to the code (user, 2026-12-14:
+  // "Yes, add the MA labels"): B1/S1 all MAs, B2/S2 MA50, B3/S3 MA250, B4/S4 MA500.
+  const SIG_MA = { B1: 'all MAs', S1: 'all MAs', B2: 'MA50', S2: 'MA50', B3: 'MA250', S3: 'MA250', B4: 'MA500', S4: 'MA500' };
+  function sigName(code) { return SIG_MA[code] ? `${code} · ${SIG_MA[code]}` : (code || ''); }
+  function sigStack(code) { return SIG_MA[code] ? `${code}<span class="sig-ma">${SIG_MA[code]}</span>` : escText(code || ''); }
+
   function isBuy(item) {
     const sig = item[f('primary_signal')];
     if (sig) return sig.startsWith('B');
@@ -4596,7 +4622,7 @@
 
     let sigChip;
     if (sig) {
-      sigChip = `<span class="sc-sig-chip ${buySig ? 'sc-sig-buy' : 'sc-sig-warn'}">${sig} ${buySig ? 'BUY' : 'WARNING'}${lastSigAge ? ' · ' + lastSigAge.replace(' ago', '') : ''}</span>`;
+      sigChip = `<span class="sc-sig-chip ${buySig ? 'sc-sig-buy' : 'sc-sig-warn'}">${sigName(sig)} ${buySig ? 'BUY' : 'WARNING'}${lastSigAge ? ' · ' + lastSigAge.replace(' ago', '') : ''}</span>`;
     } else if (lastSigType) {
       sigChip = `<span class="sc-sig-chip sc-sig-aged"><b class="${lastIsBuy ? 'sc-code-buy' : 'sc-code-sell'}">${lastSigType}</b>${lastSigAge ? ' · ' + lastSigAge : ''}${SIG_CTX[lastSigType] ? ` · <span class="sc-ctx">${SIG_CTX[lastSigType]}</span>` : ''}</span>`;
     } else {
@@ -4773,7 +4799,7 @@
     const cls = o.avg_r >= 0 ? 'tr-pos' : 'tr-neg';
     const sigsHtml = Object.entries(sigs).map(([sig, s]) => `
       <div class="ir-sig-pill">
-        <span class="ir-sig-name">${sig}</span>
+        <span class="ir-sig-name">${sigName(sig)}</span>
         <span class="ir-sig-stats">${s.total_trades} · ${s.win_rate}% · <strong class="${s.avg_r >= 0 ? 'tr-pos' : 'tr-neg'}">${s.avg_r > 0 ? '+' : ''}${s.avg_r}R</strong></span>
       </div>
     `).join('');
@@ -5036,7 +5062,7 @@
     const pct = v => v == null ? '—' : (v >= 0 ? '+' : '') + (Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)) + '%';
     const rows = (leadersShowAll ? d.list : d.list.slice(0, 10)).map(r => {
       const code = (byName.get(r.name) || {}).primary_signal || '';
-      const sigTag = code ? `<span class="lead-tag ${code[0] === 'B' ? 'sig-b' : 'sig-s'}" title="Fired on the latest Daily bar">${code}</span>` : '';
+      const sigTag = code ? `<span class="lead-tag ${code[0] === 'B' ? 'sig-b' : 'sig-s'}" title="Fired on the latest Daily bar">${sigName(code)}</span>` : '';
       const newTag = r.new ? '<span class="lead-tag new" title="Entered the ranking since the last re-rank">NEW</span>' : '';
       const high = r.below_high == null ? '' : r.below_high < 0.5 ? 'at its high' : `${r.below_high.toFixed(0)}% below high`;
       const bits = [escText(rotShort(r.sector)), r.cls === 'Crypto' ? 'very volatile' : '', high, r.mom_3m != null ? '3m ' + pct(r.mom_3m) : '']
@@ -5342,7 +5368,7 @@
           </div>
           ${Object.entries(sigs).map(([sig, s]) => `
             <div class="trs-sig-row">
-              <span class="trs-sig-badge sig-${sig.toLowerCase()}">${sig}</span>
+              <span class="trs-sig-badge sig-${sig.toLowerCase()}">${sigStack(sig)}</span>
               <span>${s.total_trades}</span>
               <span>${s.win_rate}%</span>
               <span class="${s.avg_r >= 0 ? 'tr-pos' : 'tr-neg'}">${s.avg_r > 0 ? '+' : ''}${s.avg_r}</span>
@@ -5574,7 +5600,7 @@
               const sAge  = signalAge(s[f('last_signal_date')] || s[f('date')] || '', s[f('date')]);
               const sPerf = signalPerf(s);
               return `<div class="sim-card" data-act="openModal" data-arg="${escText(s.instrument_name)}" data-stop="1">
-                <div class="sim-card-top"><span class="sim-card-name">${escText(s.instrument_name)}</span>${sSig?`<span class="feed-badge badge-${sigClass(sSig) || 'p4'}">${sSig}</span>`:''}</div>
+                <div class="sim-card-top"><span class="sim-card-name">${escText(s.instrument_name)}</span>${sSig?`<span class="feed-badge badge-${sigClass(sSig) || 'p4'}">${sigName(sSig)}</span>`:''}</div>
                 <div class="sim-card-group">${escText(s.group||'')}</div>
                 <div class="sim-card-badges">
                   ${sAge.label?`<span class="sig-age ${sAge.decayClass}" style="font-size:.58rem">${sAge.label}</span>`:''}
@@ -5872,7 +5898,7 @@
       const isBuy  = sig.startsWith('B');
       const isSell = sig.startsWith('S');
       const sigColor = isBuy ? 'var(--buy)' : isSell ? 'var(--sell)' : 'var(--text-muted)';
-      const sigLabel = isBuy ? `▲ Buy · ${sig}` : isSell ? `▼ Sell · ${sig}` : 'No signal';
+      const sigLabel = isBuy ? `▲ Buy · ${sigName(sig)}` : isSell ? `▼ Sell · ${sigName(sig)}` : 'No signal';
       const priceStr = d.close ? `<span class="tc-price">${d.close < 10 ? d.close.toFixed(3) : d.close < 1000 ? d.close.toFixed(2) : d.close.toFixed(0)}</span>` : '';
       const volDot   = d.volSpike ? `<span class="tc-vol-dot" title="Volume spike">VOL</span>` : '';
 
@@ -6207,7 +6233,7 @@
     lines.push(`⚡ *${title}*`);
     lines.push('───────────────');
 
-    if (sig && dirLabel) lines.push(`${dirLabel} · ${sig}`);
+    if (sig && dirLabel) lines.push(`${dirLabel} · ${sigName(sig)}`);
     else if (trend) lines.push(`${trendEmoji} ${trend.charAt(0) + trend.slice(1).toLowerCase()}${!isNaN(run) && run > 0 ? ` · ${barsLabel(run)} run` : ''}`);
 
     lines.push(`💰 ${price}${rocStr ? '  ' + rocStr + ' (5d)' : ''}`);
@@ -6322,7 +6348,7 @@
       const buy  = sig.startsWith('B');
       const vol  = item.volume_spike_flag === 'yes';
       return `<div class="notif-item" data-act="openModal" data-arg="${escText(item.instrument_name)}">
-        <span class="notif-sig ${buy ? 'notif-buy' : 'notif-sell'}">${sig}</span>
+        <span class="notif-sig ${buy ? 'notif-buy' : 'notif-sell'}">${sigStack(sig)}</span>
         <div class="notif-body">
           <span class="notif-name">${escText(item.instrument_name)}${vol ? ' <span class="notif-vol">VOL</span>' : ''}</span>
           <span class="notif-detail">${escText(item.confirmation_status || '')}</span>
@@ -6610,7 +6636,7 @@
     try {
       const j = JSON.parse(localStorage.getItem(sk('sp-overlay')) || 'null');
       if (j && typeof j === 'object') {
-        const o = { v: j.v, set: j.set, layers: (j.layers && typeof j.layers === 'object') ? j.layers : {}, nativeW: j.nativeW || {}, gridW: j.gridW || {}, maW: (j.maW && typeof j.maW === 'object') ? j.maW : {}, shade: (j.shade && typeof j.shade === 'object') ? j.shade : {}, rib: (j.rib && typeof j.rib === 'object') ? j.rib : {}, htf: (j.htf && typeof j.htf === 'object') ? j.htf : {}, htfMod: (j.htfMod && typeof j.htfMod === 'object') ? j.htfMod : {}, proj: (j.proj && typeof j.proj === 'object') ? j.proj : {}, volBlue: j.volBlue, volBlueLast: j.volBlueLast, smart: j.smart, syncAt: +j.syncAt || 0, syncSnap: typeof j.syncSnap === 'string' ? j.syncSnap : '' };
+        const o = { v: j.v, set: j.set, layers: (j.layers && typeof j.layers === 'object') ? j.layers : {}, nativeW: j.nativeW || {}, gridW: j.gridW || {}, maW: (j.maW && typeof j.maW === 'object') ? j.maW : {}, shade: (j.shade && typeof j.shade === 'object') ? j.shade : {}, rib: (j.rib && typeof j.rib === 'object') ? j.rib : {}, htf: (j.htf && typeof j.htf === 'object') ? j.htf : {}, htfMod: (j.htfMod && typeof j.htfMod === 'object') ? j.htfMod : {}, proj: (j.proj && typeof j.proj === 'object') ? j.proj : {}, volBlue: j.volBlue, volBlueLast: j.volBlueLast, smart: j.smart, sigLbl: j.sigLbl, syncAt: +j.syncAt || 0, syncSnap: typeof j.syncSnap === 'string' ? j.syncSnap : '' };
         // v2 (2026-09-28, user: "make sure on the daily the candlesticks do not
         // vanish when i turn on the weekly and monthly overlays"). Until now a
         // timeframe's layer served BOTH roles: layers.D.bars faded the Daily
@@ -6777,6 +6803,34 @@
   // is painted. Green = funds that bought in that quarter, red = sold; an index
   // gets one marker, the colour of the net. modules/fund-moves.js says what
   // they mean; this draws them and opens the pop-up.
+  // ── Signal markers on the chart (user, 2026-12-14: "Add labels but with
+  // option to turn off as I like my charts clearly most of the times") ─────
+  // The bundle's `sg` ([[bar index, code]], chart_feed.py: the workflow
+  // engine's Daily fires, and the intraday signal timeframe's) as a small
+  // triangle at the bar and its code with the MA it fires at ("B3 · MA250").
+  // OFF until switched on, per device (tfOverlay.sigLbl === 1).
+  const SG_TFS = new Set(['D', SIGNAL_TF]);
+  function sgOn() { return tfOverlay.sigLbl === 1; }
+  function sgSvg(b, bundle, sc, xOf, unit) {
+    if (!sgOn() || !SG_TFS.has(timeframe) || !bundle || !Array.isArray(bundle.sg) || !bundle.sg.length) return '';
+    const at = new Map();
+    for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
+    const s = 5 / unit, h = s * 1.6, gap = 5 / unit, fs = 10 / unit;
+    let out = '';
+    for (const [k, code] of bundle.sg) {
+      if (!SIG_MA[code] || bundle.t[k] == null) continue;
+      const i = at.get(String(bundle.t[k]));
+      if (i == null || b.c[i] == null) continue;
+      const x = xOf(i), buy = code[0] === 'B';
+      const edge = buy ? sc.y(b.l[i] ?? b.c[i]) : sc.y(b.h[i] ?? b.c[i]);
+      const tip = buy ? edge + gap : edge - gap, base = buy ? tip + h : tip - h;
+      const ty = buy ? base + fs : base - fs * 0.35;
+      const cls = buy ? 'buy' : 'sell';
+      out += `<polygon class="sg-mark ${cls}" points="${(x - s).toFixed(1)},${base.toFixed(1)} ${(x + s).toFixed(1)},${base.toFixed(1)} ${x.toFixed(1)},${tip.toFixed(1)}"/>`
+        + `<text class="sg-lbl ${cls}" x="${x.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(sigName(code))}</text>`;
+    }
+    return out ? `<g class="sg-g">${out}</g>` : '';
+  }
   const FM_TFS = new Set(['M']);
   const FM_TAP_PX = 22;            // a tap this close (CSS px) to a marker opens it
   let fmData = null, fmLoading = null;
@@ -11743,6 +11797,7 @@
     // `win` / `pan` are the window and offset this paint used, so a gesture can
     // start from exactly what is on screen (reelSyncGestureState).
     const fm = fmSvg(b, L, sc, xOf, bw, name, axisUnit);
+    const sgm = sgSvg(b, bundle, sc, xOf, axisUnit);
     host._reelCtx = { L, sc, bw, b, name, bundle, plotPx: plotPixelHeight(host, L), win: _winBars, pan: _pan, back: _lead > 0, fm: fm.hits };
     updateChartFreshness(host, bundle, name);
     reelSyncGridTag(host, tg);
@@ -11805,7 +11860,7 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc)}${lastTag}${liveMark}${clipTag}${dates}
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}${sgm}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc)}${lastTag}${liveMark}${clipTag}${dates}
     </svg>${posHiddenTagHtml(name, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
@@ -11870,6 +11925,12 @@
         <span>Blue bars on high volume<em>Daily and Monthly · vs each bar's last 25</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
       if (vb) h += `<div class="reel-grid-row">${VOL_BLUE_STEPS.map(([v, lbl]) =>
           `<button class="reel-tool reel-grid-opt${v === vb ? ' on' : ''}" data-act="volblue-set" data-part="lvl" data-v="${v}">${lbl}</button>`).join('')}</div>`;
+    }
+    if (SG_TFS.has(timeframe)) {
+      const so = sgOn();
+      h += `<div class="reel-grid-sep"></div>
+      <button class="reel-tool reel-grid-switch${so ? ' on' : ''}" data-act="sg-set" role="menuitemcheckbox" aria-checked="${so}">
+        <span>Signal labels<em>B1–B4 / S1–S4 with their MA · ${escText(TF_BY_CODE[timeframe].label)} and the other signal timeframe</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     }
     if (FM_TFS.has(timeframe)) {
       const fo = fmOn();
@@ -14631,6 +14692,14 @@
         const full = chartFullEl();
         const fh = full && full.classList.contains('open') && full.querySelector('.reel-chart');
         if (fh && fh._reelCtx) reelRepaint(fh);
+        return true;
+      }
+      if (btn.dataset.act === 'sg-set') {
+        tfOverlay.sigLbl = sgOn() ? 0 : 1;
+        ovSave();
+        fmRepaint();
+        const menu = btn.closest('.reel-grid-menu');
+        if (menu) { menu.innerHTML = reelGridMenuHtml(menu._name); reelGridMenuPlace(menu); }
         return true;
       }
       if (btn.dataset.act === 'fm-set') {
