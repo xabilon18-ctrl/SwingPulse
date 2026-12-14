@@ -601,9 +601,10 @@ CONTEXT_RULES = [
     # R2a  D B1 overbought entry — edge -0.099 R, n=1862, robust
     {'id': 'R2a', 'tf': 'D', 'signals': ('B1',), 'field': 'rsi',
      'op': 'ge', 'value': 70, 'delta': -1, 'reason': 'RSI 70+'},
-    # R2b  D B1 ribbon not yet ordered — edge -0.134 R, n=718, robust
-    {'id': 'R2b', 'tf': 'D', 'signals': ('B1',), 'field': 'ma_order_score',
-     'op': 'le', 'value': 5, 'delta': -1, 'reason': 'ribbon disordered'},
+    # R2b (D B1 `ma_order_score <= 5`, -1) REMOVED 2026-12-14: measured on the
+    # 20-MA ribbon (19 pairs). On the 3-MA ribbon the score is 0-2, so the test
+    # always hit and marked every Daily B1 down. Re-measure on 50/250/500 before
+    # adding any replacement. CHANGE_NOTES 2026-12-14.
     # R3a  D B2 chasing strength — edge -0.059 R, n=5826, robust
     {'id': 'R3a', 'tf': 'D', 'signals': ('B2',), 'field': 'roc',
      'op': 'ge', 'value': 3, 'delta': -1, 'reason': 'chasing (ROC 3%+)'},

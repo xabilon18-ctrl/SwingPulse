@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-14 (23:55 SAST) CONTEXT RULE R2b REMOVED: IT MARKED EVERY DAILY B1 DOWN. config.py, SIGNAL_RULES.md 4a.
+R2b lowered a Daily B1 one tier when `ma_order_score <= 5`. The threshold came from the edge audit on the old
+20-MA ribbon (19 adjacent pairs, score 0-19). The ribbon is now MA50/250/500 (2 pairs, score 0-2), so the test
+could not fail: on the live data all 10 Daily B1s carried "ribbon disordered -1" and all 10 read low, including
+one with a perfectly ordered ribbon (2/2). User chose to switch it off rather than rescale it to `<= 0`, because
+the -0.134R evidence belongs to a different ribbon and different fires. A replacement needs a fresh measurement
+on 50/250/500. Still open: R2a, R3a, R3b, R4 and `confidence_map.json` (2026-09-09) were measured before the
+ribbon changed too.
+
 2026-12-14 (23:20 SAST) RELEASE FIX: THE LIVE READABILITY CHECK OPENS ABT. Test only, no app change.
 With the Yearly fix below merged (#353), the main release stopped again at the release-check preview (22:54 SAST),
 one step later: on 2H the check waits for the Yearly ladder's split lines (`.reel-ladder-daily`), which are drawn

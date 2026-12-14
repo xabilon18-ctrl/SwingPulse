@@ -196,10 +196,15 @@ one-asset-class fluke. The reason string is written to `{tf}confidence_context`.
 | Rule | Signal (TF) | Condition at fire | Δ | Measured edge (n) |
 |------|-------------|-------------------|---|-------------------|
 | R2a | D B1 | `rsi ≥ 70` | −1 | −0.099R (1862) |
-| R2b | D B1 | `ma_order_score ≤ 5` | −1 | −0.134R (718) |
 | R3a | D B2 | `roc ≥ 3` (chasing) | −1 | −0.059R (5826) |
 | R3b | D B2 | `roc ≤ −3` (buying weakness) | +1 | +0.082R (829) |
 | R4  | D S3, D S4 | `rollover_stage == 2` | +1 | S3 +0.114R (713), S4 +0.136R (1240) |
+
+**Removed R2b** (2026-12-14; D B1 `ma_order_score ≤ 5`, −1, measured −0.134R on n=718):
+it was measured on the 20-MA ribbon, where the score ran 0–19. On the 3-MA ribbon it runs
+0–2, so the test always hit and every Daily B1 was marked down (10 of 10 live B1s on
+2026-12-14, one of them perfectly ordered). Not rescaled: any replacement must be
+re-measured on MA50/250/500 first.
 
 **Rejected R1** (4H signal counter to daily trend): after removing a look-ahead bias in
 the 4H↔daily join, its edge attenuated (B2 −0.061R robust, B3/B4 directional-only) below
