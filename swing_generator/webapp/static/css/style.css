@@ -3385,8 +3385,6 @@ body {
   --reel-ma-up: #b6bac6;      /* rising MA — the neutral "default" line */
   --reel-bar:   #f2f2f4;      /* OHLC bars */
   --reel-bar-vol: #60a5fa;    /* a bar on high volume (2026-11-09) */
-  --reel-bar-up: #26a69a;     /* green/red price style (2026-12-14) */
-  --reel-bar-dn: #ef5350;
   --reel-top:   112px;
 }
 
@@ -3494,10 +3492,6 @@ body {
   /* Last-price tag and line by the last bar's direction (2026-11-07). */
   --reel-last-up: #089981;
   --reel-last-dn: #e0262b;
-  /* Green/red bars and candles (2026-12-14, a switch in the Grid menu):
-     the same pair as the last-price tag. */
-  --reel-bar-up: #089981;
-  --reel-bar-dn: #e0262b;
   /* Drawings go dark for the same reason. They were white by choice on
      2026-09-11, and white on white cannot be seen at all. */
   --reel-ch-color: #14140f;
