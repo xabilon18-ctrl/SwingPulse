@@ -6610,7 +6610,7 @@
     try {
       const j = JSON.parse(localStorage.getItem(sk('sp-overlay')) || 'null');
       if (j && typeof j === 'object') {
-        const o = { v: j.v, set: j.set, layers: (j.layers && typeof j.layers === 'object') ? j.layers : {}, nativeW: j.nativeW || {}, gridW: j.gridW || {}, maW: (j.maW && typeof j.maW === 'object') ? j.maW : {}, shade: (j.shade && typeof j.shade === 'object') ? j.shade : {}, rib: (j.rib && typeof j.rib === 'object') ? j.rib : {}, htf: (j.htf && typeof j.htf === 'object') ? j.htf : {}, htfMod: (j.htfMod && typeof j.htfMod === 'object') ? j.htfMod : {}, proj: (j.proj && typeof j.proj === 'object') ? j.proj : {}, volBlue: j.volBlue, volBlueLast: j.volBlueLast, smart: j.smart, syncAt: +j.syncAt || 0, syncSnap: typeof j.syncSnap === 'string' ? j.syncSnap : '' };
+        const o = { v: j.v, set: j.set, layers: (j.layers && typeof j.layers === 'object') ? j.layers : {}, nativeW: j.nativeW || {}, gridW: j.gridW || {}, maW: (j.maW && typeof j.maW === 'object') ? j.maW : {}, shade: (j.shade && typeof j.shade === 'object') ? j.shade : {}, rib: (j.rib && typeof j.rib === 'object') ? j.rib : {}, htf: (j.htf && typeof j.htf === 'object') ? j.htf : {}, htfMod: (j.htfMod && typeof j.htfMod === 'object') ? j.htfMod : {}, proj: (j.proj && typeof j.proj === 'object') ? j.proj : {}, volBlue: j.volBlue, volBlueLast: j.volBlueLast, priceKind: j.priceKind, priceColor: j.priceColor, smart: j.smart, syncAt: +j.syncAt || 0, syncSnap: typeof j.syncSnap === 'string' ? j.syncSnap : '' };
         // v2 (2026-09-28, user: "make sure on the daily the candlesticks do not
         // vanish when i turn on the weekly and monthly overlays"). Until now a
         // timeframe's layer served BOTH roles: layers.D.bars faded the Daily
@@ -6762,6 +6762,16 @@
   function volBlue() {
     const v = tfOverlay.volBlue;
     return v === 0 ? 0 : (VOL_BLUE_STEPS.some(([a]) => a === v) ? v : 2);
+  }
+  // PRICE STYLE (user, 2026-12-14: "add candlesticks to the charts ... I'll
+  // have all black, which is currently, and then I'll have another switch
+  // that switches to green and red"). Two choices, every timeframe, this
+  // device (like the blue volume bars): OHLC bars or candles, and black or
+  // green/red. Defaults are what the chart always drew: black OHLC bars.
+  const PRICE_KINDS = [['bars', 'Bars'], ['candles', 'Candles']];
+  function reelPriceStyle() {
+    return { kind: tfOverlay.priceKind === 'candles' ? 'candles' : 'bars',
+      color: tfOverlay.priceColor === 'rg' ? 'rg' : 'mono' };
   }
   // Which bars of the slice `b` traded above k x their own 25-bar average.
   // Reads the whole bundle (b._src) so the first bars on screen still have
@@ -11436,13 +11446,46 @@
     // at 0.9 a dense window drew hairlines that a phone anti-aliases to grey.
     const tick = Math.max(1.6, Math.min(bw * 0.45, 4.5));
     const bwid = Math.max(1.5, Math.min(bw * 0.3, 2.4));
-    const seg = [], segVol = [];
     const volMask = volBlueMask(b, item.instrument_name);
+    // Bars or candles, black or green/red (user, 2026-12-14; reelPriceStyle).
+    // Still one path per colour, so the drag stays cheap (see above). With
+    // green/red each bar takes its own direction: up when it closed at or
+    // above its open (no open: the close before). Blue on high volume still
+    // wins over either colour.
+    const pStyle = reelPriceStyle();
+    const segs = { bar: [], up: [], dn: [], vol: [], fUp: [], fDn: [], fVol: [], hollow: [] };
+    const isUp = i => {
+      const ref = b.o[i] != null ? b.o[i] : (i > 0 ? b.c[i - 1] : null);
+      return ref == null || b.c[i] >= ref;
+    };
+    // Candle body: TradingView's ~70% of a slot, never thinner than a bar's
+    // stroke, so a dense window still shows its bodies.
+    const half = Math.max(bwid / 2, Math.min(bw * 0.35, 9));
     for (let i = 0; i < n; i++) {
       const o = b.o[i], h = b.h[i], l = b.l[i], c = b.c[i];
       if (c == null) continue;
-      const out = volMask && volMask[i] ? segVol : seg;   // blue on high volume
+      const vol = !!(volMask && volMask[i]), up = isUp(i);
+      const key = vol ? 'vol' : pStyle.color === 'rg' ? (up ? 'up' : 'dn') : 'bar';
+      const out = segs[key];
       const x = +xOf(i).toFixed(1);
+      if (pStyle.kind === 'candles' && o != null) {
+        const yo = sc.y(o), yc = sc.y(c), top = Math.min(yo, yc), bot = Math.max(yo, yc);
+        const yh = h != null ? Math.min(sc.y(h), top) : top, yl = l != null ? Math.max(sc.y(l), bot) : bot;
+        // Wicks stop at the body, so a hollow body stays hollow.
+        if (yh < top) out.push('M', x, ' ', yh.toFixed(1), 'V', top.toFixed(1));
+        if (yl > bot) out.push('M', x, ' ', bot.toFixed(1), 'V', yl.toFixed(1));
+        const xl = (x - half).toFixed(1), xr = (x + half).toFixed(1);
+        if (bot - top < 1) {
+          // Open = close: a doji is a flat line the width of a body.
+          out.push('M', xl, ' ', ((top + bot) / 2).toFixed(1), 'H', xr);
+          continue;
+        }
+        // Black: a rising candle is hollow, a falling one solid (the usual
+        // way to tell them apart in one colour). Green/red: both solid.
+        const body = vol ? 'fVol' : pStyle.color === 'rg' ? (up ? 'fUp' : 'fDn') : (up ? 'hollow' : 'fDn');
+        segs[body].push('M', xl, ' ', top.toFixed(1), 'H', xr, 'V', bot.toFixed(1), 'H', xl, 'Z');
+        continue;
+      }
       if (h != null && l != null && h !== l) {
         out.push('M', x, ' ', sc.y(h).toFixed(1), 'V', sc.y(l).toFixed(1));
       }
@@ -11453,11 +11496,17 @@
       const yc = sc.y(c).toFixed(1);
       out.push('M', x, ' ', yc, 'H', (x + tick).toFixed(1));
     }
-    const bars = (seg.length
-      ? `<path d="${seg.join('')}" fill="none" stroke="var(--reel-bar)" stroke-width="${bwid}"/>`
-      : '') + (segVol.length
-      ? `<path class="reel-bars-vol" d="${segVol.join('')}" fill="none" stroke="var(--reel-bar-vol)" stroke-width="${bwid}"/>`
-      : '');
+    const bodyW = Math.min(bwid, 1.4);
+    const line = (k, col, cls) => segs[k].length
+      ? `<path${cls ? ` class="${cls}"` : ''} d="${segs[k].join('')}" fill="none" stroke="${col}" stroke-width="${bwid}"/>` : '';
+    const fill = (k, col, cls) => segs[k].length
+      ? `<path${cls ? ` class="${cls}"` : ''} d="${segs[k].join('')}" fill="${col}" stroke="${col}" stroke-width="${bodyW}" stroke-linejoin="miter"/>` : '';
+    const blackDn = pStyle.color === 'rg' ? 'var(--reel-bar-dn)' : 'var(--reel-bar)';
+    const bars = line('bar', 'var(--reel-bar)')
+      + line('up', 'var(--reel-bar-up)', 'reel-bars-up') + line('dn', 'var(--reel-bar-dn)', 'reel-bars-dn')
+      + (segs.hollow.length ? `<path class="reel-candles-hollow" d="${segs.hollow.join('')}" fill="none" stroke="var(--reel-bar)" stroke-width="${bodyW}" stroke-linejoin="miter"/>` : '')
+      + fill('fUp', 'var(--reel-bar-up)', 'reel-candles-up') + fill('fDn', blackDn, 'reel-candles-dn')
+      + line('vol', 'var(--reel-bar-vol)', 'reel-bars-vol') + fill('fVol', 'var(--reel-bar-vol)', 'reel-candles-vol');
 
     // ── Last-signal marker ── REMOVED 2026-09-09.
     // The arrow and its code used to sit on the bar the signal fired on. The
@@ -11826,6 +11875,12 @@
       h += `<div class="reel-grid-row">${GRID_BAND_STEPS.map(([v, lbl]) =>
           `<button class="reel-tool reel-grid-opt${v === r.lvl ? ' on' : ''}" data-act="rib-set" data-part="band" data-v="${v}">${lbl}</button>`).join('')}</div>`;
     }
+    const ps = reelPriceStyle(), rg = ps.color === 'rg';
+    h += `<div class="reel-grid-sep"></div>
+      <div class="reel-grid-row">${PRICE_KINDS.map(([v, lbl]) =>
+          `<button class="reel-tool reel-grid-opt${v === ps.kind ? ' on' : ''}" data-act="price-set" data-part="kind" data-v="${v}" role="menuitemradio" aria-checked="${v === ps.kind}">${lbl}</button>`).join('')}</div>
+      <button class="reel-tool reel-grid-switch${rg ? ' on' : ''}" data-act="price-set" data-part="color" role="menuitemcheckbox" aria-checked="${rg}">
+        <span>Green and red ${ps.kind}<em>off: all black · every timeframe</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     if (VOL_BLUE_TFS.has(timeframe)) {
       const vb = volBlue();
       h += `<div class="reel-grid-sep"></div>
@@ -14504,6 +14559,19 @@
         ovSave();
         fmClose(false);
         fmRepaint();
+        const menu = btn.closest('.reel-grid-menu');
+        if (menu) { menu.innerHTML = reelGridMenuHtml(menu._name); reelGridMenuPlace(menu); }
+        return true;
+      }
+      if (btn.dataset.act === 'price-set') {
+        if (btn.dataset.part === 'color') tfOverlay.priceColor = reelPriceStyle().color === 'rg' ? 'mono' : 'rg';
+        else if (PRICE_KINDS.some(([k]) => k === btn.dataset.v)) tfOverlay.priceKind = btn.dataset.v;
+        else return true;
+        ovSave();
+        reelRepaintVisible();
+        const full = chartFullEl();
+        const fh = full && full.classList.contains('open') && full.querySelector('.reel-chart');
+        if (fh && fh._reelCtx) reelRepaint(fh);
         const menu = btn.closest('.reel-grid-menu');
         if (menu) { menu.innerHTML = reelGridMenuHtml(menu._name); reelGridMenuPlace(menu); }
         return true;

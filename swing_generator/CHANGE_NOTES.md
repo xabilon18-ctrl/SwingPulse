@@ -7,7 +7,22 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-12 (latest) RELEASE FIX: THE LIVE CHECK RETRIES A PAGES SERVER ERROR. Test tooling only, no app change.
+2026-12-14 CANDLESTICKS, AND GREEN / RED BARS AND CANDLES. app.js v729, style.css v499. User: "add candlesticks to the
+charts, and then also for the bars that I already have, give me an option to change color to green and red ... all
+black, which is currently, and then ... another switch that switches to green and red ... black, like I do have with the
+bars, and then red and green for the candlesticks".
+- Grid menu, under "Shade between the 3 MAs": a Bars / Candles choice and a "Green and red" switch (off = all black).
+  Every timeframe, kept on this device (`tfOverlay.priceKind`, `tfOverlay.priceColor`), like the blue volume bars; not
+  in the cross-device sync. Default is unchanged: black OHLC bars, the same single path as before.
+- `reelPriceStyle()`; drawn in the OHLC block of the chart renderer, still one path per colour (the drag-speed reason
+  in the comment there). Up = close at or above the open (no open: the close before). Candle body ~70% of a slot,
+  never thinner than a bar's stroke; wicks stop at the body; open = close draws a flat line.
+- Black candles: a rising candle is hollow, a falling one solid black (otherwise a black candle would not show which
+  way it went). Green / red: both solid. Colours `--reel-bar-up` / `--reel-bar-dn`, the same pair as the last-price
+  tag on the white chart. Blue on high volume still wins over either colour.
+- Test: tests/price_style_checks.cjs (in app_smoke) sets all four and reads the paths; the choice survives a reload.
+
+2026-12-12 (later) RELEASE FIX: THE LIVE CHECK RETRIES A PAGES SERVER ERROR. Test tooling only, no app change.
 The main release of #343 (Daily overlay width, Position line weight) stopped twice: on the first run at the
 release-check preview (06:35 UTC = 08:35 SAST), and on the one re-run after production was deployed
 (06:43 UTC = 08:43 SAST). Both times `validate_hourly_release.py --live` got HTTP 500 on its first request,
