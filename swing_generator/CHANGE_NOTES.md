@@ -7,7 +7,25 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (latest) MA SHADE STRONG AGAIN. app.js v735. User: "bring back the colors. I like that strong color".
+2026-12-14 (22:20 SAST) LONG PRESS: MAGNIFIER OR TIME LINE. app.js v736, style.css v501. User: "Add a vertical line onto
+the chart ... it's going to compete with the magnifying glass ... Tap 1 ... tap 2, and it switches ... 1 will be for the
+magnifying glass, and the other one is to see time ... it must show me the year and the month".
+- Single and double taps on the chart were already taken (tap: open / select a drawing; double tap: back to the newest
+  bar), so the switch is a button (`.reel-press-mode`, act `press-mode`) in the corner where the price scale meets the
+  date row: a magnifier icon, or a clock (white on black) in time mode. A tap flips what the long press shows. Full
+  screen only, like the magnifier; kept on this device (`sp-press-mode`, default magnifier). Icons are CSS masks, not
+  <svg>: checks find the chart as `.reel-chart svg` and expect one.
+- Time mode (`reelTimeLineMove`): the same 450ms hold, no pan, no pinch, no tap on release (it reuses mode 'loupe',
+  `pressKind` says which). A vertical line through the bar under the finger, snapped to bar centres, from the top of
+  the plot to the date row, and that bar's date in a black pill on the date row (kept left of the price scale). Past
+  the newest bar it reads the projected date, as a drawing anchor there does. Labels (`reelTimeLineLabel`): Yearly
+  "2024", Monthly "Mar 2024", Daily "Thu, 14 Mar 2024", 1H / 2H "14 Mar 2024 · 21:00 SAST" (the feed's bar times are
+  UTC). The magnifier's own reading is unchanged (UTC bar time).
+- Test: tests/chart_time_line_checks.cjs (in app_smoke): the switch, line on a bar centre at the finger, date on the
+  date row, follows the finger, no pan, Monthly / Yearly / 2H labels (2H in SAST), kept over a reload, back to the
+  magnifier.
+
+2026-12-14 (earlier that evening) MA SHADE STRONG AGAIN. app.js v735. User: "bring back the colors. I like that strong color".
 - `RIB_MAX` back to 0.6 (Light / Medium / Strong ~21 / 39 / 60% fill), as in v733; v734's revert to 0.35 is undone.
 
 2026-12-14 (later, undone) MA SHADE STRENGTH REVERTED. app.js v734. User: "Revert to the old colors on the shade. To strong".
