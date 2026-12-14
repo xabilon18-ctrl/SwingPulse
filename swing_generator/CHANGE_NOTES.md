@@ -7,7 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (latest) MA SHADE STRENGTH REVERTED. app.js v734. User: "Revert to the old colors on the shade. To strong".
+2026-12-14 (latest) MA SHADE STRONG AGAIN. app.js v735. User: "bring back the colors. I like that strong color".
+- `RIB_MAX` back to 0.6 (Light / Medium / Strong ~21 / 39 / 60% fill), as in v733; v734's revert to 0.35 is undone.
+
+2026-12-14 (later, undone) MA SHADE STRENGTH REVERTED. app.js v734. User: "Revert to the old colors on the shade. To strong".
 - `RIB_MAX` back to 0.35 (Light / Medium / Strong ~12 / 23 / 35% fill), undoing v733's 0.6 the same evening.
 
 2026-12-14 (later, reverted) MA SHADE STRONGER. app.js v733. User: "make the shade stronger".
