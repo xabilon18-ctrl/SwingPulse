@@ -11379,39 +11379,72 @@
       flush();
     }
 
-    // ── Ribbon shade ── the band between the highest and the lowest of the
-    // three MAs at each sample, one polygon per unbroken stretch. Colour and
-    // strength are CSS variables (no repaint); on/off is geometry.
+    // ── Ribbon shade ── two bands, one polygon per unbroken stretch (user,
+    // 2026-12-14). Trend = the MA50 against the MA500: green above, red below
+    // (user, 2026-09-28: "red for down and green for up").
+    //  1. Trend band, in the trend's colour: from the MA500 to the side of
+    //     each bar that faces it ("the shade from the 50 to go touch price ...
+    //     let it pass"). It used to stop at the MA50.
+    //  2. Reaction band, in the OTHER colour: while price is on the wrong side
+    //     of the MA50 (a pullback under it in an uptrend, a rally over it in a
+    //     downtrend), from the bar's facing side to the MA50 ("those reactions
+    //     they must give a shade of red between price and the [50]"). Once
+    //     price is past the MA500 as well, only this band is drawn, so the two
+    //     never overlap.
+    // A bar that straddles a line pins its band to it (zero width): a band
+    // never reaches across the bar it touches. Built per BAR: the feed
+    // samples the MAs every b.ms bars, so they are interpolated between
+    // samples. Colour and strength are CSS variables (no repaint); on/off is
+    // geometry.
     let ribFill = '';
-    // Green where the fast MA is above the slow one (uptrend), red below
-    // (user, 2026-09-28: "instead of many colours, red for down and green for
-    // up"). A run ends ON the sample where they cross and the next starts from
-    // it, so the band has no gap where the colour changes.
     if (nMa >= 2 && ribShade(timeframe).on) {
       const segs = { up: [], dn: [] };
-      let up = [], dn = [], dir = null;
-      const cut = () => { if (up.length >= 2) segs[dir].push(up.join(' ') + ' ' + dn.slice().reverse().join(' ')); up = []; dn = []; };
+      // One band: its top and bottom points, run by run. A run ends ON the bar
+      // where its colour changes and the next starts there, so it has no gap.
+      const band = () => {
+        let top = [], bot = [], col = null;
+        const cut = () => { if (top.length >= 2) segs[col].push(top.join(' ') + ' ' + bot.slice().reverse().join(' ')); top = []; bot = []; col = null; };
+        const add = (x, hi, lo, c) => {
+          const pt = x + ',' + sc.y(hi).toFixed(1), pb = x + ',' + sc.y(lo).toFixed(1);
+          if (col !== null && c !== col) { top.push(pt); bot.push(pb); cut(); }
+          col = c; top.push(pt); bot.push(pb);
+        };
+        return { add, cut };
+      };
+      const trend = band(), react = band();
       const fast = b.m[0], slow = b.m[nMa - 1];
-      for (let j = 0; j < fast.length; j++) {
-        let hi = -Infinity, lo = Infinity, ok = true;
-        for (let k = 0; k < nMa; k++) {
-          const v = b.m[k][j];
-          if (v == null) { ok = false; break; }
-          if (v > hi) hi = v;
-          if (v < lo) lo = v;
+      // Each series at every bar: linear between its samples, null outside
+      // them or across a gap.
+      const atBars = series => {
+        const out = new Array(n).fill(null);
+        for (let j = 0; j < series.length; j++) {
+          const v = series[j], i0 = mIdx[j];
+          if (v == null) continue;
+          out[i0] = v;
+          const w = series[j + 1], i1 = mIdx[j + 1];
+          if (w == null || i1 == null || i1 <= i0 + 1) continue;
+          for (let i = i0 + 1; i < i1 && i < n; i++) out[i] = v + (w - v) * (i - i0) / (i1 - i0);
         }
-        if (!ok) { cut(); dir = null; continue; }
-        const x = xOf(mIdx[j]).toFixed(1);
-        const pu = x + ',' + sc.y(hi).toFixed(1), pd = x + ',' + sc.y(lo).toFixed(1);
-        const d = fast[j] >= slow[j] ? 'up' : 'dn';
-        if (dir !== null && d !== dir) {
-          up.push(pu); dn.push(pd); cut();
-          up = [pu]; dn = [pd]; dir = d;
-          continue;
-        }
-        dir = d; up.push(pu); dn.push(pd);
+        return out;
+      };
+      const slowAt = atBars(slow), fastAt = atBars(fast);
+      for (let i = 0; i < n; i++) {
+        const m = slowAt[i], f = fastAt[i], c = b.c[i];
+        if (m == null || f == null || c == null) { trend.cut(); react.cut(); continue; }
+        const hiP = b.h[i] ?? c, loP = b.l[i] ?? c, x = xOf(i).toFixed(1);
+        const up = f >= m, tc = up ? 'up' : 'dn', rc = up ? 'dn' : 'up';
+        // Trend band: price on the trend's side of the MA500.
+        if (up ? c >= m : c <= m) {
+          if (up) trend.add(x, Math.max(m, loP), m, tc);
+          else trend.add(x, m, Math.min(m, hiP), tc);
+        } else trend.cut();
+        // Reaction band: price on the wrong side of the MA50.
+        if (up ? c < f : c > f) {
+          if (up) react.add(x, f, Math.min(f, hiP), rc);
+          else react.add(x, Math.max(f, loP), f, rc);
+        } else react.cut();
       }
-      cut();
+      trend.cut(); react.cut();
       const poly = list => list.map(pts => `<polygon points="${pts}"/>`).join('');
       if (segs.up.length || segs.dn.length) ribFill = `<g class="reel-rib-g" style="opacity:var(--ov-${timeframe}-rib,0)">` +
         (segs.up.length ? `<g class="reel-rib up">${poly(segs.up)}</g>` : '') +
@@ -11821,7 +11854,7 @@
     const r = ribShade(timeframe);
     h += `<div class="reel-grid-sep"></div>
       <button class="reel-tool reel-grid-switch${r.on ? ' on' : ''}" data-act="rib-set" data-part="on" role="menuitemcheckbox" aria-checked="${r.on}">
-        <span>Shade between the 3 MAs<em>green up · red down</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+        <span>Shade from the MA500 to price<em>green up · red down · a pullback past the 50 in the other colour</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     if (r.on) {
       h += `<div class="reel-grid-row">${GRID_BAND_STEPS.map(([v, lbl]) =>
           `<button class="reel-tool reel-grid-opt${v === r.lvl ? ' on' : ''}" data-act="rib-set" data-part="band" data-v="${v}">${lbl}</button>`).join('')}</div>`;
