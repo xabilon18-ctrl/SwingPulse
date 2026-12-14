@@ -42,9 +42,15 @@ async function open(page,width){
   await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
+  // Live: always the same long-established instrument, not whichever chart the
+  // live list opens on (2026-12-14: it opened on ALGOUSDT, under 10 years old and
+  // down 97%, so its Yearly MA and the ladder's split lines on 2H were not there
+  // to measure, and the release stopped twice).
+  if(live)await page.evaluate(n=>window.SP.openChartFor(n),'ABT');
   // The chart screen: full screen below 1024px, the workspace above (no
   // Charts tab or small cards since 2026-11-27).
   await ready(page);
+  if(live)await page.waitForFunction(()=>document.querySelector('#chartFullHost')?._reelCtx?.name==='ABT',null,{timeout:60000});
 }
 async function menu(page,on=true){
   if(await page.locator('#chartFull .reel-tf-menu').count()!==Number(on))await page.locator('#chartFull [data-act="tf-menu"]').click();
