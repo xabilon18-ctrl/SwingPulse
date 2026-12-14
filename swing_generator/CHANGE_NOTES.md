@@ -7,7 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (latest) MA SHADE: FROM THE MA500 TO PRICE, PULLBACKS IN THE OTHER COLOUR. app.js v732. User: "the shade from
+2026-12-14 (latest) MA SHADE STRONGER. app.js v733. User: "make the shade stronger".
+- `RIB_MAX` 0.35 -> 0.6: Light / Medium / Strong fill ~21 / 39 / 60% (were ~12 / 23 / 35%). A device keeps its chosen
+  step; each step is now stronger. The bars are drawn on top, so price still reads.
+
+2026-12-14 (later) MA SHADE: FROM THE MA500 TO PRICE, PULLBACKS IN THE OTHER COLOUR. app.js v732. User: "the shade from
 the 50 to go touch price ... let it pass and go touch price ... in between the 500-day moving average and ... the pricing",
 then "those reactions they must give a shade of red between price and the [50] ... on the way down we need that bit of
 red". Previewed on real data (AMZN, ADI, AXON, ABT, GOLD, NVDA, BTCUSD) and approved before release.
