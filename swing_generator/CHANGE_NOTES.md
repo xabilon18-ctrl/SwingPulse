@@ -7,7 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (later) BLACK CANDLES ALL SOLID. app.js v730. User: "make the black candles all solid".
+2026-12-14 (latest) CANDLES AND GREEN / RED REMOVED. app.js v731, style.css v500. User: "Ok remove the colors and the
+candle sticks".
+- Back to black OHLC bars only, as before #345: the Bars / Candles choice and the Green and red switch are gone from the
+  Grid menu, with `reelPriceStyle`, the `--reel-bar-up` / `--reel-bar-dn` tokens and tests/price_style_checks.cjs.
+  The chart renderer's OHLC block is the pre-#345 code. A device's saved `priceKind` / `priceColor` is no longer read
+  and drops out of `sp-overlay` at its next save.
+
+2026-12-14 (later, superseded) BLACK CANDLES ALL SOLID. app.js v730. User: "make the black candles all solid".
 - With Candles and the Green and red switch off, every body is filled black (one path, class `reel-candles`). Rising
   candles were hollow in v729. Green / red candles and both bar styles are unchanged.
 - Test: price_style_checks reads one solid black body path and no hollow one.
