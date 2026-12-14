@@ -5,7 +5,8 @@
 // and red switch (off = all black). On the full-screen Daily chart:
 //  - the default is what the chart always drew: one black OHLC bar path;
 //  - Bars + green/red: an up path and a down path in the two colours, no black;
-//  - Candles + black: filled black falling bodies and hollow rising ones;
+//  - Candles + black: every body solid black (user, 2026-12-14: "make the
+//    black candles all solid"), none hollow, none green or red;
 //  - Candles + green/red: filled green and red bodies, no black;
 //  - the choice survives a reload (kept on the device).
 // SHOTS_DIR set: a screenshot of each of the four.
@@ -56,9 +57,11 @@ module.exports = async browser => {
     const svg = document.querySelector('#chartFull .reel-chart svg');
     const n = sel => svg.querySelectorAll(sel).length;
     return {
-      black: n('path[stroke="var(--reel-bar)"]:not(.reel-candles-hollow)'),
+      black: n('path[stroke="var(--reel-bar)"]:not(.reel-candles)'),
+      cBlack: n('.reel-candles'), hollow: n('path[fill="none"][class^="reel-candles"]'),
+      cBlackFill: svg.querySelector('.reel-candles')?.getAttribute('fill') || null,
       up: n('.reel-bars-up'), dn: n('.reel-bars-dn'),
-      cUp: n('.reel-candles-up'), cDn: n('.reel-candles-dn'), hollow: n('.reel-candles-hollow'),
+      cUp: n('.reel-candles-up'), cDn: n('.reel-candles-dn'),
       cDnFill: svg.querySelector('.reel-candles-dn')?.getAttribute('fill') || null,
     };
   });
@@ -79,7 +82,7 @@ module.exports = async browser => {
 
   // Default: black OHLC bars, as before.
   let s = await read();
-  assert.ok(s.black >= 1 && !s.up && !s.dn && !s.cUp && !s.cDn && !s.hollow, 'default is black bars: ' + JSON.stringify(s));
+  assert.ok(s.black >= 1 && !s.up && !s.dn && !s.cUp && !s.cDn && !s.cBlack && !s.hollow, 'default is black bars: ' + JSON.stringify(s));
   await shot('1-bars-black');
 
   await set('bars', true);
@@ -89,13 +92,13 @@ module.exports = async browser => {
 
   await set('candles', false);
   s = await read();
-  assert.ok(s.black >= 1 && s.hollow === 1 && s.cDn === 1 && s.cDnFill === 'var(--reel-bar)' && !s.up && !s.dn && !s.cUp,
-    'black candles: hollow up, solid black down: ' + JSON.stringify(s));
+  assert.ok(s.black >= 1 && s.cBlack === 1 && s.cBlackFill === 'var(--reel-bar)' && !s.hollow && !s.cDn && !s.up && !s.dn && !s.cUp,
+    'black candles: every body solid black: ' + JSON.stringify(s));
   await shot('3-candles-black');
 
   await set('candles', true);
   s = await read();
-  assert.ok(s.cUp === 1 && s.cDn === 1 && s.cDnFill === 'var(--reel-bar-dn)' && s.up === 1 && s.dn === 1 && !s.black && !s.hollow,
+  assert.ok(s.cUp === 1 && s.cDn === 1 && s.cDnFill === 'var(--reel-bar-dn)' && s.up === 1 && s.dn === 1 && !s.black && !s.cBlack && !s.hollow,
     'candles in green and red: ' + JSON.stringify(s));
   await shot('4-candles-green-red');
 

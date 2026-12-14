@@ -11453,7 +11453,7 @@
     // above its open (no open: the close before). Blue on high volume still
     // wins over either colour.
     const pStyle = reelPriceStyle();
-    const segs = { bar: [], up: [], dn: [], vol: [], fUp: [], fDn: [], fVol: [], hollow: [] };
+    const segs = { bar: [], up: [], dn: [], vol: [], fBar: [], fUp: [], fDn: [], fVol: [] };
     const isUp = i => {
       const ref = b.o[i] != null ? b.o[i] : (i > 0 ? b.c[i - 1] : null);
       return ref == null || b.c[i] >= ref;
@@ -11471,7 +11471,7 @@
       if (pStyle.kind === 'candles' && o != null) {
         const yo = sc.y(o), yc = sc.y(c), top = Math.min(yo, yc), bot = Math.max(yo, yc);
         const yh = h != null ? Math.min(sc.y(h), top) : top, yl = l != null ? Math.max(sc.y(l), bot) : bot;
-        // Wicks stop at the body, so a hollow body stays hollow.
+        // Wicks stop at the body.
         if (yh < top) out.push('M', x, ' ', yh.toFixed(1), 'V', top.toFixed(1));
         if (yl > bot) out.push('M', x, ' ', bot.toFixed(1), 'V', yl.toFixed(1));
         const xl = (x - half).toFixed(1), xr = (x + half).toFixed(1);
@@ -11480,9 +11480,10 @@
           out.push('M', xl, ' ', ((top + bot) / 2).toFixed(1), 'H', xr);
           continue;
         }
-        // Black: a rising candle is hollow, a falling one solid (the usual
-        // way to tell them apart in one colour). Green/red: both solid.
-        const body = vol ? 'fVol' : pStyle.color === 'rg' ? (up ? 'fUp' : 'fDn') : (up ? 'hollow' : 'fDn');
+        // Every body solid (user, 2026-12-14: "make the black candles all
+        // solid"; rising ones were hollow for one release). In black, a
+        // rising and a falling candle differ only by where they sit.
+        const body = vol ? 'fVol' : pStyle.color === 'rg' ? (up ? 'fUp' : 'fDn') : 'fBar';
         segs[body].push('M', xl, ' ', top.toFixed(1), 'H', xr, 'V', bot.toFixed(1), 'H', xl, 'Z');
         continue;
       }
@@ -11501,11 +11502,10 @@
       ? `<path${cls ? ` class="${cls}"` : ''} d="${segs[k].join('')}" fill="none" stroke="${col}" stroke-width="${bwid}"/>` : '';
     const fill = (k, col, cls) => segs[k].length
       ? `<path${cls ? ` class="${cls}"` : ''} d="${segs[k].join('')}" fill="${col}" stroke="${col}" stroke-width="${bodyW}" stroke-linejoin="miter"/>` : '';
-    const blackDn = pStyle.color === 'rg' ? 'var(--reel-bar-dn)' : 'var(--reel-bar)';
     const bars = line('bar', 'var(--reel-bar)')
       + line('up', 'var(--reel-bar-up)', 'reel-bars-up') + line('dn', 'var(--reel-bar-dn)', 'reel-bars-dn')
-      + (segs.hollow.length ? `<path class="reel-candles-hollow" d="${segs.hollow.join('')}" fill="none" stroke="var(--reel-bar)" stroke-width="${bodyW}" stroke-linejoin="miter"/>` : '')
-      + fill('fUp', 'var(--reel-bar-up)', 'reel-candles-up') + fill('fDn', blackDn, 'reel-candles-dn')
+      + fill('fBar', 'var(--reel-bar)', 'reel-candles')
+      + fill('fUp', 'var(--reel-bar-up)', 'reel-candles-up') + fill('fDn', 'var(--reel-bar-dn)', 'reel-candles-dn')
       + line('vol', 'var(--reel-bar-vol)', 'reel-bars-vol') + fill('fVol', 'var(--reel-bar-vol)', 'reel-candles-vol');
 
     // ── Last-signal marker ── REMOVED 2026-09-09.
