@@ -24,10 +24,15 @@ const out='readability-review-results';fs.mkdirSync(out,{recursive:true});
 async function ready(page){await page.waitForFunction(()=>document.querySelector('#chartFullHost')?._reelCtx&&document.querySelector('#chartFullHost .reel-native-ma'),{timeout:60000});}
 // Switch timeframe and wait for the NEW chart: ready() alone passes on the
 // chart still showing (the old timeframe's), so mark it first.
+// Yearly waits for the chart only: its MA10 needs over 10 closed years, so an
+// instrument younger than that (ALGOUSDT, release 2026-12-14 22:40 SAST) has
+// no MA line there, and the chart screen opens on whichever chart the live
+// list starts with.
 async function toTf(page,tf){
  await page.evaluate(tf=>{const h=document.querySelector('#chartFullHost');if(h&&h._reelCtx)h._reelCtx.stale=1;window.SP.setTimeframe(tf);},tf);
  await page.waitForFunction(tf=>document.body.dataset.tf===tf&&document.querySelector('#chartFullHost')?._reelCtx&&!document.querySelector('#chartFullHost')._reelCtx.stale,tf,{timeout:60000});
- await ready(page);
+ if(tf==='Y')await page.waitForFunction(()=>document.querySelector('#chartFullHost svg.reel-svg'),null,{timeout:60000});
+ else await ready(page);
 }
 async function open(page,width){
   const load=async()=>{await page.goto(url,{waitUntil:'domcontentloaded'});await page.locator('.up-skip').waitFor({timeout:60000});};

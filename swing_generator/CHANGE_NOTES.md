@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-14 (22:50 SAST) RELEASE FIX: THE READABILITY CHECK'S YEARLY STEP NO LONGER NEEDS AN MA LINE. Test only, no app
+change. The main release of #352 (long press: magnifier or time line) stopped before production at 22:40 SAST:
+`chart_readability_browser.cjs` timed out in `toTf(page,'Y')` waiting for `.reel-native-ma`. The chart screen had opened
+on ALGOUSDT (127/887), whose Yearly chart is drawn but has no MA10 (under 10 closed years). That step only weighs the
+ladder, so on Yearly `toTf` now waits for the new chart's SVG instead; the other timeframes still wait for MA lines.
+Which instrument it lands on follows the live list, which is why the release before passed.
+
 2026-12-14 (22:20 SAST) LONG PRESS: MAGNIFIER OR TIME LINE. app.js v736, style.css v501. User: "Add a vertical line onto
 the chart ... it's going to compete with the magnifying glass ... Tap 1 ... tap 2, and it switches ... 1 will be for the
 magnifying glass, and the other one is to see time ... it must show me the year and the month".
