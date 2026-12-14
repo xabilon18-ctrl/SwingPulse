@@ -7,7 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 CANDLESTICKS, AND GREEN / RED BARS AND CANDLES. app.js v729, style.css v499. User: "add candlesticks to the
+2026-12-14 (later) BLACK CANDLES ALL SOLID. app.js v730. User: "make the black candles all solid".
+- With Candles and the Green and red switch off, every body is filled black (one path, class `reel-candles`). Rising
+  candles were hollow in v729. Green / red candles and both bar styles are unchanged.
+- Test: price_style_checks reads one solid black body path and no hollow one.
+
+2026-12-14 (earlier) CANDLESTICKS, AND GREEN / RED BARS AND CANDLES. app.js v729, style.css v499. User: "add candlesticks to the
 charts, and then also for the bars that I already have, give me an option to change color to green and red ... all
 black, which is currently, and then ... another switch that switches to green and red ... black, like I do have with the
 bars, and then red and green for the candlesticks".
