@@ -7,13 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-14 (23:05 SAST) RELEASE FIX: THE LIVE READABILITY CHECK OPENS ABT. Test only, no app change.
+2026-12-14 (23:20 SAST) RELEASE FIX: THE LIVE READABILITY CHECK OPENS ABT. Test only, no app change.
 With the Yearly fix below merged (#353), the main release stopped again at the release-check preview (22:54 SAST),
 one step later: on 2H the check waits for the Yearly ladder's split lines (`.reel-ladder-daily`), which are drawn
 only inside the visible price range. The chart was again ALGOUSDT (1/887 by then), whose Yearly ladder spans about
 3.50 to 0.09, so on 2H only its 0% line was in view. Both failures came from the instrument, not from the build:
 the live check measured whichever chart the live list opened on. Live runs now open ABT (long history) before
-measuring; the fixture run is unchanged (TEST).
+measuring; the fixture run is unchanged (TEST). First try (#354) asked for ABT before the chart screen had drawn
+its own first chart; on the live data the screen's own opening won and it stayed on ALGOUSDT (stopped again at
+23:09 SAST). ABT is now asked for after that first chart is drawn (fixture: opening another chart then holds).
 
 2026-12-14 (22:50 SAST) RELEASE FIX: THE READABILITY CHECK'S YEARLY STEP NO LONGER NEEDS AN MA LINE. Test only, no app
 change. The main release of #352 (long press: magnifier or time line) stopped before production at 22:40 SAST:
