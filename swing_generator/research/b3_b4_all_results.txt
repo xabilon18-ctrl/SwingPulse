@@ -1,0 +1,444 @@
+B3/B4 (S3/S4) check on ALL instruments — run 2026-12-15 (SAST) · research/b3_b4_study.py --all
+867 instruments with at least ~700 Daily bars, from the app's own Daily chart history on R2
+(ma500/chart/D/<n>.json, mostly from 2013, so signals mostly 2015-2026), to the close of
+2026-12-14. Same rules and baselines as research/b3_b4_results.txt. "By asset class" uses
+column 4 of ../Instruments.txt (the instrument's market or group). No decision was taken.
+
+FINDINGS (decided rule: sharp touch within 0.25 ATR, target a close above MA50, stop a close
+beyond the touched MA; fair baseline: a random day near the same MA, same target and stop)
+- The sharp-point rule raises the hit rate: B3 reached its target 49% of the time, against 43%
+  for the random day and 36% for a touch that was not sharp (9,481 B3s). Same on B4, S3, S4.
+- It does not raise the average, with any target and stop tried: B3 -0.00% vs random +0.10%;
+  B4 -0.09% vs +0.38% (3,082 B4s); S3 -0.40% vs -0.23%; S4 -0.28% vs -0.18%. Bigger targets
+  (prior high, none) and looser stops (2 closes, 0.5 / 1 ATR) moved signal and random together.
+- So, as on 13 instruments: B3/B4 show where a pullback holds more often, but buying the touch
+  makes no more money than buying a random day near the same MA. B4 and the sells did worse.
+
+CAVEATS: closes only; no costs; random days overlap (every 5th day); instruments overlap
+heavily (index members move together), so the effective sample is smaller than the counts.
+
+867 instruments
+
+##### B side, all instruments, Daily
+                                                  signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+B3 signal    | target MA50       | stop close      9481.0      49.0    51.0           0.0  -0.00     -0.56    -60.6             2.0
+B3 not sharp | target MA50       | stop close      8317.0      36.0    64.0           0.0   0.11     -0.69    -51.9             2.0
+B3 random    | target MA50       | stop close     10999.0      43.0    57.0           0.0   0.10     -0.61    -56.7             2.0
+B3 signal    | target MA50       | stop 2 closes   9477.0      56.0    44.0           0.0   0.04     -0.01    -35.7             3.0
+B3 random    | target MA50       | stop 2 closes  10995.0      51.0    49.0           0.0   0.17     -0.16    -34.6             3.0
+B3 signal    | target MA50       | stop 0.5 ATR    9474.0      59.0    41.0           0.0   0.08      0.19    -46.4             4.0
+B3 random    | target MA50       | stop 0.5 ATR   10990.0      55.0    45.0           0.0   0.18      0.12    -42.5             4.0
+B3 signal    | target MA50       | stop 1 ATR      9465.0      66.0    34.0           0.0   0.09      0.65    -49.4             5.0
+B3 random    | target MA50       | stop 1 ATR     10977.0      62.0    37.0           0.0   0.24      0.67    -44.2             5.0
+B3 signal    | target prior high | stop close      9465.0      24.0    74.0           1.0   0.27     -1.44    -60.6             5.0
+B3 random    | target prior high | stop close     10973.0      20.0    78.0           1.0   0.27     -1.27    -56.7             4.0
+B3 signal    | target prior high | stop 2 closes   9450.0      29.0    68.0           2.0   0.40     -1.57    -50.0             8.0
+B3 random    | target prior high | stop 2 closes  10960.0      26.0    72.0           2.0   0.44     -1.43    -36.7             8.0
+B3 signal    | target prior high | stop 0.5 ATR    9446.0      32.0    65.0           3.0   0.52     -1.93    -63.6             9.0
+B3 random    | target prior high | stop 0.5 ATR   10953.0      28.0    68.0           4.0   0.57     -1.80    -99.7             9.0
+B3 signal    | target prior high | stop 1 ATR      9421.0      36.0    58.0           6.0   0.60     -2.17    -63.6            13.0
+B3 random    | target prior high | stop 1 ATR     10923.0      33.0    61.0           6.0   0.70     -2.21    -99.8            13.0
+B3 signal    | target none       | stop close      9432.0       0.0    84.0          16.0   0.96     -1.63    -60.6             6.0
+B3 random    | target none       | stop close     10939.0       0.0    86.0          14.0   0.85     -1.39    -56.7             5.0
+B3 signal    | target none       | stop 2 closes   9398.0       0.0    78.0          22.0   1.21     -1.91    -50.0            12.0
+B3 random    | target none       | stop 2 closes  10902.0       0.0    80.0          20.0   1.12     -1.67    -36.7            10.0
+B3 signal    | target none       | stop 0.5 ATR    9395.0       0.0    76.0          24.0   1.31     -2.31    -63.6            15.0
+B3 random    | target none       | stop 0.5 ATR   10901.0       0.0    77.0          23.0   1.21     -2.05    -99.7            13.0
+B3 signal    | target none       | stop 1 ATR      9360.0       0.0    68.0          32.0   1.49     -2.83    -63.6            24.0
+B3 random    | target none       | stop 1 ATR     10859.0       0.0    70.0          30.0   1.48     -2.62    -99.8            22.0
+B4 signal    | target MA50       | stop close      3082.0      25.0    75.0           0.0  -0.09     -1.06    -43.6             4.0
+B4 not sharp | target MA50       | stop close      2975.0      19.0    81.0           0.0   0.46     -0.85    -42.3             3.0
+B4 random    | target MA50       | stop close      3616.0      24.0    76.0           0.0   0.38     -0.82    -51.9             4.0
+B4 signal    | target MA50       | stop 2 closes   3077.0      34.0    66.0           0.0   0.13     -0.94    -34.6             6.0
+B4 random    | target MA50       | stop 2 closes   3607.0      34.0    66.0           0.0   0.70     -0.65    -34.6             6.0
+B4 signal    | target MA50       | stop 0.5 ATR    3077.0      39.0    61.0           0.0   0.11     -1.08    -43.6             6.0
+B4 random    | target MA50       | stop 0.5 ATR    3606.0      39.0    60.0           0.0   0.77     -0.69    -42.3             7.0
+B4 signal    | target MA50       | stop 1 ATR      3073.0      48.0    51.0           1.0   0.35      0.00    -43.6             9.0
+B4 random    | target MA50       | stop 1 ATR      3593.0      48.0    50.0           1.0   0.97      0.30    -44.7             9.0
+B4 signal    | target prior high | stop close      3082.0      11.0    88.0           1.0  -0.10     -1.27    -43.6             5.0
+B4 random    | target prior high | stop close      3614.0      10.0    89.0           1.0   0.41     -1.00    -51.9             5.0
+B4 signal    | target prior high | stop 2 closes   3076.0      15.0    83.0           2.0   0.30     -1.33    -36.1             8.0
+B4 random    | target prior high | stop 2 closes   3602.0      15.0    84.0           2.0   0.82     -1.05    -34.6             8.0
+B4 signal    | target prior high | stop 0.5 ATR    3076.0      17.0    79.0           4.0   0.35     -1.65    -43.6             9.0
+B4 random    | target prior high | stop 0.5 ATR    3600.0      17.0    79.0           5.0   0.98     -1.31    -51.3            10.0
+B4 signal    | target prior high | stop 1 ATR      3070.0      23.0    69.0           8.0   0.83     -1.79    -48.3            15.0
+B4 random    | target prior high | stop 1 ATR      3583.0      22.0    69.0           9.0   1.41     -1.47    -51.3            16.0
+B4 signal    | target none       | stop close      3077.0       0.0    92.0           8.0   0.12     -1.32    -43.6             5.0
+B4 random    | target none       | stop close      3608.0       0.0    92.0           8.0   0.60     -1.05    -51.9             5.0
+B4 signal    | target none       | stop 2 closes   3067.0       0.0    87.0          13.0   0.72     -1.41    -36.1             8.0
+B4 random    | target none       | stop 2 closes   3595.0       0.0    87.0          13.0   1.20     -1.14    -34.6             9.0
+B4 signal    | target none       | stop 0.5 ATR    3068.0       0.0    83.0          17.0   0.86     -1.75    -43.6            11.0
+B4 random    | target none       | stop 0.5 ATR    3592.0       0.0    83.0          17.0   1.37     -1.40    -51.3            12.0
+B4 signal    | target none       | stop 1 ATR      3058.0       0.0    74.0          26.0   1.39     -2.02    -48.3            20.0
+B4 random    | target none       | stop 1 ATR      3574.0       0.0    73.0          27.0   1.92     -1.63    -51.3            21.0
+
+##### B side by asset class (decided target and stop)
+                            signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+B3 signal | AEX               170.0      49.0    51.0           0.0   0.18     -0.62     -7.7             2.0
+B3 signal | AI Energy          77.0      56.0    44.0           0.0   0.80      0.84     -9.3             2.0
+B3 signal | AI Infra          351.0      50.0    50.0           0.0   0.15     -0.81    -18.7             2.0
+B3 signal | AI Semi           279.0      47.0    53.0           0.0  -0.25     -1.39    -17.2             2.0
+B3 signal | AI Theme           28.0      61.0    39.0           0.0   2.59      2.79    -25.4             2.0
+B3 signal | ASX200            214.0      50.0    50.0           0.0   0.28     -0.43    -12.6             2.0
+B3 signal | Africa Index       16.0      62.0    38.0           0.0   0.73     -0.20     -2.6             1.0
+B3 signal | Asia Index         61.0      34.0    66.0           0.0  -0.25     -0.93     -4.4             2.0
+B3 signal | Blockchain         64.0      44.0    56.0           0.0   1.46     -2.26    -14.9             3.0
+B3 signal | CA Index           12.0      25.0    75.0           0.0  -0.04     -0.62     -2.0             1.0
+B3 signal | CAN60             254.0      54.0    46.0           0.0   0.42      0.15    -13.4             3.0
+B3 signal | Commodity         152.0      43.0    57.0           0.0   0.20     -0.98    -28.9             2.0
+B3 signal | Crypto            357.0      38.0    62.0           0.0  -1.90     -3.30    -46.4             3.0
+B3 signal | Currency          764.0      34.0    66.0           0.0  -0.40     -0.50     -5.9             2.0
+B3 signal | Currency Index    331.0      53.0    47.0           0.0  -0.19     -0.28     -2.7             3.0
+B3 signal | EU Index          107.0      52.0    48.0           0.0   0.24     -0.11     -5.0             2.0
+B3 signal | FRA40             451.0      56.0    44.0           0.0   0.30      0.10    -11.1             2.0
+B3 signal | GER40             340.0      48.0    52.0           0.0   0.11     -0.64     -9.1             2.0
+B3 signal | IT40              249.0      52.0    48.0           0.0   0.30     -0.54    -15.5             2.0
+B3 signal | JSE               433.0      48.0    52.0           0.0  -0.14     -1.03    -19.4             2.0
+B3 signal | Japan             104.0      40.0    60.0           0.0  -0.24     -1.38     -9.4             2.0
+B3 signal | NYSE              201.0      43.0    57.0           0.0  -0.37     -1.28    -14.9             2.0
+B3 signal | OBX                29.0      34.0    66.0           0.0  -0.90     -1.30     -5.3             2.0
+B3 signal | OMX30              67.0      57.0    43.0           0.0   0.55      0.12     -6.0             3.0
+B3 signal | OMXC25             24.0      71.0    29.0           0.0   1.56      1.52     -7.9             3.0
+B3 signal | Quantum            14.0      57.0    43.0           0.0  -3.08     -0.45    -60.6             1.0
+B3 signal | Rates              56.0      46.0    54.0           0.0  -0.37     -0.85    -16.0             1.0
+B3 signal | Robotics           80.0      41.0    59.0           0.0  -0.06     -1.87    -20.6             2.0
+B3 signal | SMI20             157.0      59.0    41.0           0.0   0.59      0.50     -9.8             2.0
+B3 signal | SPAIN35           245.0      56.0    44.0           0.0   0.77      0.23     -8.1             2.0
+B3 signal | Sector Index      169.0      52.0    48.0           0.0  -0.13     -0.14    -14.0             3.0
+B3 signal | Space              64.0      55.0    45.0           0.0   0.96      0.82    -14.5             4.0
+B3 signal | UK100             842.0      54.0    46.0           0.0   0.17     -0.30    -13.8             2.0
+B3 signal | US Index           55.0      31.0    69.0           0.0  -0.53     -0.99     -5.0             2.0
+B3 signal | US100            1009.0      49.0    51.0           0.0  -0.12     -0.83    -31.1             2.0
+B3 signal | US30              290.0      48.0    52.0           0.0  -0.04     -0.63    -10.9             2.0
+B3 signal | US30/US100        164.0      62.0    38.0           0.0   0.98      0.91    -14.7             3.0
+B3 signal | US500            1163.0      51.0    49.0           0.0   0.05     -0.49    -15.7             2.0
+B3 signal | XM Index           38.0      37.0    63.0           0.0  -0.53     -1.11    -10.9             2.0
+B3 random | AEX               189.0      36.0    64.0           0.0  -0.42     -0.91    -21.9             2.0
+B3 random | AI Energy         104.0      52.0    48.0           0.0   0.85      0.03    -21.7             2.0
+B3 random | AI Infra          371.0      40.0    60.0           0.0   0.34     -1.12    -17.4             2.0
+B3 random | AI Semi           330.0      41.0    59.0           0.0   0.07     -1.70    -15.9             2.0
+B3 random | AI Theme           33.0      58.0    42.0           0.0   2.40      0.42    -25.9             2.0
+B3 random | ASX200            228.0      34.0    66.0           0.0  -0.38     -1.11    -11.9             2.0
+B3 random | Africa Index       21.0      52.0    48.0           0.0   0.22     -0.77     -2.5             2.0
+B3 random | Asia Index         70.0      34.0    66.0           0.0  -0.14     -0.66     -4.4             2.0
+B3 random | Blockchain         64.0      36.0    64.0           0.0   0.45     -2.50    -16.7             3.0
+B3 random | CA Index           11.0      27.0    73.0           0.0   0.04     -0.41     -1.8             2.0
+B3 random | CAN60             301.0      45.0    55.0           0.0   0.51     -0.54    -11.4             2.0
+B3 random | Commodity         171.0      37.0    63.0           0.0   0.60     -1.29    -10.1             2.0
+B3 random | Crypto            398.0      35.0    65.0           0.0  -1.08     -3.12    -42.3             3.0
+B3 random | Currency          889.0      45.0    55.0           0.0   0.02     -0.20     -5.1             2.0
+B3 random | Currency Index    466.0      59.0    41.0           0.0   0.03     -0.07     -2.7             2.0
+B3 random | EU Index          120.0      53.0    47.0           0.0   0.58      0.15     -3.9             2.0
+B3 random | FRA40             501.0      47.0    53.0           0.0   0.10     -0.52     -9.7             2.0
+B3 random | GER40             368.0      41.0    59.0           0.0   0.20     -0.81    -10.9             2.0
+B3 random | IT40              286.0      42.0    58.0           0.0   0.15     -0.99    -23.8             2.0
+B3 random | JSE               487.0      45.0    55.0           0.0   0.26     -1.00    -22.0             2.0
+B3 random | Japan             133.0      40.0    60.0           0.0  -0.00     -1.35     -7.7             2.0
+B3 random | NYSE              248.0      36.0    64.0           0.0  -0.23     -1.27    -15.4             2.0
+B3 random | OBX                35.0      43.0    57.0           0.0   0.12     -1.00     -6.1             2.0
+B3 random | OMX30              81.0      42.0    58.0           0.0   0.08     -0.78     -6.8             2.0
+B3 random | OMXC25             33.0      42.0    58.0           0.0   1.14     -0.92    -10.8             3.0
+B3 random | Quantum            22.0      32.0    68.0           0.0  -8.34     -6.86    -56.7             3.0
+B3 random | Rates              72.0      29.0    71.0           0.0  -1.72     -1.70    -28.3             2.0
+B3 random | Robotics           98.0      44.0    56.0           0.0   1.08     -1.08    -17.4             3.0
+B3 random | SMI20             188.0      51.0    49.0           0.0   0.51     -0.26     -9.8             3.0
+B3 random | SPAIN35           282.0      49.0    51.0           0.0   0.61     -0.34     -8.2             2.0
+B3 random | Sector Index      202.0      43.0    57.0           0.0   0.08     -0.64     -4.6             2.0
+B3 random | Space              61.0      46.0    54.0           0.0   0.16     -1.34    -16.9             2.0
+B3 random | UK100             995.0      44.0    56.0           0.0   0.13     -0.68    -15.3             2.0
+B3 random | US Index           51.0      14.0    86.0           0.0  -1.10     -1.06     -5.3             2.0
+B3 random | US100            1213.0      42.0    58.0           0.0   0.16     -1.05    -30.1             2.0
+B3 random | US30              344.0      46.0    54.0           0.0   0.18     -0.54     -9.7             2.0
+B3 random | US30/US100        192.0      52.0    48.0           0.0   0.88     -0.11     -9.3             2.0
+B3 random | US500            1303.0      42.0    58.0           0.0   0.05     -0.81    -11.9             2.0
+B3 random | XM Index           38.0      39.0    61.0           0.0   0.22     -1.23    -13.4             2.0
+B4 signal | AEX                45.0      29.0    71.0           0.0  -0.23     -1.39     -9.2             5.0
+B4 signal | AI Energy          17.0      24.0    76.0           0.0  -2.71     -3.31    -17.9             3.0
+B4 signal | AI Infra           87.0      30.0    70.0           0.0   0.85     -2.16    -19.0             4.0
+B4 signal | AI Semi            59.0      22.0    78.0           0.0  -1.34     -2.69    -17.9             4.0
+B4 signal | AI Theme            6.0      17.0    83.0           0.0  -0.90     -1.25    -11.3             5.0
+B4 signal | ASX200             71.0      21.0    77.0           1.0  -0.27     -1.20    -10.7             4.0
+B4 signal | Africa Index        7.0      57.0    43.0           0.0   0.21      0.86     -3.1             2.0
+B4 signal | Asia Index         16.0       6.0    94.0           0.0  -0.26     -0.83     -2.8             2.0
+B4 signal | Blockchain         29.0      21.0    79.0           0.0  -1.92     -5.80    -18.1             3.0
+B4 signal | CA Index            4.0      50.0    50.0           0.0   1.94      0.81     -2.0             3.0
+B4 signal | CAN60              65.0      25.0    75.0           0.0   0.45     -0.89     -9.1             4.0
+B4 signal | Commodity          82.0      20.0    80.0           0.0   0.91     -1.31     -8.5             3.0
+B4 signal | Crypto            135.0      16.0    84.0           0.0  -1.85     -4.42    -43.6             5.0
+B4 signal | Currency          302.0      13.0    87.0           0.0  -0.41     -0.67     -4.2             3.0
+B4 signal | Currency Index    138.0      31.0    67.0           1.0  -0.35     -0.47     -2.8             3.0
+B4 signal | EU Index           30.0      33.0    67.0           0.0   0.06     -0.67     -6.9             4.0
+B4 signal | FRA40             129.0      31.0    68.0           1.0   0.74     -0.44     -9.3             4.0
+B4 signal | GER40             140.0      26.0    74.0           0.0  -0.28     -1.31    -14.0             3.0
+B4 signal | IT40               83.0      28.0    72.0           0.0   0.77     -1.09    -11.1             4.0
+B4 signal | JSE               145.0      32.0    68.0           0.0   0.55     -1.97    -18.9             4.0
+B4 signal | Japan              27.0      33.0    67.0           0.0   0.62     -0.72    -17.0             4.0
+B4 signal | NYSE               47.0      23.0    77.0           0.0   0.01     -2.27    -16.8             3.0
+B4 signal | OBX                10.0      30.0    70.0           0.0   0.10     -1.42     -3.3             4.0
+B4 signal | OMX30              14.0      29.0    71.0           0.0   1.45     -1.08     -9.8             4.0
+B4 signal | OMXC25              7.0      29.0    71.0           0.0   1.69     -1.55     -5.4             4.0
+B4 signal | Quantum             4.0      25.0    75.0           0.0  -3.15     -2.90    -10.3             4.0
+B4 signal | Rates              24.0      38.0    62.0           0.0   1.65     -1.15    -16.0             3.0
+B4 signal | Robotics           25.0      28.0    72.0           0.0  -0.95     -1.26    -11.9             3.0
+B4 signal | SMI20              46.0      41.0    59.0           0.0   2.26      0.27     -4.6             5.0
+B4 signal | SPAIN35            52.0      35.0    65.0           0.0   1.19     -0.55     -6.2             4.0
+B4 signal | Sector Index       38.0      32.0    68.0           0.0   0.18     -0.89    -13.8             3.0
+B4 signal | Space              26.0      15.0    85.0           0.0  -3.18     -3.77    -22.7             3.0
+B4 signal | UK100             304.0      27.0    73.0           0.0  -0.08     -0.92    -14.8             4.0
+B4 signal | US Index           18.0      22.0    78.0           0.0  -0.11     -0.50     -5.1             2.0
+B4 signal | US100             353.0      24.0    76.0           0.0  -0.60     -1.70    -26.6             4.0
+B4 signal | US30               88.0      34.0    66.0           0.0   0.25     -0.77    -16.0             4.0
+B4 signal | US30/US100         50.0      26.0    74.0           0.0   0.18     -1.28    -12.4             3.0
+B4 signal | US500             347.0      25.0    75.0           0.0   0.07     -1.25    -18.7             3.0
+B4 signal | XM Index           12.0      33.0    67.0           0.0   0.33     -0.82    -10.7             4.0
+B4 random | AEX                50.0      24.0    76.0           0.0   0.03     -1.30    -16.3             5.0
+B4 random | AI Energy          21.0      24.0    76.0           0.0  -1.92     -3.06    -12.8             5.0
+B4 random | AI Infra          107.0      28.0    72.0           0.0   1.62     -1.76    -16.2             4.0
+B4 random | AI Semi            75.0      20.0    80.0           0.0   0.65     -1.76    -19.6             3.0
+B4 random | AI Theme           16.0      19.0    81.0           0.0   1.32     -3.42    -11.5             3.0
+B4 random | ASX200             86.0      22.0    78.0           0.0   0.16     -0.96    -11.0             3.0
+B4 random | Africa Index        3.0      33.0    67.0           0.0   1.07      0.86     -0.6             3.0
+B4 random | Asia Index         12.0       0.0   100.0           0.0  -0.21     -0.62     -1.8             3.0
+B4 random | Blockchain         39.0      13.0    87.0           0.0  -0.76     -3.40    -18.5             3.0
+B4 random | CA Index            3.0      33.0    67.0           0.0   1.08      1.49     -0.0             4.0
+B4 random | CAN60              88.0      28.0    72.0           0.0   1.67     -0.46     -6.3             4.0
+B4 random | Commodity          84.0      20.0    80.0           0.0   1.44     -1.22    -12.5             3.0
+B4 random | Crypto            138.0      18.0    82.0           0.0   0.39     -2.65    -42.3             4.0
+B4 random | Currency          325.0      19.0    81.0           0.0   0.02     -0.32     -3.3             4.0
+B4 random | Currency Index    198.0      42.0    57.0           1.0   0.03     -0.05     -3.0             3.0
+B4 random | EU Index           45.0      31.0    69.0           0.0   0.07     -0.84     -5.5             5.0
+B4 random | FRA40             169.0      31.0    69.0           0.0   1.29     -0.48     -8.8             3.0
+B4 random | GER40             163.0      21.0    79.0           0.0  -0.10     -1.13    -14.0             4.0
+B4 random | IT40               93.0      23.0    76.0           1.0   0.91     -1.56     -6.4             5.0
+B4 random | JSE               187.0      26.0    74.0           0.0   1.04     -1.39    -23.9             4.0
+B4 random | Japan              35.0      11.0    89.0           0.0  -1.07     -1.69    -10.4             2.0
+B4 random | NYSE               47.0      19.0    81.0           0.0   0.91     -1.96    -10.6             3.0
+B4 random | OBX                11.0       9.0    91.0           0.0  -1.36     -1.19     -6.6             2.0
+B4 random | OMX30               9.0      11.0    89.0           0.0   3.27     -0.74     -4.7             6.0
+B4 random | OMXC25              4.0      75.0    25.0           0.0   5.41      4.52      1.1             5.0
+B4 random | Quantum             4.0      25.0    75.0           0.0  -8.35     -7.68    -51.9            12.0
+B4 random | Rates              41.0      20.0    80.0           0.0  -1.49     -1.97    -26.0             4.0
+B4 random | Robotics           40.0      20.0    80.0           0.0  -0.01     -1.98     -9.6             4.0
+B4 random | SMI20              34.0      29.0    71.0           0.0   0.71     -0.90     -7.9             3.0
+B4 random | SPAIN35            71.0      37.0    63.0           0.0   1.71      1.18     -5.9             4.0
+B4 random | Sector Index       46.0      26.0    74.0           0.0   0.15     -0.95     -9.2             4.0
+B4 random | Space              26.0       4.0    96.0           0.0  -3.80     -4.06    -12.1             4.0
+B4 random | UK100             382.0      22.0    78.0           0.0   0.12     -1.08    -16.4             3.0
+B4 random | US Index           10.0      10.0    90.0           0.0   1.08     -0.36     -4.2             3.0
+B4 random | US100             388.0      22.0    78.0           0.0   0.01     -1.59    -26.8             4.0
+B4 random | US30              102.0      29.0    71.0           0.0   0.38     -0.76    -10.7             4.0
+B4 random | US30/US100         61.0      31.0    69.0           0.0   0.09     -1.00     -9.2             4.0
+B4 random | US500             388.0      22.0    78.0           0.0   0.53     -0.93    -15.2             3.0
+B4 random | XM Index           15.0      47.0    53.0           0.0   2.51      0.73     -9.6             2.0
+
+##### S side, all instruments, Daily
+                                                  signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+S3 signal    | target MA50       | stop close      4807.0      46.0    54.0           0.0  -0.40     -0.65   -111.6             2.0
+S3 not sharp | target MA50       | stop close      4341.0      34.0    66.0           0.0  -0.15     -0.64    -49.3             2.0
+S3 random    | target MA50       | stop close      5811.0      41.0    59.0           0.0  -0.23     -0.61    -44.1             2.0
+S3 signal    | target MA50       | stop 2 closes   4801.0      52.0    48.0           0.0  -0.44     -0.40   -111.5             3.0
+S3 random    | target MA50       | stop 2 closes   5803.0      48.0    52.0           0.0  -0.28     -0.40    -64.4             3.0
+S3 signal    | target MA50       | stop 0.5 ATR    4801.0      55.0    45.0           0.0  -0.49     -0.21   -111.6             3.0
+S3 random    | target MA50       | stop 0.5 ATR    5803.0      51.0    49.0           0.0  -0.30     -0.39    -54.8             3.0
+S3 signal    | target MA50       | stop 1 ATR      4797.0      61.0    39.0           0.0  -0.52      0.15   -111.6             5.0
+S3 random    | target MA50       | stop 1 ATR      5803.0      58.0    42.0           0.0  -0.33      0.21    -76.7             5.0
+S3 signal    | target prior high | stop close      4800.0      19.0    80.0           2.0  -0.70     -1.46   -111.6             5.0
+S3 random    | target prior high | stop close      5808.0      17.0    81.0           2.0  -0.40     -1.28    -44.1             4.0
+S3 signal    | target prior high | stop 2 closes   4791.0      23.0    75.0           3.0  -0.83     -1.61   -111.5             7.0
+S3 random    | target prior high | stop 2 closes   5797.0      21.0    76.0           3.0  -0.51     -1.47    -64.4             7.0
+S3 signal    | target prior high | stop 0.5 ATR    4789.0      24.0    72.0           4.0  -0.90     -2.08   -111.6             8.0
+S3 random    | target prior high | stop 0.5 ATR    5793.0      22.0    74.0           4.0  -0.62     -1.97    -54.8             8.0
+S3 signal    | target prior high | stop 1 ATR      4784.0      28.0    66.0           6.0  -1.14     -2.52   -111.6            12.0
+S3 random    | target prior high | stop 1 ATR      5791.0      27.0    67.0           6.0  -0.73     -2.43    -76.7            12.0
+S3 signal    | target none       | stop close      4788.0       0.0    89.0          11.0  -1.12     -1.66   -111.6             6.0
+S3 random    | target none       | stop close      5791.0       0.0    89.0          11.0  -0.79     -1.40    -46.5             5.0
+S3 signal    | target none       | stop 2 closes   4776.0       0.0    84.0          16.0  -1.34     -2.01   -111.5            10.0
+S3 random    | target none       | stop 2 closes   5778.0       0.0    85.0          15.0  -0.94     -1.70    -64.4             9.0
+S3 signal    | target none       | stop 0.5 ATR    4775.0       0.0    82.0          18.0  -1.50     -2.45   -111.6            12.0
+S3 random    | target none       | stop 0.5 ATR    5772.0       0.0    83.0          17.0  -1.15     -2.17    -54.8            10.0
+S3 signal    | target none       | stop 1 ATR      4765.0       0.0    76.0          24.0  -1.77     -3.14   -111.6            19.0
+S3 random    | target none       | stop 1 ATR      5766.0       0.0    76.0          24.0  -1.29     -2.85    -76.7            17.0
+S4 signal    | target MA50       | stop close      1913.0      24.0    75.0           0.0  -0.28     -0.90    -39.4             3.0
+S4 not sharp | target MA50       | stop close      1896.0      17.0    83.0           0.0  -0.05     -0.78    -42.3             2.0
+S4 random    | target MA50       | stop close      2370.0      22.0    78.0           0.0  -0.18     -0.85    -42.3             3.0
+S4 signal    | target MA50       | stop 2 closes   1912.0      31.0    69.0           0.0  -0.40     -0.94    -48.5             5.0
+S4 random    | target MA50       | stop 2 closes   2369.0      29.0    70.0           0.0  -0.17     -0.92    -53.6             5.0
+S4 signal    | target MA50       | stop 0.5 ATR    1912.0      35.0    65.0           1.0  -0.34     -1.10    -48.9             6.0
+S4 random    | target MA50       | stop 0.5 ATR    2369.0      33.0    66.0           1.0  -0.14     -1.17    -42.3             6.0
+S4 signal    | target MA50       | stop 1 ATR      1910.0      44.0    55.0           1.0  -0.31     -0.97    -48.9             8.0
+S4 random    | target MA50       | stop 1 ATR      2366.0      42.0    57.0           1.0  -0.13     -0.97    -43.7             8.0
+S4 signal    | target prior high | stop close      1910.0       9.0    90.0           1.0  -0.50     -1.16    -39.4             4.0
+S4 random    | target prior high | stop close      2369.0       8.0    91.0           1.0  -0.38     -1.05    -42.3             4.0
+S4 signal    | target prior high | stop 2 closes   1908.0      13.0    86.0           2.0  -0.61     -1.36    -48.5             7.0
+S4 random    | target prior high | stop 2 closes   2368.0      12.0    86.0           2.0  -0.30     -1.24    -53.6             7.0
+S4 signal    | target prior high | stop 0.5 ATR    1908.0      14.0    83.0           3.0  -0.55     -1.67    -48.9             9.0
+S4 random    | target prior high | stop 0.5 ATR    2367.0      13.0    84.0           3.0  -0.29     -1.59    -42.3             8.0
+S4 signal    | target prior high | stop 1 ATR      1905.0      18.0    76.0           6.0  -0.73     -2.12    -48.9            13.0
+S4 random    | target prior high | stop 1 ATR      2364.0      17.0    77.0           6.0  -0.42     -2.02    -61.8            13.0
+S4 signal    | target none       | stop close      1908.0       0.0    94.0           6.0  -0.84     -1.23    -40.2             5.0
+S4 random    | target none       | stop close      2368.0       0.0    94.0           6.0  -0.48     -1.07    -42.3             4.0
+S4 signal    | target none       | stop 2 closes   1905.0       0.0    90.0          10.0  -0.94     -1.51    -48.5             8.0
+S4 random    | target none       | stop 2 closes   2366.0       0.0    91.0           9.0  -0.45     -1.31    -53.6             8.0
+S4 signal    | target none       | stop 0.5 ATR    1906.0       0.0    88.0          12.0  -0.98     -1.77    -48.9            10.0
+S4 random    | target none       | stop 0.5 ATR    2366.0       0.0    88.0          12.0  -0.51     -1.65    -42.3             9.0
+S4 signal    | target none       | stop 1 ATR      1901.0       0.0    82.0          18.0  -1.27     -2.33    -48.9            16.0
+S4 random    | target none       | stop 1 ATR      2362.0       0.0    82.0          18.0  -0.65     -2.16    -61.8            16.0
+
+##### S side by asset class (decided target and stop)
+                            signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+S3 signal | AEX                51.0      47.0    53.0           0.0   0.69     -0.94     -8.4             3.0
+S3 signal | AI Energy          22.0      41.0    59.0           0.0  -3.40     -1.59    -25.8             2.0
+S3 signal | AI Infra           96.0      41.0    59.0           0.0  -0.37     -1.47    -24.9             2.0
+S3 signal | AI Semi            83.0      47.0    53.0           0.0  -0.10     -0.99    -17.2             2.0
+S3 signal | AI Theme           22.0      55.0    45.0           0.0   1.21     -0.12     -9.8             3.0
+S3 signal | ASX200             75.0      44.0    56.0           0.0  -0.37     -0.61    -19.1             2.0
+S3 signal | Africa Index        4.0      25.0    75.0           0.0  -0.81     -0.75     -1.9             1.0
+S3 signal | Asia Index         39.0      54.0    46.0           0.0   0.16      0.22     -3.5             2.0
+S3 signal | Blockchain         43.0      51.0    49.0           0.0  -2.38     -0.74    -32.3             1.0
+S3 signal | CA Index            1.0       0.0   100.0           0.0  -1.56     -1.56     -1.6             1.0
+S3 signal | CAN60              99.0      48.0    52.0           0.0   0.19     -0.55     -5.2             2.0
+S3 signal | Commodity         176.0      48.0    52.0           0.0  -0.10     -0.49     -9.4             2.0
+S3 signal | Crypto            301.0      47.0    53.0           0.0  -1.55     -2.64   -111.6             3.0
+S3 signal | Currency          633.0      32.0    68.0           0.0  -0.45     -0.56    -19.0             2.0
+S3 signal | Currency Index    397.0      59.0    41.0           0.0  -0.22     -0.18     -3.1             3.0
+S3 signal | EU Index           29.0      34.0    66.0           0.0  -0.61     -0.89     -2.8             2.0
+S3 signal | FRA40             158.0      45.0    55.0           0.0  -0.26     -0.82    -10.6             2.0
+S3 signal | GER40             222.0      48.0    52.0           0.0  -0.00     -1.15    -10.3             3.0
+S3 signal | IT40               86.0      43.0    57.0           0.0  -0.12     -1.05     -6.6             2.0
+S3 signal | JSE               273.0      53.0    47.0           0.0  -0.67     -0.70    -33.3             2.0
+S3 signal | Japan              50.0      44.0    56.0           0.0  -0.32     -0.90     -7.4             2.0
+S3 signal | NYSE               92.0      47.0    53.0           0.0  -0.25     -1.00    -13.8             2.0
+S3 signal | OBX                26.0      54.0    46.0           0.0   0.24      0.23     -4.9             2.0
+S3 signal | OMX30              19.0      32.0    68.0           0.0  -1.46     -1.36    -11.7             2.0
+S3 signal | OMXC25             17.0      71.0    29.0           0.0   1.55      1.43     -6.8             1.0
+S3 signal | Quantum             7.0      57.0    43.0           0.0   3.93      8.99    -40.6             7.0
+S3 signal | Rates              47.0      60.0    40.0           0.0  -1.28      0.44    -32.7             1.0
+S3 signal | Robotics           52.0      54.0    46.0           0.0   0.95     -0.46    -19.0             3.0
+S3 signal | SMI20              83.0      45.0    55.0           0.0  -0.37     -0.57     -6.6             2.0
+S3 signal | SPAIN35           108.0      44.0    56.0           0.0  -0.45     -1.14    -18.4             2.0
+S3 signal | Sector Index       24.0      46.0    54.0           0.0  -0.44     -0.55    -10.5             2.0
+S3 signal | Space              33.0      42.0    58.0           0.0  -3.03     -3.81    -30.4             2.0
+S3 signal | UK100             545.0      48.0    52.0           0.0  -0.22     -0.86    -34.9             2.0
+S3 signal | US Index           16.0      31.0    69.0           0.0  -0.59     -0.55     -3.7             2.0
+S3 signal | US100             388.0      47.0    53.0           0.0  -0.30     -1.15    -24.9             2.0
+S3 signal | US30               98.0      44.0    56.0           0.0  -0.53     -1.00    -22.7             2.0
+S3 signal | US30/US100         19.0      16.0    84.0           0.0  -2.04     -1.81    -10.5             3.0
+S3 signal | US500             356.0      42.0    58.0           0.0  -0.26     -1.10    -13.1             2.0
+S3 signal | XM Index           17.0      29.0    71.0           0.0  -0.82     -1.47     -5.3             2.0
+S3 random | AEX                64.0      36.0    64.0           0.0  -0.25     -1.50    -13.3             4.0
+S3 random | AI Energy          30.0      33.0    67.0           0.0  -3.26     -1.60    -38.2             2.0
+S3 random | AI Infra          135.0      25.0    75.0           0.0  -0.63     -1.54    -20.9             2.0
+S3 random | AI Semi           105.0      32.0    68.0           0.0  -0.88     -1.87    -12.4             1.0
+S3 random | AI Theme           20.0      50.0    50.0           0.0   1.74      0.35    -17.1             3.0
+S3 random | ASX200             86.0      45.0    55.0           0.0  -0.06     -0.62    -19.0             2.0
+S3 random | Africa Index        7.0      43.0    57.0           0.0  -0.43     -0.32     -2.4             1.0
+S3 random | Asia Index         40.0      52.0    48.0           0.0   0.16      0.09     -3.8             1.0
+S3 random | Blockchain         54.0      37.0    63.0           0.0  -4.49     -2.44    -36.5             1.0
+S3 random | CA Index            2.0       0.0   100.0           0.0  -0.98     -0.98     -1.5             2.0
+S3 random | CAN60             130.0      32.0    68.0           0.0  -0.25     -0.91     -7.6             2.0
+S3 random | Commodity         201.0      44.0    56.0           0.0  -0.05     -0.66     -6.1             2.0
+S3 random | Crypto            362.0      36.0    64.0           0.0  -1.01     -3.10    -44.1             2.0
+S3 random | Currency          749.0      46.0    54.0           0.0   0.04     -0.18     -3.6             2.0
+S3 random | Currency Index    556.0      66.0    34.0           0.0   0.09      0.10     -2.7             2.0
+S3 random | EU Index           34.0      24.0    76.0           0.0  -0.56     -0.94     -3.0             1.0
+S3 random | FRA40             180.0      34.0    66.0           0.0  -0.56     -1.19    -11.7             2.0
+S3 random | GER40             280.0      32.0    68.0           0.0  -0.21     -1.38    -10.1             2.0
+S3 random | IT40              118.0      33.0    67.0           0.0  -0.24     -1.31     -7.0             2.0
+S3 random | JSE               368.0      47.0    53.0           0.0  -0.01     -0.53    -31.3             2.0
+S3 random | Japan              42.0      33.0    67.0           0.0  -0.00     -1.44     -6.9             2.0
+S3 random | NYSE              118.0      39.0    61.0           0.0  -0.01     -1.38    -10.4             2.0
+S3 random | OBX                34.0      38.0    62.0           0.0  -0.04     -0.97     -6.7             3.0
+S3 random | OMX30              27.0      26.0    74.0           0.0  -1.39     -1.36    -11.7             1.0
+S3 random | OMXC25             20.0      60.0    40.0           0.0   2.08      1.01     -4.5             2.0
+S3 random | Quantum             9.0     100.0     0.0           0.0  23.91     24.63      9.0             8.0
+S3 random | Rates              52.0      60.0    40.0           0.0   1.14      1.74    -25.2             1.0
+S3 random | Robotics           50.0      44.0    56.0           0.0   1.14     -1.37     -6.1             2.0
+S3 random | SMI20              94.0      39.0    61.0           0.0   0.03     -0.53     -6.4             2.0
+S3 random | SPAIN35           130.0      35.0    65.0           0.0  -0.27     -1.17     -6.5             2.0
+S3 random | Sector Index       35.0      46.0    54.0           0.0   0.16     -0.57     -8.2             2.0
+S3 random | Space              40.0      50.0    50.0           0.0   0.47     -2.18    -17.5             3.0
+S3 random | UK100             598.0      38.0    62.0           0.0  -0.17     -1.08    -13.8             2.0
+S3 random | US Index           20.0      20.0    80.0           0.0  -0.53     -0.79     -3.6             1.0
+S3 random | US100             444.0      39.0    61.0           0.0  -0.30     -1.29    -27.4             2.0
+S3 random | US30              113.0      39.0    61.0           0.0  -0.29     -1.01    -22.7             2.0
+S3 random | US30/US100         20.0      10.0    90.0           0.0  -2.31     -2.17    -10.5             3.0
+S3 random | US500             424.0      31.0    69.0           0.0  -0.56     -1.25    -11.6             2.0
+S3 random | XM Index           20.0      20.0    80.0           0.0  -1.32     -1.66     -5.1             1.0
+S4 signal | AEX                28.0      18.0    82.0           0.0  -1.16     -1.49    -11.8             4.0
+S4 signal | AI Energy          13.0      15.0    85.0           0.0  -1.58     -1.67    -18.9             2.0
+S4 signal | AI Infra           54.0      13.0    87.0           0.0  -0.54     -1.32    -12.2             4.0
+S4 signal | AI Semi            35.0      23.0    77.0           0.0  -0.82     -2.28    -12.0             3.0
+S4 signal | AI Theme            6.0       0.0   100.0           0.0  -3.09     -2.97     -5.5             7.0
+S4 signal | ASX200             44.0      11.0    89.0           0.0  -1.54     -1.16    -19.0             4.0
+S4 signal | Africa Index        5.0      40.0    60.0           0.0  -0.18     -0.32     -1.8             3.0
+S4 signal | Asia Index         16.0      44.0    56.0           0.0   0.66     -0.01     -2.6             4.0
+S4 signal | Blockchain         10.0      20.0    80.0           0.0   1.16     -3.47    -22.6             3.0
+S4 signal | CA Index            2.0       0.0   100.0           0.0  -0.29     -0.29     -0.6             3.0
+S4 signal | CAN60              53.0      15.0    85.0           0.0  -1.18     -1.51     -7.7             3.0
+S4 signal | Commodity          70.0      26.0    74.0           0.0  -0.64     -1.26    -10.3             3.0
+S4 signal | Crypto             74.0      20.0    80.0           0.0  -0.67     -4.27    -25.2             5.0
+S4 signal | Currency          272.0      16.0    84.0           0.0  -0.60     -0.62    -19.0             3.0
+S4 signal | Currency Index    152.0      34.0    66.0           0.0  -0.21     -0.42     -2.8             4.0
+S4 signal | EU Index           13.0       8.0    92.0           0.0  -0.28     -0.70     -2.1             6.0
+S4 signal | FRA40              51.0      25.0    71.0           4.0  -0.20     -1.29     -5.0             3.0
+S4 signal | GER40              76.0      29.0    71.0           0.0   0.56     -0.66     -7.6             4.0
+S4 signal | IT40               36.0      14.0    86.0           0.0  -0.74     -1.70     -7.2             4.0
+S4 signal | JSE                91.0      27.0    73.0           0.0  -0.57     -1.60    -39.4             4.0
+S4 signal | Japan              24.0      12.0    88.0           0.0  -1.63     -1.85     -8.0             2.0
+S4 signal | NYSE               28.0      43.0    57.0           0.0   0.33     -0.51    -11.9             2.0
+S4 signal | OBX                14.0      21.0    79.0           0.0  -0.62     -0.78     -3.2             2.0
+S4 signal | OMX30              11.0       9.0    91.0           0.0  -0.52     -0.98     -3.6             3.0
+S4 signal | OMXC25              5.0      20.0    80.0           0.0  -1.77     -2.47     -4.5             1.0
+S4 signal | Quantum             0.0       0.0     0.0           0.0   0.00      0.00      0.0             0.0
+S4 signal | Rates              20.0      60.0    40.0           0.0   6.78      7.89    -10.0             3.0
+S4 signal | Robotics           18.0      17.0    83.0           0.0  -3.36     -3.85    -21.6             3.0
+S4 signal | SMI20              23.0      43.0    57.0           0.0   1.59      0.64     -3.7             3.0
+S4 signal | SPAIN35            46.0      20.0    80.0           0.0  -0.31     -1.54     -7.0             4.0
+S4 signal | Sector Index        7.0      43.0    57.0           0.0  -0.17     -0.03     -2.1             4.0
+S4 signal | Space              16.0      38.0    62.0           0.0   3.10      2.62     -8.6             5.0
+S4 signal | UK100             214.0      26.0    74.0           0.0  -0.17     -1.55    -18.7             3.0
+S4 signal | US Index            6.0      50.0    50.0           0.0   0.58      0.25     -1.4             4.0
+S4 signal | US100             161.0      27.0    72.0           1.0  -0.29     -1.51    -17.8             3.0
+S4 signal | US30               45.0      22.0    78.0           0.0  -0.37     -0.67     -7.8             3.0
+S4 signal | US30/US100         13.0      23.0    77.0           0.0  -0.82     -1.73     -5.5             4.0
+S4 signal | US500             160.0      29.0    71.0           0.0   0.40     -1.07     -7.5             3.0
+S4 signal | XM Index            1.0       0.0   100.0           0.0   0.26      0.26      0.3             5.0
+S4 random | AEX                35.0       9.0    91.0           0.0  -0.92     -1.53     -3.4             4.0
+S4 random | AI Energy          17.0      18.0    82.0           0.0   1.10     -1.15    -18.9             5.0
+S4 random | AI Infra           62.0      15.0    85.0           0.0   0.10     -1.42     -6.8             4.0
+S4 random | AI Semi            52.0      12.0    88.0           0.0  -1.41     -2.24    -10.9             3.0
+S4 random | AI Theme            5.0      80.0    20.0           0.0  10.59     16.05     -5.2             6.0
+S4 random | ASX200             46.0      13.0    87.0           0.0  -0.89     -0.76     -9.1             3.0
+S4 random | Africa Index        6.0       0.0   100.0           0.0  -1.39     -1.43     -2.4             1.0
+S4 random | Asia Index         19.0      32.0    68.0           0.0   0.01     -0.61     -2.1             4.0
+S4 random | Blockchain         14.0      36.0    64.0           0.0  -3.15     -1.72    -23.5             4.0
+S4 random | CA Index            2.0       0.0   100.0           0.0  -0.30     -0.30     -0.6             2.0
+S4 random | CAN60              75.0      12.0    88.0           0.0  -1.28     -1.39     -8.1             3.0
+S4 random | Commodity          82.0      26.0    74.0           0.0   0.06     -0.85    -10.3             4.0
+S4 random | Crypto             81.0      17.0    83.0           0.0   0.66     -2.76    -25.6             3.0
+S4 random | Currency          294.0      25.0    75.0           0.0  -0.10     -0.32     -2.3             3.0
+S4 random | Currency Index    210.0      38.0    62.0           0.0   0.02     -0.09    -12.4             4.0
+S4 random | EU Index           21.0       5.0    95.0           0.0  -0.54     -0.83     -1.7             4.0
+S4 random | FRA40              62.0      13.0    85.0           2.0  -0.99     -1.32    -10.6             3.0
+S4 random | GER40              85.0      22.0    78.0           0.0   0.17     -1.07     -5.9             3.0
+S4 random | IT40               45.0      13.0    87.0           0.0  -0.25     -1.15     -6.8             3.0
+S4 random | JSE               147.0      24.0    76.0           0.0  -0.52     -1.49    -41.4             3.0
+S4 random | Japan              23.0      13.0    87.0           0.0  -2.11     -3.11     -7.1             3.0
+S4 random | NYSE               44.0      18.0    82.0           0.0  -0.55     -1.41    -11.9             3.0
+S4 random | OBX                15.0      27.0    73.0           0.0   0.51     -0.69     -4.0             3.0
+S4 random | OMX30              15.0      13.0    87.0           0.0  -0.32     -0.47     -2.9             3.0
+S4 random | OMXC25              7.0      14.0    86.0           0.0  -1.91     -3.48     -6.4             1.0
+S4 random | Quantum             1.0       0.0   100.0           0.0 -16.36    -16.36    -16.4             2.0
+S4 random | Rates              16.0      50.0    50.0           0.0   5.98      6.17    -13.5             2.0
+S4 random | Robotics           17.0      18.0    82.0           0.0  -2.95     -2.35    -27.8             3.0
+S4 random | SMI20              32.0      25.0    75.0           0.0   0.37     -1.40     -5.4             3.0
+S4 random | SPAIN35            47.0      21.0    79.0           0.0  -0.35     -1.28     -5.8             3.0
+S4 random | Sector Index        6.0      67.0    33.0           0.0   1.68      1.61     -2.1             5.0
+S4 random | Space              16.0      25.0    75.0           0.0   2.92     -1.42     -7.3             5.0
+S4 random | UK100             267.0      22.0    78.0           0.0   0.12     -1.47    -10.8             3.0
+S4 random | US Index           12.0      17.0    83.0           0.0  -0.49     -0.91     -2.2             3.0
+S4 random | US100             202.0      20.0    80.0           0.0  -0.40     -1.43    -42.3             3.0
+S4 random | US30               60.0      12.0    88.0           0.0  -0.71     -1.11     -6.0             3.0
+S4 random | US30/US100         14.0      29.0    71.0           0.0  -0.17     -1.12     -3.1             2.0
+S4 random | US500             212.0      23.0    77.0           0.0   0.03     -1.25     -7.0             3.0
+S4 random | XM Index            4.0      25.0    75.0           0.0   1.81     -1.57     -3.2             2.0

@@ -1,0 +1,82 @@
+B2/S2 target-and-stop study — run 2026-12-15 (SAST) · research/b2_lifecycle_study.py
+Daily, Yahoo history to the close of 2026-12-14 (BTC/ETH 2026-12-13), signals from 2008-01-01,
+the same 13 instruments as research/b1_exit_results.txt. Definitions in the script's docstring.
+Results are % from the B2 close to the close it ended on (+ is good for the signal).
+
+FINDINGS
+- A stop at a close below MA50 is far too tight: 74-92% of B2s stopped, typically in 3 candles.
+- The best target/stop for B2 as a trade: stop at a close below MA250, target a close above the
+  prior high (target reached 53%, typical result +1.5%).
+- But B2 did NOT beat a random day in the same uptrend, with every stop and target (compare the
+  "target none" rows: B2 +1.57% vs random +2.44%; MAs in order +1.67% vs +3.24%).
+- S2 lost money with every stop and target, though less than random days in a downtrend
+  (-1.45% vs -1.98%, "stop MA250 | target none"). These markets mostly rose after 2008.
+
+DECISION (user, 2026-12-15): B2 is a "trend still healthy" marker, not a trade. It ends at a B3,
+a B4, a close below MA250 or S1; no target and no time limit; it fires again at the next
+recovery above MA50 while the trend lasts. S2 mirrors. Closest tested row: stop MA250 | target
+none. See research/signal_decisions_2026-12.md rule 7.
+
+CAVEATS: closes only; random days overlap each other (every 5th day); instruments overlap;
+Yahoo data, not the app's feed.
+
+
+##### B2: 13 instruments pooled, Daily, since 2008
+                                signals  target %  stop %  S1 %  60 candles %  avg result %  median result %  worst %  median candles
+stop MA50  | target prior high   1078.0      25.0    74.0   1.0           0.0          0.05            -0.63    -12.7             3.0
+stop MA50  | target 2R           1077.0      16.0    82.0   1.0           1.0          0.30            -0.69    -12.7             3.0
+stop MA50  | target 3R           1076.0      10.0    87.0   1.0           2.0          0.32            -0.71    -12.7             4.0
+stop MA50  | target none         1076.0       0.0    92.0   2.0           6.0          0.58            -0.72    -12.7             4.0
+stop low   | target prior high   1076.0      47.0    43.0   6.0           5.0          0.17            -0.45    -32.2             9.0
+stop low   | target 2R           1075.0      31.0    46.0   7.0          16.0          0.53            -1.29    -32.2            16.0
+stop low   | target 3R           1073.0      20.0    49.0   7.0          23.0          0.63            -1.51    -32.2            20.0
+stop low   | target none         1073.0       0.0    53.0   7.0          40.0          1.27            -1.74    -32.2            31.0
+stop MA250 | target prior high   1077.0      53.0    34.0   4.0           9.0          0.59             1.52    -40.1            14.0
+stop MA250 | target 2R           1076.0      38.0    37.0   4.0          21.0          0.87             1.00    -40.1            24.0
+stop MA250 | target 3R           1076.0      26.0    40.0   4.0          30.0          0.93             0.33    -40.1            32.0
+stop MA250 | target none         1076.0       0.0    43.0   4.0          52.0          1.57            -0.12    -40.1            60.0
+
+##### B2 against random days in the same trend
+                                                   signals  avg %  median %  random days  random avg %  random median %
+all              | stop MA250 | target prior high   1077.0   0.59      1.52       4999.0          1.53             1.15
+all              | stop MA250 | target none         1076.0   1.57     -0.12       4996.0          2.44             0.34
+all              | stop low   | target prior high   1076.0   0.17     -0.45       4999.0          1.02             0.05
+all              | stop low   | target none         1073.0   1.27     -1.74       4993.0          1.75            -1.57
+MAs in order     | stop MA250 | target prior high    830.0   0.70      2.01       3401.0          2.09             1.62
+MAs in order     | stop MA250 | target none          829.0   1.67     -0.17       3400.0          3.24             1.49
+MAs in order     | stop low   | target prior high    829.0   0.11     -0.46       3401.0          1.38             0.35
+MAs in order     | stop low   | target none          827.0   1.07     -1.76       3400.0          2.26            -1.50
+MAs NOT in order | stop MA250 | target prior high    247.0   0.22      0.19       1598.0          0.35             0.19
+MAs NOT in order | stop MA250 | target none          247.0   1.26     -0.03       1596.0          0.74            -0.70
+MAs NOT in order | stop low   | target prior high    247.0   0.35      0.52       1598.0          0.24            -0.62
+MAs NOT in order | stop low   | target none          246.0   1.93     -1.61       1593.0          0.67            -1.67
+
+##### S2: 13 instruments pooled, Daily, since 2008
+                                signals  target %  stop %  S1 %  60 candles %  avg result %  median result %  worst %  median candles
+stop MA50  | target prior high    552.0      21.0    78.0   1.0           0.0         -0.17            -0.75    -17.9             3.0
+stop MA50  | target 2R            552.0      13.0    86.0   1.0           0.0         -0.31            -0.85    -17.9             3.0
+stop MA50  | target 3R            552.0       9.0    89.0   1.0           1.0         -0.22            -0.86    -17.9             4.0
+stop MA50  | target none          551.0       0.0    95.0   1.0           3.0         -0.28            -0.89    -17.9             4.0
+stop low   | target prior high    552.0      36.0    51.0   8.0           5.0         -0.65            -1.70    -23.1            10.0
+stop low   | target 2R            552.0      24.0    55.0   9.0          12.0         -0.89            -2.03    -23.1            13.0
+stop low   | target 3R            552.0      17.0    57.0  10.0          17.0         -0.96            -2.13    -23.1            15.0
+stop low   | target none          551.0       0.0    61.0  11.0          28.0         -0.97            -2.36    -23.1            21.0
+stop MA250 | target prior high    552.0      37.0    45.0   9.0           9.0         -0.87            -0.55    -58.0            14.0
+stop MA250 | target 2R            552.0      26.0    48.0   9.0          17.0         -1.37            -1.31    -58.0            17.0
+stop MA250 | target 3R            552.0      19.0    50.0   9.0          22.0         -1.44            -1.57    -58.0            20.0
+stop MA250 | target none          552.0       0.0    52.0  10.0          38.0         -1.45            -1.88    -58.0            33.0
+
+##### S2 against random days in the same trend
+                                                   signals  avg %  median %  random days  random avg %  random median %
+all              | stop MA250 | target prior high    552.0  -0.87     -0.55       2559.0         -1.50            -0.28
+all              | stop MA250 | target none          552.0  -1.45     -1.88       2555.0         -1.98            -1.95
+all              | stop low   | target prior high    552.0  -0.65     -1.70       2556.0         -0.95            -1.39
+all              | stop low   | target none          551.0  -0.97     -2.36       2548.0         -1.18            -2.33
+MAs in order     | stop MA250 | target prior high    370.0  -0.63     -1.02       1278.0         -1.86             0.72
+MAs in order     | stop MA250 | target none          370.0  -1.76     -2.40       1277.0         -2.90            -2.48
+MAs in order     | stop low   | target prior high    370.0  -0.57     -1.73       1278.0         -1.12            -1.24
+MAs in order     | stop low   | target none          370.0  -1.36     -2.43       1277.0         -1.72            -2.47
+MAs NOT in order | stop MA250 | target prior high    182.0  -1.35     -0.44       1281.0         -1.14            -0.68
+MAs NOT in order | stop MA250 | target none          182.0  -0.84     -0.79       1278.0         -1.06            -1.58
+MAs NOT in order | stop low   | target prior high    182.0  -0.80     -1.50       1278.0         -0.79            -1.51
+MAs NOT in order | stop low   | target none          181.0  -0.17     -2.14       1271.0         -0.63            -2.19

@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-15 (09:20 SAST) B1/S1 RULES DECIDED, NOT CODED; FAILURE-EXIT STUDY. Research only, no app change.
+New `research/signal_decisions_2026-12.md` holds every signal rule the user decided on 14–15 Dec that the engine
+does not do yet (B1/S1 = MA500 cross; every cross is a change in trend, so S1 ends B1 and B1 ends S1; B1 also ends
+at the first B2, S1 at S2; no separate exit and no 60-candle limit for B1/S1; the B3/B4 lifecycle, ATR touch and
+sharp point from the 14 Dec session), plus what is still open. `research/b1_exit_study.py` and
+`b1_exit_results.txt`: on 13 instruments since 2008, holding B1 until B2 with no exit let 30 of 249 B1s run more
+than 15% against; of the exits tested, 10% beat 3 ATR, but the user chose the opposite MA500 cross as the end
+("Copper is S1 since 11 Dec"), which needs no exit and costs many quick flips (450 of 611 B1s ended by S1).
+B2 lifecycle (user, later the same morning): B2 ends at a B3, a B4, a close below MA250 or S1; no target, no time
+limit; it fires again while the trend lasts (S2 mirrors). `research/b2_lifecycle_study.py` / `b2_lifecycle_results.txt`:
+as a buy, B2 did no better than a random day in the same uptrend with any stop or target tried, so it is a marker,
+not an entry. `research/b3_b4_study.py` / `b3_b4_results.txt`: B3 and B4 as decided did not beat a random day near the
+same MA on average; the sharp close lifts B3's hit rate (45% vs 36%) but not its average. No decision taken. Re-run on all
+867 instruments (`b3_b4_all_results.txt`, from the app's Daily chart history): same result with every target and stop.
+
 2026-12-15 (01:20 SAST) MA LABELS ON SIGNAL CODES; SIGNAL LABELS ON THE CHART; DAILY | 2H SWITCH. app.js v737, style.css v502.
 User: "Yes, add the MA labels"; "Add labels but with option to turn off as I like my charts clearly most of the times";
 "Watchlist too, and drop the All view".

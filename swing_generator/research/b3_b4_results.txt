@@ -1,0 +1,126 @@
+B3/B4 (S3/S4) check against random days — run 2026-12-15 (SAST) · research/b3_b4_study.py
+Daily, Yahoo history to the close of 2026-12-14 (BTC/ETH 2026-12-13), signals from 2008-01-01,
+the same 13 instruments as research/b1_exit_results.txt. Definitions, and how the open details
+were read, are in the script's docstring. No decision was taken from this run.
+
+FINDINGS (fair baseline = a random day in the same trend, MAs in order, closing within 1 ATR
+beyond the same MA, given the same target and stop)
+- The sharp-point rule carries some information: a sharp B3 reached its target (a close above
+  MA50) 45% of the time, against 33% for a touch that was not sharp and 36% for a random day
+  near MA250. The same 8-10 point lift shows with every stop tried, and on S3.
+- But on average B3 did not beat the random day: -0.23% vs -0.11%. The target is small and the
+  stop close, so most B3s are decided within 2 candles (median). Looser stops (2 closes,
+  0.5 / 1 ATR) raised the hit rate to 52-56% but not the average.
+- B4: 69 sharp signals in 18 years on 13 instruments, too few to judge. 19% reached the final
+  target (through MA250, then MA50), average +0.19% vs +0.93% for the random day.
+- S3 did slightly better than its random day (+0.18% vs -0.13%); S4 did not (39 signals).
+- The 0.1% touch gave fewer signals (79 B3s) with a better average (+0.41%); too few to judge.
+
+WHAT IT MEANS: as defined, B3 and B4 tell you WHERE a pullback is likely to hold more often
+(the sharp close), but the target/stop pair turns that into about zero on average. Before the
+rules are coded, a larger sample (the app's full instrument list) should settle whether that
+holds, and B4 needs it to be judged at all.
+
+CAVEATS: closes only; no costs; random days overlap (every 5th day); instruments overlap;
+Yahoo data, not the app's feed.
+
+
+##### B side: 13 instruments pooled, Daily, since 2008
+                                                  signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+B3 sharp, 0.25 ATR touch (decided)                  225.0      45.0    55.0           0.0  -0.23     -0.50    -44.4             2.0
+B3 NOT sharp, 0.25 ATR touch                        181.0      33.0    67.0           0.0  -0.10     -0.63     -7.8             2.0
+B3 any close, 0.25 ATR touch                        319.0      40.0    60.0           0.0  -0.23     -0.62    -44.4             2.0
+B3 sharp, 0.1% touch                                 79.0      48.0    52.0           0.0   0.41     -0.27     -6.4             2.0
+random day in the B3 zone                          1456.0      74.0    26.0           0.0   0.49      1.14    -44.0             5.0
+random day closing within 1 ATR beyond the B3 MA    236.0      36.0    64.0           0.0  -0.11     -0.63    -44.0             3.0
+B4 sharp, 0.25 ATR touch (decided)                   69.0      19.0    80.0           1.0   0.19     -0.92    -12.8             3.0
+B4 NOT sharp, 0.25 ATR touch                         64.0      12.0    88.0           0.0   0.30     -0.94     -9.0             4.0
+B4 any close, 0.25 ATR touch                        102.0      18.0    81.0           1.0   0.40     -0.94    -12.8             3.0
+B4 sharp, 0.1% touch                                 24.0      25.0    75.0           0.0  -0.29     -0.92     -5.3             3.0
+random day in the B4 zone                           383.0      28.0    70.0           2.0   0.56      0.88    -43.2             7.0
+random day closing within 1 ATR beyond the B4 MA     78.0      10.0    87.0           3.0   0.93     -1.03     -7.5             4.0
+
+B side per instrument (decided rule vs random day within 1 ATR of the MA)
+                                         B3                                   B4
+US100   26x tgt 42% avg -0.3 | rnd avg -1.8    6x tgt 0% avg -0.1 | rnd avg +1.5
+BTC     16x tgt 25% avg -1.8 | rnd avg -1.4   1x tgt 0% avg -12.8 | rnd avg +0.0
+Gold    18x tgt 39% avg -0.3 | rnd avg +0.5   7x tgt 43% avg +0.3 | rnd avg +0.6
+US500   18x tgt 50% avg -0.0 | rnd avg -0.2   5x tgt 20% avg +0.4 | rnd avg +0.8
+DAX     15x tgt 60% avg +1.5 | rnd avg +2.4   5x tgt 20% avg -0.7 | rnd avg -1.8
+Nikkei  18x tgt 67% avg +1.4 | rnd avg +0.4    2x tgt 0% avg +0.8 | rnd avg +1.8
+ETH      6x tgt 33% avg -8.6 | rnd avg -2.1   2x tgt 0% avg +20.6 | rnd avg +9.4
+Silver   6x tgt 17% avg -0.7 | rnd avg -1.5    7x tgt 0% avg -1.1 | rnd avg -0.4
+Oil     23x tgt 43% avg +0.6 | rnd avg -0.7    7x tgt 0% avg -2.4 | rnd avg +1.1
+EURUSD  13x tgt 38% avg -0.2 | rnd avg -0.2    4x tgt 0% avg -1.1 | rnd avg -1.3
+USDJPY  19x tgt 42% avg -0.3 | rnd avg +0.4   7x tgt 29% avg -0.7 | rnd avg -0.3
+Copper  14x tgt 36% avg -1.1 | rnd avg -0.0   6x tgt 17% avg +2.2 | rnd avg +1.8
+FTSE    33x tgt 58% avg +0.3 | rnd avg +0.6  10x tgt 50% avg +0.4 | rnd avg -0.3
+
+B side: looser stops, decided signal vs random day within 1 ATR of the MA
+                           signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+B3 signal | stop close       225.0      45.0    55.0           0.0  -0.23     -0.50    -44.4             2.0
+B3 random | stop close       236.0      36.0    64.0           0.0  -0.11     -0.63    -44.0             3.0
+B3 signal | stop 2 closes    225.0      52.0    48.0           0.0  -0.26     -0.16    -34.1             3.0
+B3 random | stop 2 closes    236.0      42.0    58.0           0.0  -0.26     -0.61    -33.6             4.0
+B3 signal | stop 0.5 ATR     225.0      51.0    49.0           0.0  -0.46     -0.32    -44.4             3.0
+B3 random | stop 0.5 ATR     236.0      43.0    57.0           0.0  -0.47     -0.99    -44.0             4.0
+B3 signal | stop 1 ATR       225.0      56.0    44.0           0.0  -0.89      0.22    -44.4             5.0
+B3 random | stop 1 ATR       236.0      48.0    52.0           0.0  -0.74     -1.01    -44.0             5.0
+B4 signal | stop close        69.0      19.0    80.0           1.0   0.19     -0.92    -12.8             3.0
+B4 random | stop close        78.0      10.0    87.0           3.0   0.93     -1.03     -7.5             4.0
+B4 signal | stop 2 closes     69.0      29.0    70.0           1.0   0.13     -1.02    -16.2             6.0
+B4 random | stop 2 closes     78.0      18.0    79.0           3.0   0.64     -1.28    -12.3             7.0
+B4 signal | stop 0.5 ATR      69.0      29.0    70.0           1.0  -0.08     -1.34    -12.8             6.0
+B4 random | stop 0.5 ATR      78.0      21.0    77.0           3.0   0.32     -1.52    -14.5             9.0
+B4 signal | stop 1 ATR        69.0      35.0    64.0           1.0  -0.27     -1.81    -12.8             8.0
+B4 random | stop 1 ATR        78.0      26.0    72.0           3.0   0.13     -2.11    -14.5            10.0
+
+##### S side: 13 instruments pooled, Daily, since 2008
+                                                  signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+S3 sharp, 0.25 ATR touch (decided)                  105.0      51.0    49.0           0.0   0.18     -0.21     -8.9             2.0
+S3 NOT sharp, 0.25 ATR touch                         97.0      36.0    64.0           0.0   0.08     -0.41     -8.6             2.0
+S3 any close, 0.25 ATR touch                        160.0      41.0    59.0           0.0  -0.05     -0.42     -8.6             2.0
+S3 sharp, 0.1% touch                                 45.0      49.0    51.0           0.0   0.40     -0.21     -5.7             2.0
+random day in the S3 zone                           757.0      60.0    39.0           1.0  -1.97      0.50    -68.6             7.0
+random day closing within 1 ATR beyond the S3 MA    142.0      42.0    58.0           0.0  -0.13     -0.36     -8.9             2.0
+S4 sharp, 0.25 ATR touch (decided)                   39.0      26.0    74.0           0.0  -0.10     -0.86     -6.0             2.0
+S4 NOT sharp, 0.25 ATR touch                         39.0      28.0    72.0           0.0   0.48     -0.46     -2.1             3.0
+S4 any close, 0.25 ATR touch                         61.0      23.0    77.0           0.0   0.19     -0.63     -6.0             2.0
+S4 sharp, 0.1% touch                                 20.0      20.0    80.0           0.0  -0.65     -0.81     -1.7             2.0
+random day in the S4 zone                           246.0      28.0    64.0           8.0  -0.45      0.25    -39.4             8.0
+random day closing within 1 ATR beyond the S4 MA     54.0      30.0    70.0           0.0   0.33     -0.77     -8.9             3.0
+
+S side per instrument (decided rule vs random day within 1 ATR of the MA)
+                                         S3                                    S4
+US100     0x tgt 0% avg +0.0 | rnd avg -2.2     0x tgt 0% avg +0.0 | rnd avg +0.0
+BTC       1x tgt 0% avg -2.8 | rnd avg -2.4     0x tgt 0% avg +0.0 | rnd avg +0.0
+Gold     6x tgt 83% avg +1.4 | rnd avg +1.6     0x tgt 0% avg +0.0 | rnd avg -4.1
+US500   2x tgt 100% avg +1.0 | rnd avg -0.7   1x tgt 100% avg +4.0 | rnd avg +4.3
+DAX      3x tgt 67% avg +3.1 | rnd avg +0.8     2x tgt 0% avg -0.5 | rnd avg -1.0
+Nikkei   8x tgt 62% avg +0.3 | rnd avg +0.4     3x tgt 0% avg -1.0 | rnd avg -0.1
+ETH      7x tgt 43% avg -1.9 | rnd avg -2.4  1x tgt 100% avg +13.2 | rnd avg +2.8
+Silver  12x tgt 50% avg +0.5 | rnd avg -1.3    3x tgt 33% avg -2.0 | rnd avg +0.8
+Oil     10x tgt 60% avg +1.1 | rnd avg +0.7    5x tgt 60% avg +1.2 | rnd avg +0.2
+EURUSD  11x tgt 27% avg -0.5 | rnd avg +0.3     6x tgt 0% avg -1.4 | rnd avg -1.0
+USDJPY  24x tgt 46% avg -0.1 | rnd avg -0.0   11x tgt 27% avg -0.5 | rnd avg +1.0
+Copper  14x tgt 57% avg +0.3 | rnd avg -0.2    5x tgt 20% avg -0.3 | rnd avg +0.5
+FTSE     7x tgt 43% avg -0.3 | rnd avg -0.2     2x tgt 0% avg -0.9 | rnd avg +0.1
+
+S side: looser stops, decided signal vs random day within 1 ATR of the MA
+                           signals  target %  stop %  60 candles %  avg %  median %  worst %  median candles
+S3 signal | stop close       105.0      51.0    49.0           0.0   0.18     -0.21     -8.9             2.0
+S3 random | stop close       142.0      42.0    58.0           0.0  -0.13     -0.36     -8.9             2.0
+S3 signal | stop 2 closes    105.0      53.0    47.0           0.0  -0.03      0.02    -11.2             3.0
+S3 random | stop 2 closes    142.0      48.0    52.0           0.0  -0.29     -0.28    -10.9             4.0
+S3 signal | stop 0.5 ATR     105.0      54.0    46.0           0.0  -0.08      0.02    -11.2             3.0
+S3 random | stop 0.5 ATR     142.0      51.0    49.0           0.0  -0.29     -0.21    -10.9             3.0
+S3 signal | stop 1 ATR       105.0      63.0    37.0           0.0   0.11      0.44    -11.2             4.0
+S3 random | stop 1 ATR       142.0      60.0    40.0           0.0   0.12      0.38     -9.6             5.0
+S4 signal | stop close        39.0      26.0    74.0           0.0  -0.10     -0.86     -6.0             2.0
+S4 random | stop close        54.0      30.0    70.0           0.0   0.33     -0.77     -8.9             3.0
+S4 signal | stop 2 closes     39.0      31.0    69.0           0.0  -0.24     -1.06     -7.9             5.0
+S4 random | stop 2 closes     54.0      35.0    65.0           0.0   0.17     -0.83     -5.8             5.0
+S4 signal | stop 0.5 ATR      39.0      33.0    67.0           0.0  -0.35     -1.12     -7.2             6.0
+S4 random | stop 0.5 ATR      54.0      35.0    65.0           0.0  -0.04     -1.05     -8.9             6.0
+S4 signal | stop 1 ATR        39.0      38.0    62.0           0.0  -0.48     -1.33     -8.5             7.0
+S4 random | stop 1 ATR        54.0      39.0    59.0           2.0  -0.22     -1.32     -7.8             6.0

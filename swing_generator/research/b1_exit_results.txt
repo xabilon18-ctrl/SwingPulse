@@ -1,0 +1,118 @@
+B1/S1 failure-exit study — run 2026-12-15 (SAST) · research/b1_exit_study.py
+Daily, Yahoo history to the close of 2026-12-14 (BTC/ETH 2026-12-13), B1s/S1s counted from 2008-01-01.
+13 instruments: US100 BTC Gold US500 DAX Nikkei ETH Silver Oil EURUSD USDJPY Copper FTSE.
+Definitions are in the script's docstring. "against" = worst close-to-close move against the
+signal while it was on; "result" = price change from the signal close to the close it ended on.
+
+QUESTION: "B1 stays on until the first B2" (user, 2026-12-15). What ends a B1 whose trend
+fails, so that B2 never comes?
+
+FINDINGS
+- With no exit, B1 holds on through failed trends: 30 of 249 B1s saw price go more than 15%
+  against while still on (worst -73%, Oil); BTC's B1 from 2025-11-18 would still be on today
+  at -49%. Sells are worse (ETH: price up ~42x under an open S1).
+- Exits that cut those cases also end trends early. Pooled, "10% past the B1 close" beat
+  "3 ATR past the B1 close" on both sides (more B1s reach B2, fewer bad cases, sell worst case
+  -19% vs -54%). 3 ATR was picked on US100/BTC/Gold first; 10% was picked after seeing all 13.
+- S1 lost on average under every rule. These markets mostly rose after 2008, so this is partly
+  the sample, but sells need extra care.
+
+DECISION (user, 2026-12-15: "Copper is S1 since 11 Dec"): every MA500 cross is a change in
+trend. The opposite cross ends the signal; only one of B1/S1 is on at a time; B1 also ends at
+the first B2 (S1 at S2). That is the row "any close past MA500 (app now)" below. It needs no
+separate exit. Cost: many quick flips (611 B1s, 450 of them ended by an S1 before any B2,
+average +0.3%); benefit: only 1 B1 in 611 saw price more than 15% against.
+Section 2 (one state at a time, opposite cross ignored, 3 ATR / 10% exit) was tested and
+NOT chosen.
+
+CAVEATS: instruments overlap (US100/US500/DAX move together); episodes are not independent;
+Yahoo data, not the app's feed (Copper matched the app's closes and MA500 on 2026-12-14);
+re-run after the rules are coded into the engine.
+
+================ SECTION 1: B1 until B2 or exit, sides independent ================
+
+##### B1 until B2 or exit: 13 instruments pooled
+                                      episodes  ended by B2  ended by exit  open now  avg result %  worst result %  worst against %  cases against > 15%  longest losing (candles)
+none (B2 only)                           249.0        247.0            0.0       2.0           1.6           -50.1            -73.2                 30.0                    1141.0
+any close past MA500 (app now)           611.0        161.0          450.0       0.0           0.3           -39.2            -39.2                  1.0                      60.0
+5 closes in a row past MA500             366.0        177.0          188.0       1.0           0.5           -40.1            -40.1                  3.0                     117.0
+10 closes in a row past MA500            325.0        184.0          140.0       1.0           0.5           -28.1            -40.1                  5.0                     122.0
+20 closes in a row past MA500            294.0        196.0           97.0       1.0           0.9           -37.3            -40.9                 13.0                     132.0
+40 closes in a row past MA500            274.0        218.0           55.0       1.0           1.0           -57.4            -57.4                 20.0                     152.0
+3 ATR past the B1 close                  302.0        192.0          109.0       1.0           0.4           -39.2            -39.2                  5.0                     165.0
+5 ATR past the B1 close                  272.0        209.0           62.0       1.0           0.9           -39.2            -39.2                 11.0                     251.0
+8 ATR past the B1 close                  261.0        230.0           30.0       1.0           1.4           -40.9            -40.9                 17.0                     315.0
+5% past the B1 close                     323.0        189.0          134.0       0.0           0.4           -39.2            -39.2                  1.0                     135.0
+10% past the B1 close                    282.0        215.0           66.0       1.0           0.4           -39.2            -39.2                  2.0                     206.0
+past MA500 and MA50 turning against      441.0        180.0          261.0       0.0           0.3           -40.1            -40.9                  6.0                      62.0
+past MA500 and MA500 turning against     420.0        192.0          227.0       1.0           0.5           -64.9            -64.9                 11.0                     156.0
+60 candles time limit                    276.0        195.0           80.0       1.0           0.8           -66.7            -66.7                 21.0                      60.0
+120 candles time limit                   264.0        231.0           32.0       1.0           1.3           -54.5            -64.9                 27.0                     120.0
+
+B side per instrument: episodes ended by B2 / worst move against
+       none (B2 only) any close past MA500 (app now) 5 closes in a row past MA500 10 closes in a row past MA500 20 closes in a row past MA500 40 closes in a row past MA500 3 ATR past the B1 close 5 ATR past the B1 close 8 ATR past the B1 close 5% past the B1 close 10% past the B1 close past MA500 and MA50 turning against past MA500 and MA500 turning against 60 candles time limit 120 candles time limit
+inst                                                                                                                                                                                                                                                                                                                                                                                                                
+BTC            9/-54%                          8/-9%                       8/-12%                        8/-12%                        8/-22%                        9/-35%                  9/-15%                  9/-32%                  9/-37%               8/-10%                8/-15%                              8/-11%                               9/-32%                8/-12%                 9/-32%
+Copper        14/-64%                          8/-4%                       8/-10%                        9/-11%                       10/-15%                       11/-51%                  9/-12%                 12/-15%                 12/-23%                8/-9%               11/-11%                              9/-11%                              11/-14%                8/-52%                12/-64%
+DAX           27/-17%                         19/-3%                       19/-8%                       19/-10%                       20/-14%                       24/-14%                  20/-9%                 22/-10%                 25/-15%               20/-7%               24/-11%                             21/-10%                              20/-14%               22/-16%                25/-17%
+ETH           12/-65%                         7/-39%                       8/-40%                        8/-40%                       10/-41%                       11/-57%                 10/-39%                 10/-39%                 10/-41%               7/-39%               10/-39%                              8/-41%                               9/-65%                8/-65%                11/-65%
+EURUSD        22/-17%                        12/-13%                      13/-13%                       14/-13%                       15/-13%                       16/-13%                 13/-13%                 15/-13%                 19/-13%              15/-13%               18/-13%                             13/-13%                              13/-13%               11/-13%                19/-13%
+FTSE          30/-44%                         20/-3%                       24/-5%                       25/-13%                       28/-10%                       29/-17%                  28/-6%                 29/-10%                 29/-12%               28/-6%               29/-11%                             23/-10%                              24/-10%               29/-17%                29/-38%
+Gold          18/-11%                         17/-3%                       17/-4%                        17/-4%                        17/-8%                        17/-8%                  17/-6%                  17/-9%                 18/-11%               17/-6%               17/-10%                              17/-3%                               17/-6%                16/-8%                17/-11%
+Nikkei        21/-18%                         10/-4%                      13/-13%                       13/-15%                       14/-16%                       18/-16%                 13/-10%                 15/-15%                 20/-16%               14/-8%               18/-13%                             15/-11%                              16/-16%               16/-16%                19/-18%
+Oil           23/-73%                         12/-6%                      15/-14%                       15/-15%                       16/-19%                       19/-27%                 15/-16%                 19/-22%                 23/-26%               15/-9%               16/-14%                             14/-17%                              15/-18%               19/-67%                23/-54%
+Silver        28/-59%                         20/-6%                       21/-9%                       21/-11%                       21/-16%                       25/-18%                 21/-10%                 22/-15%                 25/-16%               21/-9%               23/-12%                             20/-18%                              23/-22%               24/-18%                26/-33%
+US100         10/-21%                         9/-12%                      10/-12%                       10/-12%                       10/-12%                       10/-17%                 10/-12%                 10/-16%                 10/-21%              10/-12%               10/-12%                              9/-12%                              10/-18%               10/-17%                10/-20%
+US500         17/-52%                         11/-6%                      11/-17%                       12/-22%                       13/-22%                       14/-22%                 14/-14%                 14/-22%                 15/-22%              11/-14%               15/-14%                             11/-12%                              15/-17%               11/-22%                15/-40%
+USDJPY         16/-6%                          8/-2%                       10/-4%                        13/-6%                        14/-6%                        15/-6%                  13/-7%                  15/-8%                  15/-8%               15/-6%                16/-6%                              12/-3%                               10/-6%                13/-6%                 16/-6%
+
+##### S1 until S2 or exit: 13 instruments pooled
+                                      episodes  ended by B2  ended by exit  open now  avg result %  worst result %  worst against %  cases against > 15%  longest losing (candles)
+none (B2 only)                           240.0        232.0            0.0       8.0         -14.6         -2298.8          -4183.2                 44.0                    1059.0
+any close past MA500 (app now)           613.0        130.0          479.0       4.0          -0.5           -66.4            -66.4                  2.0                     128.0
+5 closes in a row past MA500             370.0        153.0          213.0       4.0          -0.7           -75.6            -75.6                  9.0                      84.0
+10 closes in a row past MA500            324.0        157.0          163.0       4.0          -1.1           -90.7            -93.1                 14.0                      89.0
+20 closes in a row past MA500            284.0        172.0          108.0       4.0          -1.1           -77.1           -100.2                 22.0                      99.0
+40 closes in a row past MA500            270.0        185.0           81.0       4.0          -1.8          -105.6           -115.7                 35.0                     144.0
+3 ATR past the B1 close                  309.0        167.0          138.0       4.0          -0.9           -53.7            -53.7                 11.0                     105.0
+5 ATR past the B1 close                  271.0        184.0           83.0       4.0          -1.2           -93.1            -93.1                 19.0                     168.0
+8 ATR past the B1 close                  259.0        199.0           55.0       5.0          -1.9          -144.5           -144.5                 39.0                     432.0
+5% past the B1 close                     318.0        168.0          146.0       4.0          -0.4           -18.6            -18.6                  1.0                      81.0
+10% past the B1 close                    280.0        188.0           88.0       4.0          -0.8           -18.6            -18.6                  3.0                     287.0
+past MA500 and MA50 turning against      418.0        153.0          261.0       4.0          -0.9           -91.7            -93.1                 15.0                     128.0
+past MA500 and MA500 turning against     494.0        149.0          341.0       4.0          -0.7           -66.4            -66.4                 11.0                     160.0
+60 candles time limit                    281.0        164.0          113.0       4.0          -1.8           -73.0           -100.2                 38.0                      60.0
+120 candles time limit                   259.0        198.0           57.0       4.0          -1.9          -114.5           -120.3                 49.0                     120.0
+
+S side per instrument: episodes ended by S2 / worst move against
+       none (B2 only) any close past MA500 (app now) 5 closes in a row past MA500 10 closes in a row past MA500 20 closes in a row past MA500 40 closes in a row past MA500 3 ATR past the B1 close 5 ATR past the B1 close 8 ATR past the B1 close 5% past the B1 close 10% past the B1 close past MA500 and MA50 turning against past MA500 and MA500 turning against 60 candles time limit 120 candles time limit
+inst                                                                                                                                                                                                                                                                                                                                                                                                                
+BTC           9/-884%                         4/-48%                       4/-57%                        4/-81%                       6/-100%                       7/-104%                  5/-36%                  6/-54%                  6/-86%               4/-12%                5/-18%                              5/-81%                               5/-48%               6/-100%                 8/-72%
+Copper        19/-70%                         14/-6%                      15/-11%                       15/-16%                       16/-24%                       16/-24%                 16/-11%                 16/-16%                 16/-24%               15/-8%               16/-11%                             14/-10%                              15/-22%               14/-34%                16/-34%
+DAX           24/-82%                         14/-6%                       16/-9%                       16/-10%                       19/-14%                       19/-18%                  19/-9%                 21/-14%                 22/-18%               18/-9%               20/-12%                             16/-16%                              15/-15%               18/-18%                22/-44%
+ETH         11/-4183%                         7/-66%                       9/-76%                        9/-93%                       10/-93%                      10/-116%                 10/-54%                 10/-93%                10/-144%              10/-19%               10/-19%                              9/-93%                               9/-66%                7/-93%               10/-120%
+EURUSD        23/-12%                        14/-12%                      16/-12%                       16/-12%                       17/-12%                       18/-12%                 17/-12%                 19/-12%                 20/-12%              18/-10%               21/-12%                             16/-12%                              17/-10%               13/-12%                18/-12%
+FTSE          25/-42%                         13/-6%                       16/-7%                       16/-10%                       17/-12%                       21/-15%                  16/-8%                 20/-14%                 22/-20%               20/-6%               21/-11%                             17/-14%                              15/-14%               20/-17%                21/-23%
+Gold         12/-144%                          3/-5%                       3/-20%                        4/-22%                        7/-22%                        9/-22%                  6/-14%                  9/-14%                  9/-20%                5/-7%               10/-14%                              5/-22%                                3/-8%                6/-29%                11/-29%
+Nikkei       23/-108%                        16/-10%                      19/-15%                       19/-21%                       19/-23%                       20/-27%                 19/-12%                 19/-21%                 21/-28%              19/-10%               20/-11%                             17/-27%                              17/-10%               20/-27%                21/-28%
+Oil          26/-159%                         16/-9%                      18/-17%                       18/-21%                       19/-31%                       20/-33%                 18/-21%                 21/-37%                 22/-50%              18/-11%               19/-13%                             18/-31%                              19/-31%               19/-50%                20/-51%
+Silver       23/-411%                          8/-5%                      13/-14%                       15/-17%                       17/-24%                       19/-37%                 16/-11%                 16/-18%                 20/-31%               16/-9%               17/-14%                             12/-26%                              11/-26%               17/-37%                20/-43%
+US100         7/-122%                         2/-10%                       3/-15%                        3/-22%                        3/-24%                        3/-33%                  3/-20%                  4/-31%                  5/-48%               2/-10%                3/-12%                              3/-28%                               2/-10%                3/-36%                 5/-69%
+US500         11/-68%                          4/-8%                        5/-9%                        5/-11%                        5/-15%                        6/-18%                   5/-9%                  6/-15%                  7/-20%                5/-8%                7/-12%                              5/-18%                               5/-14%                6/-23%                 8/-32%
+USDJPY        19/-58%                         15/-3%                       16/-3%                        17/-4%                        17/-6%                       17/-11%                  17/-5%                  17/-8%                 19/-10%               18/-6%               19/-10%                              16/-4%                               16/-4%               15/-13%                18/-25%
+
+================ SECTION 2: one state at a time (--one-state) ================
+
+##### one state at a time, opposite signal starts at the exit: False
+          signals  ended by B2/S2  ended by exit  open now  avg result %  worst against %  cases against > 15%
+3 ATR B1    151.0            87.0           64.0       0.0           0.8            -39.2                  2.0
+3 ATR S1    177.0            84.0           89.0       4.0          -0.9            -35.5                  8.0
+10% B1      142.0           108.0           34.0       0.0           0.9            -39.2                  1.0
+10% S1      171.0           105.0           62.0       4.0          -0.9            -17.5                  2.0
+
+##### one state at a time, opposite signal starts at the exit: True
+          signals  ended by B2/S2  ended by exit  open now  avg result %  worst against %  cases against > 15%
+3 ATR B1    230.0           142.0           88.0       0.0           1.2            -39.2                  1.0
+3 ATR S1    232.0           118.0          110.0       4.0          -0.9            -53.7                  8.0
+10% B1      197.0           159.0           38.0       0.0           1.6            -39.2                  1.0
+10% S1      199.0           128.0           67.0       4.0          -0.8            -18.6                  2.0
