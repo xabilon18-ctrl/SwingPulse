@@ -19,8 +19,8 @@ B2 lifecycle (user, later the same morning): B2 ends at a B3, a B4, a close belo
 limit; it fires again while the trend lasts (S2 mirrors). `research/b2_lifecycle_study.py` / `b2_lifecycle_results.txt`:
 as a buy, B2 did no better than a random day in the same uptrend with any stop or target tried, so it is a marker,
 not an entry. `research/b3_b4_study.py` / `b3_b4_results.txt`: B3 and B4 as decided did not beat a random day near the
-same MA on average; the sharp close lifts B3's hit rate (45% vs 36%) but not its average. No decision taken; re-run
-on the full instrument list before coding.
+same MA on average; the sharp close lifts B3's hit rate (45% vs 36%) but not its average. No decision taken. Re-run on all
+867 instruments (`b3_b4_all_results.txt`, from the app's Daily chart history): same result with every target and stop.
 
 2026-12-15 (01:20 SAST) MA LABELS ON SIGNAL CODES; SIGNAL LABELS ON THE CHART; DAILY | 2H SWITCH. app.js v737, style.css v502.
 User: "Yes, add the MA labels"; "Add labels but with option to turn off as I like my charts clearly most of the times";

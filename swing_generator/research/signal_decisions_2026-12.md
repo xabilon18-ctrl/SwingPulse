@@ -66,8 +66,11 @@ End = success: a close back above MA50 · failure: a close below MA500 (= S1) ·
 - **B3 and B4 do not yet beat a random day near the same MA** on average
   (`research/b3_b4_results.txt`): the sharp close lifts the hit rate (B3: 45% vs 36%), but
   the small target and close stop turn it into about zero, and most B3s are decided within 2
-  candles. B4 has too few signals (69 on 13 instruments) to judge. Next: re-run on the app's
-  full instrument list before coding, then decide the B3/B4 target and stop.
+  candles. On all 867 instruments (`research/b3_b4_all_results.txt`, 9,481 B3s, 3,082 B4s)
+  the same holds with every target and stop tried: a higher hit rate (B3 49% vs 43%), no
+  better average (B3 -0.00% vs +0.10%; B4 -0.09% vs +0.38%). To decide: keep B3/B4 as
+  markers of where pullbacks hold (like B2), or look for an entry rule that does beat a
+  random day before coding them as trades.
 - **B4 → B3 handover and B3's stop use the same line** (MA250), so price chopping around
   MA250 can hand over and stop out on consecutive candles. Needs a gap or two closes.
 - **B3's real stop rate is unmeasured.** The reaction study failed a reaction at a close below

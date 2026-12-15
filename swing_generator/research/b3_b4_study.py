@@ -20,6 +20,10 @@ Baselines, given the same target and stop, every 5th day in the same trend with 
 Result = % from the signal close to the close it ended on (+ is good for the signal).
 
 Run:  python3 research/b3_b4_study.py DATA_DIR   (DATA_DIR as for b1_exit_study.py)
+      python3 research/b3_b4_study.py APP_DIR --all
+      (APP_DIR: one <NAME>.csv per instrument, Date,Open,High,Low,Close, built from the app's
+      Daily chart chunks on R2, ma500/chart/D/<n>.json; results by asset class from
+      ../Instruments.txt. Targets 'prior high' and 'none' are shown next to the decided MA50.)
 """
 import os
 import sys
@@ -36,14 +40,21 @@ TIMEOUT = 60
 STOPS = ('close', '2 closes', '0.5 ATR', '1 ATR')
 
 
-def run_trade(d, s, j, code, stop='close'):
+TARGETS = ('MA50', 'prior high', 'none')
+
+
+def run_trade(d, s, j, code, stop='close', target='MA50'):
     """code 'B3' or 'B4'. stop: 'close' (decided: a close beyond the MA), '2 closes' (two in a
     row), '0.5 ATR' / '1 ATR' (a close that far beyond the MA, ATR of the signal candle).
     The same stop applies to MA500 in the B4 phase and to MA250 after the handover.
-    Returns (how, candles, pct)."""
+    target: 'MA50' (decided: a close beyond MA50 in the B3 phase), 'prior high' (a close beyond
+    the highest high / lowest low of the 30 candles before the signal) or 'none' (only the stop
+    or 60 candles end it). Returns (how, candles, pct)."""
     c, m50, m250, m500 = d.Close.values, d.m50.values, d.m250.values, d.m500.values
     gap = {'close': 0.0, '2 closes': 0.0, '0.5 ATR': 0.5, '1 ATR': 1.0}[stop] * d.atr.values[j]
     need = 2 if stop == '2 closes' else 1
+    hi, lo = d.High.values, d.Low.values
+    prior = hi[max(0, j - 30):j].max() if s > 0 else lo[max(0, j - 30):j].min()
     phase, beyond = code, 0
     for k in range(j + 1, min(len(d), j + 1 + TIMEOUT)):
         if phase == 'B4' and s * (c[k] - m250[k]) > 0:
@@ -53,7 +64,9 @@ def run_trade(d, s, j, code, stop='close'):
         beyond = beyond + 1 if s * (c[k] - (ma - s * gap)) < 0 else 0
         if beyond >= need:
             return 'stop', k - j, s * (c[k] / c[j] - 1) * 100
-        if phase == 'B3' and s * (c[k] - m50[k]) > 0:
+        hit = {'MA50': phase == 'B3' and s * (c[k] - m50[k]) > 0,
+               'prior high': s * (c[k] - prior) >= 0, 'none': False}[target]
+        if hit:
             return 'target', k - j, s * (c[k] / c[j] - 1) * 100
     k = min(len(d) - 1, j + TIMEOUT)
     return ('60 candles' if k == j + TIMEOUT else 'open'), k - j, s * (c[k] / c[j] - 1) * 100
@@ -161,7 +174,65 @@ def main(data_dir, today):
         print(table(rows))
 
 
+def asset_classes(path):
+    out = {}
+    for line in open(path):
+        parts = [x.strip() for x in line.split('|')]
+        if len(parts) >= 4 and parts[0].isdigit():
+            out[parts[2]] = parts[3]
+    return out
+
+
+def main_all(data_dir, today, instruments_txt):
+    """--all: every <NAME>.csv in DATA_DIR (the app's Daily chart history), by asset class."""
+    pd.set_option('display.width', 240)
+    cls = asset_classes(instruments_txt)
+    data = {}
+    for f in sorted(os.listdir(data_dir)):
+        if f.endswith('.csv'):
+            d = load(os.path.join(data_dir, f), today)
+            if len(d) > 600:
+                data[f[:-4]] = d
+    print(f'{len(data)} instruments')
+    for side in 'BS':
+        up, s = side == 'B', 1 if side == 'B' else -1
+        ev = {}
+        for code in ('B3', 'B4'):
+            for kind, kw in (('signal', dict(touch='atr', sharp=True)),
+                             ('not sharp', dict(touch='atr', sharp=False)),
+                             ('random', dict(touch=None, sharp=None, near=True))):
+                ev[code, kind] = {nm: events(d, up, code, **kw) for nm, d in data.items()}
+        rows = {}
+        for code in ('B3', 'B4'):
+            label = code if up else 'S' + code[1]
+            for target in TARGETS:
+                for stop in STOPS:
+                    for kind in ('signal', 'not sharp', 'random'):
+                        if kind == 'not sharp' and (target, stop) != ('MA50', 'close'):
+                            continue
+                        res = [run_trade(data[nm], s, j, code, stop, target)
+                               for nm, js in ev[code, kind].items() for j in js]
+                        rows[f'{label} {kind:9} | target {target:10} | stop {stop}'] = summarise(res)
+        print(f'\n##### {side} side, all instruments, Daily')
+        print(table(rows))
+        rows = {}
+        for code in ('B3', 'B4'):
+            label = code if up else 'S' + code[1]
+            for kind in ('signal', 'random'):
+                by = {}
+                for nm, js in ev[code, kind].items():
+                    by.setdefault(cls.get(nm, '?'), []).extend(run_trade(data[nm], s, j, code) for j in js)
+                for c_, res in sorted(by.items()):
+                    rows[f'{label} {kind:6} | {c_}'] = summarise(res)
+        print(f'\n##### {side} side by asset class (decided target and stop)')
+        print(table(rows))
+
+
 if __name__ == '__main__':
+    if '--all' in sys.argv:
+        main_all(sys.argv[1], pd.Timestamp.now().normalize(),
+                 os.path.join(os.path.dirname(__file__), '..', '..', 'Instruments.txt'))
+        sys.exit()
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     main(sys.argv[1], pd.Timestamp.now().normalize())
