@@ -63,8 +63,11 @@ End = success: a close back above MA50 · failure: a close below MA500 (= S1) ·
 
 ## Still open
 
-- **B3 and B4 need the random-day check** that B2 failed (`research/b2_lifecycle_study.py`)
-  before they are coded.
+- **B3 and B4 do not yet beat a random day near the same MA** on average
+  (`research/b3_b4_results.txt`): the sharp close lifts the hit rate (B3: 45% vs 36%), but
+  the small target and close stop turn it into about zero, and most B3s are decided within 2
+  candles. B4 has too few signals (69 on 13 instruments) to judge. Next: re-run on the app's
+  full instrument list before coding, then decide the B3/B4 target and stop.
 - **B4 → B3 handover and B3's stop use the same line** (MA250), so price chopping around
   MA250 can hand over and stop out on consecutive candles. Needs a gap or two closes.
 - **B3's real stop rate is unmeasured.** The reaction study failed a reaction at a close below
