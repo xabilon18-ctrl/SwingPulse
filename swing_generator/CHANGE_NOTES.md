@@ -15,6 +15,10 @@ sharp point from the 14 Dec session), plus what is still open. `research/b1_exit
 `b1_exit_results.txt`: on 13 instruments since 2008, holding B1 until B2 with no exit let 30 of 249 B1s run more
 than 15% against; of the exits tested, 10% beat 3 ATR, but the user chose the opposite MA500 cross as the end
 ("Copper is S1 since 11 Dec"), which needs no exit and costs many quick flips (450 of 611 B1s ended by S1).
+B2 lifecycle (user, later the same morning): B2 ends at a B3, a B4, a close below MA250 or S1; no target, no time
+limit; it fires again while the trend lasts (S2 mirrors). `research/b2_lifecycle_study.py` / `b2_lifecycle_results.txt`:
+as a buy, B2 did no better than a random day in the same uptrend with any stop or target tried, so it is a marker,
+not an entry. B3 and B4 need the same check before they are coded.
 
 2026-12-15 (01:20 SAST) MA LABELS ON SIGNAL CODES; SIGNAL LABELS ON THE CHART; DAILY | 2H SWITCH. app.js v737, style.css v502.
 User: "Yes, add the MA labels"; "Add labels but with option to turn off as I like my charts clearly most of the times";

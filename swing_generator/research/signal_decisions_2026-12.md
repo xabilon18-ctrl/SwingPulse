@@ -29,6 +29,12 @@ MAs: 50 / 250 / 500. Daily is the main trend; 2H is read the same way.
    *Shipped in #357.*
 7. B2 (as the engine has it): a close below MA50, then a close back above MA50 that is also
    above MA500. A candle that crosses back above MA500 is a B1, not a B2 (B1 comes first).
+   **B2 lifecycle (user, 2026-12-15):** B2 can fire many times while the trend continues. A B2
+   ends at a B3, a B4, a close below MA250, or S1. It has **no target and no time limit**. After
+   it ends, B2 can fire again at the next recovery above MA50 while the trend is still up.
+   S2 mirrors (ends at S3, S4, a close above MA250, or B1). B2 is a "trend still healthy"
+   marker, not a better entry: as a buy it did no better than a random day in the same
+   uptrend (`research/b2_lifecycle_results.txt`).
 8. B3/B4 count only when the MAs are in trend order at the touch (buys 50 > 250 > 500; sells
    the reverse).
 9. **Touch** = within 0.25 × ATR(14) of the MA (working value, still to be tested). Replaces
@@ -40,7 +46,7 @@ MAs: 50 / 250 / 500. Daily is the main trend; 2H is read the same way.
     (= S1).
 12. B4 hands over **automatically** to B3 at the close above MA250; B3's stop is then a close
     below MA250.
-13. B2–B4 end after 60 candles if neither target nor stop is hit.
+13. B3 and B4 end after 60 candles if neither target nor stop is hit (B2 has no limit, rule 7).
 
 ## Display
 
@@ -57,7 +63,8 @@ End = success: a close back above MA50 · failure: a close below MA500 (= S1) ·
 
 ## Still open
 
-- **B2 has no lifecycle** (no target or stop decided).
+- **B3 and B4 need the random-day check** that B2 failed (`research/b2_lifecycle_study.py`)
+  before they are coded.
 - **B4 → B3 handover and B3's stop use the same line** (MA250), so price chopping around
   MA250 can hand over and stop out on consecutive candles. Needs a gap or two closes.
 - **B3's real stop rate is unmeasured.** The reaction study failed a reaction at a close below
