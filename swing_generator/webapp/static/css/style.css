@@ -3499,6 +3499,7 @@ body {
   --reel-bar:   #000;      /* pure black since 2026-09-30 (user: "all bars blacker") */
   --reel-bar-vol: #1d4ed8; /* blue: a bar on high volume (2026-11-09, user) */
   --reel-ma-up: #14140f;   /* rising MA; a FALLING one still takes --sell red */
+  --reel-ma-main: #000;    /* the chart's own MA50/250/500, any slope (2026-12-16, user) */
   /* Last-price tag and line by the last bar's direction (2026-11-07). */
   --reel-last-up: #089981;
   --reel-last-dn: #e0262b;

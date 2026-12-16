@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-16 CHART MA50 / MA250 / MA500 ALL BLACK. app.js v739, style.css v503. User: "make the chart moving
+averages black, but only make the 50, 250 and 500, make them all black."
+- The chart's own MA50, MA250 and MA500 lines draw in `--reel-ma-main` (#000) whatever their slope; they used to be
+  near-black rising and red falling, so the red roll-over read is gone from these three. Width and dots unchanged.
+- Unchanged: the Yearly MA10 (still slope-coloured) and the other-timeframe overlay lines (Daily blue, Weekly
+  purple, Monthly slope-coloured), the ribbon shade, bars and signals.
+
 2026-12-16 (08:30 SAST) 3H CHART ADDED, AFTER 2H IN THE TIMEFRAME MENU. app.js v738, grid-geometry.js v24,
 chart-preferences.js v18. User: "at a 3-hour time frame" / "Please add". Asked: "Chart only" (2H keeps the
 intraday signals) and the forming bar "Yes, follow live".
