@@ -40,14 +40,14 @@ module.exports = async function checkLadderAlertLabels(page, name = 'TEST') {
     return ((all[n] && all[n].Y) || []).filter(d => d && d.kind === 'ladder').pop();
   }, name);
   assert.equal(stored && stored.alert, true, 'the ladder is saved with its alert on');
-  assert.ok(stored && stored.link && stored.home === 'Y' && ['2H', 'D', 'M', 'Y'].every(t => stored.tfs.includes(t)),
+  assert.ok(stored && stored.link && stored.home === 'Y' && ['3H', 'D', 'M', 'Y'].every(t => stored.tfs.includes(t)),
     'a ladder drawn on Yearly shows on every timeframe: ' + JSON.stringify(stored && stored.tfs));
   assert.ok((await main()).length, 'Yearly labels: ' + (await main()).join(' '));
   assert.equal(await subLines(), 0, 'no sub-lines on Yearly itself');
   await page.locator('#chartFull [data-act="channel"]').click();
   await close();
 
-  await openFull('2H');
+  await openFull('3H');
   // Zoom the price scale in until the finer steps have room for labels.
   // (A Yearly 10% gap split in twelve takes about seven steps on TEST.)
   for (let i = 0; i < 10 && !(await sub()).length; i++) {

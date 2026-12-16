@@ -76,13 +76,13 @@ module.exports = async function checkLadderDash(page, name = 'TEST') {
 
   // 1H: the same dashes, and the chosen weight (Medium) instead of the
   // fixed widths, in the order finer steps < 10% lines < bold 20s / ends.
-  for (const tf of ['2H']) {
+  for (const tf of ['3H']) {
     await openFull(tf);
     l = await look();
     assert.ok(same(l.inner, x => x.dash && Math.abs(x.w - 2.2) < 0.01), tf + ': Medium dashed 10% lines: ' + JSON.stringify(l.inner.slice(0, 2)));
     // 0% / 100% / 200%... heavier than the bold 20s since 2026-11-07.
     assert.ok(same(l.key, x => Math.abs(x.w - 6) < 0.01), tf + ': Medium ends: ' + JSON.stringify(l.key));
-    if (tf === '2H' && l.bold.length) assert.ok(same(l.bold, x => x.dash && Math.abs(x.w - 4) < 0.01), '2H: Medium dashed bold 20s: ' + JSON.stringify(l.bold));
+    if (tf === '3H' && l.bold.length) assert.ok(same(l.bold, x => x.dash && Math.abs(x.w - 4) < 0.01), '2H: Medium dashed bold 20s: ' + JSON.stringify(l.bold));
     if (l.sub.length) assert.ok(l.sub.every(x => x.dash && x.w < 2.2), tf + ': finer steps dashed and thinner: ' + JSON.stringify(l.sub.slice(0, 2)));
     await close();
   }

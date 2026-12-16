@@ -7,6 +7,26 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-16 (later) 2H HIDDEN; 9-MONTH TIME GRID; HALF-YEAR AND 9M SPLIT INTO 3. app.js v742,
+chart-preferences.js v19, grid-geometry.js v25, sync worker saved-work-store.
+User: "hide the 2-hour app, but don't delete it. Then on the time grid ... add 9 months ... divided into 3",
+then before the deploy "divide the half time grid into 3 as well ... 2 months, 2 months, 2 months". Asked: the 9M
+split is "like a quarter into 3" (3 months each), counted from "January 2000", on "3H, Daily, Monthly".
+- 2H: `hidden: True` in `config.TIMEFRAME_TABLE` (as 1H). Its chart is still built every run (`build_2h`,
+  `chart/2H/`), so bringing it back is that one switch. A saved 2H chart, signal choice, Watchlist switch or Alerts
+  chip opens on 3H. Drawings on 2H stay in its list.
+- 9M (`M9`, button "9M", between H and Y): a line on every month that is a multiple of nine months after Jan 2000
+  (Jan 2000, Oct 2000, Jul 2001, Apr 2002, Jan 2003, ...; Oct 2024, Jul 2025, Apr 2026, Jan 2027), labelled
+  "Jul 2025", shading alternating block by block, on the equal-year geometry. Offered on 3H, Daily and Monthly
+  (`LONG_GRID_TFS.M9`). The sync worker accepts `M9`.
+- Split into 3: the quarter's thirds switch (`thirds` on the grid row) now also shows under H (light lines at
+  months 2 and 4 of each half) and 9M (months 3 and 6 of each block). One flag per row, so it carries between
+  Q, H and 9M. A bold Daily term line that falls on a 9M third stands as its own line (`permanent` no longer
+  reuses a light split line).
+- Tests: the browser checks that drew on 2H now draw on 3H; the browser fixture gives the 3H chart 1,600 more
+  hours of the same hourly line (1,600 made only 33 3H bars once MA500 was warm); `time_grid_test` covers 9M and
+  both new splits; `validate_hourly_release --live` expects 2H out of the live table and its chart still built.
+
 2026-12-16 (15:45 SAST) SIGNALS MOVE TO 3H; 2H A CHART ONLY. app.js v741, trend-context.js v7.
 User: "give the privileges of 2h to 3h signals and all". Answers to the questions asked first: "Move to 3H" (3H is
 the one intraday signal timeframe; 2H keeps none), "Keep 2H as chart" (still in the menu, not hidden like 1H),

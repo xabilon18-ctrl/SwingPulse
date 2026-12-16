@@ -14,7 +14,7 @@ const context = () => {
     modules, window: { SwingPulseModules: modules },
     chartPreferences: preferences.create({ storage: disk, key: () => 'test-chart-preferences' }),
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
-    TF_BY_CODE: { '1H': {}, D: {}, W: {}, M: {} }, timeframe: '1H',
+    TF_BY_CODE: { '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
     tfMeta: () => ({ label: '1H' }),
     assetClassOf: item => item.asset_class,
     instrumentByName: name => ({instrument_name:name,asset_class:name==='STOCK'?'Equity':name==='INDEX'?'Index':'Crypto'}),
@@ -278,6 +278,31 @@ for (const [code, want] of [['Y10', [2000, 2010, 2020, 2030, 2040]], ['Y20', [20
 }
 console.log('PASS: the time ahead carries lines and shading to the window edge');
 console.log('PASS: quarter thirds switch');
+// Half-year thirds (user, 2026-12-16: "divide the half time grid into 3 ...
+// 2 months, 2 months, 2 months"): the same switch on the H grid, lines at
+// exactly 1/3 and 2/3 of each half (months 2 and 4), nothing else changed.
+{
+  const q = context();
+  q.reelSetGridDivision('D', 'H', 'other');
+  const before = q.reelTimeGrid(b, 'D');
+  assert.equal(before.some(l => l.third), false, 'Half-year thirds are off by default');
+  assert.equal(q.chartPreferences.setThirds('D', true, 'other'), true);
+  const after = q.reelTimeGrid(b, 'D');
+  const thirds = after.filter(l => l.third), halves = after.filter(l => !l.fixedOnly);
+  assert.deepEqual(after.filter(l => !l.third), before, 'Half-year lines, labels and permanent lines are unchanged');
+  assert.equal(thirds.filter(l => l.year === 2024).length, 4, 'Two lines in each of two halves');
+  assert.ok(thirds.every(l => l.fixedOnly && !l.label), 'Thirds carry no label and no shading');
+  const step = halves[1].fi - halves[0].fi;
+  for (const l of thirds) {
+    const hi = halves.find(x => x.year === l.year && x.part === l.part);
+    const off = (l.fi - hi.fi) / step;
+    assert.ok(Math.abs(off - 1 / 3) < 1e-9 || Math.abs(off - 2 / 3) < 1e-9, 'Thirds split the half-year equally (2 months each)');
+  }
+  q.reelSetGridDivision('D', 'Y', 'other');
+  assert.equal(q.reelTimeGrid(b, 'D').some(l => l.third), false, 'No thirds on the Year grid');
+  q.chartPreferences.setThirds('D', false, 'other');   // leave the shared storage as found
+}
+console.log('PASS: half-year thirds switch');
 // Term fourths (2026-11-04, user: "Each term into 4"): a switch on Daily's
 // T grid adds a light, unlabelled line on each year inside a term, outside
 // the shading; nothing else moves. Daily only.
@@ -317,4 +342,48 @@ console.log('PASS: quarter thirds switch');
   assert.equal(preferences.clean({ grids: { D: { division: 'T', modifiedAt: 1, fourths: 'yes' } } }).grids['D'].fourths, undefined);
 }
 console.log('PASS: term fourths switch');
+// Nine months (user, 2026-12-16: "add 9 months ... divide 9 months into 3,
+// which means 3 months each"; asked: from January 2000, on 3H, Daily and
+// Monthly): a line every nine months, and the thirds switch adds light lines
+// at months 3 and 6 of each block.
+{
+  const q = context();
+  for (const tf of ['3H', 'D', 'M']) {
+    q.timeframe = tf;
+    const html = q.reelTimeGridSwitchHtml();
+    assert.match(html, /data-division="M9"[^>]*>9M</, `9M offered on ${tf}`);
+    assert.ok(html.indexOf('data-division="H"') < html.indexOf('data-division="M9"')
+      && html.indexOf('data-division="M9"') < html.indexOf('data-division="Y"'), '9M sits between H and Y');
+  }
+  for (const tf of ['1H', 'Y']) {
+    q.timeframe = tf;
+    assert.doesNotMatch(q.reelTimeGridSwitchHtml(), /data-division="M9"/, `no 9M on ${tf}`);
+  }
+  assert.equal(q.reelSetGridDivision('D', 'M9', 'other'), true);
+  assert.equal(context().reelGridDivision('D').code, 'M9', '9M is saved');
+  const lines = q.reelTimeGrid(b, 'D'), nine = lines.filter(l => !l.fixedOnly);
+  assert.ok(nine.length > 3 && nine.every(l => l.division === 'M9'), '9M lines only');
+  // From Jan 2000 every nine months: ... Jan 2024, Oct 2024, Jul 2025, Apr 2026, Jan 2027.
+  const at = nine.map(l => `${l.year}-${l.part}`);
+  for (const want of ['2024-0', '2024-9', '2025-6', '2026-3', '2027-0']) assert.ok(at.includes(want), `a 9M line at ${want}: ${at}`);
+  assert.equal(nine.find(l => l.year === 2025 && l.part === 6).label, 'Jul 2025');
+  assert.ok(nine.every(l => ((((l.year - 2000) * 12 + l.part) % 9) + 9) % 9 === 0), 'every line a multiple of nine months from Jan 2000');
+  const gap = nine[1].fi - nine[0].fi;
+  nine.slice(2).forEach((l, i) => assert.ok(Math.abs(l.fi - nine[i + 1].fi - gap) < 1e-9, '9M parts are equal'));
+  nine.slice(1).forEach((l, i) => assert.notEqual(l.par, nine[i].par, '9M shading alternates'));
+  assert.equal(lines.some(l => l.third), false, 'no thirds until the switch is on');
+  assert.equal(q.chartPreferences.setThirds('D', true, 'other'), true);
+  const split = q.reelTimeGrid(b, 'D'), thirds = split.filter(l => l.third);
+  assert.ok(thirds.every(l => l.fixedOnly && !l.label), 'thirds carry no label and no shading');
+  assert.deepEqual(split.filter(l => !l.fixedOnly).map(l => l.fi), nine.map(l => l.fi), 'the 9M lines are unchanged by the split');
+  // Exactly two in each block, at a third and two thirds of it (3 and 6 months).
+  for (let i = 0; i + 1 < nine.length; i++) {
+    const inside = thirds.filter(l => l.fi > nine[i].fi + 1e-9 && l.fi < nine[i + 1].fi - 1e-9).map(l => (l.fi - nine[i].fi) / gap);
+    assert.equal(inside.length, 2, 'two light lines per nine months');
+    assert.ok(Math.abs(inside[0] - 1 / 3) < 1e-9 && Math.abs(inside[1] - 2 / 3) < 1e-9, 'at months 3 and 6: ' + inside);
+  }
+  assert.equal(q.chartPreferences.snapshot().grids['D'].thirds, true);
+  assert.equal(preferences.clean({ grids: { D: { division: 'M9', modifiedAt: 1 } } }).grids['D'].division, 'M9', 'M9 survives a clean');
+}
+console.log('PASS: nine-month grid from January 2000 with its thirds switch');
 console.log('PASS: equal M/Q/H/Y, removed W, permanent equal 1H years and Daily admins, equal Weekly/Monthly terms, half terms, Weekly 10Y and Monthly 10Y/20Y, saved choices and shading');

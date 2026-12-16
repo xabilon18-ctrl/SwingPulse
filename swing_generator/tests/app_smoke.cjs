@@ -40,7 +40,7 @@ let debugPage;
       const relative = decodeURIComponent(url.pathname.split('/ma500/')[1]);
       const file = path.join(dataDir, relative);
       if (relative === 'summary.json') summaries++;
-      if (relative.startsWith('chart/2H/') && relative.endsWith('.json')) chunks++;
+      if (relative.startsWith('chart/3H/') && relative.endsWith('.json')) chunks++;
       let body = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from('null');
       if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
       if (relative === 'summary.json') {
@@ -77,21 +77,21 @@ let debugPage;
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   assert.equal(await page.locator('[data-tf="30m"]').count(), 0, 'Removed timeframe has no global or chart control');
   // A saved 30m opens on the signal timeframe: 3H since 2026-12-16 (2H from
-  // 2026-12-12, when 1H was hidden). The chart checks below run on 2H, a
-  // chart only since then.
+  // 2026-12-12, when 1H was hidden). The chart checks below run on 3H (2H
+  // hidden since 2026-12-16, its chart still built). 2H is not a choice.
   assert.equal(await page.evaluate(() => document.body.dataset.tf), '3H', 'Saved 30m chart selection opens on 3H');
   assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-chart-tf')), '3H');
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
-  await page.waitForFunction(() => document.body.dataset.tf === '2H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '3H');
+  await page.waitForFunction(() => document.body.dataset.tf === '3H');
   await page.locator('.reel-chart svg').first().waitFor({ timeout: 60000 });
   assert.equal(errors.length, 0, errors.join('\n'));
   assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-reel-range')), null, 'stored Chart range is dropped');
   assert.equal(await rangeOn(), '0', 'charts open on their frames, not a stored range');
   if (!live) {
-    assert.ok(chunks > 0, '2H chart chunk was fetched');
+    assert.ok(chunks > 0, '3H chart chunk was fetched');
     const oldSummaries = summaries, oldChunks = chunks;
     const refreshedSummary = page.waitForResponse(r => r.url().includes('/ma500/summary.json'));
-    const refreshedChart = page.waitForResponse(r => r.url().includes('/ma500/chart/2H/'));
+    const refreshedChart = page.waitForResponse(r => r.url().includes('/ma500/chart/3H/'));
     revision++;
     await page.clock.fastForward(30 * 60 * 1000 + 1000);
     await Promise.all([refreshedSummary, refreshedChart]);
@@ -215,8 +215,8 @@ let debugPage;
     await page.locator('#chartFull [data-act="tf-menu"]').first().click();
     // Per timeframe, every instrument (2026-11-16: "daily must apply across
     // all charts but never affect other time frames"): on over Daily is on
-    // for every Daily chart, off over 2H; switching it on over 2H and then
-    // off over Daily leaves 2H on.
+    // for every Daily chart, off over 3H; switching it on over 3H and then
+    // off over Daily leaves 3H on.
     const monthlyLines = () => page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-chart .reel-ov text')].filter(t => /^M\d/.test(t.textContent)).length);
     const monthlySwitch = async tap => {
       await page.locator('#chartFull [data-act="tf-menu"]').first().click();
@@ -228,25 +228,26 @@ let debugPage;
     };
     const paintedDaily = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-chart')].filter(h => h._reelCtx).map(h => !!h.querySelector('.reel-ov polyline')));
     assert.ok(paintedDaily.length >= 1 && paintedDaily.every(Boolean), 'Monthly overlay on over Daily draws on every painted Daily chart: ' + JSON.stringify(paintedDaily));
-    await toTf('2H');
-    assert.equal(await monthlySwitch(false), 'false', 'Monthly on over Daily is not on over 2H');
-    assert.equal(await monthlyLines(), 0, 'and 2H draws no Monthly lines');
+    await toTf('3H');
+    assert.equal(await monthlySwitch(false), 'false', 'Monthly on over Daily is not on over 3H');
+    assert.equal(await monthlyLines(), 0, 'and 3H draws no Monthly lines');
     assert.equal(await monthlySwitch(true), 'true');
     await page.waitForFunction(() => [...document.querySelectorAll('#chartFull .reel-chart .reel-ov text')].some(t => /^M\d/.test(t.textContent)), null, { timeout: 60000 });
     await toTf('D');
     assert.equal(await monthlySwitch(true), 'false', 'Monthly switched off over Daily');
     await page.waitForFunction(() => ![...document.querySelectorAll('#chartFull .reel-chart .reel-ov text')].some(t => /^M\d/.test(t.textContent)));
-    await toTf('2H');
-    assert.equal(await monthlySwitch(false), 'true', 'switching Daily off leaves 2H on');
+    await toTf('3H');
+    assert.equal(await monthlySwitch(false), 'true', 'switching Daily off leaves 3H on');
     assert.equal(await monthlySwitch(true), 'false');
     await toTf('D');
     assert.equal(errors.length, 0, errors.join('\n'));
   }
   // 4H removed 2026-11-04, its chart back 2026-11-05, removed permanently
-  // 2026-11-07: no button, and the full-screen checks run on 2H.
+  // 2026-11-07: no button, and the full-screen checks run on 3H.
   assert.equal(await page.evaluate(() => window.SP_TIMEFRAMES.some(t => t.code === '4H')), false, 'no 4H timeframe');
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
-  await page.waitForFunction(() => document.body.dataset.tf === '2H');
+  assert.equal(await page.evaluate(() => window.SP_TIMEFRAMES.some(t => t.code === '2H')), false, '2H hidden (2026-12-16)');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '3H');
+  await page.waitForFunction(() => document.body.dataset.tf === '3H');
   await page.locator('#chartFull .reel-chart svg').waitFor({ timeout: 60000 });
   // The shared picture is 9:16 from the tall full-screen chart and from the
   // card alike (2026-11-12: it used to copy the screen's shape, 1 : 2.5 here),
@@ -308,7 +309,7 @@ let debugPage;
     await page.mouse.up();
   }
   // The yearly-reference checks that stood here ran on 4H (removed
-  // 2026-11-04). The fixture's 2H history is under a year, so no year line
+  // 2026-11-04). The fixture's 3H history is under a year, so no year line
   // can show; time_grid_test.cjs covers the hourly yearly lines.
   // The time grid in use sits after the timeframe in the header (2026-10-28)
   // and follows a new choice at once.
@@ -324,13 +325,13 @@ let debugPage;
   await page.locator('.reel-grid-menu [data-act="grid-set"][data-part="on"]').click();
   const bandXs = () => page.locator('#chartFull .reel-band-g rect').evaluateAll(rs => rs.map(r => r.getAttribute('x')).join(','));
   const unswapped = await bandXs();
-  assert.ok(unswapped.length > 0, 'Shading draws bands on 2H');
+  assert.ok(unswapped.length > 0, 'Shading draws bands on 3H');
   const market = await page.locator('.reel-grid-menu [data-division="M"]').getAttribute('data-grid-scope');
   assert.ok(await page.evaluate(m => Object.hasOwn(window.SwingPulseModules.chartPreferences.scopes, m), market), 'The menu names a known market');
   if (!live) assert.equal(market, 'stocks', 'TEST is a stock');
   await page.locator('.reel-grid-menu [data-part="flip"]').click();
   await page.waitForFunction(before => [...document.querySelectorAll('#chartFull .reel-band-g rect')].map(r => r.getAttribute('x')).join(',') !== before, unswapped);
-  const shade4h = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('sp-overlay')))).shade['2H']);
+  const shade4h = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('sp-overlay')))).shade['3H']);
   assert.deepEqual(Object.keys(shade4h.flipBy), [market], 'Only the open chart\'s market is swapped');
   assert.equal(shade4h.flipBy[market], true);
   await page.locator('.reel-grid-menu [data-part="flip"]').click();
@@ -369,15 +370,15 @@ let debugPage;
   }
   await require('./drawing_toolbar_checks.cjs')(page);
   await require('./saved_work_checks.cjs')(page);
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '3H');
   await page.screenshot({ path: 'hourly-chart-mobile.png', fullPage: false });
   await page.locator('.nav-tab[data-tab="scanner"]').click();
   // Alerts: Daily and the signal timeframe since 4H went (2026-11-04): 3H
-  // since 2026-12-16 (2H from 2026-12-12, a chart only now).
+  // since 2026-12-16 (2H from 2026-12-12, now hidden).
   await page.locator('.al-chips [data-al-tf="3H"]').waitFor();
   await page.locator('.al-chips [data-al-tf="D"]').waitFor();
   assert.equal(await page.locator('[data-al-tf="4H"]').count(), 0, 'no 4H in Alerts');
-  assert.equal(await page.locator('.al-chips [data-al-tf="2H"]').count(), 0, 'no 2H in Alerts: a chart only since 2026-12-16');
+  assert.equal(await page.locator('.al-chips [data-al-tf="2H"]').count(), 0, 'no 2H in Alerts: hidden since 2026-12-16');
   assert.ok((await page.locator('#alertsPane').innerText()).includes('3H setups and entry detail'));
   assert.ok(!/\b4H\b/.test(await page.locator('#alertsPane').innerText()), 'Alerts never names 4H');
   assert.equal(await page.locator('[data-al-tf="30m"]').count(), 0);
@@ -618,6 +619,6 @@ let debugPage;
   if (!live) await require('./chart_early_open_checks.cjs')(browser);
   if (!live) await require('./grid_live_bar_checks.cjs')(browser);
   if (!live) await require('./monthly_forming_checks.cjs')(browser);
-  console.log('PASS: mobile 2H/3H/Daily/Monthly charts (no 4H), removed 30m, 3H alerts, compact drawing toolbar, refresh and chart-cache invalidation');
+  console.log('PASS: mobile 3H/Daily/Monthly charts (2H hidden) (no 4H), removed 30m, 3H alerts, compact drawing toolbar, refresh and chart-cache invalidation');
   await browser.close();
 })().catch(async e => { console.error(e); if(debugPage&&!debugPage.isClosed()){console.log('SMOKE_FAILURE='+(await debugPage.screenshot({type:'jpeg',quality:55})).toString('base64'));console.log('TOOLBAR_BOXES',await debugPage.locator('#chartFull .reel-toolbar, #chartFull .reel-props-main, #chartFull [data-act=draw-more]').evaluateAll(es=>es.map(e=>({class:e.className,rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollWidth,width:e.clientWidth}))));} process.exit(1); });

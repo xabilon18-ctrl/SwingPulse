@@ -7,7 +7,7 @@ const zlib = require('zlib');
 // Daily ladders, then "Delete"): once per device, every Monthly ladder
 // (`home: 'M'`), every Daily ladder (linked, shown on Daily, no home) and any
 // other non-Yearly ladder on the Daily or Monthly chart is deleted with all
-// its linked copies. Yearly ladders, a ladder drawn on its own on 1H / 2H and
+// its linked copies. Yearly ladders, a ladder drawn on its own on 1H / 3H and
 // other drawings are kept. Fresh context: it starts from a device with those
 // saved. (This was the 2026-11-03 ladder cleanup check; that cleanup, which
 // deleted ladders drawn on their own on 1H, is marked done here so the
@@ -28,14 +28,14 @@ module.exports = async function checkLadderMdDelete(page) {
   const mon = () => lad(90, { link: 'Lmon', home: 'M', tfs: ['1H', 'D', 'M'] });
   const day = () => lad(20, { link: 'Lday', tfs: ['1H', 'D'], dash: true });
   const dayOff1h = () => lad(30, { link: 'Ldonly', tfs: ['D'] });
-  const yr = () => lad(60, { link: 'Lyr', home: 'Y', tfs: ['1H', '2H', 'D', 'M', 'Y'] });
-  const own1h = () => lad(40, { link: 'Lh', tfs: ['1H', '2H'] });
+  const yr = () => lad(60, { link: 'Lyr', home: 'Y', tfs: ['1H', '3H', 'D', 'M', 'Y'] });
+  const own1h = () => lad(40, { link: 'Lh', tfs: ['1H', '3H'] });
   const seed = {
     TEST: {
       Y: [yr(), mon(), day()],
       M: [yr(), mon(), day(), dayOff1h(), lad(100)],
       D: [yr(), mon(), day(), dayOff1h(), lad(10)],
-      '2H': [yr(), own1h()],
+      '3H': [yr(), own1h()],
       '1H': [yr(), mon(), day(), dayOff1h(), own1h(), lad(50), { kind: 'trend', t1: '2026-01-01', p1: 1, t2: '2026-02-01', p2: 2 }],
     },
   };
@@ -50,16 +50,16 @@ module.exports = async function checkLadderMdDelete(page) {
   const read = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   const got = await read();
   const links = tf => (got[tf] || []).filter(d => d && d.kind === 'ladder').map(d => d.link || 'p1=' + d.p1).sort();
-  // Every linked drawing keeps a copy in every timeframe's list: the 1H / 2H
+  // Every linked drawing keeps a copy in every timeframe's list: the 1H / 3H
   // ladder's copies on Y, M and D are hidden there (its tfs) and kept.
   for (const tf of ['Y', 'M', 'D'])
-    assert.deepEqual(links(tf), ['Lh', 'Lyr'], tf + ': only the Yearly ladder (and the 1H / 2H one\'s hidden copy) is left: ' + JSON.stringify(got[tf]));
-  assert.deepEqual(links('2H'), ['Lh', 'Lyr'], '2H: the Yearly ladder and the 1H / 2H one are kept');
+    assert.deepEqual(links(tf), ['Lh', 'Lyr'], tf + ': only the Yearly ladder (and the 1H / 3H one\'s hidden copy) is left: ' + JSON.stringify(got[tf]));
+  assert.deepEqual(links('3H'), ['Lh', 'Lyr'], '3H: the Yearly ladder and the 1H / 3H one are kept');
   assert.deepEqual(links('1H'), ['Lh', 'Lyr', 'p1=50'], '1H: the Monthly and Daily ladders and their copies are gone; the Yearly ladder and those drawn on 1H stay');
-  for (const tf of ['Y', 'M', 'D', '2H', '1H'])
-    assert.deepEqual((got[tf] || []).find(d => d.link === 'Lh').tfs, ['1H', '2H'], tf + ': the 1H / 2H ladder still shows on 1H and 2H only');
+  for (const tf of ['Y', 'M', 'D', '3H', '1H'])
+    assert.deepEqual((got[tf] || []).find(d => d.link === 'Lh').tfs, ['1H', '3H'], tf + ': the 1H / 3H ladder still shows on 1H and 3H only');
   const y = (got.Y || []).find(d => d.link === 'Lyr');
-  assert.ok(y && y.home === 'Y' && y.p1 === 60 && y.tfs.join() === '2H,3H,D,M,Y', 'the Yearly ladder is kept, on the timeframes the app shows (1H hidden; 3H since 2026-12-16): ' + JSON.stringify(y));
+  assert.ok(y && y.home === 'Y' && y.p1 === 60 && y.tfs.join() === '3H,D,M,Y', 'the Yearly ladder is kept, on the timeframes the app shows (1H and 2H hidden): ' + JSON.stringify(y));
   assert.equal((got['1H'] || []).filter(x => x.kind === 'trend').length, 1, 'other drawings are untouched');
   // Once only: a ladder put on Daily after it (as an older device's sync
   // might) survives a reload.
@@ -73,5 +73,5 @@ module.exports = async function checkLadderMdDelete(page) {
   assert.ok((await read()).D.some(x => x.kind === 'ladder' && x.p1 === 70), 'the delete runs once per device');
   assert.equal(errors.length, 0, errors.join('\n'));
   await context.close();
-  console.log('PASS: Monthly and Daily ladders deleted once per device, with their copies; Yearly and 1H / 2H ladders kept');
+  console.log('PASS: Monthly and Daily ladders deleted once per device, with their copies; Yearly and 1H / 3H ladders kept');
 };

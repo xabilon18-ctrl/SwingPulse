@@ -40,12 +40,12 @@ module.exports = async function checkLadderYearlyHourly(page) {
   const tfsOf = (tf, link) => ((got[tf] || []).find(d => d && d.link === link) || {}).tfs;
   for (const tf of ['1H', 'D', 'M', 'Y']) {
     // Every timeframe the app shows: 1H is hidden since 2026-12-12.
-    assert.deepEqual(tfsOf(tf, 'Lyr'), ['2H', '3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
-    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['2H', '3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
+    assert.deepEqual(tfsOf(tf, 'Lyr'), ['3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
+    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
     assert.equal(tfsOf(tf, 'Lmon'), undefined, tf + ': a Monthly ladder is not made Yearly (it is deleted)');
     assert.equal(tfsOf(tf, 'Lday'), undefined, tf + ': a Daily ladder is not made Yearly (it is deleted)');
   }
-  assert.ok((got['2H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 2H: ' + JSON.stringify(got['2H']));
+  assert.ok((got['3H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 2H: ' + JSON.stringify(got['3H']));
   assert.ok((got['3H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 3H: ' + JSON.stringify(got['3H']));
   assert.deepEqual(errors, []);
   await context.close();

@@ -26,7 +26,20 @@ h_state = main._compute_1h_state(h1, 'Equity', h1.index[-1].date())
 row.update(main._live_intraday(h_state, prefix='h1_'))
 fires = out / 'h1-fires.json'
 fires.write_text(json.dumps({'TEST': h_state[2]}))
+# The 3H chart (the app's intraday chart since 2026-12-16, 2H hidden) needs
+# more hours than 1H: 1,600 make only 33 3H bars once MA500 is warm. It reads
+# the same hourly line carried 1,600 hours further back, so its newest bars are
+# exactly h1's and every other chart keeps its own fixture.
+_ext_idx = pd.date_range(end=h1.index[0] - pd.Timedelta(hours=1), periods=1600, freq='h', tz='UTC')
+_ext_c = 100 + 15 * np.sin(np.arange(-len(_ext_idx), 0) / 70)
+h3_src = pd.concat([pd.DataFrame({'Open': _ext_c, 'High': _ext_c + 1, 'Low': _ext_c - 1, 'Close': _ext_c,
+                                  'Volume': 1000}, index=_ext_idx), h1])
+_build_3h = chart_feed.build_3h
+def _fixture_build_3h(cache_dir, ticker):
+    with patch.object(chart_feed, 'load_1h', return_value=h3_src):
+        return _build_3h(cache_dir, ticker)
 with patch.object(chart_feed, 'load_1h', return_value=h1), \
+     patch.object(chart_feed, 'build_3h', _fixture_build_3h), \
      patch.object(chart_feed, 'build_daily', return_value={**chart_feed._bundle(d, [50, 250, 500], '%Y-%m-%d', bars=1000, context_tf='D'), 'references': chart_feed.reference_history(d)}):
     chart_feed.build_chart_feed(str(out), str(out), {'TEST': 'TEST'}, h1_fires_path=str(fires))
 # Monthly as tools/publish_htf.py publishes it, from a deeper history than the

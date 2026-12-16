@@ -11,8 +11,13 @@
   // a hundred and sixty years, Yearly only (user, 2026-11-29: "Add 20, 80 and
   // 160 ... For yearly"; 20 was there). A Yearly 50/100 choice saved on
   // 2026-11-23/24 is no longer valid and reads as the default, 10Y.
+  // M9 = nine months (user, 2026-12-16: "add 9 months ... divided into 3",
+  // asked: counted from January 2000, on 3H, Daily and Monthly): a line every
+  // nine months from Jan 2000 (Jan 2000, Oct 2000, Jul 2001, Apr 2002, Jan
+  // 2003, ...). Its thirds switch, like the quarter's, adds light lines at
+  // months 3 and 6 of each block.
   // `label` is the button text.
-  const choices = [{ code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
+  const choices = [{ code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'M9', name: 'Nine months', parts: 4 / 3, label: '9M' }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
   // Monthly is divided by administration term, every line equal (user,
   // 2026-10-19: "divided by administration and not by year. All must be
   // equal").
@@ -34,6 +39,8 @@
       // Quarter thirds (user, 2026-11-02: "just a switch to turn on and off in
       // the quarter time grid"): two light lines splitting each quarter into
       // three equal parts. Kept on the row so it syncs and merges with it.
+      // The same switch splits a nine-month block into its three-month parts
+      // and a half-year into its two-month parts (2026-12-16).
       if (row.thirds === true) grids[tf].thirds = true;
       // Term fourths (user, 2026-11-04: "Just like we have a split for a
       // quarter by 3. Create one for daily by 4", then "Each term into 4"):

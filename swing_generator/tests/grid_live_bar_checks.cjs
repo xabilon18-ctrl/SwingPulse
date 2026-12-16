@@ -52,7 +52,7 @@ module.exports = async browser => {
   });
   const poll = () => page.clock.fastForward(31000);
 
-  await openChart(page, 'TEST', '2H');
+  await openChart(page, 'TEST', '3H');
   await page.locator('#chartFull [data-act="tf-menu"]').click();
   const sw = page.locator('.reel-tf-menu [data-act="ov-htf"][data-tf="D"]');
   if (await sw.getAttribute('aria-checked') !== 'true') await sw.click();

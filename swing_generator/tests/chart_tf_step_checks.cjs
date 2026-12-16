@@ -41,7 +41,7 @@ module.exports = async function checkChartTfStep(page, name = 'TEST') {
   // 2H joined the list between them (2026-12-11): the checks after this one
   // (▲ / ▼, Position) open on the saved timeframe and were written against
   // 2H's saved view, where entry, TP and SL all fit the price scale.
-  await openChart(page, name, '2H');
+  await openChart(page, name, '3H');
   await page.locator('#chartFull [data-act="chart-full-close"]').click();
   console.log('PASS: full-screen ‹ › step through timeframes and wrap; footer fits at 375 and 390px');
 };

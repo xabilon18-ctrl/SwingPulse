@@ -41,7 +41,7 @@ async function open(page,width){
   if(live)await require('./live_page_build.cjs')(page,url,{reload:load});
   await page.locator('.up-skip').click();
   await page.evaluate(() => window.SP.navigateToTab('charts'));
-  await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
+  await page.evaluate(tf => window.SP.setTimeframe(tf), '3H');
   // Live: always the same long-established instrument, not whichever chart the
   // live list opens on (2026-12-14: it opened on ALGOUSDT, under 10 years old and
   // down 97%, so its Yearly MA and the ladder's split lines on 2H were not there
@@ -187,14 +187,14 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    await page.locator('#chartFull [data-act="channel"]').click();
    await weigh('ladder','.reel-ladder:not(.reel-ladder-key)');
    await toolbar.locator('[data-act="draw-done"]').click();
-   await toTf(page,'2H');
+   await toTf(page,'3H');
    // On 2H a Yearly ladder is split (12 steps a 10%), so its lines are drawn
    // at the split widths: read those, and the same after expanding.
    const ladderOnHourly='.reel-ladder.reel-ladder-daily:not(.reel-ladder-key)',ladderHourly=await widthOf(page,ladderOnHourly);
    const normalAxis=await axis(page);noOverlap(normalAxis);
    const channels=await page.evaluate(()=>localStorage.getItem('sp-channels'));
    const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('sp-overlay')));
-   assert.equal(prefs.nativeW['2H'],1);assert.equal(prefs.maW.D,.6);assert.equal(prefs.proj.w,.6);
+   assert.equal(prefs.nativeW['3H'],1);assert.equal(prefs.maW.D,.6);assert.equal(prefs.proj.w,.6);
    await page.screenshot({path:`${out}/${w}-thin.png`});
    console.log(`READABILITY_IMAGE_${w}=`+(await page.screenshot({type:'jpeg',quality:60})).toString('base64'));
    if(w>=1024){

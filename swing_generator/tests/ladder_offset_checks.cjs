@@ -30,9 +30,9 @@ module.exports = async function checkLadderOffset(page) {
   });
   // 25 lines shown on Daily and 1H (copies in the Yearly list), and one
   // Yearly ladder already saved below zero by the old offset.
-  const TFS = ['Y', 'M', 'D', '2H', '1H'];
+  const TFS = ['Y', 'M', 'D', '3H', '1H'];
   const hidden = [...Array(25)].map((_, i) => ({ kind: 'hline', p: 90 + i, link: 'Lline' + i, tfs: ['D', '1H'] }));
-  const ghost = { kind: 'ladder', p1: -900, p4: -800, link: 'Lghost', home: 'Y', tfs: ['1H', '2H', 'D', 'M', 'Y'], strokeWeight: 2 };
+  const ghost = { kind: 'ladder', p1: -900, p4: -800, link: 'Lghost', home: 'Y', tfs: ['1H', '3H', 'D', 'M', 'Y'], strokeWeight: 2 };
   const list = () => [...hidden.map(d => ({ ...d })), { ...ghost }];
   await p.addInitScript(s => {
     if (sessionStorage.getItem('seeded')) return;
