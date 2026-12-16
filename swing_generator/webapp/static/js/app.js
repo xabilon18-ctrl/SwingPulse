@@ -11400,8 +11400,6 @@
     // a single label. Split into runs of constant direction so each run is one
     // polyline; the MAs are smooth, so there are only a handful of runs each.
     // Three lines since 2026-09-09: MA50, MA250, MA500.
-    // SINCE 2026-12-16 the three are all black at any slope (user's request);
-    // only a non-50/250/500 line (the Yearly MA10) is still slope-coloured.
     //
     // Points are sampled every b.ms bars (chart_feed decimates the ribbon);
     // b.mi carries the bar index of each sample so the x mapping stays exact.
@@ -11435,17 +11433,11 @@
       // "No the must not be solid"). Do not make these solid again.
       const wid = (isKey ? 7.0 : 2.4) * modules.chartReadability.nativeScale((tfOverlay.nativeW || {})[timeframe]);
       const dash = isKey ? `${wid * 0.46} ${wid * 1.7}` : `${wid * 0.6} ${wid * 2.4}`;
-      const mainMa = b.p[k] === 50 || b.p[k] === 250 || b.p[k] === 500;
 
       let run = [], runDown = null;
       const flush = () => {
         if (run.length >= 2) {
-          // MA50 / MA250 / MA500 are BLACK whatever their slope (user,
-          // 2026-12-16: "make the chart moving averages black ... the 50, 250
-          // and 500"). Any other period (the Yearly MA10) keeps the slope
-          // colours. Picked by the period number: since 2026-09-24 every chart
-          // uses exactly 50/250/500 (no scaled ribbon is left).
-          const col = mainMa ? 'var(--reel-ma-main)' : runDown ? 'var(--sell)' : 'var(--reel-ma-up)';
+          const col = runDown ? 'var(--sell)' : 'var(--reel-ma-up)';
           ribbon += `<polyline class="reel-native-ma" points="${run.join(' ')}" fill="none" stroke="${col}" stroke-width="${wid}" stroke-opacity="${isKey ? .95 : .8}" stroke-linecap="round" stroke-dasharray="${dash}"/>`;
         }
         run = [];
