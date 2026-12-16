@@ -558,13 +558,15 @@ class TimeframeTableTests(unittest.TestCase):
     def test_current_table(self):
         import config
         self.assertEqual(config.TIMEFRAMES, (('1H', 'h1_'), ('2H', 'h2_'), ('D', '')))
-        self.assertEqual(config.RUN_CHART_BUILDERS, {'1H': 'build_1h', '2H': 'build_2h', 'D': 'build_daily'})
+        self.assertEqual(config.RUN_CHART_BUILDERS,
+                         {'1H': 'build_1h', '2H': 'build_2h', '3H': 'build_3h', 'D': 'build_daily'})
         # Weekly's chart was removed on 2026-11-16, and its row on the same day.
         # Yearly added 2026-11-23. 2H back as a chart only on 2026-12-11.
-        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1H', '2H', 'D', 'M', 'Y'])
+        # 3H added as a chart only on 2026-12-16.
+        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1H', '2H', '3H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
         # 1H hidden on 2026-12-12: computed, not in the app's list.
-        self.assertEqual([t['code'] for t in config.app_timeframes()], ['2H', 'D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.app_timeframes()], ['2H', '3H', 'D', 'M', 'Y'])
         for t in config.TIMEFRAME_TABLE:
             self.assertTrue(hasattr(chart_feed, t['builder']), t['builder'])
 
@@ -575,11 +577,14 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('M', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('1H'))
         self.assertEqual(d['signal'], (('2H', 'h2_'), ('D', '')))
-        self.assertEqual(d['run_charts'], {'2H': 'build_2h', 'D': 'build_daily'})
+        self.assertEqual(d['run_charts'], {'2H': 'build_2h', '3H': 'build_3h', 'D': 'build_daily'})
         self.assertNotIn('1H', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('2H'))
-        self.assertEqual(d['run_charts'], {'1H': 'build_1h', 'D': 'build_daily'})
+        self.assertEqual(d['run_charts'], {'1H': 'build_1h', '3H': 'build_3h', 'D': 'build_daily'})
         self.assertEqual(d['shown_signal'], ('D',))
+        d = config.derive_timeframes(self._without('3H'))
+        self.assertEqual(d['run_charts'], {'1H': 'build_1h', '2H': 'build_2h', 'D': 'build_daily'})
+        self.assertNotIn('3H', [t['code'] for t in d['app']])
         # Un-hiding 1H puts it back in the app's list and its shown signals.
         d = config.derive_timeframes(tuple({**t, 'hidden': False} for t in config.TIMEFRAME_TABLE))
         self.assertEqual([t['code'] for t in d['app']][:2], ['1H', '2H'])
@@ -603,6 +608,20 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('1H', app)
         self.assertNotIn('4H', app)
 
+    def test_three_hour_is_a_chart_only(self):
+        # User, 2026-12-16: "at a 3-hour time frame"; asked, "Chart only",
+        # listed after 2H. 2H keeps the intraday signals.
+        import config
+        app = [t['code'] for t in config.app_timeframes()]
+        self.assertEqual(app.index('3H'), app.index('2H') + 1)
+        three = next(t for t in config.app_timeframes() if t['code'] == '3H')
+        self.assertTrue(three['chartOnly'])
+        self.assertFalse(three['signals'])
+        self.assertTrue(three['intraday'])
+        self.assertNotIn('3H', dict(config.TIMEFRAMES))
+        self.assertEqual(config.SIGNAL_TF_INTRADAY, '2H')
+        self.assertNotIn('3H', chart_feed.SIGNAL_CHART_TFS)
+
     def test_weekly_job_keeps_the_activity_strip_without_a_chart(self):
         # The chart is off, the Monday job still runs: the Watchlist strip's
         # Weekly row is built from the same bundles (2026-11-16).
@@ -618,10 +637,11 @@ class TimeframeTableTests(unittest.TestCase):
     def test_app_and_server_read_the_table(self):
         import publish
         import server
-        self.assertEqual(sorted(server._CHART_BUILDERS), ['1H', '2H', 'D', 'M', 'Y'])
-        self.assertEqual(set(publish._LIVE_CHART_TFS), {'1H', '2H', 'D', 'M', 'Y'})
+        self.assertEqual(sorted(server._CHART_BUILDERS), ['1H', '2H', '3H', 'D', 'M', 'Y'])
+        self.assertEqual(set(publish._LIVE_CHART_TFS), {'1H', '2H', '3H', 'D', 'M', 'Y'})
         self.assertNotIn('Y', publish.RETIRED_CHART_TFS)
         self.assertNotIn('2H', publish.RETIRED_CHART_TFS)
+        self.assertNotIn('3H', publish.RETIRED_CHART_TFS)
         self.assertIn('4H', publish.RETIRED_CHART_TFS)
         self.assertIn('W', publish.RETIRED_CHART_TFS)
         template = (Path(__file__).resolve().parents[1] / 'webapp' / 'templates' / 'index.html').read_text()

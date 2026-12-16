@@ -131,8 +131,8 @@
       line[kind] = true;
       line.label = label;
     };
-    if (tf === '1H' || tf === '2H') {
-      // Bold lines one YEAR apart on 1H (1H was quarters until
+    if (tf === '1H' || tf === '2H' || tf === '3H') {
+      // Bold lines one YEAR apart on 1H (and 2H, 3H) (1H was quarters until
       // 2026-11-01; user: "the bolded vertical lines should be 1 year apart").
       for (let y = firstYear; y <= year + ahead(4); y++) {
         permanent(anchor + (y - year) * yearBars - from, String(y), 'annual');

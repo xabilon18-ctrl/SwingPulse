@@ -1139,7 +1139,7 @@
   // A bar count as the reader's unit: days on Daily, TRADING time intraday
   // ("30m", "3h") — a 30m run of 4 bars is two hours, not four days.
   function barsLabel(n) {
-    const per = { '1H': 60, '2H': 120 }[timeframe];
+    const per = { '1H': 60, '2H': 120, '3H': 180 }[timeframe];
     if (timeframe === 'M') return `${n}mo`;
     if (timeframe === 'Y') return `${n}y`;
     if (!per) return `${n}d`;
@@ -1346,7 +1346,7 @@
   // Where an instrument's Buy / Sell markers are: one entry per timeframe.
   // A timeframe the app no longer charts (4H, 30m) still counts, and is named
   // as an old chart: a marker there cannot be reached from any chart.
-  const WL_TF_NAME = { '1H': '1H', '2H': '2H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
+  const WL_TF_NAME = { '1H': '1H', '2H': '2H', '3H': '3H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
   function wlTradeMarks(name) {
     const live = new Set(tabTfs('charts'));
     const out = [];
@@ -6477,7 +6477,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -6615,7 +6615,7 @@
   // drawings controlled per time frame"): bars, ribbon and drawings each get an
   // opacity, applied through CSS custom properties so a slider moves without a
   // repaint. Device-only, like saved views.
-  const OV_TF_MS = { '1H': 36e5, '2H': 2 * 36e5, 'D': 864e5,
+  const OV_TF_MS = { '1H': 36e5, '2H': 2 * 36e5, '3H': 3 * 36e5, 'D': 864e5,
                      'M': 31 * 864e5, 'Y': 366 * 864e5 };
   const OV_PARTS = [['bars', 'Bars'], ['ma', 'MAs'], ['draw', 'Drawings']];
   // Grid contrast (user, 2026-09-26: "remember i need to be able to contrast the
@@ -6737,7 +6737,7 @@
     if (!OV_MA_WIDTHS.some(([v]) => v === g.w)) g.w = 0.6;
     return g;
   }
-  const OV_PROJ_DIV = { '1H': 'month', '2H': 'month', 'D': 'year' };
+  const OV_PROJ_DIV = { '1H': 'month', '2H': 'month', '3H': 'month', 'D': 'year' };
   // The instant the NEXT division after the one holding `t` ends (UTC).
   function ovProjEnd(t) {
     const d = new Date(t), Y = d.getUTCFullYear(), M = d.getUTCMonth();
@@ -8062,6 +8062,8 @@
   //        year's line to two year lines ahead (2025 to 2028) from 2026-10-22.
   //   2H — the 1H month frame (back 2026-12-11, chart only): candles twice
   //        as wide.
+  //   3H — the same month frame (2026-12-16, chart only): candles three
+  //        times as wide as 1H's.
   // They replace per-market frames: 1H was a quarter on stocks, ~3 weeks before the quarter line on indices and
   // 30 days back / 35 ahead on crypto, forex and commodities; Daily the
   // 2025-2029 term on stocks (0 at the bottom) and indices, with 0 forced onto
@@ -8069,6 +8071,7 @@
   const REEL_FRAME_VIEW = {
     '1H': { unit: 1 / 12,  fit: 'centre' },
     '2H': { unit: 1 / 12,  fit: 'centre' },
+    '3H': { unit: 1 / 12,  fit: 'centre' },
     'D':  { term: 4, before: 1.5, after: 1, fit: 'all' },
   };
   // MONTHLY (back 2026-10-19), the same on every market, ending on the
@@ -9321,6 +9324,31 @@
     }
     if (n) channelSave();
     try { localStorage.setItem(sk(LADDER_Y_ALL_KEY), String(Date.now())); } catch (_) {}
+    if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
+    return n;
+  }
+  // YEARLY LADDERS ON 3H, ONCE PER DEVICE (2026-12-16): the pass above ran
+  // before 3H existed, so a Yearly ladder saved then is not on 3H. Each one is
+  // switched on there too, in the order the app lists the timeframes, keeping
+  // whatever its chips switched off elsewhere. Waits (no key) while 3H is not
+  // shown or takes no Yearly split.
+  const LADDER_Y_3H_KEY = 'sp-ladder-yearly-3h-2026-12-16';
+  function ladderYearly3hOnce() {
+    try { if (localStorage.getItem(sk(LADDER_Y_3H_KEY))) return 0; } catch (_) { return 0; }
+    const order = tabTfs('charts');
+    if (!order.includes('3H') || !(LADDER_HOME_SUB.Y['3H'] || []).length) return 0;
+    let n = 0;
+    for (const name of Object.keys(instChannels)) {
+      for (const list of Object.values(instChannels[name] || {})) {
+        if (!Array.isArray(list)) continue;
+        for (const d of list) {
+          if (!d || d.kind !== 'ladder' || ladderHome(d) !== 'Y' || !d.link || !Array.isArray(d.tfs) || d.tfs.includes('3H')) continue;
+          d.tfs = order.filter(t => t === '3H' || d.tfs.includes(t)); n++;
+        }
+      }
+    }
+    if (n) channelSave();
+    try { localStorage.setItem(sk(LADDER_Y_3H_KEY), String(Date.now())); } catch (_) {}
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
@@ -11176,7 +11204,8 @@
   }
   // 2H's forming bar follows the price since 2H took 1H's signals (user,
   // 2026-12-12: "keep the 2h active bar updated").
-  const LIVE_CHART_TFS = new Set(['1H', SIGNAL_TF, 'D', 'M', 'Y']);
+  // 3H's too (user, 2026-12-16, asked: "Yes, follow live").
+  const LIVE_CHART_TFS = new Set(['1H', SIGNAL_TF, '3H', 'D', 'M', 'Y']);
   // Redraw the charts in view after a live price (chartPaintLive). Not one a
   // finger or the mouse is on: a pan or a drag is not cut short by a
   // repaint; it is redrawn on the next poll.
@@ -13603,7 +13632,7 @@
     return `<button type="button" class="reel-act reel-press-mode${time ? ' is-time' : ''}" data-act="press-mode" style="${st}" aria-label="${pressModeLabel()}" title="${pressModeLabel()}">${PRESS_ICON}</button>`;
   }
   // The date under the time line: always the month and year. Daily adds the
-  // weekday and day; 1H and 2H the day and the hour, in SAST (the user's zone;
+  // weekday and day; 1H, 2H and 3H the day and the hour, in SAST (the user's zone;
   // the feed's bar times are UTC). Yearly is the year alone.
   function reelTimeLineLabel(raw, tf) {
     const t = reelParseTs(raw);
@@ -13611,7 +13640,7 @@
     const d = new Date(t);
     if (tf === 'Y') return String(d.getUTCFullYear());
     if (tf === 'M') return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-    if (tf === '1H' || tf === '2H') {
+    if (tf === '1H' || tf === '2H' || tf === '3H') {
       const z = { timeZone: 'Africa/Johannesburg' };
       return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...z })
         + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, ...z }) + ' SAST';

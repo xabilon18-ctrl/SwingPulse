@@ -88,6 +88,10 @@ CARRY_MONTHS_1H = 6
 # ~1,000 on a US stock (12 vs 4 bars a day).
 CARRY_MONTHS_2H = 12
 
+# The 3H bundle (2026-12-16, chart only): the same year of calendar as 2H.
+# ~2,900 bars on a 24/7 instrument, ~750 on a US stock (8 vs 3 bars a day).
+CARRY_MONTHS_3H = 12
+
 # The 10m bundle (back 2026-10-03, chart only, week grid): two months, so the
 # month the chart opens on has a month of panning behind it.
 CARRY_MONTHS_10M = 2
@@ -153,6 +157,8 @@ BARS_BY_TF = {
     # 2H (2026-10-01, back 2026-12-11): the ceiling on CARRY_MONTHS_2H of a
     # 24/7 instrument.
     '2H': 4400,
+    # 3H (2026-12-16): the ceiling on CARRY_MONTHS_3H of a 24/7 instrument.
+    '3H': 3000,
     # 12H (2026-10-01): as deep as the Daily. A 24h market only reaches ~960
     # bars past MA500's warm-up (the hourly cache is ~2 years).
     '12H': 1300,
@@ -483,6 +489,27 @@ def build_2h(cache_dir: str, ticker: str) -> dict | None:
     # The app's intraday signal chart since 2026-12-12: its trend context
     # (workflow B1/S1, setups, entries) is read here, as 1H's was.
     return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars, context_tf='2H'), df_1h, frame, 2)
+
+
+def build_3h(cache_dir: str, ticker: str) -> dict | None:
+    """3H chart (2026-12-16, chart only): build_1h's feed in session-anchored
+    3-hour bars, EXACT 50/250/500, CARRY_MONTHS_3H of calendar, capped so
+    MA500 is warm at the left edge, with its forming bar. No trend context:
+    2H stays the intraday signal timeframe."""
+    df_1h = load_1h(ticker)
+    if df_1h is None or df_1h.empty:
+        return None
+    frame = _frame_nh(df_1h, 3)
+    if len(frame) < 2:
+        return None
+    periods = _m1h_ma_periods(frame)
+    if len(periods) < MIN_RIBBON_LINES:
+        return None
+    cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_3H)
+    n_carry = int((frame.index > cutoff).sum()) or len(frame)
+    warm_cap = len(frame) - max(periods)
+    bars = min(n_carry, BARS_BY_TF['3H'], max(warm_cap, 1))
+    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars), df_1h, frame, 3)
 
 
 def _read_daily(cache_dir: str, ticker: str) -> pd.DataFrame | None:
