@@ -1,6 +1,6 @@
 """Completed higher-timeframe references and intraday swing context (4H until
-2026-11-04, when 4H was removed and its setup moved to 1H; 2H since
-2026-12-12, SIGNAL_TF_INTRADAY).
+2026-11-04, when 4H was removed and its setup moved to 1H; 2H from
+2026-12-12; 3H since 2026-12-16, SIGNAL_TF_INTRADAY).
 
 Chart overlay projections never enter these calculations. W50 means fifty
 weekly closes; M50 means fifty monthly closes. No substitute periods are used.
@@ -102,7 +102,7 @@ def attach_setup_context(built, now=None):
         if not history:
             continue
         # The setup runs on SIGNAL_TF_INTRADAY: 4H's until 2026-11-04, 1H's
-        # until 2026-12-12, 2H's since.
+        # until 2026-12-12, 2H's until 2026-12-16, 3H's since.
         h4 = built.get(SIGNAL_TF_INTRADAY, {}).get(name)
         if not h4:
             continue

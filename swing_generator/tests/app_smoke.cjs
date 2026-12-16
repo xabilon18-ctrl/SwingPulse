@@ -76,8 +76,11 @@ let debugPage;
   assert.match(bar.bg, /^rgb\(/, 'top bar is solid, not see-through: ' + JSON.stringify(bar));
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   assert.equal(await page.locator('[data-tf="30m"]').count(), 0, 'Removed timeframe has no global or chart control');
-  assert.equal(await page.evaluate(() => document.body.dataset.tf), '2H', 'Saved 30m chart selection opens on 2H (1H hidden 2026-12-12)');
-  assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-chart-tf')), '2H');
+  // A saved 30m opens on the signal timeframe: 3H since 2026-12-16 (2H from
+  // 2026-12-12, when 1H was hidden). The chart checks below run on 2H, a
+  // chart only since then.
+  assert.equal(await page.evaluate(() => document.body.dataset.tf), '3H', 'Saved 30m chart selection opens on 3H');
+  assert.equal(await page.evaluate(() => localStorage.getItem('swingpulse-chart-tf')), '3H');
   await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
   await page.waitForFunction(() => document.body.dataset.tf === '2H');
   await page.locator('.reel-chart svg').first().waitFor({ timeout: 60000 });
@@ -369,11 +372,13 @@ let debugPage;
   await page.evaluate(tf => window.SP.setTimeframe(tf), '2H');
   await page.screenshot({ path: 'hourly-chart-mobile.png', fullPage: false });
   await page.locator('.nav-tab[data-tab="scanner"]').click();
-  // Alerts: Daily and 2H since 4H went (2026-11-04).
-  await page.locator('.al-chips [data-al-tf="2H"]').waitFor();
+  // Alerts: Daily and the signal timeframe since 4H went (2026-11-04): 3H
+  // since 2026-12-16 (2H from 2026-12-12, a chart only now).
+  await page.locator('.al-chips [data-al-tf="3H"]').waitFor();
   await page.locator('.al-chips [data-al-tf="D"]').waitFor();
   assert.equal(await page.locator('[data-al-tf="4H"]').count(), 0, 'no 4H in Alerts');
-  assert.ok((await page.locator('#alertsPane').innerText()).includes('2H setups and entry detail'));
+  assert.equal(await page.locator('.al-chips [data-al-tf="2H"]').count(), 0, 'no 2H in Alerts: a chart only since 2026-12-16');
+  assert.ok((await page.locator('#alertsPane').innerText()).includes('3H setups and entry detail'));
   assert.ok(!/\b4H\b/.test(await page.locator('#alertsPane').innerText()), 'Alerts never names 4H');
   assert.equal(await page.locator('[data-al-tf="30m"]').count(), 0);
   await page.locator('.nav-tab[data-tab="watchlist"]').click();
@@ -613,6 +618,6 @@ let debugPage;
   if (!live) await require('./chart_early_open_checks.cjs')(browser);
   if (!live) await require('./grid_live_bar_checks.cjs')(browser);
   if (!live) await require('./monthly_forming_checks.cjs')(browser);
-  console.log('PASS: mobile 2H/Daily/Monthly charts (no 4H), removed 30m, alerts, compact drawing toolbar, refresh and chart-cache invalidation');
+  console.log('PASS: mobile 2H/3H/Daily/Monthly charts (no 4H), removed 30m, 3H alerts, compact drawing toolbar, refresh and chart-cache invalidation');
   await browser.close();
 })().catch(async e => { console.error(e); if(debugPage&&!debugPage.isClosed()){console.log('SMOKE_FAILURE='+(await debugPage.screenshot({type:'jpeg',quality:55})).toString('base64'));console.log('TOOLBAR_BOXES',await debugPage.locator('#chartFull .reel-toolbar, #chartFull .reel-props-main, #chartFull [data-act=draw-more]').evaluateAll(es=>es.map(e=>({class:e.className,rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollWidth,width:e.clientWidth}))));} process.exit(1); });

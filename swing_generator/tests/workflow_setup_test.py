@@ -48,17 +48,20 @@ class WorkflowTests(unittest.TestCase):
         for main, native, prices, expected in [('UPTREND','UPTREND',[101,99],'DOWNTREND'),('DOWNTREND','DOWNTREND',[99,101],'UPTREND')]:
             t=int(pd.Timestamp('2026-10-01',tz='UTC').timestamp())
             daily={'context':{'direction':main},'references':{'D50':[[t,100]],'ATR':[[t,2]],'W250':[[t,95]],'M50':[[t,95.1]]}}
-            # The setup runs on 2H since 2026-12-12 (1H from 2026-11-04, 4H
-            # before): a 2H bar is complete two hours after it starts.
-            hourly={'t':['2026-10-09 00:00','2026-10-09 02:00','2026-10-09 04:00'],
+            # The setup runs on 3H since 2026-12-16 (2H from 2026-12-12, 1H
+            # from 2026-11-04, 4H before): a 3H bar is complete three hours
+            # after it starts.
+            hourly={'t':['2026-10-09 00:00','2026-10-09 03:00','2026-10-09 06:00'],
                     'c':prices+[0], 'h':[102]*3,'l':[98]*3,'context':{'direction':native}}
-            built={'D':{'X':daily},'2H':{'X':hourly},'1H':{'X':{'t':['2026-10-09 03:00'],'c':[0],'h':[0],'l':[0],'context':{}}}}
-            attach_setup_context(built,now='2026-10-09 05:30')
+            other=lambda: {'t':['2026-10-09 03:00'],'c':[0],'h':[0],'l':[0],'context':{}}
+            built={'D':{'X':daily},'3H':{'X':hourly},'2H':{'X':other()},'1H':{'X':other()}}
+            attach_setup_context(built,now='2026-10-09 08:30')
             self.assertNotIn('setup',built['1H']['X']['context'],'the hidden 1H gets no setup')
+            self.assertNotIn('setup',built['2H']['X']['context'],'2H, a chart only, gets no setup')
             self.assertEqual(hourly['context']['swingDirection'],expected)
             self.assertEqual(hourly['context']['setup']['price'],prices[-1])
             self.assertEqual(daily['context']['direction'],main)
-            self.assertEqual(hourly['context']['setup']['minorOpportunity']['at'],'2026-10-09 02:00')
+            self.assertEqual(hourly['context']['setup']['minorOpportunity']['at'],'2026-10-09 03:00')
             self.assertEqual(hourly['context']['entries'],hourly['context']['setup']['interactions'])
     def test_ledger_separates_rules_and_records_daily_only(self):
         # 4H fires stopped being recorded 2026-11-11 (h4_ columns removed): a
@@ -89,7 +92,7 @@ class WorkflowTests(unittest.TestCase):
         ctx={'asOf':'t','setup':{'asOf':'t','levels':[{'id':'D50'}]}}
         files={'signals.json':{'data':[{'signal_rule_version':RULE_VERSION}]},
                'trend_channels.json':{'workflow_version':1,'workflow':{
-                   'D':{'X':{'close':None,'mas':{},'direction':'NEUTRAL'}},'2H':{'X':ctx}}},
+                   'D':{'X':{'close':None,'mas':{},'direction':'NEUTRAL'}},'3H':{'X':ctx}}},
                'alerts.json':{'workflow_version':1,'workflow_ev':[]}}
         with tempfile.TemporaryDirectory() as d:
             for name,body in files.items():

@@ -4,7 +4,8 @@ alerts_feed.py — the Alerts tab's data (2026-09-27, replaced the Signals tab).
 Built at publish from the SAME chart bundles the Charts tab draws, so an alert
 is exactly a marker you can see on a chart:
 
-    B1 / S1   intraday (SIGNAL_TF_INTRADAY: 2H since 2026-12-12, 1H before)
+    B1 / S1   intraday (SIGNAL_TF_INTRADAY: 3H since 2026-12-16, 2H from
+              2026-12-12, 1H before)
               and Daily fires
 
 X (a close through a Daily MA that held) and T (a touch that did not) were read

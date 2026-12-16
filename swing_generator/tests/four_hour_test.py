@@ -6,8 +6,9 @@ then "Even from the code"); 2H and 4H were back for a day on 2026-11-20 and
 removed again. 2H is back on 2026-12-11 as a CHART ONLY (user: "Chart
 only", "Drop-down under 1H"): built from the 1H feed in bars counted from
 each session's open, with a forming bar, and no signals; its signals (B1/S1,
-trend context, setups) came on 2026-12-12, when 1H was hidden. 4H stays
-gone. This file keeps its old name only because the CI workflows run it by
+trend context, setups) came on 2026-12-12, when 1H was hidden, and moved to
+3H on 2026-12-16 (user: "give the privileges of 2h to 3h"), 2H a chart only
+again. 4H stays gone. This file keeps its old name only because the CI workflows run it by
 name.
 """
 import sys
@@ -56,9 +57,9 @@ class HourlyFormingBarTests(unittest.TestCase):
              patch.object(chart_feed, 'load_1h', return_value=hourly):
             self.assertNotIn('forming', chart_feed.build_1h('', 'TEST'))
 
-    def test_two_hour_signal_chart_and_no_four_hour(self):
+    def test_two_hour_chart_only_and_no_four_hour(self):
         self.assertEqual(chart_feed.CHART_BUILDERS['2H'], 'build_2h')
-        self.assertIn('2H', chart_feed.SIGNAL_CHART_TFS)
+        self.assertNotIn('2H', chart_feed.SIGNAL_CHART_TFS, '2H signals moved to 3H on 2026-12-16')
         self.assertNotIn('1H', chart_feed.SIGNAL_CHART_TFS, '1H is hidden since 2026-12-12')
         self.assertNotIn('4H', chart_feed.CHART_BUILDERS)
         self.assertFalse(hasattr(chart_feed, 'build_4h'))
@@ -88,9 +89,8 @@ class HourlyFormingBarTests(unittest.TestCase):
                          ['2026-11-19 14:30', '2026-11-19 16:30', '2026-11-19 18:30', '2026-11-19 20:30'],
                          'four 2H bars a US session, from its open')
         self.assertEqual(two['p'], [50, 250, 500])
-        # Its trend context (2026-12-12) reads completed 2H bars only.
-        self.assertEqual(two['context']['asOf'], '2026-11-19 20:30')
-        # The markers (`sg`, `xm`) are put on by build_chart_feed, not here.
+        # No trend context since 2026-12-16: it moved to 3H with the signals.
+        self.assertNotIn('context', two)
         for key in ('sg', 'xm'):
             self.assertNotIn(key, two)
 
@@ -108,13 +108,15 @@ class HourlyFormingBarTests(unittest.TestCase):
 
 
 class ThreeHourChartTests(unittest.TestCase):
-    """3H (user, 2026-12-16: "at a 3-hour time frame"; asked, "Chart only"):
-    the 1H feed in 3-hour bars from each session's open, a forming bar, no
-    signals or trend context."""
+    """3H (user, 2026-12-16: "at a 3-hour time frame"): the 1H feed in 3-hour
+    bars from each session's open, with a forming bar. The app's intraday
+    signal chart since later that day ("give the privileges of 2h to 3h
+    signals and all"): B1/S1, trend context, setups."""
 
-    def test_three_hour_is_a_chart_without_signals(self):
+    def test_three_hour_is_the_signal_chart(self):
         self.assertEqual(chart_feed.CHART_BUILDERS['3H'], 'build_3h')
-        self.assertNotIn('3H', chart_feed.SIGNAL_CHART_TFS)
+        self.assertIn('3H', chart_feed.SIGNAL_CHART_TFS)
+        self.assertNotIn('1H', chart_feed.SIGNAL_CHART_TFS, '1H is hidden since 2026-12-12')
 
     def test_bars_count_from_the_session_open(self):
         hourly = HourlyFormingBarTests._us_session_hours()
@@ -128,7 +130,9 @@ class ThreeHourChartTests(unittest.TestCase):
                          ['2026-11-19 14:30', '2026-11-19 17:30', '2026-11-19 20:30'],
                          'three 3H bars a US session, from its open (the last a half hour)')
         self.assertEqual(three['p'], [50, 250, 500])
-        self.assertNotIn('context', three, '2H stays the intraday signal chart')
+        # Its trend context reads completed 3H bars only.
+        self.assertEqual(three['context']['asOf'], '2026-11-19 20:30')
+        # The markers (`sg`, `xm`) are put on by build_chart_feed, not here.
         for key in ('sg', 'xm'):
             self.assertNotIn(key, three)
 

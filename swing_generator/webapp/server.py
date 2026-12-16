@@ -376,7 +376,7 @@ def api_chart_chunk(tf: str, cid: int):
     # them (chart_feed._attach_15m_marks) — so the dev server shows them too.
     if tf == SIGNAL_TF_INTRADAY:
         try:
-            fp = os.path.join(OUTPUT_DIR, {'1H': 'h1_fires.json', '2H': 'h2_fires.json'}[tf])
+            fp = os.path.join(OUTPUT_DIR, {'1H': 'h1_fires.json', '3H': 'h3_fires.json'}[tf])
             fires = json.load(open(fp)) if os.path.exists(fp) else {}
             for name, b in data.items():
                 bd = chart_feed.build_daily(CACHE_DIR, tm[name])
@@ -490,7 +490,7 @@ def api_alerts():
     def _load(f):
         p = os.path.join(OUTPUT_DIR, f)
         return json.load(open(p)) if os.path.exists(p) else {}
-    fires = _load({'1H': 'h1_fires.json', '2H': 'h2_fires.json'}[SIGNAL_TF_INTRADAY])
+    fires = _load({'1H': 'h1_fires.json', '3H': 'h3_fires.json'}[SIGNAL_TF_INTRADAY])
     for name, b in built[SIGNAL_TF_INTRADAY].items():
         chart_feed._attach_15m_marks(b, built['D'].get(name), fires.get(name),
                                      hold=chart_feed.XM_HOLD_BY_TF[SIGNAL_TF_INTRADAY])

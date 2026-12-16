@@ -3,13 +3,14 @@
   'use strict';
   const UP = 'UPTREND', DOWN = 'DOWNTREND', UNKNOWN = 'NEUTRAL';
   const isDirection = value => value === UP || value === DOWN;
-  // The intraday signal timeframe: its setups, entries and native read (2H
-  // since 2026-12-12, when 1H was hidden; 1H before). From the timeframe table
-  // the page injects (window.SP_TIMEFRAMES, config.TIMEFRAME_TABLE), else 2H.
+  // The intraday signal timeframe: its setups, entries and native read (3H
+  // since 2026-12-16; 2H from 2026-12-12, when 1H was hidden; 1H before). From
+  // the timeframe table the page injects (window.SP_TIMEFRAMES,
+  // config.TIMEFRAME_TABLE), else 3H.
   const tfTable = root && Array.isArray(root.SP_TIMEFRAMES) ? root.SP_TIMEFRAMES : [];
   const sigRow = tfTable.find(t => t.intraday && t.signals);
-  const SIGNAL_TF = sigRow ? sigRow.code : '2H';
-  const SIGNAL_PREFIX = sigRow ? sigRow.prefix : 'h2_';
+  const SIGNAL_TF = sigRow ? sigRow.code : '3H';
+  const SIGNAL_PREFIX = sigRow ? sigRow.prefix : 'h3_';
   function number(value) {
     if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null;
     const result = Number(value);
@@ -27,7 +28,8 @@
   function native(row, tf, channels) {
     if (tf === 'D') return daily(row, channels);
     // Only the intraday signal timeframe has a native read (4H removed
-    // 2026-11-07; 1H's moved to 2H on 2026-12-12). The Monthly chart has
+    // 2026-11-07; 1H's moved to 2H on 2026-12-12, 2H's to 3H on 2026-12-16).
+    // The Monthly chart has
     // none, and must not fall through to the intraday columns below.
     if (tf !== SIGNAL_TF) return UNKNOWN;
     const measured = snapshot(row, tf, channels);
@@ -58,7 +60,8 @@
   function label(direction) { return direction === UP ? 'Up' : direction === DOWN ? 'Down' : 'Unavailable'; }
   function glyph(direction) { return direction === UP ? '▲' : direction === DOWN ? '▼' : '—'; }
   // 4H REMOVED 2026-11-04 (user: "take all its signals to 1h"): 1H was the
-  // setup and entry timeframe, 2H since 2026-12-12 (SIGNAL_TF), so the
+  // setup and entry timeframe, 2H from 2026-12-12, 3H since 2026-12-16
+  // (SIGNAL_TF), so the
   // relation every screen shows is its. (`h1` / `h1Relation` keep their names:
   // they are the intraday signal timeframe's.)
   function context(row, channels) {

@@ -557,12 +557,13 @@ class TimeframeTableTests(unittest.TestCase):
 
     def test_current_table(self):
         import config
-        self.assertEqual(config.TIMEFRAMES, (('1H', 'h1_'), ('2H', 'h2_'), ('D', '')))
+        self.assertEqual(config.TIMEFRAMES, (('1H', 'h1_'), ('3H', 'h3_'), ('D', '')))
         self.assertEqual(config.RUN_CHART_BUILDERS,
                          {'1H': 'build_1h', '2H': 'build_2h', '3H': 'build_3h', 'D': 'build_daily'})
         # Weekly's chart was removed on 2026-11-16, and its row on the same day.
         # Yearly added 2026-11-23. 2H back as a chart only on 2026-12-11.
-        # 3H added as a chart only on 2026-12-16.
+        # 3H added as a chart only on 2026-12-16, and given 2H's signals the
+        # same day (2H a chart only since).
         self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1H', '2H', '3H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
         # 1H hidden on 2026-12-12: computed, not in the app's list.
@@ -576,51 +577,53 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('M', d['htf_charts'])
         self.assertNotIn('M', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('1H'))
-        self.assertEqual(d['signal'], (('2H', 'h2_'), ('D', '')))
+        self.assertEqual(d['signal'], (('3H', 'h3_'), ('D', '')))
         self.assertEqual(d['run_charts'], {'2H': 'build_2h', '3H': 'build_3h', 'D': 'build_daily'})
         self.assertNotIn('1H', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('2H'))
         self.assertEqual(d['run_charts'], {'1H': 'build_1h', '3H': 'build_3h', 'D': 'build_daily'})
-        self.assertEqual(d['shown_signal'], ('D',))
+        self.assertEqual(d['shown_signal'], ('3H', 'D'))
         d = config.derive_timeframes(self._without('3H'))
         self.assertEqual(d['run_charts'], {'1H': 'build_1h', '2H': 'build_2h', 'D': 'build_daily'})
+        self.assertEqual(d['shown_signal'], ('D',))
         self.assertNotIn('3H', [t['code'] for t in d['app']])
         # Un-hiding 1H puts it back in the app's list and its shown signals.
         d = config.derive_timeframes(tuple({**t, 'hidden': False} for t in config.TIMEFRAME_TABLE))
         self.assertEqual([t['code'] for t in d['app']][:2], ['1H', '2H'])
-        self.assertEqual(d['shown_signal'], ('1H', '2H', 'D'))
+        self.assertEqual(d['shown_signal'], ('1H', '3H', 'D'))
 
-    def test_two_hour_signals_and_hidden_one_hour(self):
-        # User, 2026-12-11: 2H back as a chart; 2026-12-12: "hide 1h on the
-        # app ... the signals move to 2h" (1H "Keep hidden": still computed).
+    def test_three_hour_signals_and_hidden_one_hour(self):
+        # User, 2026-12-12: "hide 1h on the app ... the signals move to 2h"
+        # (1H "Keep hidden": still computed); 2026-12-16: "give the privileges
+        # of 2h to 3h signals and all" (asked: "Move to 3H").
         import config
         app = [t['code'] for t in config.app_timeframes()]
-        self.assertEqual(app[0], '2H')
-        two = next(t for t in config.app_timeframes() if t['code'] == '2H')
-        self.assertNotIn('chartOnly', two)
-        self.assertTrue(two['signals'])
-        self.assertEqual(two['prefix'], 'h2_')
-        self.assertEqual(dict(config.TIMEFRAMES)['2H'], 'h2_')
+        three = next(t for t in config.app_timeframes() if t['code'] == '3H')
+        self.assertNotIn('chartOnly', three)
+        self.assertTrue(three['signals'])
+        self.assertTrue(three['intraday'])
+        self.assertEqual(three['prefix'], 'h3_')
+        self.assertEqual(dict(config.TIMEFRAMES)['3H'], 'h3_')
         self.assertEqual(dict(config.TIMEFRAMES)['1H'], 'h1_')
-        self.assertEqual(config.SIGNAL_TF_INTRADAY, '2H')
-        self.assertEqual(config.SIGNAL_TF_HOURS, 2)
-        self.assertEqual(chart_feed.SIGNAL_CHART_TFS, ('2H', 'D'))
+        self.assertEqual(config.SIGNAL_TF_INTRADAY, '3H')
+        self.assertEqual(config.SIGNAL_TF_HOURS, 3)
+        self.assertEqual(chart_feed.SIGNAL_CHART_TFS, ('3H', 'D'))
         self.assertNotIn('1H', app)
         self.assertNotIn('4H', app)
 
-    def test_three_hour_is_a_chart_only(self):
-        # User, 2026-12-16: "at a 3-hour time frame"; asked, "Chart only",
-        # listed after 2H. 2H keeps the intraday signals.
+    def test_two_hour_is_a_chart_only(self):
+        # User, 2026-12-16 ("Keep 2H as chart"): 2H stays in the menu, first,
+        # with 3H after it, and has no signals left.
         import config
         app = [t['code'] for t in config.app_timeframes()]
+        self.assertEqual(app[0], '2H')
         self.assertEqual(app.index('3H'), app.index('2H') + 1)
-        three = next(t for t in config.app_timeframes() if t['code'] == '3H')
-        self.assertTrue(three['chartOnly'])
-        self.assertFalse(three['signals'])
-        self.assertTrue(three['intraday'])
-        self.assertNotIn('3H', dict(config.TIMEFRAMES))
-        self.assertEqual(config.SIGNAL_TF_INTRADAY, '2H')
-        self.assertNotIn('3H', chart_feed.SIGNAL_CHART_TFS)
+        two = next(t for t in config.app_timeframes() if t['code'] == '2H')
+        self.assertTrue(two['chartOnly'])
+        self.assertFalse(two['signals'])
+        self.assertTrue(two['intraday'])
+        self.assertNotIn('2H', dict(config.TIMEFRAMES))
+        self.assertNotIn('2H', chart_feed.SIGNAL_CHART_TFS)
 
     def test_weekly_job_keeps_the_activity_strip_without_a_chart(self):
         # The chart is off, the Monday job still runs: the Watchlist strip's

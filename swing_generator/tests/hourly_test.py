@@ -18,11 +18,14 @@ import chart_feed
 import config
 
 
-def hourly_frame(periods=1600):
+def hourly_frame(periods=1600, jump=1):
     end = pd.Timestamp.now('UTC').tz_localize(None).floor('h') - pd.Timedelta(hours=1)
     t = pd.date_range(end=end, periods=periods, freq='h', tz='UTC')
     c = 100 + 15 * np.sin(np.arange(len(t)) / 70)
-    c[-1] = 130  # a fresh full-ribbon cross for liveness and alert checks
+    # A fresh full-ribbon cross for liveness and alert checks. `jump` hours of
+    # it: on 3H the last 0-2 hours sit in the unfinished bar, which is
+    # dropped, so 5 make sure a FINISHED 3H bar closes on it at any hour.
+    c[-jump:] = 130
     return pd.DataFrame({'Open': c, 'High': c + 1, 'Low': c - 1,
                          'Close': c, 'Volume': 1000}, index=t)
 
@@ -55,31 +58,38 @@ class HourlyTests(unittest.TestCase):
         expired = main._live_intraday(state, state[1][-1][0] + pd.Timedelta(hours=25), prefix='h1_')
         self.assertEqual(expired['h1_primary_signal'], '')
 
-    def test_two_hour_signals_live_48_hours(self):
-        # 2H (user, 2026-12-12: "the signals move to 2h"; lifetime "keep 48"):
-        # the same B1/S1 engine on session-anchored 2-hour bars, live 48 hours.
-        f = hourly_frame()
-        state = main._compute_2h_state(f, 'Equity', f.index[-1].date())
+    def test_three_hour_signals_live_72_hours(self):
+        # 3H (user, 2026-12-16: "give the privileges of 2h to 3h signals and
+        # all"; asked, "Move to 3H" and "72 hours"): the same B1/S1 engine on
+        # session-anchored 3-hour bars, live 72 hours. 2H is a chart only.
+        # 2,000 hours: 1,600 make 533 3-hour bars, too few for a B1 after
+        # MA500 warms up on this sine.
+        f = hourly_frame(2000, jump=5)
+        state = main._compute_3h_state(f, 'Equity', f.index[-1].date())
         self.assertTrue(state[2])
         self.assertEqual({code for _, code in state[2]}, {'B1', 'S1'})
         stamps = [pd.Timestamp(t) for t, _ in state[2]]
-        self.assertTrue(all(t.hour % 2 == 0 and t.minute == 0 for t in stamps), 'fires on 2-hour bars: ' + str(stamps[:3]))
-        self.assertIn(('2H', 'h2_'), config.TIMEFRAMES)
-        self.assertIn('h2_primary_signal', config.OUTPUT_COLUMNS)
-        self.assertIn('h2_datetime', config.OUTPUT_COLUMNS)
-        self.assertEqual(config.SIGNAL_LIVE_HOURS['h2_'], 48)
+        self.assertTrue(all(t.hour % 3 == 0 and t.minute == 0 for t in stamps), 'fires on 3-hour bars: ' + str(stamps[:3]))
+        self.assertIn(('3H', 'h3_'), config.TIMEFRAMES)
+        self.assertIn('h3_primary_signal', config.OUTPUT_COLUMNS)
+        self.assertIn('h3_datetime', config.OUTPUT_COLUMNS)
+        self.assertEqual(config.SIGNAL_LIVE_HOURS['h3_'], 72)
         fire = state[2][-1]
         at = pd.Timestamp(fire[0])
         fires = [(at, fire[1], 'standard', '')]
-        live = main._live_intraday((state[0], fires), at + pd.Timedelta(hours=47), prefix='h2_')
-        self.assertEqual(live['h2_primary_signal'], fire[1], 'still live after 47 hours')
-        self.assertEqual(live['h2_datetime'], str(at))
-        expired = main._live_intraday((state[0], fires), at + pd.Timedelta(hours=49), prefix='h2_')
-        self.assertEqual(expired['h2_primary_signal'], '', 'gone after 48 hours')
-        # 1H stays computed, hidden from the app; 2H is the app's intraday tf.
-        self.assertEqual(config.SIGNAL_TF_INTRADAY, '2H')
-        self.assertEqual(config.SHOWN_SIGNAL_TFS, ('2H', 'D'))
+        live = main._live_intraday((state[0], fires), at + pd.Timedelta(hours=71), prefix='h3_')
+        self.assertEqual(live['h3_primary_signal'], fire[1], 'still live after 71 hours')
+        self.assertEqual(live['h3_datetime'], str(at))
+        expired = main._live_intraday((state[0], fires), at + pd.Timedelta(hours=73), prefix='h3_')
+        self.assertEqual(expired['h3_primary_signal'], '', 'gone after 72 hours')
+        # 1H stays computed, hidden from the app; 3H is the app's intraday tf;
+        # 2H has no signal columns left.
+        self.assertEqual(config.SIGNAL_TF_INTRADAY, '3H')
+        self.assertEqual(config.SHOWN_SIGNAL_TFS, ('3H', 'D'))
         self.assertNotIn('1H', [t['code'] for t in config.app_timeframes()])
+        self.assertNotIn('2H', dict(config.TIMEFRAMES))
+        self.assertFalse([c for c in config.OUTPUT_COLUMNS if c.startswith('h2_')])
+        self.assertFalse(hasattr(main, '_compute_2h_state'))
 
     def test_worker_merges_hourly_without_discarding_daily(self):
         f = hourly_frame()
@@ -95,27 +105,31 @@ class HourlyTests(unittest.TestCase):
         self.assertEqual(row['primary_signal'], 'B2')
         self.assertEqual(row['close'], '123')
         self.assertIn('h1_close', row)
-        self.assertIn('h2_close', row)
+        self.assertIn('h3_close', row)
+        self.assertNotIn('h2_close', row)
         self.assertTrue(row['_h1_fires'])
-        self.assertTrue(row['_h2_fires'])
+        self.assertTrue(row['_h3_fires'])
+        self.assertNotIn('_h2_fires', row)
         self.assertTrue(status.startswith('OK'))
 
     def test_published_hourly_markers_alerts_and_trends(self):
-        # The markers, alerts, trend read and chart events are on 2H since
-        # 2026-12-12 (SIGNAL_TF_INTRADAY); 1H's chart is still built, without them.
-        f = hourly_frame()
-        state = main._compute_2h_state(f, 'Equity', f.index[-1].date())
+        # The markers, alerts, trend read and chart events are on 3H since
+        # 2026-12-16 (SIGNAL_TF_INTRADAY; 2H's from 2026-12-12); the 1H and 2H
+        # charts are still built, without them.
+        f = hourly_frame(2000, jump=5)   # a B1 on the last finished 3H bar
+        state = main._compute_3h_state(f, 'Equity', f.index[-1].date())
         with tempfile.TemporaryDirectory() as tmp, \
              patch.object(chart_feed, 'load_1h', return_value=f), \
              patch.object(chart_feed, 'build_daily', return_value=None):
             fires = Path(tmp) / 'fires.json'
             fires.write_text(json.dumps({'TEST': state[2]}))
-            stats = chart_feed.build_chart_feed(tmp, tmp, {'TEST': 'TEST'}, h2_fires_path=str(fires))
+            stats = chart_feed.build_chart_feed(tmp, tmp, {'TEST': 'TEST'}, h3_fires_path=str(fires))
+            self.assertEqual(stats['3H'], 1)
             self.assertEqual(stats['2H'], 1)
             self.assertEqual(stats['1H'], 1)
             def read(p):
                 return json.loads(gzip.decompress((Path(tmp) / p).read_bytes()))
-            b = read('chart/2H/0.json')['data']['TEST']
+            b = read('chart/3H/0.json')['data']['TEST']
             expected = [[b['t'].index(t), code] for t, code in state[2] if t in b['t']]
             self.assertEqual(b['sg'], expected)
             self.assertTrue(expected)
@@ -123,14 +137,17 @@ class HourlyTests(unittest.TestCase):
             h1 = read('chart/1H/0.json')['data']['TEST']
             self.assertNotIn('sg', h1)
             self.assertNotIn('context', h1)
-            self.assertIn('TEST', read('trend_channels.json')['tf']['2H'])
-            self.assertTrue(any(e[1] == '2H' for e in read('alerts.json')['ev']))
+            h2 = read('chart/2H/0.json')['data']['TEST']
+            self.assertNotIn('sg', h2)
+            self.assertNotIn('context', h2)
+            self.assertIn('TEST', read('trend_channels.json')['tf']['3H'])
+            self.assertTrue(any(e[1] == '3H' for e in read('alerts.json')['ev']))
             # 30m and 4H removed 2026-11-11: nothing of either is published.
             self.assertNotIn('30m', chart_feed.CHART_BUILDERS)
             self.assertFalse((Path(tmp) / 'chart' / '30m').exists())
-            self.assertEqual(list(read('chart/index.json')['events_by_tf']), ['2H'])
-            self.assertEqual(set(read('trend_channels.json')['tf']), {'2H', 'D'})
-            self.assertTrue(all(e[1] in ('2H', 'D') for e in read('alerts.json')['ev']))
+            self.assertEqual(list(read('chart/index.json')['events_by_tf']), ['3H'])
+            self.assertEqual(set(read('trend_channels.json')['tf']), {'3H', 'D'})
+            self.assertTrue(all(e[1] in ('3H', 'D') for e in read('alerts.json')['ev']))
             self.assertFalse([c for c in main.OUTPUT_COLUMNS if c.startswith(('m30_', 'h4_'))])
 
 def _bars(closes, index):
