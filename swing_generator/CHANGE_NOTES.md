@@ -7,6 +7,24 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-16 (08:30 SAST) 3H CHART ADDED, AFTER 2H IN THE TIMEFRAME MENU. app.js v738, grid-geometry.js v24,
+chart-preferences.js v18. User: "at a 3-hour time frame" / "Please add". Asked: "Chart only" (2H keeps the
+intraday signals) and the forming bar "Yes, follow live".
+- `config.TIMEFRAME_TABLE` has a 3H row between 2H and Daily: `signals: False` (no columns, alerts, trend read,
+  ledger or backtest), `intraday: True`, `hours: 3`, `chart: 'run'`, built every hourly run by
+  `chart_feed.build_3h`: `load_1h` in 3-hour bars counted from each session's open (`_frame_nh(df, 3)`, 3 bars a
+  US session, the last a half hour), exact 50/250/500, `CARRY_MONTHS_3H` (12), capped at `BARS_BY_TF['3H']` 3,000,
+  with a forming bar (`_attach_forming`). On Yahoo's hourly history: AAPL 745 bars, BTC-USD 2,920, GC=F 1,986.
+- app.js: `barsLabel` (180 min a bar), `WL_TF_NAME`, `OV_TF_MS`, `OV_PROJ_DIV` (month), `REEL_FRAME_VIEW['3H']`
+  (the 1H / 2H month frame), the time-line label in SAST, and `LIVE_CHART_TFS` (its forming bar follows the live
+  price). grid-geometry.js: bold year lines as on 1H / 2H. chart-preferences.js: month grid by default.
+- Ladders: 3H takes the hourly Yearly split by the existing rule (2026-12-12, every hourly timeframe takes 1H's:
+  standard 12, currency 18), so no ladder split was changed. Yearly ladders saved before today were put on every
+  timeframe by the 2026-12-12 once-per-device pass, which ran before 3H existed; `ladderYearly3hOnce`
+  (`sp-ladder-yearly-3h-2026-12-16`) switches each one on for 3H once per device. Alerts unchanged (1H tiers).
+- Tests: `four_hour_test.py` (3H session-anchored bars, forming bar, no context), `htf_feed_test.py` (table, app
+  list, switch-off, chart only), and the ladder / timeframe-list browser checks now expect 3H.
+
 2026-12-15 (09:20 SAST) B1/S1 RULES DECIDED, NOT CODED; FAILURE-EXIT STUDY. Research only, no app change.
 New `research/signal_decisions_2026-12.md` holds every signal rule the user decided on 14–15 Dec that the engine
 does not do yet (B1/S1 = MA500 cross; every cross is a change in trend, so S1 ends B1 and B1 ends S1; B1 also ends

@@ -478,6 +478,11 @@ TIMEFRAME_TABLE = (
     # _compute_2h_state). The app's intraday signal timeframe (SIGNAL_TF_INTRADAY).
     {'code': '2H', 'prefix': 'h2_', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
      'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True, 'hours': 2},
+    # 3H (user, 2026-12-16: "at a 3-hour time frame"; asked, "Chart only" and
+    # live forming bar): built each hourly run from the 1H feed in 3-hour bars
+    # counted from each session's open (chart_feed.build_3h). No signals.
+    {'code': '3H', 'prefix': '', 'label': '3H', 'name': '3-hour', 'bar': '3-hour bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_3h', 'enabled': True, 'hours': 3},
     {'code': 'D', 'prefix': '', 'label': 'Daily', 'name': 'Daily', 'bar': 'days', 'bar_short': '25-day',
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
     {'code': 'M', 'prefix': '', 'label': 'Monthly', 'name': 'Monthly', 'bar': 'months', 'bar_short': '25-month',

@@ -107,5 +107,45 @@ class HourlyFormingBarTests(unittest.TestCase):
         self.assertLess(two['t'][-1], '2026-10-10 14:00', 'the open 2H bar is not a completed bar')
 
 
+class ThreeHourChartTests(unittest.TestCase):
+    """3H (user, 2026-12-16: "at a 3-hour time frame"; asked, "Chart only"):
+    the 1H feed in 3-hour bars from each session's open, a forming bar, no
+    signals or trend context."""
+
+    def test_three_hour_is_a_chart_without_signals(self):
+        self.assertEqual(chart_feed.CHART_BUILDERS['3H'], 'build_3h')
+        self.assertNotIn('3H', chart_feed.SIGNAL_CHART_TFS)
+
+    def test_bars_count_from_the_session_open(self):
+        hourly = HourlyFormingBarTests._us_session_hours()
+        now = pd.Timestamp('2026-11-20 12:00')
+        with patch.object(data_fetcher, '_utc_now', return_value=now), \
+             patch.object(chart_feed, '_utc_now', return_value=now), \
+             patch.object(chart_feed, 'load_1h', return_value=hourly), \
+             patch.object(main.pd.Timestamp, 'now', return_value=pd.Timestamp('2026-11-20 12:00', tz='UTC')):
+            three = chart_feed.build_3h('', 'TEST')
+        self.assertEqual([t for t in three['t'] if t.startswith('2026-11-19')],
+                         ['2026-11-19 14:30', '2026-11-19 17:30', '2026-11-19 20:30'],
+                         'three 3H bars a US session, from its open (the last a half hour)')
+        self.assertEqual(three['p'], [50, 250, 500])
+        self.assertNotIn('context', three, '2H stays the intraday signal chart')
+        for key in ('sg', 'xm'):
+            self.assertNotIn(key, three)
+
+    def test_forming_bar_stays_out_of_completed_bars(self):
+        now = pd.Timestamp('2026-10-10 15:05')
+        hourly = hourly_frame(2600)
+        hourly.index = pd.date_range(end=now.floor('h'), periods=len(hourly), freq='h', tz='UTC')
+        with patch.object(data_fetcher, '_utc_now', return_value=now), \
+             patch.object(chart_feed, '_utc_now', return_value=now), \
+             patch.object(chart_feed, 'load_1h', return_value=hourly), \
+             patch.object(main.pd.Timestamp, 'now', return_value=pd.Timestamp(now, tz='UTC')):
+            three = chart_feed.build_3h('', 'TEST')
+        self.assertEqual(three['forming']['t'], '2026-10-10 15:00')
+        self.assertEqual(three['forming']['closes_at'], '2026-10-10T18:00:00Z')
+        self.assertLess(three['t'][-1], '2026-10-10 15:00', 'the open 3H bar is not a completed bar')
+        self.assertEqual(three['t'][-1], '2026-10-10 12:00')
+
+
 if __name__ == '__main__':
     unittest.main()
