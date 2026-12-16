@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-16 (15:25 SAST) REVERTED: CHART MA50 / MA250 / MA500 BACK TO SLOPE COLOURS. app.js v740, style.css v504.
+User: "Reverse back", right after the all-black change below went out (#362). The three lines are again near-black
+rising and red falling (`--reel-ma-up` / `--sell`); `--reel-ma-main` is removed. Versions bumped forward, not back,
+so every device re-fetches.
+
 2026-12-16 CHART MA50 / MA250 / MA500 ALL BLACK. app.js v739, style.css v503. User: "make the chart moving
 averages black, but only make the 50, 250 and 500, make them all black."
 - The chart's own MA50, MA250 and MA500 lines draw in `--reel-ma-main` (#000) whatever their slope; they used to be
