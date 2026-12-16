@@ -40,7 +40,8 @@
       // the quarter time grid"): two light lines splitting each quarter into
       // three equal parts. Kept on the row so it syncs and merges with it.
       // The same switch splits a nine-month block into its three-month parts
-      // and a half-year into its two-month parts (2026-12-16).
+      // a half-year into its two-month parts and a year into its four-month
+      // parts (2026-12-16).
       if (row.thirds === true) grids[tf].thirds = true;
       // Term fourths (user, 2026-11-04: "Just like we have a split for a
       // quarter by 3. Create one for daily by 4", then "Each term into 4"):

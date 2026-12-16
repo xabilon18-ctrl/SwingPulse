@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-16 (latest) YEAR GRID SPLIT INTO 3. app.js v743, chart-preferences.js v20, grid-geometry.js v26.
+User: "for the yearly time grid, let's divide that into 3 as well, which is 4, 8, 12, 4 months." The split-into-3
+switch (`thirds` on the grid row) now also shows under the Year (`Y`) grid: light, unlabelled lines at months 4
+and 8 of each year, outside the shading; the year lines and Daily's bold term lines are unchanged. The Yearly
+chart's own 10Y+ grids are not affected. Test: `time_grid_test` (half-year and year thirds).
+
 2026-12-16 (later) 2H HIDDEN; 9-MONTH TIME GRID; HALF-YEAR AND 9M SPLIT INTO 3. app.js v742,
 chart-preferences.js v19, grid-geometry.js v25, sync worker saved-work-store.
 User: "hide the 2-hour app, but don't delete it. Then on the time grid ... add 9 months ... divided into 3",

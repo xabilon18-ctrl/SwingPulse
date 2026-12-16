@@ -298,11 +298,27 @@ console.log('PASS: quarter thirds switch');
     const off = (l.fi - hi.fi) / step;
     assert.ok(Math.abs(off - 1 / 3) < 1e-9 || Math.abs(off - 2 / 3) < 1e-9, 'Thirds split the half-year equally (2 months each)');
   }
+  q.reelSetGridDivision('D', 'M', 'other');
+  assert.equal(q.reelTimeGrid(b, 'D').some(l => l.third), false, 'No thirds on the Month grid');
+  // Year thirds (user, 2026-12-16: "the yearly time grid ... 4, 8, 12"):
+  // months 4 and 8 of each year, the year lines and bold term lines unchanged.
   q.reelSetGridDivision('D', 'Y', 'other');
-  assert.equal(q.reelTimeGrid(b, 'D').some(l => l.third), false, 'No thirds on the Year grid');
-  q.chartPreferences.setThirds('D', false, 'other');   // leave the shared storage as found
+  const yAfter = q.reelTimeGrid(b, 'D');
+  q.chartPreferences.setThirds('D', false, 'other');
+  const yBefore = q.reelTimeGrid(b, 'D');
+  assert.equal(yBefore.some(l => l.third), false, 'Year thirds follow the switch');
+  assert.deepEqual(yAfter.filter(l => !l.third), yBefore, 'Year lines, labels and term lines are unchanged');
+  const yThirds = yAfter.filter(l => l.third), years = yAfter.filter(l => !l.fixedOnly);
+  assert.equal(yThirds.filter(l => l.year === 2024).length, 2, 'Two lines in each year');
+  assert.ok(yThirds.every(l => l.fixedOnly && !l.label), 'Thirds carry no label and no shading');
+  const yStep = years[1].fi - years[0].fi;
+  for (const l of yThirds) {
+    const yi = years.find(x => x.year === l.year);
+    const off = (l.fi - yi.fi) / yStep;
+    assert.ok(Math.abs(off - 1 / 3) < 1e-9 || Math.abs(off - 2 / 3) < 1e-9, 'Thirds split the year equally (4 months each)');
+  }
 }
-console.log('PASS: half-year thirds switch');
+console.log('PASS: half-year and year thirds switch');
 // Term fourths (2026-11-04, user: "Each term into 4"): a switch on Daily's
 // T grid adds a light, unlabelled line on each year inside a term, outside
 // the shading; nothing else moves. Daily only.

@@ -129,7 +129,8 @@
     // of the alternating shading, so the quarters shade exactly as before.
     // Half-year thirds (user, 2026-12-16: "divide the half time grid into 3
     // ... 2 months, 2 months, 2 months"): the same switch, at months 2 and 4.
-    if ((division.code === 'Q' || division.code === 'H') && division.thirds) {
+    // Year thirds (same day: "the yearly time grid ... 4, 8, 12"): months 4 and 8.
+    if (['Q', 'H', 'Y'].includes(division.code) && division.thirds) {
       for (let y = firstYear; y <= year + ahead(4); y++) for (let k = 0; k < parts; k++) for (const j of [1, 2]) {
         const fi = anchor + ((y - year) * parts + k + j / 3) * step - from;
         out.push({ fi, future: fi > n - 1 - from, fixedOnly: true, third: true, year: y, part: k });
