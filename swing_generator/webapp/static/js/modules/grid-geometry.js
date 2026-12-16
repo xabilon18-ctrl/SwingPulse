@@ -12,6 +12,10 @@
     if (division === 'T2') return halfTermLabel(year);
     if (division === 'M') return new Date(Date.UTC(year, part, 1))
       .toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + (part === 0 ? ' ' + year : '');
+    // Nine months: `part` is the block's starting month (0 = January); the
+    // year on every label, as no block repeats a month within a year.
+    if (division === 'M9') return new Date(Date.UTC(year, part, 1))
+      .toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + ' ' + year;
     return `${division}${part + 1}${part === 0 ? ' ' + year : ''}`;
   }
 
@@ -79,6 +83,25 @@
     const multi = { T: [4, 2025], T2: [2, 2025], Y10: [10, 2020], Y20: [20, 2020],
                     Y40: [40, 2000], Y80: [80, 2000], Y160: [160, 2000] }[division.code];
     const termly = !!multi;
+    // Nine months (2026-12-16): a line on every month that is a multiple of
+    // nine months after January 2000, placed at its month on the same
+    // equal-year geometry (month m of year y = y + m/12). With the thirds
+    // switch, light lines at its 3rd and 6th month, outside the shading.
+    const NINE_BASE = 2000;
+    const ninths = division.code === 'M9';
+    if (ninths) {
+      for (let y = firstYear - 1; y <= year + ahead(4); y++) for (let m = 0; m < 12; m++) {
+        const months = (y - NINE_BASE) * 12 + m, r = ((months % 9) + 9) % 9;
+        const fi = anchor + (y - year + m / 12) * yearBars - from;
+        if (r === 0) {
+          const ord = months / 9;
+          out.push({ fi, label: partLabel(y, m, 'M9'), future: fi > n - 1 - from,
+            par: (ord % 2 + 2) % 2, ord, year: y, part: m, division: 'M9' });
+        } else if (division.thirds && (r === 3 || r === 6)) {
+          out.push({ fi, future: fi > n - 1 - from, fixedOnly: true, third: true, year: y, part: m });
+        }
+      }
+    }
     if (termly) {
       // One equal division per span, on the same equal-year geometry;
       // shading alternates part by part.
@@ -93,7 +116,7 @@
           par: (ord % 2 + 2) % 2, ord, year: y, part: 0, division: division.code });
       }
     }
-    for (let y = firstYear; !termly && y <= year + ahead(4); y++) {
+    for (let y = firstYear; !termly && !ninths && y <= year + ahead(4); y++) {
       for (let k = 0; k < parts; k++) {
         const fi = anchor + ((y - year) * parts + k) * step - from;
         out.push({ fi, label: partLabel(y, k, division.code),
@@ -104,9 +127,11 @@
     // Quarter thirds (switch on the Q grid): two light, unlabelled lines in
     // each quarter on the same equal-year geometry. fixedOnly keeps them out
     // of the alternating shading, so the quarters shade exactly as before.
-    if (division.code === 'Q' && division.thirds) {
-      for (let y = firstYear; y <= year + ahead(4); y++) for (let k = 0; k < 4; k++) for (const j of [1, 2]) {
-        const fi = anchor + ((y - year) * 4 + k + j / 3) * step - from;
+    // Half-year thirds (user, 2026-12-16: "divide the half time grid into 3
+    // ... 2 months, 2 months, 2 months"): the same switch, at months 2 and 4.
+    if ((division.code === 'Q' || division.code === 'H') && division.thirds) {
+      for (let y = firstYear; y <= year + ahead(4); y++) for (let k = 0; k < parts; k++) for (const j of [1, 2]) {
+        const fi = anchor + ((y - year) * parts + k + j / 3) * step - from;
         out.push({ fi, future: fi > n - 1 - from, fixedOnly: true, third: true, year: y, part: k });
       }
     }
@@ -123,7 +148,9 @@
     // Permanent reference lines share exactly the same equal-year geometry.
     // They never alter the selected grid's alternating shading intervals.
     const permanent = (fi, label, kind) => {
-      let line = out.find(l => Math.abs(l.fi - fi) < 1e-7);
+      // Never onto a light split line (a 9M third can fall on a term-year
+      // January, 2026-12-16): the bold reference stands as its own line.
+      let line = out.find(l => Math.abs(l.fi - fi) < 1e-7 && !l.third && !l.fourth);
       if (!line) {
         line = { fi, future: fi > n - 1 - from, fixedOnly: true };
         out.push(line);

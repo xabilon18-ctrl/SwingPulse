@@ -11,7 +11,7 @@ module.exports = async function checkLadderZoomedIn(page0) {
   // A Yearly ladder (ladders are Yearly only since 2026-12-12; a Daily one
   // before) with 10% lines at 0, 500, 1000 ...: on TEST's 1H (price ~60-200)
   // no 10% line is in view, only the twelfths between 0 and 500.
-  const TFS = ['1H', '2H', 'D', 'M', 'Y'];
+  const TFS = ['1H', '3H', 'D', 'M', 'Y'];
   await page0.evaluate(TFS => {
     const all = JSON.parse(localStorage.getItem('sp-channels') || '{}');
     const lad = { kind: 'ladder', p1: 0, p4: 1500, link: 'Lzoom', home: 'Y', tfs: TFS, made: '2026-11-20T00:00:00Z' };
@@ -20,7 +20,7 @@ module.exports = async function checkLadderZoomedIn(page0) {
     localStorage.setItem('sp-channels', JSON.stringify(all));
   }, TFS);
   const page = await fixturePage(page0);
-  await openChart(page, 'TEST', '2H');
+  await openChart(page, 'TEST', '3H');
   const seen = await page.evaluate(() => {
     const g = [...document.querySelectorAll('#chartFull .reel-draw')].find(x => x.querySelector('.reel-ladder-sub, .reel-clip-tag'));
     const ctx = document.querySelector('#chartFull .reel-chart')._reelCtx;

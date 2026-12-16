@@ -25,7 +25,7 @@ module.exports = async function checkLadderZeroScale(page) {
     await route.fulfill({ contentType: 'application/json', body });
   });
   // 0% at 50, 5 a step, one block below (bottom at 0), one above (top 150).
-  const seed = { TEST: { Y: [{ kind: 'ladder', p1: 50, p4: 65, up: 1, down: 1, strokeWeight: 1, dash: true, link: 'Lzero', home: 'Y', tfs: ['1H', '2H', 'D', 'M', 'Y'] }] } };
+  const seed = { TEST: { Y: [{ kind: 'ladder', p1: 50, p4: 65, up: 1, down: 1, strokeWeight: 1, dash: true, link: 'Lzero', home: 'Y', tfs: ['1H', '3H', 'D', 'M', 'Y'] }] } };
   await p.addInitScript(s => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');

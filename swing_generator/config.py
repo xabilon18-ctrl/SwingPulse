@@ -479,9 +479,12 @@ TIMEFRAME_TABLE = (
     # 2026-12-12 to 2026-12-16, then moved to 3H; asked, "Keep 2H as chart"):
     # built each hourly run from the 1H feed in bars counted from each
     # session's open (chart_feed.build_2h). No signals: its h2_ columns,
-    # h2_fires.json and main._compute_2h_state are gone.
+    # h2_fires.json and main._compute_2h_state are gone. HIDDEN (user,
+    # 2026-12-16: "hide the 2-hour ... but don't delete it"): its chart is
+    # still built every run, so bringing it back is this one switch.
     {'code': '2H', 'prefix': '', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True, 'hours': 2},
+     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True, 'hours': 2,
+     'hidden': True},
     # 3H (user, 2026-12-16: "at a 3-hour time frame", chart only; the same day
     # "give the privileges of 2h to 3h signals and all"; asked, "Move to 3H"):
     # built each hourly run from the 1H feed in 3-hour bars counted from each

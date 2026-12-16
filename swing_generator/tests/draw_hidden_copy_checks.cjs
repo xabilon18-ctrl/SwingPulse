@@ -24,14 +24,14 @@ module.exports = async function checkDrawHiddenCopy(page) {
     if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
     await route.fulfill({ contentType: 'application/json', body });
   });
-  const mon = { kind: 'ladder', p1: 90, p4: 105, link: 'Lmon', home: 'Y', tfs: ['1H', '2H', 'D', 'M'], strokeWeight: 2 };
+  const mon = { kind: 'ladder', p1: 90, p4: 105, link: 'Lmon', home: 'Y', tfs: ['1H', '3H', 'D', 'M'], strokeWeight: 2 };
   await p.addInitScript(s => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('sp-channels', JSON.stringify(s));
     // Its 'switched back on everywhere' pass (2026-12-12) has run on this device.
     localStorage.setItem('sp-ladder-yearly-all-2026-12-12', '1');
-  }, { TEST: { M: [mon], D: [{ ...mon }], '2H': [{ ...mon }], '1H': [{ ...mon }], Y: [{ ...mon }] } });
+  }, { TEST: { M: [mon], D: [{ ...mon }], '3H': [{ ...mon }], '1H': [{ ...mon }], Y: [{ ...mon }] } });
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   await openChart(p, 'TEST', 'Y');
@@ -40,7 +40,7 @@ module.exports = async function checkDrawHiddenCopy(page) {
   await tb.locator('[data-kind="ladder"]').click();
   const monthly = () => p.evaluate(() => {
     const a = JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {};
-    return ['M', 'D', '2H', '1H', 'Y'].map(tf => (a[tf] || []).filter(d => d && d.link === 'Lmon').length);
+    return ['M', 'D', '3H', '1H', 'Y'].map(tf => (a[tf] || []).filter(d => d && d.link === 'Lmon').length);
   });
   const del = tb.locator('[data-act="draw-delete"]');
   if (!(await del.isVisible())) await tb.locator('.reel-draw-fold').click();

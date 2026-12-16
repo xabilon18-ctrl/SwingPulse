@@ -3836,8 +3836,9 @@
 
   // Restore the persisted timeframe before the first render
   try {
-    // A saved 1H (hidden 2026-12-12) or 30m opens on the signal timeframe.
-    const migrateTf = tf => tf === '30m' || (tf === '1H' && !isTf('1H')) ? SIGNAL_TF : tf;
+    // A saved 1H (hidden 2026-12-12), 2H (hidden 2026-12-16) or 30m opens on
+    // the signal timeframe.
+    const migrateTf = tf => tf === '30m' || ((tf === '1H' || tf === '2H') && !isTf(tf)) ? SIGNAL_TF : tf;
     const _savedTf = migrateTf(localStorage.getItem('swingpulse-tf'));
     const _savedChartTf = migrateTf(localStorage.getItem('swingpulse-chart-tf'));
     // A saved timeframe that no longer exists (4H/3D/W/10m) opens on Daily.
@@ -11001,7 +11002,9 @@
   const TERM_GRID_CODES = new Set(['T', 'T2']);
   // Ten and twenty years on Monthly only (Weekly also had ten until its chart
   // was removed, 2026-11-16).
-  const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']), Y40: new Set(), Y80: new Set(), Y160: new Set() };
+  // Nine months on 3H, Daily and Monthly (user, 2026-12-16).
+  const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']), Y40: new Set(), Y80: new Set(), Y160: new Set(),
+    M9: new Set(['3H', 'D', 'M']) };
   // Yearly offers ten and twenty years and nothing else (user, 2026-11-24:
   // "Make yearly time grid 10 and 20 only"; 40/50/80/100 from 2026-11-23
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
@@ -11036,6 +11039,7 @@
       + GRID_DIVISIONS.filter(d => gridOffered(d.code, timeframe)).map(d => {
         const what = d.code === 'T' ? 'one equal part per four-year administration term'
           : d.code === 'T2' ? 'two equal parts per administration term, two years each'
+          : d.code === 'M9' ? 'one equal part per nine months, counted from January 2000'
           : /^Y\d+$/.test(d.code) ? `one equal part per ${d.code.slice(1)} years`
           : `${d.parts} equal ${d.parts === 1 ? 'part' : 'parts'} per year`;
         return `<button type="button" class="reel-tool reel-time-grid-opt${selected === d.code ? ' on' : ''}" data-act="time-grid-set" data-grid-scope="${scope}" data-division="${d.code}" aria-pressed="${selected === d.code}" aria-label="${d.name}: ${what}" title="${d.name} · ${what}">${d.label || d.code}</button>`;
@@ -11076,7 +11080,7 @@
     const scope = reelGridScope(item);
     return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, slots, getDivision: code => {
       const d = reelGridDivision(code, scope);
-      if (d.code === 'Q' && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
+      if (['Q', 'H', 'M9'].includes(d.code) && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
       // Term fourths: Daily only (user, 2026-11-04).
       if (d.code === 'T' && code === 'D' && chartPreferences.fourths(code, scope)) return { ...d, fourths: true };
       return d;
@@ -11922,11 +11926,17 @@
     const scope = name ? reelGridScope(instrumentByName(name)) : 'other';
     // The switch first; strength and colour appear only once it is on (user,
     // 2026-09-27: "a matter of on and off, then adjust if on").
-    // Quarter thirds (user, 2026-11-02): an on/off switch under the Q grid only.
+    // Quarter thirds (user, 2026-11-02): an on/off switch under the Q grid,
+    // under 9M and under H (2026-12-16: "divide 9 months into 3 ... 3 months
+    // each"; "divide the half time grid into 3 ... 2 months" each).
     const thirdsOn = chartPreferences.thirds(timeframe, scope);
-    const thirds = reelGridDivision(timeframe, scope).code !== 'Q' ? ''
+    const THIRDS_TEXT = { Q: 'Split each quarter into 3<em>two light lines per quarter</em>',
+      H: 'Split each half-year into 3<em>light lines at months 2 and 4</em>',
+      M9: 'Split each 9 months into 3<em>light lines at months 3 and 6</em>' };
+    const thirdsText = THIRDS_TEXT[reelGridDivision(timeframe, scope).code];
+    const thirds = !thirdsText ? ''
       : `<button class="reel-tool reel-grid-switch${thirdsOn ? ' on' : ''}" data-act="time-grid-thirds" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${thirdsOn}">
-        <span>Split each quarter into 3<em>two light lines per quarter</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+        <span>${thirdsText}</span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     // Term fourths (user, 2026-11-04, "Each term into 4"): under the T grid,
     // on Daily only.
     const fourthsOn = chartPreferences.fourths(timeframe, scope);

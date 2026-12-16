@@ -106,7 +106,7 @@ module.exports = async function checkChartTimeLine(page0) {
   assert.equal(mo.text, new Date(mo.t.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }));
   const yr = await read('Y');
   assert.equal(yr.text, yr.t.slice(0, 4), 'Yearly reads the year: ' + JSON.stringify(yr));
-  const h2 = await read('2H');
+  const h2 = await read('3H');
   const sast = new Date(Date.parse(h2.t.replace(' ', 'T') + ':00Z') + 2 * 3600e3);
   assert.equal(h2.text.slice(-10), `${String(sast.getUTCHours()).padStart(2, '0')}:${String(sast.getUTCMinutes()).padStart(2, '0')} SAST`,
     '2H reads the hour in SAST (the feed is UTC): ' + JSON.stringify(h2));

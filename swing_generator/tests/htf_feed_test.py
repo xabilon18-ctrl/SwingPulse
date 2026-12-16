@@ -566,8 +566,8 @@ class TimeframeTableTests(unittest.TestCase):
         # same day (2H a chart only since).
         self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1H', '2H', '3H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
-        # 1H hidden on 2026-12-12: computed, not in the app's list.
-        self.assertEqual([t['code'] for t in config.app_timeframes()], ['2H', '3H', 'D', 'M', 'Y'])
+        # 1H hidden on 2026-12-12, 2H on 2026-12-16: built, not in the app's list.
+        self.assertEqual([t['code'] for t in config.app_timeframes()], ['3H', 'D', 'M', 'Y'])
         for t in config.TIMEFRAME_TABLE:
             self.assertTrue(hasattr(chart_feed, t['builder']), t['builder'])
 
@@ -611,19 +611,25 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('1H', app)
         self.assertNotIn('4H', app)
 
-    def test_two_hour_is_a_chart_only(self):
-        # User, 2026-12-16 ("Keep 2H as chart"): 2H stays in the menu, first,
-        # with 3H after it, and has no signals left.
+    def test_two_hour_is_a_hidden_chart(self):
+        # User, 2026-12-16 ("Keep 2H as chart"), then "hide the 2-hour ... but
+        # don't delete it": no signals, not in the app's list, its chart still
+        # built every run. Un-hiding puts it back first, before 3H.
         import config
         app = [t['code'] for t in config.app_timeframes()]
-        self.assertEqual(app[0], '2H')
-        self.assertEqual(app.index('3H'), app.index('2H') + 1)
-        two = next(t for t in config.app_timeframes() if t['code'] == '2H')
-        self.assertTrue(two['chartOnly'])
+        self.assertNotIn('2H', app)
+        self.assertEqual(app[0], '3H')
+        two = next(t for t in config.TIMEFRAME_TABLE if t['code'] == '2H')
+        self.assertTrue(two['hidden'])
+        self.assertTrue(two['enabled'])
         self.assertFalse(two['signals'])
-        self.assertTrue(two['intraday'])
+        self.assertEqual(config.RUN_CHART_BUILDERS['2H'], 'build_2h')
         self.assertNotIn('2H', dict(config.TIMEFRAMES))
         self.assertNotIn('2H', chart_feed.SIGNAL_CHART_TFS)
+        shown = config.derive_timeframes(tuple({**t, 'hidden': False} if t['code'] == '2H' else t
+                                               for t in config.TIMEFRAME_TABLE))['app']
+        self.assertEqual([t['code'] for t in shown][:2], ['2H', '3H'])
+        self.assertTrue(next(t for t in shown if t['code'] == '2H')['chartOnly'])
 
     def test_weekly_job_keeps_the_activity_strip_without_a_chart(self):
         # The chart is off, the Monday job still runs: the Watchlist strip's

@@ -96,8 +96,9 @@ assert all(code in ('B1', 'S1') for _, code in bundle['sg'])
 stamps = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in bundle['t'][-60:]]
 gaps = sorted((b - a).total_seconds() / 3600 for a, b in zip(stamps, stamps[1:]))
 assert gaps and gaps[len(gaps) // 2] >= 3 - 1e-9, f'3H bars typically under 3h apart: {gaps[:5]}'
-# 2H (chart only since 2026-12-16): the same chunk carries 2H charts for at
-# least most of the instruments its 3H covers (a 2H bar needs less hourly
+# 2H (chart only since 2026-12-16, hidden in the app the same day but still
+# built): the same chunk carries 2H charts for at least most of the
+# instruments its 3H covers (a 2H bar needs less hourly
 # history than a 3H one). No signals; bars typically 2 hours apart.
 h3_chunk = read(f'chart/3H/{cid}.json')['data']
 h2_chunk = read(f'chart/2H/{cid}.json')['data']
@@ -147,9 +148,9 @@ if args.live:
             assert '30m' not in codes, 'Retired 30m control remains live'
             assert '4H' not in codes, 'Retired 4H control remains live'
             assert '1H' not in codes, 'Hidden 1H is in the live timeframe table'
-            assert '2H' in codes, '2H (chart only) is missing from the live timeframe table'
+            assert '2H' not in codes, 'Hidden 2H is in the live timeframe table (hidden since 2026-12-16)'
             break
         assert time.monotonic() < deadline, 'Live UI is still the previous build'
         print('Waiting for the new Pages assets to reach the production URL', flush=True)
         time.sleep(5)
-print(f'PASS: {len(rows)} instruments, {len(trends["3H"])} 3-hour charts with signals, 2H chart only, 1H hidden, no 4H, B1/S1 markers, alerts and trend payloads')
+print(f'PASS: {len(rows)} instruments, {len(trends["3H"])} 3-hour charts with signals, 2H chart built and hidden, 1H hidden, no 4H, B1/S1 markers, alerts and trend payloads')
