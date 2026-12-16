@@ -75,8 +75,9 @@ def frame_context(frame, tf, now=None):
         flip = len(closed) - 1 - closed.index.get_loc(changed[-1]) if len(changed) else None
         stack = {'state': state, 'gap': gap, 'pair': pair, 'flip': flip}
     # The chart feed and production rows use the exact same signal engine.
-    # 1H took 4H's place on 2026-11-04 (4H removed), 2H took 1H's on 2026-12-12.
-    if tf in ('D', '1H', '2H', '4H'):
+    # 1H took 4H's place on 2026-11-04 (4H removed), 2H took 1H's on 2026-12-12,
+    # 3H took 2H's on 2026-12-16.
+    if tf in ('D', '1H', '2H', '3H', '4H'):
         from workflow_signals import add_workflow_signals
         signalled = add_workflow_signals(closed, tf=tf)
         events = [{'at': pd.Timestamp(stamp).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
@@ -95,7 +96,8 @@ def workflow_context(built):
 
 def workflow_alerts(built, now=None):
     """Independent Daily and intraday signals (SIGNAL_TF_INTRADAY: 1H took 4H's
-    place on 2026-11-04, 2H took 1H's on 2026-12-12); its MA interactions in its
+    place on 2026-11-04, 2H took 1H's on 2026-12-12, 3H took 2H's on 2026-12-16);
+    its MA interactions in its
     own direction are entry context."""
     now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz='UTC')
     now = now.tz_localize('UTC') if now.tzinfo is None else now.tz_convert('UTC')

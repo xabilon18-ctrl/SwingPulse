@@ -81,8 +81,9 @@ MAX_PENETRATION_DAILY = 0.020  # 2.0%  (was 1.5%)
 # contract — the same "recent enough to still matter" intent, read on the
 # faster bar.
 SIGNAL_LOOKBACK_1H     = 120
-# 2H (signals since 2026-12-12): the same ~17 sessions as 1H's 120 bars.
-SIGNAL_LOOKBACK_2H     = 60
+# 3H (signals since 2026-12-16, taking over 2H's 60 bars): the same ~17
+# sessions as 1H's 120 bars.
+SIGNAL_LOOKBACK_3H     = 40
 SIGNAL_LOOKBACK_4H     = 60
 SIGNAL_LOOKBACK_DAILY  = 20
 # Weekly bars are slow: 12 bars is a quarter, which is how long a weekly setup
@@ -96,10 +97,11 @@ SIGNAL_LOOKBACK_15M    = 96    # one 24h day of 15m bars
 SIGNAL_LOOKBACK_30M    = 48    # one 24h day of 30m bars
 FIFTEEN_MIN_SIGNAL_CODES      = ('B1', 'S1')
 FIFTEEN_MIN_SIGNAL_LIVE_HOURS = 24
-# How long an intraday B1/S1 stays live, by column prefix. 1H: 24 hours. 2H
-# (user, 2026-12-12, asked "24 hours (12 bars) or 24 bars (48 hours)": "keep
-# 48"): 48 hours.
-SIGNAL_LIVE_HOURS = {'h1_': FIFTEEN_MIN_SIGNAL_LIVE_HOURS, 'h2_': 48}
+# How long an intraday B1/S1 stays live, by column prefix. 1H: 24 hours. 3H
+# (user, 2026-12-16, asked "72 hours" (24 bars) or "48 hours" (16 bars): "72
+# hours"): 72 hours, the same 24 bars as 2H's 48 hours had while it held the
+# signals (2026-12-12 to 2026-12-16).
+SIGNAL_LIVE_HOURS = {'h1_': FIFTEEN_MIN_SIGNAL_LIVE_HOURS, 'h3_': 72}
 # 30m bars are RESAMPLED from the 5m download (2026-09-29, user: "replace 15
 # with 30m" — 15m had replaced 5m on 2026-09-25). Six 5m bars make one 30m bar.
 # A session opening on a quarter hour (xx:15/xx:45) starts with a short bar.
@@ -436,7 +438,8 @@ RETIRED_FILE = os.path.join(OUTPUT_DIR, 'retired_instruments.json')
 # 30m (2026-09-29, replaced 15m): a day holds up to 48 thirty-minute bars.
 # 1H (2026-09-27, back with the hourly download): up to 24 bars a day.
 # 4H (2026-09-29, back, resampled from the hourly download): up to 6 a day.
-INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h4_'}
+# 3H (2026-12-16, signals): up to 8 a day.
+INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h3_', 'h4_'}
 
 # THE timeframe table — every timeframe the app knows, ONE row each, ordered
 # fast to slow. To switch a timeframe off, set `enabled` to False; the run,
@@ -472,17 +475,20 @@ TIMEFRAME_TABLE = (
     # still computed every run, so bringing it back is this one switch.
     {'code': '1H', 'prefix': 'h1_', 'label': '1H', 'name': 'Hourly', 'bar': 'hourly bars', 'bar_short': '25-bar',
      'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_1h', 'enabled': True, 'hidden': True},
-    # 2H (user, 2026-12-11: chart only, "Drop-down under 1H"; signals from
-    # 2026-12-12, taking over 1H's): built each hourly run from the 1H feed in
-    # bars counted from each session's open (chart_feed.build_2h, main.py
-    # _compute_2h_state). The app's intraday signal timeframe (SIGNAL_TF_INTRADAY).
-    {'code': '2H', 'prefix': 'h2_', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
-     'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True, 'hours': 2},
-    # 3H (user, 2026-12-16: "at a 3-hour time frame"; asked, "Chart only" and
-    # live forming bar): built each hourly run from the 1H feed in 3-hour bars
-    # counted from each session's open (chart_feed.build_3h). No signals.
-    {'code': '3H', 'prefix': '', 'label': '3H', 'name': '3-hour', 'bar': '3-hour bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_3h', 'enabled': True, 'hours': 3},
+    # 2H (user, 2026-12-11: chart only, "Drop-down under 1H"; signals
+    # 2026-12-12 to 2026-12-16, then moved to 3H; asked, "Keep 2H as chart"):
+    # built each hourly run from the 1H feed in bars counted from each
+    # session's open (chart_feed.build_2h). No signals: its h2_ columns,
+    # h2_fires.json and main._compute_2h_state are gone.
+    {'code': '2H', 'prefix': '', 'label': '2H', 'name': '2-hour', 'bar': '2-hour bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_2h', 'enabled': True, 'hours': 2},
+    # 3H (user, 2026-12-16: "at a 3-hour time frame", chart only; the same day
+    # "give the privileges of 2h to 3h signals and all"; asked, "Move to 3H"):
+    # built each hourly run from the 1H feed in 3-hour bars counted from each
+    # session's open (chart_feed.build_3h, main.py _compute_3h_state). The
+    # app's intraday signal timeframe (SIGNAL_TF_INTRADAY).
+    {'code': '3H', 'prefix': 'h3_', 'label': '3H', 'name': '3-hour', 'bar': '3-hour bars', 'bar_short': '25-bar',
+     'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_3h', 'enabled': True, 'hours': 3},
     {'code': 'D', 'prefix': '', 'label': 'Daily', 'name': 'Daily', 'bar': 'days', 'bar_short': '25-day',
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
     {'code': 'M', 'prefix': '', 'label': 'Monthly', 'name': 'Monthly', 'bar': 'months', 'bar_short': '25-month',
@@ -523,10 +529,11 @@ ENABLED_TIMEFRAMES = _TF['enabled']
 # Every consumer that loops over signal timeframes (column emission, context
 # modifiers, the ledger, the backtest) reads TIMEFRAMES rather than restating it.
 TIMEFRAMES = _TF['signal']
-# The signal timeframes the app shows, fast to slow (2H and D since 2026-12-12).
+# The signal timeframes the app shows, fast to slow (3H and D since 2026-12-16;
+# 2H and D from 2026-12-12).
 SHOWN_SIGNAL_TFS = _TF['shown_signal']
 # The app's intraday signal timeframe: its alerts, setups, entries and trend
-# read (2H since 2026-12-12; 1H before). Every module that meant "the hourly
+# read (3H since 2026-12-16; 2H from 2026-12-12; 1H before). Every module that meant "the hourly
 # signal chart" reads this, not a literal.
 SIGNAL_TF_INTRADAY = next(t['code'] for t in ENABLED_TIMEFRAMES
                           if t['code'] in SHOWN_SIGNAL_TFS and t['intraday'])
@@ -631,8 +638,9 @@ OUTPUT_COLUMNS = [
     # ── 1H (B1/S1 only, see TIMEFRAMES; hidden in the app since 2026-12-12).
     # m30_ and h4_ went 2026-11-11. ──
     *_tf_signal_columns('h1_'),
-    # ── 2H (B1/S1 only, the app's intraday signals since 2026-12-12) ──
-    *_tf_signal_columns('h2_'),
+    # ── 3H (B1/S1 only, the app's intraday signals since 2026-12-16; 2H's
+    # h2_ columns, 2026-12-12 to 2026-12-16, went with it) ──
+    *_tf_signal_columns('h3_'),
     'pct_1d', 'pct_1w', 'pct_1m', 'pct_1y',
     'neutral_oscillation', 'ma_fast_cross_count', 'new_trend_flag',
     'key_level_price', 'key_level_type', 'key_level_date',

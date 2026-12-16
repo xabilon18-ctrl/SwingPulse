@@ -470,9 +470,10 @@ def _frame_nh(df_1h: pd.DataFrame, hours: int) -> pd.DataFrame:
 
 
 def build_2h(cache_dir: str, ticker: str) -> dict | None:
-    """2H chart (back 2026-12-11, chart only): build_1h's feed in
-    session-anchored 2-hour bars, EXACT 50/250/500, CARRY_MONTHS_2H of
-    calendar, capped so MA500 is warm at the left edge, with its forming bar."""
+    """2H chart (back 2026-12-11; chart only again since 2026-12-16, when its
+    signals moved to 3H): build_1h's feed in session-anchored 2-hour bars,
+    EXACT 50/250/500, CARRY_MONTHS_2H of calendar, capped so MA500 is warm at
+    the left edge, with its forming bar."""
     df_1h = load_1h(ticker)
     if df_1h is None or df_1h.empty:
         return None
@@ -486,16 +487,17 @@ def build_2h(cache_dir: str, ticker: str) -> dict | None:
     n_carry = int((frame.index > cutoff).sum()) or len(frame)
     warm_cap = len(frame) - max(periods)
     bars = min(n_carry, BARS_BY_TF['2H'], max(warm_cap, 1))
-    # The app's intraday signal chart since 2026-12-12: its trend context
-    # (workflow B1/S1, setups, entries) is read here, as 1H's was.
-    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars, context_tf='2H'), df_1h, frame, 2)
+    # No trend context since 2026-12-16: 2H's alerts, setups and trend read
+    # moved to 3H (SIGNAL_TF_INTRADAY).
+    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars), df_1h, frame, 2)
 
 
 def build_3h(cache_dir: str, ticker: str) -> dict | None:
-    """3H chart (2026-12-16, chart only): build_1h's feed in session-anchored
-    3-hour bars, EXACT 50/250/500, CARRY_MONTHS_3H of calendar, capped so
-    MA500 is warm at the left edge, with its forming bar. No trend context:
-    2H stays the intraday signal timeframe."""
+    """3H chart (2026-12-16): build_1h's feed in session-anchored 3-hour bars,
+    EXACT 50/250/500, CARRY_MONTHS_3H of calendar, capped so MA500 is warm at
+    the left edge, with its forming bar. The app's intraday signal chart since
+    later on 2026-12-16 (user: "give the privileges of 2h to 3h"): its trend
+    context (workflow B1/S1, setups, entries) is read here, as 2H's was."""
     df_1h = load_1h(ticker)
     if df_1h is None or df_1h.empty:
         return None
@@ -509,7 +511,7 @@ def build_3h(cache_dir: str, ticker: str) -> dict | None:
     n_carry = int((frame.index > cutoff).sum()) or len(frame)
     warm_cap = len(frame) - max(periods)
     bars = min(n_carry, BARS_BY_TF['3H'], max(warm_cap, 1))
-    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars), df_1h, frame, 3)
+    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars, context_tf='3H'), df_1h, frame, 3)
 
 
 def _read_daily(cache_dir: str, ticker: str) -> pd.DataFrame | None:
@@ -827,7 +829,7 @@ def _write_gz(path: str, payload: dict) -> None:
 # XM_HOLD is in bars of the chart: one hour on 30m (2 bars) and 1H (1 bar);
 # on 4H one bar is the shortest hold there is (XM_HOLD_BY_TF).
 XM_REARM, XM_HOLD = 0.5, 2
-XM_HOLD_BY_TF = {'15m': 4, '30m': 2, '1H': 1, '2H': 1}
+XM_HOLD_BY_TF = {'15m': 4, '30m': 2, '1H': 1, '2H': 1, '3H': 1}
 _DAY_MS = 86_400_000
 
 
@@ -1052,7 +1054,7 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
                      max_workers: int = 8, fires_path: str | None = None,
                      d_fires_path: str | None = None,
                      h1_fires_path: str | None = None,
-                     h2_fires_path: str | None = None) -> dict:
+                     h3_fires_path: str | None = None) -> dict:
     """Write chart/<tf>/<chunk>.json bundles + chart/index.json.
 
     ticker_map — instrument display name -> yfinance ticker.
@@ -1115,9 +1117,10 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
     # (m30_fires.json) is accepted and ignored so older callers keep working.
     hourly_events: dict[str, dict] = {}
 
-    # The intraday signal chart's markers (2H since 2026-12-12, 1H before) use
-    # the exact fires computed by the signal worker (h2_fires.json).
-    intraday_fires_path = {'1H': h1_fires_path, '2H': h2_fires_path}.get(SIGNAL_TF_INTRADAY)
+    # The intraday signal chart's markers (3H since 2026-12-16, 2H from
+    # 2026-12-12, 1H before) use the exact fires computed by the signal worker
+    # (h3_fires.json).
+    intraday_fires_path = {'1H': h1_fires_path, '3H': h3_fires_path}.get(SIGNAL_TF_INTRADAY)
     try:
         fires = {}
         if intraday_fires_path and os.path.exists(intraday_fires_path):
@@ -1136,7 +1139,7 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
         positions = {t: i for i, t in enumerate(bundle['t'])}
         bundle['sg'] = [[positions[e['at']], e['code']] for e in bundle.get('context', {}).get('events', []) if e['at'] in positions]
     # The "B1 / S1 · 2 sessions" filter reads the intraday signal chart (1H
-    # since 4H went 2026-11-04, 2H since 2026-12-12): the latest workflow
+    # since 4H went 2026-11-04, 2H from 2026-12-12, 3H since 2026-12-16): the latest workflow
     # B1/S1 (completed close across its MA500) on its last two trading dates,
     # the same events the Alerts tab lists. It replaces the fires' `s` from
     # the marker pass.
@@ -1164,7 +1167,7 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
             with open(d_fires_path) as fh:
                 d_fires = json.load(fh)
         # The intraday signal timeframe + Daily (30m removed 2026-11-11; 2H
-        # in place of 1H since 2026-12-12).
+        # in place of 1H from 2026-12-12, 3H in place of 2H since 2026-12-16).
         alerts = build_alerts({tf: built.get(tf, {}) for tf in SIGNAL_CHART_TFS}, d_fires)
         alerts.update(workflow_alerts(built))
         _write_gz(os.path.join(output_dir, 'alerts.json'), alerts)

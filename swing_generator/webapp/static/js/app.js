@@ -92,9 +92,10 @@
   }
   const INTRADAY_TFS = new Set(SP_TF_TABLE.filter(t => t.intraday).map(t => t.code));
   // The intraday signal timeframe: its B1/S1, setups, entries, alerts and
-  // Watchlist reads (config.SIGNAL_TF_INTRADAY). 2H since 2026-12-12 (user:
-  // "hide 1h on the app ... And the signals move to 2h"); 1H is still
-  // computed but not in the app's table.
+  // Watchlist reads (config.SIGNAL_TF_INTRADAY). 3H since 2026-12-16 (user:
+  // "give the privileges of 2h to 3h signals and all"; 2H stays a chart);
+  // 2H from 2026-12-12 (user: "hide 1h on the app ... And the signals move to
+  // 2h"); 1H is still computed but not in the app's table.
   const SIGNAL_TF = SPTrendContext.SIGNAL_TF, SIGNAL_PREFIX = SPTrendContext.SIGNAL_PREFIX;
   // 30m added 2026-09-29; 1H back 09-27, 4H back 09-29
   let aiSet = new Set();     // instruments with AI exposure
@@ -1286,10 +1287,11 @@
   // In memory only; cleared when Edit list closes.
   const wlSel = new Set();
   try { Object.assign(wlUi, JSON.parse(localStorage.getItem('swingpulse-wl-ui') || '{}')); } catch (_) {}
-  // DAILY | 2H SWITCH (user, 2026-12-14: "Watchlist too, and drop the All
-  // view"): which timeframe the signal filters read. The 2H-only filters are
-  // offered in 2H mode only.
-  if (wlUi.ttf === '30m' || wlUi.ttf === '1H') wlUi.ttf = SIGNAL_TF;
+  // DAILY | SIGNAL_TF SWITCH (user, 2026-12-14: "Watchlist too, and drop the
+  // All view"; 3H since 2026-12-16): which timeframe the signal filters read.
+  // The intraday-only filters are offered in that mode only. A saved 2H (the
+  // signal timeframe 2026-12-12 to 2026-12-16) opens on SIGNAL_TF.
+  if (wlUi.ttf === '30m' || wlUi.ttf === '1H' || wlUi.ttf === '2H') wlUi.ttf = SIGNAL_TF;
   if (wlUi.ttf !== 'D' && wlUi.ttf !== SIGNAL_TF) wlUi.ttf = 'D';
   const WL_INTRADAY_SCOPES = new Set(['watch', 'm15sig', 'dxpre', 'dxafter']);
   const wlScopeOk = sc => wlUi.ttf !== 'D' || !WL_INTRADAY_SCOPES.has(sc);
@@ -2119,7 +2121,7 @@
         ranked = true;
       }
       if (WL_EV_KEY[scope]) {
-        // 2H B1/S1 (1H's until 2026-12-12, 4H's until 2026-11-04) or a 2H mark at a Daily MA on the last two trading dates,
+        // SIGNAL_TF B1/S1 (3H since 2026-12-16, 2H's until then, 1H's until 2026-12-12, 4H's until 2026-11-04) or its mark at a Daily MA on the last two trading dates,
         // from the chart index (`events_by_tf`, the marks the chart draws).
         const ev = idx.events_by_tf && idx.events_by_tf[SIGNAL_TF];
         const k = WL_EV_KEY[scope];
@@ -2147,7 +2149,7 @@
       rows = keyed.map(([d]) => d);
       ranked = true;
     }
-    // Signal scopes read the timeframe on the Daily | 2H switch.
+    // Signal scopes read the timeframe on the Daily | SIGNAL_TF switch.
     if (['today', 'signal', 'buy', 'sell', 'watch'].includes(scope)) rows = withTf(sigTf, () => {
       switch (scope) {
         case 'today':  return rows.filter(firedOnLatestBar);
@@ -3045,14 +3047,15 @@
   // 30m and Daily only since 2026-09-30 (user: "only leave them if they are for
   // the 30 min ... and the daily as well, but for all others they go").
   // Daily and 1H since 4H was removed (2026-11-04).
-  // 2H and Daily since 1H was hidden (2026-12-12).
+  // 2H and Daily since 1H was hidden (2026-12-12); 3H and Daily since 3H took
+  // 2H's signals (2026-12-16).
   const AL_TFS = [SIGNAL_TF, 'D'];
   const AL_LINE_TFS = [SIGNAL_TF, 'D'];
   const alUi = { cluster: 'all', scope: 'mine', tf: 'D', kind: 'all', more: 0, main: 'all', relation: 'all' };
   try { Object.assign(alUi, JSON.parse(localStorage.getItem('swingpulse-al-ui') || '{}')); } catch (_) {}
-  if (['30m', '4H', '1H'].includes(alUi.tf)) alUi.tf = SIGNAL_TF;
+  if (['30m', '4H', '1H', '2H'].includes(alUi.tf)) alUi.tf = SIGNAL_TF;
   alUi.more = 0;
-  // DAILY | 2H SWITCH (user, 2026-12-14): the whole tab is one timeframe;
+  // DAILY | SIGNAL_TF SWITCH (user, 2026-12-14): the whole tab is one timeframe;
   // the "All" view is gone, so a saved 'all' opens on Daily.
   const alTfOk = () => { if (!AL_TFS.includes(alUi.tf)) alUi.tf = 'D'; };
   alTfOk();   // a saved 15m/1H/4H chip would otherwise match nothing
@@ -3839,6 +3842,9 @@
     const _savedChartTf = migrateTf(localStorage.getItem('swingpulse-chart-tf'));
     // A saved timeframe that no longer exists (4H/3D/W/10m) opens on Daily.
     if (SIGNAL_TFS.has(_savedTf)) tfPrefs.signals = _savedTf;
+    // A saved 2H signal choice (2H held the signals 2026-12-12 to 2026-12-16)
+    // follows them to SIGNAL_TF; a saved 2H CHART stays on 2H, still a chart.
+    else if (_savedTf === '2H' && !SIGNAL_TFS.has('2H')) tfPrefs.signals = SIGNAL_TF;
     const chartTfOk = tf => tabTfs('charts').includes(tf);
     tfPrefs.charts = chartTfOk(_savedChartTf) ? _savedChartTf : (chartTfOk(_savedTf) ? _savedTf : 'D');
     localStorage.setItem('swingpulse-tf', tfPrefs.signals);
@@ -11203,9 +11209,10 @@
     return out;
   }
   // 2H's forming bar follows the price since 2H took 1H's signals (user,
-  // 2026-12-12: "keep the 2h active bar updated").
-  // 3H's too (user, 2026-12-16, asked: "Yes, follow live").
-  const LIVE_CHART_TFS = new Set(['1H', SIGNAL_TF, '3H', 'D', 'M', 'Y']);
+  // 2026-12-12: "keep the 2h active bar updated"), and still does as a chart
+  // only (2026-12-16). 3H's too (user, 2026-12-16, asked: "Yes, follow live").
+  // Named, not SIGNAL_TF: moving the signals must not stop a chart following.
+  const LIVE_CHART_TFS = new Set(['1H', '2H', '3H', 'D', 'M', 'Y']);
   // Redraw the charts in view after a live price (chartPaintLive). Not one a
   // finger or the mouse is on: a pan or a drag is not cut short by a
   // repaint; it is redrawn on the next poll.

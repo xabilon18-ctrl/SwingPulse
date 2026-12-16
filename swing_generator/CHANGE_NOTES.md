@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-16 (15:45 SAST) SIGNALS MOVE TO 3H; 2H A CHART ONLY. app.js v741, trend-context.js v7.
+User: "give the privileges of 2h to 3h signals and all". Answers to the questions asked first: "Move to 3H" (3H is
+the one intraday signal timeframe; 2H keeps none), "Keep 2H as chart" (still in the menu, not hidden like 1H),
+a 3H signal lasts "72 hours" (`config.SIGNAL_LIVE_HOURS['h3_']`, 24 3H bars, the bar count 2H's 48 hours had),
+drawings that live only on 2H are left there ("Leave on 2H"), not copied to 3H.
+- Engine: the 3H row of `config.TIMEFRAME_TABLE` has `signals`, prefix `h3_`; 2H has `signals: False`, no prefix.
+  `main._compute_3h_state` (was `_compute_2h_state`) runs the intraday engine on `_frame_3h` (1H bars in 3-hour
+  buckets from each session's open, finished bars only, the bars `chart_feed.build_3h` draws);
+  `SIGNAL_LOOKBACK_3H` 40 (2H had 60: the same ~17 sessions); writes `h3_fires.json` (no `h2_fires.json`); the
+  `h2_` columns are gone from `OUTPUT_COLUMNS`; row caches drop their `h2_fp` / `h2_state`. Golden pins 3H in
+  2H's place (Daily and 1H frames byte-identical).
+- Feed: `SIGNAL_TF_INTRADAY` is '3H' (derived from the table): B1/S1 markers, `events_by_tf`, workflow context,
+  setups, entries and alerts are on 3H (`build_3h` has `context_tf='3H'`, `build_2h` none). On the live data of
+  16 Dec, 3H charts covered 885 of 887 instruments.
+- App: Alerts, Watchlist switch, setup cards and trend reads say 3H (all from `SIGNAL_TF`). A saved 2H Watchlist
+  switch, Alerts chip or signal timeframe choice opens on 3H; a saved 2H chart stays on 2H. `LIVE_CHART_TFS`
+  names 1H, 2H, 3H, D, M, Y (it read `SIGNAL_TF`, which would have stopped 2H's live bar).
+- Unchanged: ladders (2H and 3H both take the hourly Yearly split; alerts read the 1H tiers), 1H (hidden, still
+  computed). Confidence on 3H is the fixed intraday 'standard' (no 3H tier in `confidence_map.json`).
+- Release checks: `validate_hourly_release.py` / `validate_workflow_release.py` expect 3H signals, 2H chart only.
+
 2026-12-16 (15:25 SAST) REVERTED: CHART MA50 / MA250 / MA500 BACK TO SLOPE COLOURS. app.js v740, style.css v504.
 User: "Reverse back", right after the all-black change below went out (#362). The three lines are again near-black
 rising and red falling (`--reel-ma-up` / `--sell`); `--reel-ma-main` is removed. Versions bumped forward, not back,
