@@ -67,7 +67,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
 | `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence; **hidden in the app since 2026-12-12** (still computed: `h1_` columns, `h1_fires.json`, its chart is built) | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
-| `2H` | none (chart only again since 2026-12-16; it held the signals 2026-12-12 to 2026-12-16): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | — | `chart_feed.build_2h`, every hourly run |
+| `2H` | none; **hidden in the app since 2026-12-16** ("don't delete it": its chart is still built every run; it held the signals 2026-12-12 to 2026-12-16): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | — | `chart_feed.build_2h`, every hourly run |
 | `3H` | B1/S1, **the app's intraday signal timeframe** since 2026-12-16 (`config.SIGNAL_TF_INTRADAY`): alerts, setups, trend read, chart markers; 72-hour signal lifetime. The 1H feed in 3-hour bars counted from each session's open, 50/250/500, a live forming bar. Listed after 2H | `h3_` | `main._compute_3h_state`; chart `chart_feed.build_3h`, every hourly run |
 | `D`  | full B1–S4 set | *(none)* | `main.py`; chart `chart_feed.build_daily` |
 | `W`  | none; no chart and no table row (removed 2026-11-16). Built only for the Watchlist strip's Week row (`activity/W.json`) | — | `tools/publish_htf.py` (`publish-htf.yml`, Mondays) |
@@ -89,7 +89,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   chart only on 2026-12-11 (user asked by name; it had been removed on
   2026-11-02 and 2026-11-20) and took 1H's signals on 2026-12-12. 3H was
   added as a chart only on 2026-12-16 and took 2H's signals the same day
-  (2H a chart only since). The 5m download
+  (2H a chart only since, and hidden in the app the same day). The 5m download
   stays for `quotes.json` and the currency indices. Their old R2 folders are
   deleted by `publish.prune_retired_chart_folders`.
 - **Finished bars only.** No timeframe is computed on a bar whose session is
