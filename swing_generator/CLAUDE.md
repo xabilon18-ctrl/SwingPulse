@@ -66,8 +66,9 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
-| `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
-| `2H` | none (chart only, back 2026-12-11): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a forming bar. Listed straight after 1H in the chart's timeframe menu and ‹ › | — | `chart_feed.build_2h`, every hourly run |
+| `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence; **hidden in the app since 2026-12-12** (still computed: `h1_` columns, `h1_fires.json`, its chart is built) | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
+| `2H` | B1/S1, **the app's intraday signal timeframe** since 2026-12-12 (`config.SIGNAL_TF_INTRADAY`): alerts, setups, trend read, chart markers; 48-hour signal lifetime. The 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | `h2_` | `main._compute_2h_state`; chart `chart_feed.build_2h`, every hourly run |
+| `3H` | none (chart only, 2026-12-16): the 1H feed in 3-hour bars counted from each session's open, 50/250/500, a live forming bar. Listed after 2H | — | `chart_feed.build_3h`, every hourly run |
 | `D`  | full B1–S4 set | *(none)* | `main.py`; chart `chart_feed.build_daily` |
 | `W`  | none; no chart and no table row (removed 2026-11-16). Built only for the Watchlist strip's Week row (`activity/W.json`) | — | `tools/publish_htf.py` (`publish-htf.yml`, Mondays) |
 | `M`  | none (chart only): closed months, plus the month in progress as a live forming candle (2026-11-26) | — | `tools/publish_htf.py` (`publish-htf.yml`, 3rd–5th of the month); the month in progress from every hourly run (`chart_feed.forming_feed` → `chart/M/forming.json`) |
@@ -86,7 +87,8 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 - **Removed, and not to be brought back unless the user asks by name:**
   5m/10m/15m/30m/4H/12H/3D charts and 30m/4H signals. 2H came back as a
   chart only on 2026-12-11 (user asked by name; it had been removed on
-  2026-11-02 and 2026-11-20). The 5m download
+  2026-11-02 and 2026-11-20) and took 1H's signals on 2026-12-12. 3H was
+  added as a chart only on 2026-12-16. The 5m download
   stays for `quotes.json` and the currency indices. Their old R2 folders are
   deleted by `publish.prune_retired_chart_folders`.
 - **Finished bars only.** No timeframe is computed on a bar whose session is
@@ -96,13 +98,13 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   **Display exceptions (charts only; no signal, alert or ledger reads them):**
   the Daily chart's last bar is today's bar in progress (`build_daily` reads
   the cache, which keeps the raw bar); 1H carries the forming hour
-  (`chart_feed._attach_forming`); Monthly and Yearly the month and year in
+  (`chart_feed._attach_forming`), and so do 2H and 3H; Monthly and Yearly the month and year in
   progress (user, 2026-11-26: "Yes monthly can also show progress"):
   `chart_feed.forming_feed` writes them, with the period before (`prev`), to
   `chart/M|Y/forming.json` every hourly run from the Daily bundles, and
   `app.js reelWithFeedForming` puts them on the M/Y chunks (Yearly keeps its
-  own `yearly_bundle` copy when that is newer). On screen, all four follow
-  the live price every 30s (user, 2026-11-23: "price feed changes must happen
+  own `yearly_bundle` copy when that is newer). On screen, they all follow
+  the live price every 30s (`LIVE_CHART_TFS`: 1H, 2H, 3H, D, M, Y) (user, 2026-11-23: "price feed changes must happen
   on open chart"; `app.js reelDisplayBundle`, `reelLiveLastBar`,
   `LIVE_CHART_TFS`, 25% band). Do not extend this to another timeframe
   without the user asking.
@@ -119,7 +121,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   `python3 backtest.py --since 2016-01-01`, then shifted ±1 by
   `config.CONTEXT_RULES` in `main.apply_context_confidence` (reason in
   `confidence_context`). **Re-run the backtest after any signal-rule change.**
-- Column prefix: Daily has none, 1H is `h1_`. In `app.js`, `f(field)` adds the
+- Column prefix: Daily has none, 1H is `h1_`, 2H is `h2_`. In `app.js`, `f(field)` adds the
   active prefix: pass the UNPREFIXED name (`f('volume_spike_flag')`); an
   already-prefixed name double-prefixes and silently reads `undefined`.
 
