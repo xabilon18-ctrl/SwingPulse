@@ -11080,7 +11080,7 @@
     const scope = reelGridScope(item);
     return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, slots, getDivision: code => {
       const d = reelGridDivision(code, scope);
-      if (['Q', 'H', 'M9'].includes(d.code) && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
+      if (['Q', 'H', 'Y', 'M9'].includes(d.code) && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
       // Term fourths: Daily only (user, 2026-11-04).
       if (d.code === 'T' && code === 'D' && chartPreferences.fourths(code, scope)) return { ...d, fourths: true };
       return d;
@@ -11927,11 +11927,13 @@
     // The switch first; strength and colour appear only once it is on (user,
     // 2026-09-27: "a matter of on and off, then adjust if on").
     // Quarter thirds (user, 2026-11-02): an on/off switch under the Q grid,
-    // under 9M and under H (2026-12-16: "divide 9 months into 3 ... 3 months
-    // each"; "divide the half time grid into 3 ... 2 months" each).
+    // under 9M, H and Y (2026-12-16: "divide 9 months into 3 ... 3 months
+    // each"; "divide the half time grid into 3 ... 2 months" each; "the
+    // yearly time grid ... 4, 8, 12").
     const thirdsOn = chartPreferences.thirds(timeframe, scope);
     const THIRDS_TEXT = { Q: 'Split each quarter into 3<em>two light lines per quarter</em>',
       H: 'Split each half-year into 3<em>light lines at months 2 and 4</em>',
+      Y: 'Split each year into 3<em>light lines at months 4 and 8</em>',
       M9: 'Split each 9 months into 3<em>light lines at months 3 and 6</em>' };
     const thirdsText = THIRDS_TEXT[reelGridDivision(timeframe, scope).code];
     const thirds = !thirdsText ? ''

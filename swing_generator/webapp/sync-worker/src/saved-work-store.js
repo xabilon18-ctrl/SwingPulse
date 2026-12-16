@@ -8,7 +8,7 @@ function grids(value, field) {
     if (!/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf) || !object(row) || !['M', 'Q', 'H', 'M9', 'Y', 'T2', 'T', 'Y10', 'Y20', 'Y40', 'Y50', 'Y80', 'Y100', 'Y160'].includes(row.division)) continue;
     if (!Number.isFinite(row.modifiedAt) || row.modifiedAt < 0) continue;
     out[tf] = { division: row.division, modifiedAt: row.modifiedAt };
-    if (row.thirds === true) out[tf].thirds = true;  // Q (2026-11-02), H or 9M (2026-12-16) grid split into thirds
+    if (row.thirds === true) out[tf].thirds = true;  // Q (2026-11-02), H, Y or 9M (2026-12-16) grid split into thirds
     if (row.fourths === true) out[tf].fourths = true;  // T grid split into its four years (2026-11-04)
   }
   return out;
