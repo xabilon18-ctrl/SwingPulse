@@ -185,6 +185,7 @@ jobs:
           node swing_generator/tests/app_smoke.cjs
           node swing_generator/tests/saved_work_browser.cjs
           node swing_generator/tests/ipad_workspace.cjs
+          node swing_generator/tests/view_copy_browser.cjs
           # desktop_workspace prints its screenshots as base64 lines for the
           # old review workflow; keep them out of the log (pipefail keeps the
           # test's own exit status).
