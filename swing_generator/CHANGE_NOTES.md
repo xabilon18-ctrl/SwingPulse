@@ -7,6 +7,25 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-18 3H CLUSTER EMAIL ALERT. tools/cluster_alert.py, config CLUSTER_ALERT_*, publish.yml step
+"Email 3H cluster alert", anthropic==2.22.0. User: "build the cluster email alert on live 3H data". Asked first:
+chart markers only (h3_fires.json, the B1/S1 drawn on the 3H chart), "4 or more" on the same closed 3H bar,
+"Everything" (every instrument group), and the reason from the data plus a Claude news lookup.
+- After each hourly run, every (bar, code) with CLUSTER_ALERT_MIN+ instruments on a bar opened in the last
+  CLUSTER_ALERT_LOOKBACK_HOURS (9) is a cluster. Clusters not sent before go into ONE email per run: each
+  instrument with its group, the bar's close and move (main._frame_3h, the frame the signal read); the reason from
+  the data (the currency the pairs share and which way it went, at least 75% one way; groups; a sector held by at
+  least half); then a Claude web search (claude-opus-5-5, effort medium, web_search_20260318, server-side refusal
+  fallbacks "default") for the news during that bar, told to write "No cause found" rather than guess, with its
+  cited sources. Bar times in the email are SAST.
+- Sent clusters are kept on R2 `cluster_alerts.json` (14 days). A state read failure sends anyway; the 9-hour
+  window bounds what could repeat. A failed email is not recorded, so the next run tries again.
+- Secrets: GMAIL_USER + GMAIL_APP_PASSWORD (+ optional ALERT_EMAIL_TO), ANTHROPIC_API_KEY. A missing one skips
+  only its own part; the step is continue-on-error with a 10-minute cap.
+- Frequency measured on the published 3H chart markers, Dec 2025 to 18 Dec 2026: 380 clusters of 4+ on 197 days,
+  most of them US shares on the US-open bar. Gold+silver on 28 Sep 2026 02:00 SAST were 2, below the threshold.
+- Test: `tests/cluster_alert_test.py`.
+
 2026-12-16 (latest) YEAR GRID SPLIT INTO 3. app.js v743, chart-preferences.js v20, grid-geometry.js v26.
 User: "for the yearly time grid, let's divide that into 3 as well, which is 4, 8, 12, 4 months." The split-into-3
 switch (`thirds` on the grid row) now also shows under the Year (`Y`) grid: light, unlabelled lines at months 4

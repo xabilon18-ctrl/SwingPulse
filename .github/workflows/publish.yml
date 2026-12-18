@@ -224,6 +224,27 @@ jobs:
             echo "(SYNC_SECRET not set — skipping push fan-out)"
           fi
 
+      # ── 7-bis. 3H cluster email alert (2026-12-18) ───────────────────────
+      # 4+ instruments with the same 3H B1/S1 chart marker on the same closed
+      # bar -> one email per run with the instruments, the reason from the
+      # data and a Claude news lookup (tools/cluster_alert.py). Each secret
+      # that is missing skips only its own part. continue-on-error and the
+      # 10-minute cap: the alert must never fail or hold up the publish.
+      - name: Email 3H cluster alert
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cd swing_generator
+          python3 tools/cluster_alert.py
+
       # ── 8. Show run summary ───────────────────────────────────────────────
       - name: Done
         run: echo "SwingPulse updated at $(date -u '+%Y-%m-%d %H:%M UTC')"

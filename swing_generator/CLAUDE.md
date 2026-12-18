@@ -142,6 +142,12 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   runs the live checks against it; only if they pass does it deploy the sync
   and cron Workers and the production Pages project, then checks the live app
   again. The preview reads the same R2 data and Workers as production.
+- **3H cluster email alert:** the step after the push fan-out runs
+  `tools/cluster_alert.py`: `config.CLUSTER_ALERT_MIN`+ instruments with the
+  same 3H chart marker on the same closed bar → one email per run, with the
+  reason from the data and a Claude news lookup. Secrets `GMAIL_USER`,
+  `GMAIL_APP_PASSWORD`, `ALERT_EMAIL_TO` (optional), `ANTHROPIC_API_KEY`;
+  sent-state on R2 `cluster_alerts.json`.
 - **Weekly/Monthly charts:** `publish-htf.yml`. **Watchdog:** `publish-watchdog.yml`.
 - Stale banner: the app flags `now - summary.fetched_at > 32h`.
 - A failed run sets `status.json` on R2 to `state: 'failed'` and pushes a
