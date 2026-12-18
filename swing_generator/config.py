@@ -102,6 +102,19 @@ FIFTEEN_MIN_SIGNAL_LIVE_HOURS = 24
 # hours"): 72 hours, the same 24 bars as 2H's 48 hours had while it held the
 # signals (2026-12-12 to 2026-12-16).
 SIGNAL_LIVE_HOURS = {'h1_': FIFTEEN_MIN_SIGNAL_LIVE_HOURS, 'h3_': 72}
+# 3H cluster email alert (tools/cluster_alert.py; user, 2026-12-18: "build the
+# cluster email alert on live 3H data"). A cluster is CLUSTER_ALERT_MIN or more
+# instruments whose 3H chart marker (h3_fires.json, the B1/S1 drawn on the 3H
+# chart) has the same code on the same closed 3H bar. User's choices that day:
+# chart markers only, "4 or more", "Everything" (every instrument group), and
+# the reason from the data plus a Claude news lookup. CLUSTER_ALERT_GROUPS is a
+# set of Instruments.txt groups to keep, or None for every instrument. Bars
+# that opened more than CLUSTER_ALERT_LOOKBACK_HOURS ago are never alerted, so
+# a first run or a lost state file cannot replay old clusters.
+CLUSTER_ALERT_MIN            = 4
+CLUSTER_ALERT_GROUPS         = None
+CLUSTER_ALERT_LOOKBACK_HOURS = 9
+CLUSTER_ALERT_MODEL          = 'claude-opus-5-5'
 # 30m bars are RESAMPLED from the 5m download (2026-09-29, user: "replace 15
 # with 30m" — 15m had replaced 5m on 2026-09-25). Six 5m bars make one 30m bar.
 # A session opening on a quarter hour (xx:15/xx:45) starts with a short bar.
