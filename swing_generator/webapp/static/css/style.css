@@ -2879,7 +2879,8 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
    over candles without hiding them; no triangle. */
 .sg-lbl { font-weight: 800; letter-spacing: .01em; paint-order: stroke; stroke: var(--bg-card, #fff); stroke-opacity: .75;
   stroke-width: 2px; stroke-linejoin: round; pointer-events: none; }
-.sg-lbl.buy { fill: var(--buy); } .sg-lbl.sell { fill: var(--sell); }
+/* Black for buys and sells alike (user, 2026-12-18, as in their picture). */
+.sg-lbl.buy, .sg-lbl.sell { fill: #111; }
 /* MA under the signal code in narrow badges (app.js sigStack) */
 .trs-sig-badge .sig-ma, .notif-sig .sig-ma { display: block; font-size: .5rem; font-weight: 600; opacity: .8; letter-spacing: 0; }
 .trs-sig-badge.sig-p1 { background: rgba(99,102,241,.18); color: #a78bfa; }

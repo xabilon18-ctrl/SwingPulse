@@ -6937,8 +6937,9 @@
   //     markers (`sg`); Daily's `sg` is that engine's already;
   //   · B2/S2: only the most recent one of them, with its age ("S2 · 2 days",
   //     "B2 · 5h"); every other code stays wherever it fired;
-  //   · the code alone in bold, green for a buy and red for a sell, just under
-  //     the candle's low (buy) or over its high (sell): no triangle, no MA name;
+  //   · the code alone in bold BLACK (user, later that day: "use the black
+  //     bold"), just under the candle's low (buy) or over its high (sell): no
+  //     triangle, no MA name;
   //   · 3H and Daily alike.
   const SG_TFS = new Set(['D', SIGNAL_TF]);
   const SG_LATEST_ONLY = new Set(['B2', 'S2']);
@@ -6965,7 +6966,9 @@
     for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     const at = new Map();
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
-    const gap = 4 / unit, fs = 12 / unit, lineH = fs * 1.15, charW = fs * 0.62;
+    // Size (user, 2026-12-18: "use the black bold same size as the example I
+    // gave you"; 27px, measured on that picture, was "Too big"): 18px.
+    const gap = 5 / unit, fs = 18 / unit, lineH = fs * 1.15, charW = fs * 0.62;
     // Not in the way (same request): a run of one code on neighbouring bars is
     // ONE label, at its first bar; a label that would cover another moves one
     // line further from the candles (up for a sell, down for a buy).
