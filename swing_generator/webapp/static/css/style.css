@@ -5319,6 +5319,29 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
   color: var(--text-muted); white-space: nowrap; }
 .fdrop-menu .fdrop-opts > button.on i { color: var(--accent); opacity: .7; }
 
+/* Alerts (2026-12-18, user: "1 filter option which a drop down. And right next
+   to it a switch 3h daily all in one line with the switch being smaller than the
+   filter"): the Filter button fills the line, the switch stays compact. */
+#pane-scanner .al-bar { flex-wrap: nowrap; gap: 8px; }
+#pane-scanner .al-fbtn { flex: 1 1 auto; min-width: 0; justify-content: flex-start; gap: 7px; height: 36px; padding: 0 10px 0 12px;
+  border-radius: 10px; font-size: .82rem; }
+#pane-scanner .al-fbtn .al-fic { flex: none; opacity: .75; }
+#pane-scanner .al-fbtn .al-flbl { flex: none; }
+#pane-scanner .al-fbtn .fdrop-chev { margin-left: auto; }
+#pane-scanner .al-tfsw { height: 28px; border-radius: 7px; }
+#pane-scanner .al-tfsw .tf-seg { padding: 0 8px; font-size: .66rem; line-height: 26px; }
+/* The menu: one section per filter group, grey and no colour in turn. */
+#alMenuFilter { width: min(300px, calc(100vw - 20px)); padding: 6px; }
+#alMenuFilter .fdrop-sec + .fdrop-sec { border-top: 0; margin-top: 4px; padding-top: 0; }
+#alMenuFilter .al-fsec { border-radius: 10px; padding: 0 0 4px; }
+#alMenuFilter .al-fsec:nth-child(odd) { background: rgba(var(--wash-rgb), .07); }
+#alMenuFilter .al-fseg { display: flex; margin: 4px 10px 4px; }
+#alMenuFilter .al-fseg .tf-seg { flex: 1; padding: 5px 6px; }
+#alMenuFilter .fdrop-opts > button.al-fsoon { color: var(--text-muted); opacity: .55; cursor: default; }
+#alMenuFilter .fdrop-opts > button.al-fsoon:hover { background: none; }
+#alMenuFilter .al-freset { padding: 6px 4px 2px; }
+#alMenuFilter .al-freset button { width: 100%; min-height: 36px; border: 1px solid var(--border); border-radius: 9px; background: none;
+  color: var(--text-secondary); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
 /* Modifiers (cluster width, Near MA "within") as one small segmented control. */
 @media (prefers-reduced-motion: reduce) { .fdrop-menu { animation: none; } }
 

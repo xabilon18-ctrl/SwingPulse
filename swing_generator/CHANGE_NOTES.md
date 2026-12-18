@@ -7,6 +7,24 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-18 ALERTS: ONE FILTER DROPDOWN + SMALL 3H | DAILY SWITCH; CHARTS FOLLOW THE FILTER. app.js v744,
+style.css v505, index.html (#alMenuFilter). User: "1 filter option which a drop down. And right next to it a switch
+3h daily all in one line with the switch being smaller than the filter. Then the drop down should group same filter
+by color using gray and no color then grey repeat", then "add the other signal clusters like b2, b3 and b4 and their
+opposites" and "the chart flows according to the filter always".
+- The four chip rows and the MA clusters pill are gone from the Alerts tab. One line: a Filter button (shows
+  "Filter · N" when N filters differ from the defaults) and beside it a smaller 3H | Daily switch (3H first).
+- The Filter menu (#alMenuFilter, body level like the Watchlist menus; app.js alMenuHtml) holds every filter in
+  sections, grey and no colour in turn: Show, Instruments (only with lists), Daily main trend, 3H trend, MA clusters
+  (with the width), Signal clusters, then Reset filters. Picks apply at once and the menu stays open.
+- Signal clusters: listed, NOT yet selectable ("next step"): B1/S1 on 3H, B1-B4 and S1-S4 on Daily (3H has
+  B1/S1 only). Their data is the next piece of work.
+- An alert opens its chart with the Alerts tab's list behind it (openChartAt(..., listSet)): a swipe moves through
+  exactly the instruments on screen, in that order; the reel bar reads "Alerts · 3H|Daily[ · filtered]" with the
+  count. Checked on live data: Daily 82 rows -> 82 charts, 3H 154 -> 154, 3H + Main up 150 -> 150.
+- Test: app_smoke (one line, switch smaller, menu sections, signal-cluster codes per switch, count, reset, the
+  reel holds the filtered list when the data has alerts).
+
 2026-12-16 (latest) YEAR GRID SPLIT INTO 3. app.js v743, chart-preferences.js v20, grid-geometry.js v26.
 User: "for the yearly time grid, let's divide that into 3 as well, which is 4, 8, 12, 4 months." The split-into-3
 switch (`thirds` on the grid row) now also shows under the Year (`Y`) grid: light, unlabelled lines at months 4

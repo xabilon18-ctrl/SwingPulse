@@ -382,6 +382,36 @@ let debugPage;
   assert.ok((await page.locator('#alertsPane').innerText()).includes('3H setups and entry detail'));
   assert.ok(!/\b4H\b/.test(await page.locator('#alertsPane').innerText()), 'Alerts never names 4H');
   assert.equal(await page.locator('[data-al-tf="30m"]').count(), 0);
+  // One line (2026-12-18): the Filter dropdown, and beside it a smaller
+  // 3H | Daily switch. Every filter lives in the dropdown's sections.
+  assert.equal(await page.locator('#alertsPane .al-chips').count(), 1, 'one filter line in Alerts');
+  const fBox = await page.locator('#alFilterBtn').boundingBox();
+  const swBox = await page.locator('#alertsPane .al-tfsw').boundingBox();
+  assert.ok(Math.abs((fBox.y + fBox.height / 2) - (swBox.y + swBox.height / 2)) < 4, 'Filter and switch on one line');
+  assert.ok(swBox.width < fBox.width && swBox.height < fBox.height, 'the switch is smaller than the Filter');
+  await page.locator('#alFilterBtn').click();
+  await page.locator('#alMenuFilter:not([hidden])').waitFor();
+  const alHeads = (await page.locator('#alMenuFilter .fdrop-hd').allInnerTexts()).map(x => x.toUpperCase());
+  for (const hd of ['SHOW', 'DAILY MAIN TREND', '3H TREND', 'MA CLUSTERS', 'SIGNAL CLUSTERS']) {
+    assert.ok(alHeads.some(x => x.startsWith(hd)), `Alerts menu has ${hd}`);
+  }
+  // Signal clusters follow the switch: B1-B4/S1-S4 on Daily, B1/S1 on 3H.
+  const alTf = await page.locator('#alertsPane .al-tfsw .on').getAttribute('data-al-tf');
+  assert.equal(await page.locator('#alMenuFilter .al-fsoon').count(), alTf === 'D' ? 8 : 2);
+  await page.locator('#alMenuFilter [data-al-main="UPTREND"]').click();
+  assert.ok((await page.locator('#alFilterBtn').innerText()).includes('Filter · 1'), 'Filter shows how many are set');
+  assert.ok(await page.locator('#alMenuFilter').isVisible(), 'the menu stays open after a pick');
+  await page.locator('#alMenuFilter [data-al-reset]').click();
+  assert.ok(!(await page.locator('#alFilterBtn').innerText()).includes('·'), 'reset clears the count');
+  await page.keyboard.press('Escape');
+  // The charts follow the filter: an alert opens with the Alerts list behind it.
+  const alNames = [...new Set(await page.locator('#alertsPane .al-row[data-al-open]').evaluateAll(xs => xs.map(x => x.dataset.alOpen)))];
+  if (alNames.length) {
+    await page.locator('#alertsPane .al-row[data-al-open]').first().click();
+    await page.waitForFunction(() => (document.getElementById('reelSimName')?.textContent || '').startsWith('Alerts'));
+    assert.equal(await page.locator('#reelSimN').innerText(), String(alNames.length), 'the reel holds the filtered Alerts list');
+    if (await page.locator('#chartFull.open').count()) await page.locator('#chartFull [data-act="chart-full-close"]').click();
+  }
   await page.locator('.nav-tab[data-tab="watchlist"]').click();
   assert.equal(await page.locator('[data-wl-ttf="30m"]').count(), 0);
   assert.equal(errors.length, 0, errors.join('\n'));
