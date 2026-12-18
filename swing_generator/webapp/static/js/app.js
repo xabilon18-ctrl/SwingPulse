@@ -6966,10 +6966,10 @@
     for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     const at = new Map();
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
-    // Size (user, 2026-12-18: "use the black bold same size as the example I
-    // gave you"; 27px, measured on that picture, was "Too big", and 18px
-    // "Smaller"): 15px.
-    const gap = 5 / unit, fs = 15 / unit, lineH = fs * 1.15, charW = fs * 0.62;
+    // Size (user, 2026-12-18: 27px, measured on their picture, was "Too big",
+    // 18px "Smaller"; then "The current size seems to be okay. But now it
+    // needs to be black"): the 12px the app already had.
+    const gap = 4 / unit, fs = 12 / unit, lineH = fs * 1.15, charW = fs * 0.62;
     // Not in the way (same request): a run of one code on neighbouring bars is
     // ONE label, at its first bar; a label that would cover another moves one
     // line further from the candles (up for a sell, down for a buy).
