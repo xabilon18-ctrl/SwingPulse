@@ -3181,9 +3181,42 @@
     return rows;
   }
 
-  function alChipRow(group, opts, cur) {
-    return opts.map(([v, lbl]) =>
-      `<button class="al-chip${cur === v ? ' on' : ''}" data-al-${group}="${v}">${lbl}</button>`).join('');
+  // ALERTS FILTER DROPDOWN (user, 2026-12-18). Every Alerts filter in one
+  // menu (#alMenuFilter, body level in #wl2Menus), one section per group;
+  // the sections alternate grey and no colour ("group same filter by color
+  // using gray and no color then grey repeat"). Options apply as tapped and
+  // the menu stays open until a tap outside.
+  const AL_DEFAULTS = { kind: 'all', scope: 'mine', main: 'all', relation: 'all', cluster: 'all' };
+  // How many filters differ from the defaults; Instruments counts only when
+  // the reader has lists (without them it is always "All").
+  function alActiveCount(hasLists) {
+    return Object.entries(AL_DEFAULTS).filter(([k, v]) => (k !== 'scope' || hasLists) && alUi[k] !== v).length;
+  }
+  // Signal clusters (user, 2026-12-18: "add the other signal clusters like
+  // b2, b3 and b4 and their opposites"): SIGNAL_TF has B1/S1 only; Daily has
+  // B1-B4 and S1-S4. Listed, not yet selectable: their data is the next step.
+  function alSignalClusterCodes() {
+    return alUi.tf === 'D' ? ['B1', 'B2', 'B3', 'B4', 'S1', 'S2', 'S3', 'S4'] : ['B1', 'S1'];
+  }
+  function alMenuHtml(hasLists, nOn) {
+    const opt = (group, v, l) => `<button type="button" role="menuitemradio" aria-checked="${alUi[group] === v}" class="${alUi[group] === v ? 'on' : ''}" data-al-${group}="${v}">${l}</button>`;
+    const sec = (hd, body, attrs = '') => `<div class="fdrop-sec al-fsec"${attrs}><div class="fdrop-hd">${hd}</div><div class="fdrop-opts">${body}</div></div>`;
+    const group = (name, opts) => opts.map(([v, l]) => opt(name, v, l)).join('');
+    const widths = [[0.25, 'Tight ¼'], [0.5, 'Medium ½'], [1, 'Wide 1']].map(([v, l]) =>
+      `<button type="button" class="tf-seg${clusterWidth === v ? ' on' : ''}" data-cluster-width="${v}" aria-pressed="${clusterWidth === v}">${l}</button>`).join('');
+    const tfName = alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
+    return [
+      sec('Show', group('kind', [['all', 'Everything'], ['sig', 'Signals & pullbacks'], ['ma', `${SIGNAL_TF} entry context`], ['lines', 'My lines']])),
+      hasLists ? sec('Instruments', group('scope', [['mine', 'My lists'], ['all', 'All instruments']])) : '',
+      sec('Daily main trend', group('main', [['all', 'All'], ['UPTREND', 'Main ▲'], ['DOWNTREND', 'Main ▼'], ['NEUTRAL', 'Unavailable']])),
+      sec(`${SIGNAL_TF} trend`, group('relation', [['all', 'All'], ['aligned', 'Aligned'], ['minor', 'Minor trend']])),
+      `<div class="fdrop-sec al-fsec" data-cluster-scope="alerts"><div class="fdrop-hd">MA clusters</div><div class="fdrop-opts">${
+        CLUSTER_OPTIONS.map(([k, l]) => `<button type="button" role="menuitemradio" aria-checked="${alUi.cluster === k}" class="${alUi.cluster === k ? 'on' : ''}" data-cluster-mode="${k}">${l}</button>`).join('')
+      }</div><div class="tf-switch al-fseg" role="group" aria-label="MA cluster width">${widths}</div></div>`,
+      sec(`Signal clusters <small>${tfName} · next step</small>`, alSignalClusterCodes().map(c =>
+        `<button type="button" class="al-fsoon" disabled aria-disabled="true">${c} clusters</button>`).join('')),
+      nOn ? `<div class="al-freset"><button type="button" data-al-reset="1">Reset filters</button></div>` : '',
+    ].join('');
   }
 
   // Shared definition across all tabs, independent of chart zoom and price scale.
@@ -3385,16 +3418,21 @@
     const shown = alUi.kind === 'lines' ? [] : ev.filter(keep);
     const lim = AL_PAGE * (1 + alUi.more);
 
+    // ONE line (user, 2026-12-18: "1 filter option which a drop down. And
+    // right next to it a switch 3h daily all in one line with the switch
+    // being smaller than the filter"): the Filter dropdown (#alMenuFilter,
+    // alMenuHtml) and the SIGNAL_TF | Daily switch.
+    const nOn = alActiveCount(hasLists);
+    const menu = document.getElementById('alMenuFilter');
+    if (menu) menu.innerHTML = alMenuHtml(hasLists, nOn);
+    const menuOpen = !!(menu && !menu.hidden);
     let h = `<div class="al-head"><h2>Alerts</h2><span>Daily main trend · ${SIGNAL_TF} setups and entry detail</span></div>
-      <div class="al-chips">
-        ${hasLists ? alChipRow('scope', [['mine', 'My lists'], ['all', 'All']], scope) + '<i class="al-sep"></i>' : ''}
-        <span class="tf-switch" role="group" aria-label="Alerts timeframe">${[['D', 'Daily'], [SIGNAL_TF, SIGNAL_TF]].map(([v, l]) =>
+      <div class="al-chips al-bar">
+        <button type="button" class="fdrop-btn al-fbtn${nOn ? ' on' : ''}${menuOpen ? ' open' : ''}" id="alFilterBtn" data-fdrop="alMenuFilter" aria-haspopup="menu" aria-expanded="${menuOpen}"><svg class="al-fic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span class="al-flbl">Filter${nOn ? ` · ${nOn}` : ''}</span><svg class="fdrop-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+        <span class="tf-switch al-tfsw" role="group" aria-label="Alerts timeframe">${[[SIGNAL_TF, SIGNAL_TF], ['D', 'Daily']].map(([v, l]) =>
           `<button type="button" class="al-chip tf-seg${alUi.tf === v ? ' on' : ''}" data-al-tf="${v}" aria-pressed="${alUi.tf === v}">${l}</button>`).join('')}</span>
       </div>
-      <div class="al-chips">${alChipRow('main', [['all', 'Main: All'], ['UPTREND', 'Main ▲'], ['DOWNTREND', 'Main ▼'], ['NEUTRAL', 'Unavailable']], alUi.main)}</div>
-      <div class="al-chips">${alChipRow('relation', [['all', `${SIGNAL_TF}: All`], ['aligned', 'Aligned'], ['minor', 'Minor trend']], alUi.relation)}</div>
-      <div class="al-chips">${alChipRow('kind', [['all', 'Everything'], ['sig', 'Signals & pullbacks'], ['ma', `${SIGNAL_TF} entry context`], ['lines', 'My lines']], alUi.kind)}</div>
-      ${clusterFilterHtml('alerts', alUi.cluster)}<div id="alLines" class="al-lines"></div>`;
+      <div id="alLines" class="al-lines"></div>`;
     if (!alertsData?.workflow_version) {
       h += `<div class="al-empty">Updated Daily and ${SIGNAL_TF} alerts arrive with the next data run.</div>`;
     } else if (alUi.kind !== 'lines' && alUi.kind !== 'ma') {
@@ -3473,6 +3511,21 @@
   (function alWire() {
     const pane = document.getElementById('pane-scanner');
     if (!pane) return;
+    // The Filter menu lives at body level, outside the pane. MA-cluster
+    // picks are handled by the shared [data-cluster-mode] listener.
+    const menu = document.getElementById('alMenuFilter');
+    if (menu) menu.addEventListener('click', e => {
+      const c = e.target.closest('[data-al-scope],[data-al-kind],[data-al-main],[data-al-relation],[data-al-reset]');
+      if (!c) return;
+      if (c.dataset.alReset) Object.assign(alUi, AL_DEFAULTS);
+      if (c.dataset.alScope) alUi.scope = c.dataset.alScope;
+      if (c.dataset.alKind) alUi.kind = c.dataset.alKind;
+      if (c.dataset.alMain) alUi.main = c.dataset.alMain;
+      if (c.dataset.alRelation) alUi.relation = c.dataset.alRelation;
+      alUi.more = 0;
+      alSaveUi();
+      renderAlerts();
+    });
     pane.addEventListener('click', e => {
       const c = e.target.closest('[data-al-scope],[data-al-tf]:not(.al-row),[data-al-kind],[data-al-more],[data-al-main],[data-al-relation]');
       if (c && !c.classList.contains('al-row')) {
@@ -3489,7 +3542,11 @@
       const r = e.target.closest('.al-row');
       if (r && r.dataset.alOpen) {
         const at = r.dataset.alAt ? r.dataset.alAt.replace(' ', 'T') : '';
-        openChartAt(r.dataset.alOpen, r.dataset.alTf, at);
+        // The charts follow the filter (user, 2026-12-18): a swipe moves
+        // through the instruments the Alerts tab shows now, in its order.
+        const names = [...new Set([...pane.querySelectorAll('.al-row[data-al-open]')].map(x => x.dataset.alOpen).filter(Boolean))];
+        const label = `Alerts · ${alUi.tf === 'D' ? 'Daily' : SIGNAL_TF}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
+        openChartAt(r.dataset.alOpen, r.dataset.alTf, at, { label, names });
       }
     });
   })();
@@ -6435,7 +6492,10 @@
   // Until 2026-10-27 the window was centred on `at` with an amber line on it;
   // user: "remove it and bring up the actual chart" — centring a recent alert
   // pushed the window past the opening frame, where no divisions are drawn.
-  async function openChartAt(name, tf, at) {
+  // listSet ({label, names}): the charts a swipe moves through. Alerts passes
+  // its filtered list (user, 2026-12-18: "the chart flows according to the
+  // filter always"); without one it is a lone chart.
+  async function openChartAt(name, tf, at, listSet) {
     for (let i = 0; i < 40 && !allData.length; i++) await new Promise(r => setTimeout(r, 250));
     if (!allData.some(d => d.instrument_name === name)) return;
     const t = String(at || '').replace('T', ' ');
@@ -6457,7 +6517,7 @@
     reel.pan.delete(name); reel.back.delete(name);
     reel.lockY.delete(name);
     reel.tzoom.delete(name);
-    openChartFor(name);
+    openChartFor(name, listSet);
   }
 
   window.SP = { openModal, wlPick, navigateToTab, shareCard, showUserPicker, hideUserPicker, openTrackRecord, closeTrackAndOpen, togglePush, toggleNotifPanel,
@@ -14590,8 +14650,9 @@
     wlModalFrom = null;
     // Whatever set this opens (the Watchlist's view, an Active sector, a
     // Market list) stays in the reel when Charts is next tapped in the tab
-    // bar, until the Watchlist's view changes. A lone chart (an alert, a
-    // details sheet) does not: the next tap goes back to the Watchlist's view.
+    // bar, until the Watchlist's view changes. A lone chart (a details sheet,
+    // a notification) does not: the next tap goes back to the Watchlist's view.
+    // An alert opens with the Alerts tab's filtered list (2026-12-18).
     reelHoldSet();
     const before = reelSetKey();
     reel.similarTo = '';

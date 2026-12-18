@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css?v=504">
+  <link rel="stylesheet" href="/static/css/style.css?v=505">
   <script>window.__BUILD_ID__ = '__BUILDSTAMP__';</script>
 </head>
 <body data-profile="__APP_PROFILE__">
@@ -350,6 +350,9 @@
       <div class="fdrop-sec"><div class="fdrop-opts" id="wl2SortOpts"></div></div>
       <div class="fdrop-sec" id="wl2MoveOpts" hidden></div>
     </div>
+    <!-- Alerts Filter (2026-12-18): every Alerts filter in one menu, filled by
+         app.js alMenuHtml(); stays open until a tap outside. -->
+    <div class="fdrop-menu" id="alMenuFilter" role="menu" aria-label="Alerts filters" hidden></div>
   </div>
 
 <!-- ===== USER PICKER ===== -->
@@ -410,7 +413,7 @@
   <script src="/static/js/modules/grid-geometry.js?v=26"></script>
   <script src="/static/js/modules/saved-work.js?v=3"></script>
   <script src="/static/js/modules/fund-moves.js?v=1"></script>
-  <script src="/static/js/app.js?v=743"></script>
+  <script src="/static/js/app.js?v=744"></script>
 </body>
 </html>
 
