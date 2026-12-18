@@ -84,4 +84,37 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(before,after)
         self.assertTrue(any(e['kind']=='after' and e['v']==100 for e in after))
 
+class SignalClusterTests(unittest.TestCase):
+    """Alerts Filter's Signal clusters (webapp/signal_clusters.py, 2026-12-18)."""
+    def bundles(self):
+        t=['2026-09-28 00:00','2026-09-28 03:00','2026-09-29 00:00','2026-10-01 00:00']
+        return {'GOLD':{'t':t,'sg':[[0,'S1'],[2,'B1']]},'SILVER':{'t':t,'sg':[[0,'S1'],[3,'B1']]},
+                'EURUSD':{'t':t,'sg':[[0,'S1']]},'USDJPY':{'t':t,'sg':[[0,'S1'],[1,'S1']]},'AAPL':{'t':t,'sg':[[0,'B1']]}}
+    def test_same_code_same_bar_with_days_to_opposite(self):
+        from datetime import datetime
+        from signal_clusters import build_signal_clusters
+        meta={'EURUSD':{'group':'Currency'},'USDJPY':{'group':'Currency'},'GOLD':{'group':'Commodity'},'SILVER':{'group':'Commodity'}}
+        out=build_signal_clusters({'3H':self.bundles()},{'3H':4},meta,datetime(2026,10,2,0,0))
+        self.assertEqual(out['min'],{'3H':4})
+        [[bar,code,why,members]]=out['tf']['3H']
+        self.assertEqual((bar,code),('2026-09-28 00:00','S1'))
+        # GOLD's next B1 one day on, SILVER's three; EURUSD and USDJPY still open (4 days so far).
+        self.assertEqual(members,[['EURUSD',4.0,1],['GOLD',1.0,0],['SILVER',3.0,0],['USDJPY',4.0,1]])
+        self.assertIn('Commodity 2',why)
+    def test_buys_run_to_next_s1_and_daily_groups_by_date(self):
+        from datetime import datetime
+        from signal_clusters import clusters_for, opposite
+        self.assertEqual([opposite(c) for c in ('B1','B3','S2','S4')],['S1','S1','B1','B1'])
+        t=['2026-01-05','2026-01-06','2026-01-09']
+        b={f'X{i}':{'t':t,'sg':[[0,'B3'],[1,'S2'],[2,'S1']]} for i in range(6)}
+        out=clusters_for(b,6,datetime(2026,1,10),True,{})
+        self.assertEqual([(c[0],c[1]) for c in out],[('2026-01-09','S1'),('2026-01-06','S2'),('2026-01-05','B3')])
+        bar,code,_,members=out[-1]
+        self.assertEqual(members[0],['X0',4.0,0])   # S2 does not end a buy's run; the S1 does
+        self.assertEqual(clusters_for(b,7,datetime(2026,1,10),True,{}),[])
+    def test_shared_currency_reason(self):
+        from signal_clusters import reason
+        meta={n:{'group':'Currency'} for n in ('USDJPY','EURJPY','GBPJPY')}
+        self.assertTrue(reason('S1',['USDJPY','EURJPY','GBPJPY'],meta).startswith('JPY stronger in 3 of 3'))
+
 if __name__=='__main__':unittest.main()

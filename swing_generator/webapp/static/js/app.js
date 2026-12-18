@@ -3051,7 +3051,7 @@
   // 2H's signals (2026-12-16).
   const AL_TFS = [SIGNAL_TF, 'D'];
   const AL_LINE_TFS = [SIGNAL_TF, 'D'];
-  const alUi = { cluster: 'all', scope: 'mine', tf: 'D', kind: 'all', more: 0, main: 'all', relation: 'all' };
+  const alUi = { cluster: 'all', scope: 'mine', tf: 'D', kind: 'all', more: 0, main: 'all', relation: 'all', sigc: '' };
   try { Object.assign(alUi, JSON.parse(localStorage.getItem('swingpulse-al-ui') || '{}')); } catch (_) {}
   if (['30m', '4H', '1H', '2H'].includes(alUi.tf)) alUi.tf = SIGNAL_TF;
   alUi.more = 0;
@@ -3059,7 +3059,7 @@
   // the "All" view is gone, so a saved 'all' opens on Daily.
   const alTfOk = () => { if (!AL_TFS.includes(alUi.tf)) alUi.tf = 'D'; };
   alTfOk();   // a saved 15m/1H/4H chip would otherwise match nothing
-  const alSaveUi = () => { try { localStorage.setItem('swingpulse-al-ui', JSON.stringify({ scope: alUi.scope, tf: alUi.tf, kind: alUi.kind, main: alUi.main, relation: alUi.relation, cluster: alUi.cluster })); } catch (_) {} };
+  const alSaveUi = () => { try { localStorage.setItem('swingpulse-al-ui', JSON.stringify({ scope: alUi.scope, tf: alUi.tf, kind: alUi.kind, main: alUi.main, relation: alUi.relation, cluster: alUi.cluster, sigc: alUi.sigc })); } catch (_) {} };
   const AL_PAGE = 120;
   const AL_TF_LBL = { [SIGNAL_TF]: SIGNAL_TF + ' setup', 'D': 'Daily' };
 
@@ -3186,17 +3186,57 @@
   // the sections alternate grey and no colour ("group same filter by color
   // using gray and no color then grey repeat"). Options apply as tapped and
   // the menu stays open until a tap outside.
-  const AL_DEFAULTS = { kind: 'all', scope: 'mine', main: 'all', relation: 'all', cluster: 'all' };
+  const AL_DEFAULTS = { kind: 'all', scope: 'mine', main: 'all', relation: 'all', cluster: 'all', sigc: '' };
   // How many filters differ from the defaults; Instruments counts only when
   // the reader has lists (without them it is always "All").
   function alActiveCount(hasLists) {
     return Object.entries(AL_DEFAULTS).filter(([k, v]) => (k !== 'scope' || hasLists) && alUi[k] !== v).length;
   }
   // Signal clusters (user, 2026-12-18: "add the other signal clusters like
-  // b2, b3 and b4 and their opposites"): SIGNAL_TF has B1/S1 only; Daily has
-  // B1-B4 and S1-S4. Listed, not yet selectable: their data is the next step.
+  // b2, b3 and b4 and their opposites"; "fill in the signal clusters with
+  // real data"): SIGNAL_TF has B1/S1 only; Daily has B1-B4 and S1-S4. Data:
+  // signal_clusters.json (webapp/signal_clusters.py), fetched the first time
+  // the Alerts tab draws. A pick works alone: no other Alerts filter applies
+  // (user's choice, 2026-12-18).
   function alSignalClusterCodes() {
     return alUi.tf === 'D' ? ['B1', 'B2', 'B3', 'B4', 'S1', 'S2', 'S3', 'S4'] : ['B1', 'S1'];
+  }
+  let scData = null, scLoading = null;
+  function scLoad() {
+    if (scData || scLoading) return scLoading;
+    scLoading = fetchJson('/api/signal-clusters', null)
+      .then(d => { scData = d && d.tf ? d : { min: {}, tf: {}, failed: !d }; })
+      .catch(err => { scData = { min: {}, tf: {}, failed: true }; reportFailure('loading signal clusters', err); })
+      .finally(() => { scLoading = null; if (currentTab === 'scanner') renderAlerts(); });
+    return scLoading;
+  }
+  const scTfKey = () => (alUi.tf === 'D' ? 'D' : SIGNAL_TF);
+  const scOpp = code => (code[0] === 'B' ? 'S1' : 'B1');
+  function scList(code) { return ((scData && scData.tf && scData.tf[scTfKey()]) || []).filter(c => c[1] === code); }
+  function scWhen(bar) {
+    const ms = reelParseTs(bar);
+    if (!isFinite(ms)) return escText(bar);
+    // Daily is a date (no time zone to apply); 3H shows the bar's opening in local time.
+    return String(bar).length > 10
+      ? new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : new Date(ms).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+  function scListHtml() {
+    const code = alUi.sigc, tf = scTfKey(), tfName = tf === 'D' ? 'Daily' : SIGNAL_TF;
+    if (!scData) { scLoad(); return '<div class="al-empty">Loading signal clusters…</div>'; }
+    if (scData.failed) return '<div class="al-empty">Signal clusters could not be loaded. They come back with the next data run.</div>';
+    const list = scList(code), min = scData.min && scData.min[tf], opp = scOpp(code);
+    const unit = tf === 'D' ? 'day' : `${tfName} bar`;
+    let h = `<div class="sc-head"><b>${list.length} ${code} clusters</b> · ${tfName} · ${min || '?'}+ instruments with ${code} on the same ${unit}. Days: until each one's next ${opp}.</div>`;
+    if (!list.length) return h + `<div class="al-empty">No ${code} clusters on ${tfName} in the charts' history.</div>`;
+    const lim = 25 * (1 + alUi.more);
+    list.slice(0, lim).forEach(([bar, , why, members]) => {
+      h += `<div class="al-day sc-day">${scWhen(bar)} · ${code} × ${members.length}</div><div class="sc-why">${escText(why)}</div>`;
+      h += members.map(([name, days, open]) => `<button class="al-row sc-row" data-al-open="${escText(name)}" data-al-tf="${tf}" data-al-at="${escText(bar)}">
+          <b class="al-name">${escText(name)}</b><span class="sc-days${open ? ' open' : ''}">${open ? `open · ${days} d so far` : `${opp} after ${days} d`}</span></button>`).join('');
+    });
+    if (list.length > lim) h += `<button class="al-more" data-al-more="1">Show more (${list.length - lim} clusters left)</button>`;
+    return h;
   }
   function alMenuHtml(hasLists, nOn) {
     const opt = (group, v, l) => `<button type="button" role="menuitemradio" aria-checked="${alUi[group] === v}" class="${alUi[group] === v ? 'on' : ''}" data-al-${group}="${v}">${l}</button>`;
@@ -3213,8 +3253,11 @@
       `<div class="fdrop-sec al-fsec" data-cluster-scope="alerts"><div class="fdrop-hd">MA clusters</div><div class="fdrop-opts">${
         CLUSTER_OPTIONS.map(([k, l]) => `<button type="button" role="menuitemradio" aria-checked="${alUi.cluster === k}" class="${alUi.cluster === k ? 'on' : ''}" data-cluster-mode="${k}">${l}</button>`).join('')
       }</div><div class="tf-switch al-fseg" role="group" aria-label="MA cluster width">${widths}</div></div>`,
-      sec(`Signal clusters <small>${tfName} · next step</small>`, alSignalClusterCodes().map(c =>
-        `<button type="button" class="al-fsoon" disabled aria-disabled="true">${c} clusters</button>`).join('')),
+      sec(`Signal clusters <small>${tfName}${scData && scData.min && scData.min[scTfKey()] ? ` · ${scData.min[scTfKey()]}+ on one ${alUi.tf === 'D' ? 'day' : 'bar'}` : ''}</small>`,
+        opt('sigc', '', 'Off') + alSignalClusterCodes().map(c => {
+          const n = scData && !scData.failed ? scList(c).length : null;
+          return `<button type="button" role="menuitemradio" aria-checked="${alUi.sigc === c}" class="${alUi.sigc === c ? 'on' : ''}" data-al-sigc="${c}">${c} clusters${n == null ? '' : `<i>${n}</i>`}</button>`;
+        }).join('')),
       nOn ? `<div class="al-freset"><button type="button" data-al-reset="1">Reset filters</button></div>` : '',
     ].join('');
   }
@@ -3417,6 +3460,8 @@
       && (alUi.kind === 'all' || (alUi.kind === 'sig' ? /^[BS][1-4]$/.test(e[2]) : false));
     const shown = alUi.kind === 'lines' ? [] : ev.filter(keep);
     const lim = AL_PAGE * (1 + alUi.more);
+    if (!scData) scLoad();   // the Filter's Signal clusters (counts, and the list when picked)
+    if (alUi.sigc && !alSignalClusterCodes().includes(alUi.sigc)) alUi.sigc = '';
 
     // ONE line (user, 2026-12-18: "1 filter option which a drop down. And
     // right next to it a switch 3h daily all in one line with the switch
@@ -3433,6 +3478,11 @@
           `<button type="button" class="al-chip tf-seg${alUi.tf === v ? ' on' : ''}" data-al-tf="${v}" aria-pressed="${alUi.tf === v}">${l}</button>`).join('')}</span>
       </div>
       <div id="alLines" class="al-lines"></div>`;
+    if (alUi.sigc) {
+      // A signal-cluster pick works alone (user, 2026-12-18): its list only.
+      host.innerHTML = h + scListHtml();
+      return;
+    }
     if (!alertsData?.workflow_version) {
       h += `<div class="al-empty">Updated Daily and ${SIGNAL_TF} alerts arrive with the next data run.</div>`;
     } else if (alUi.kind !== 'lines' && alUi.kind !== 'ma') {
@@ -3515,9 +3565,10 @@
     // picks are handled by the shared [data-cluster-mode] listener.
     const menu = document.getElementById('alMenuFilter');
     if (menu) menu.addEventListener('click', e => {
-      const c = e.target.closest('[data-al-scope],[data-al-kind],[data-al-main],[data-al-relation],[data-al-reset]');
+      const c = e.target.closest('[data-al-scope],[data-al-kind],[data-al-main],[data-al-relation],[data-al-sigc],[data-al-reset]');
       if (!c) return;
       if (c.dataset.alReset) Object.assign(alUi, AL_DEFAULTS);
+      if ('alSigc' in c.dataset) alUi.sigc = c.dataset.alSigc;
       if (c.dataset.alScope) alUi.scope = c.dataset.alScope;
       if (c.dataset.alKind) alUi.kind = c.dataset.alKind;
       if (c.dataset.alMain) alUi.main = c.dataset.alMain;
@@ -3530,7 +3581,10 @@
       const c = e.target.closest('[data-al-scope],[data-al-tf]:not(.al-row),[data-al-kind],[data-al-more],[data-al-main],[data-al-relation]');
       if (c && !c.classList.contains('al-row')) {
         if (c.dataset.alScope) alUi.scope = c.dataset.alScope;
-        if (c.dataset.alTf && c.classList.contains('al-chip')) alUi.tf = c.dataset.alTf;
+        if (c.dataset.alTf && c.classList.contains('al-chip')) {
+          alUi.tf = c.dataset.alTf;
+          if (alUi.sigc && !alSignalClusterCodes().includes(alUi.sigc)) alUi.sigc = '';
+        }
         if (c.dataset.alKind) alUi.kind = c.dataset.alKind;
         if (c.dataset.alMain) alUi.main = c.dataset.alMain;
         if (c.dataset.alRelation) alUi.relation = c.dataset.alRelation;
@@ -3545,7 +3599,9 @@
         // The charts follow the filter (user, 2026-12-18): a swipe moves
         // through the instruments the Alerts tab shows now, in its order.
         const names = [...new Set([...pane.querySelectorAll('.al-row[data-al-open]')].map(x => x.dataset.alOpen).filter(Boolean))];
-        const label = `Alerts · ${alUi.tf === 'D' ? 'Daily' : SIGNAL_TF}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
+        const tfName = alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
+        const label = alUi.sigc ? `${alUi.sigc} clusters · ${tfName}`
+          : `Alerts · ${tfName}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
         openChartAt(r.dataset.alOpen, r.dataset.alTf, at, { label, names });
       }
     });
