@@ -6928,29 +6928,66 @@
   // they mean; this draws them and opens the pop-up.
   // ── Signal markers on the chart (user, 2026-12-14: "Add labels but with
   // option to turn off as I like my charts clearly most of the times") ─────
-  // The bundle's `sg` ([[bar index, code]], chart_feed.py: the workflow
-  // engine's Daily fires, and the intraday signal timeframe's) as a small
-  // triangle at the bar and its code with the MA it fires at ("B3 · MA250").
   // OFF until switched on, per device (tfOverlay.sigLbl === 1).
+  // LOOK (user, 2026-12-18, with a picture: "This is how I want my signal
+  // labels to be. Not obstructing my view and since the b2 s2 fires a lot
+  // that can only show the current fired and its age days or hours"). Asked:
+  //   · which signals: on SIGNAL_TF every signal of the setup engine the Alerts
+  //     tab lists (bundle.context.events, B1-B4 and S1-S4), not only the B1/S1
+  //     markers (`sg`); Daily's `sg` is that engine's already;
+  //   · B2/S2: only the most recent one of them, with its age ("S2 · 2 days",
+  //     "B2 · 5h"); every other code stays wherever it fired;
+  //   · the code alone in bold, green for a buy and red for a sell, just under
+  //     the candle's low (buy) or over its high (sell): no triangle, no MA name;
+  //   · 3H and Daily alike.
   const SG_TFS = new Set(['D', SIGNAL_TF]);
+  const SG_LATEST_ONLY = new Set(['B2', 'S2']);
   function sgOn() { return tfOverlay.sigLbl === 1; }
+  // [[bar time, code]] for the open timeframe.
+  function sgMarks(bundle) {
+    const ev = timeframe !== 'D' && bundle.context && bundle.context.events;
+    if (Array.isArray(ev) && ev.length) return ev.map(e => [String(e.at), e.code]);
+    return (bundle.sg || []).map(([k, code]) => [bundle.t[k] == null ? '' : String(bundle.t[k]), code]);
+  }
+  // How long ago a bar opened: hours under a day, then whole days.
+  function sgAge(at) {
+    const hours = (Date.now() - reelParseTs(at)) / 36e5;
+    if (!isFinite(hours)) return '';
+    if (hours < 24) return `${Math.max(1, Math.round(hours))}h`;
+    const days = Math.floor(hours / 24);
+    return `${days} day${days === 1 ? '' : 's'}`;
+  }
   function sgSvg(b, bundle, sc, xOf, unit) {
-    if (!sgOn() || !SG_TFS.has(timeframe) || !bundle || !Array.isArray(bundle.sg) || !bundle.sg.length) return '';
+    if (!sgOn() || !SG_TFS.has(timeframe) || !bundle) return '';
+    const marks = sgMarks(bundle).filter(([t, code]) => t && SIG_MA[code]);
+    if (!marks.length) return '';
+    let latest = null;   // the most recent B2/S2 (times compare as text: one format per timeframe)
+    for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     const at = new Map();
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
-    const s = 5 / unit, h = s * 1.6, gap = 5 / unit, fs = 10 / unit;
+    const gap = 4 / unit, fs = 12 / unit, lineH = fs * 1.15, charW = fs * 0.62;
+    // Not in the way (same request): a run of one code on neighbouring bars is
+    // ONE label, at its first bar; a label that would cover another moves one
+    // line further from the candles (up for a sell, down for a buy).
+    const lastX = {}, boxes = [];
     let out = '';
-    for (const [k, code] of bundle.sg) {
-      if (!SIG_MA[code] || bundle.t[k] == null) continue;
-      const i = at.get(String(bundle.t[k]));
+    for (const m of marks) {
+      const [t, code] = m;
+      if (SG_LATEST_ONLY.has(code) && m !== latest) continue;
+      const i = at.get(t);
       if (i == null || b.c[i] == null) continue;
-      const x = xOf(i), buy = code[0] === 'B';
-      const edge = buy ? sc.y(b.l[i] ?? b.c[i]) : sc.y(b.h[i] ?? b.c[i]);
-      const tip = buy ? edge + gap : edge - gap, base = buy ? tip + h : tip - h;
-      const ty = buy ? base + fs : base - fs * 0.35;
-      const cls = buy ? 'buy' : 'sell';
-      out += `<polygon class="sg-mark ${cls}" points="${(x - s).toFixed(1)},${base.toFixed(1)} ${(x + s).toFixed(1)},${base.toFixed(1)} ${x.toFixed(1)},${tip.toFixed(1)}"/>`
-        + `<text class="sg-lbl ${cls}" x="${x.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(sigName(code))}</text>`;
+      const aged = m === latest, text = aged ? `${code} · ${sgAge(t)}` : code;
+      const w = text.length * charW, xc = xOf(i);
+      if (!aged && lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
+      lastX[code] = xc;
+      const buy = code[0] === 'B', cls = buy ? 'buy' : 'sell';
+      // The aged label starts at its candle and reads to the right, as in the picture.
+      const x0 = aged ? xc - fs * 0.6 : xc - w / 2;
+      let base = buy ? sc.y(b.l[i] ?? b.c[i]) + gap + fs * 0.8 : sc.y(b.h[i] ?? b.c[i]) - gap;
+      const hit = y => boxes.some(r => x0 < r.x1 && x0 + w > r.x0 && y - fs * 0.8 < r.y1 && y + fs * 0.2 > r.y0);
+      for (let k = 0; k < 4 && hit(base); k++) base += buy ? lineH : -lineH;
+      boxes.push({ x0, x1: x0 + w, y0: base - fs * 0.8, y1: base + fs * 0.2 });
+      out += `<text class="sg-lbl ${cls}${aged ? ' aged' : ''}" x="${(aged ? x0 : xc).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${aged ? 'start' : 'middle'}" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
     }
     return out ? `<g class="sg-g">${out}</g>` : '';
   }
