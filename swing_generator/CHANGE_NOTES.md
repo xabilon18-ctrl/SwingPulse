@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-18 (late) SIGNAL LABELS BOLD BLACK. app.js v747, style.css v508. User: "for the labels use the black bold";
+sizes tried on their picture: 27px "Too big", 18px "Smaller", then "The current size seems to be okay. But now it needs to be
+black" and "I do not like the current colors". Labels stay 12px and are bold black (#111) for buys and sells alike; the latest
+B2/S2 with its age is unchanged ("B2 · 135 days" on GOLD Daily). Look only: no signal rule changed.
+
 2026-12-18 (latest) SIGNAL LABELS: CODE ONLY, NOT IN THE WAY; LATEST B2/S2 WITH ITS AGE. app.js v746, style.css v507.
 User, with a picture of GOLD 3H labelled S1, S3, S3, "S2 - 2 days": "This is how I want my signal labels to be. Not
 obstructing my view and since the b2 s2 fires a lot that can only show the current fired and its age days or hours."
