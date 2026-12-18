@@ -102,6 +102,10 @@ FIFTEEN_MIN_SIGNAL_LIVE_HOURS = 24
 # hours"): 72 hours, the same 24 bars as 2H's 48 hours had while it held the
 # signals (2026-12-12 to 2026-12-16).
 SIGNAL_LIVE_HOURS = {'h1_': FIFTEEN_MIN_SIGNAL_LIVE_HOURS, 'h3_': 72}
+# Signal clusters in the Alerts Filter (webapp/signal_clusters.py; user,
+# 2026-12-18): this many instruments or more with the same chart marker on the
+# same bar. Asked: Daily "6 or more"; the intraday signal timeframe stays at 4.
+SIGNAL_CLUSTER_MIN = {'intraday': 4, 'D': 6}
 # 30m bars are RESAMPLED from the 5m download (2026-09-29, user: "replace 15
 # with 30m" — 15m had replaced 5m on 2026-09-25). Six 5m bars make one 30m bar.
 # A session opening on a quarter hour (xx:15/xx:45) starts with a short bar.

@@ -397,7 +397,14 @@ let debugPage;
   }
   // Signal clusters follow the switch: B1-B4/S1-S4 on Daily, B1/S1 on 3H.
   const alTf = await page.locator('#alertsPane .al-tfsw .on').getAttribute('data-al-tf');
-  assert.equal(await page.locator('#alMenuFilter .al-fsoon').count(), alTf === 'D' ? 8 : 2);
+  assert.equal(await page.locator('#alMenuFilter [data-al-sigc]').count(), alTf === 'D' ? 9 : 3, 'Off + the codes of this timeframe');
+  // A signal-cluster pick shows its list alone, and counts as a filter.
+  await page.locator('#alMenuFilter [data-al-sigc="B1"]').click();
+  await page.locator('#alertsPane .sc-head').waitFor();
+  assert.ok((await page.locator('#alertsPane .sc-head').innerText()).includes('B1 clusters'));
+  assert.ok((await page.locator('#alFilterBtn').innerText()).includes('Filter · 1'));
+  await page.locator('#alMenuFilter [data-al-sigc=""]').click();
+  assert.equal(await page.locator('#alertsPane .sc-head').count(), 0, 'Off shows the alerts again');
   await page.locator('#alMenuFilter [data-al-main="UPTREND"]').click();
   assert.ok((await page.locator('#alFilterBtn').innerText()).includes('Filter · 1'), 'Filter shows how many are set');
   assert.ok(await page.locator('#alMenuFilter').isVisible(), 'the menu stays open after a pick');

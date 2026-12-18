@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-18 (later) SIGNAL CLUSTERS FILLED IN. webapp/signal_clusters.py, chart_feed (signal_clusters.json),
+config SIGNAL_CLUSTER_MIN, publish upload + /api/signal-clusters, app.js v745, style.css v506. User: "now let's fill in the
+signal clusters with real data". Asked first: a Daily cluster is "6 or more" (3H stays 4+); the days run to the "next
+opposite reversal"; a signal-cluster pick works alone ("No, cluster filter alone").
+- A cluster: SIGNAL_CLUSTER_MIN (3H 4, Daily 6) or more instruments whose CHART MARKER (bundle `sg`) has the same code
+  on the same bar (3H opening time, or Daily date). Built every hourly run from the chart bundles, so the history is what
+  the charts hold. Measured on the published charts 2026-12-18: 3H 380 (B1 177, S1 203) back to Dec 2025; Daily 2,255
+  back to Oct 2021 (B1 826, B2 21, B3 354, B4 92, S1 822, S2 15, S3 85, S4 40). ~128 KB gzipped.
+- Each member: days to its next opposite reversal on that timeframe (any buy B1-B4 runs to the next S1, any sell to the
+  next B1), or "open · N d so far". Each cluster: a reason line from the instrument list (the currency the pairs share and
+  which way, groups, a sector held by half).
+- The Filter's Signal clusters section: Off plus each code with its count; a pick shows that code's clusters (newest first,
+  25 at a time), and charts opened from it swipe through the instruments shown ("S1 clusters · 3H"). Switching to 3H drops a
+  Daily-only code. Tests: trend_context_feed_test SignalClusterTests, app_smoke.
+
 2026-12-18 ALERTS: ONE FILTER DROPDOWN + SMALL 3H | DAILY SWITCH; CHARTS FOLLOW THE FILTER. app.js v744,
 style.css v505, index.html (#alMenuFilter). User: "1 filter option which a drop down. And right next to it a switch
 3h daily all in one line with the switch being smaller than the filter. Then the drop down should group same filter

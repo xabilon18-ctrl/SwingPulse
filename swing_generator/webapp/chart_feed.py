@@ -55,7 +55,7 @@ from main import (_resample_4h,                          # noqa: E402
 from trend_context_feed import frame_context, workflow_context, workflow_alerts
 from setup_context import reference_history, attach_setup_context
 from chart_cache import Store, recording
-from _active_config import MA_PERIODS, RUN_CHART_BUILDERS, SHOWN_SIGNAL_TFS, SIGNAL_TF_INTRADAY  # noqa: E402
+from _active_config import MA_PERIODS, RUN_CHART_BUILDERS, SHOWN_SIGNAL_TFS, SIGNAL_TF_INTRADAY, SIGNAL_CLUSTER_MIN  # noqa: E402
 
 # A chart needs at least two ribbon lines to be worth drawing. This was 3 until
 # 2026-09-09; with the ribbon cut to [50, 250, 500] a short-history instrument
@@ -1174,6 +1174,23 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
         stats['alerts'] = len(alerts['ev'])
     except Exception as exc:
         print(f'  WARN alerts.json not built: {exc}')
+
+    # Signal clusters (2026-12-18, signal_clusters.py): 4+ (intraday) / 6+
+    # (Daily) instruments with the same chart marker on the same bar, with
+    # each member's days to its next opposite reversal. A failure costs the
+    # Alerts Filter's Signal clusters, never the chart feed.
+    try:
+        from datetime import datetime, timezone
+        from instruments import load_instruments
+        from signal_clusters import build_signal_clusters
+        meta = {i['name']: i for i in load_instruments(include_retired=True)}
+        sc_min = {tf: SIGNAL_CLUSTER_MIN.get(tf, SIGNAL_CLUSTER_MIN['intraday']) for tf in SIGNAL_CHART_TFS}
+        sc = build_signal_clusters({tf: built.get(tf, {}) for tf in SIGNAL_CHART_TFS}, sc_min, meta,
+                                   datetime.now(timezone.utc).replace(tzinfo=None))
+        _write_gz(os.path.join(output_dir, 'signal_clusters.json'), sc)
+        stats['signal_clusters'] = sum(len(v) for v in sc['tf'].values())
+    except Exception as exc:
+        print(f'  WARN signal_clusters.json not built: {exc}')
 
     # Active sectors at the last Daily close (2026-10-28, activity_feed): big
     # moves against each market's own typical move, per radar sector. Weekly

@@ -457,6 +457,20 @@ def api_shape_similarity():
             return jsonify(json.load(fh))
 
 
+@app.route('/api/signal-clusters')
+def api_signal_clusters():
+    """Alerts Filter's Signal clusters (signal_clusters.py): the last publish's
+    file, or an empty feed when there is none yet."""
+    pub = os.path.join(BASE_DIR, 'publish', 'data_ma500', 'signal_clusters.json')
+    if os.path.exists(pub):
+        with open(pub, 'rb') as fh:
+            raw = fh.read()
+        if raw[:2] == b'\x1f\x8b':
+            raw = gzip.decompress(raw)
+        return app.response_class(raw, mimetype='application/json')
+    return jsonify({'min': {}, 'tf': {}})
+
+
 _alerts_memo: dict = {}
 
 

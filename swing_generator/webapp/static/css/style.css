@@ -5337,8 +5337,14 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 #alMenuFilter .al-fsec:nth-child(odd) { background: rgba(var(--wash-rgb), .07); }
 #alMenuFilter .al-fseg { display: flex; margin: 4px 10px 4px; }
 #alMenuFilter .al-fseg .tf-seg { flex: 1; padding: 5px 6px; }
-#alMenuFilter .fdrop-opts > button.al-fsoon { color: var(--text-muted); opacity: .55; cursor: default; }
-#alMenuFilter .fdrop-opts > button.al-fsoon:hover { background: none; }
+/* Signal clusters list (2026-12-18): one heading per cluster, its reason, then
+   one compact row per instrument with its days to the opposite reversal. */
+#pane-scanner .sc-head { margin: 4px 0 10px; font-size: .78rem; line-height: 1.4; color: var(--text-secondary); }
+#pane-scanner .sc-head b { color: var(--text-primary); }
+#pane-scanner .sc-why { margin: -2px 0 6px; font-size: .74rem; line-height: 1.35; color: var(--text-muted); }
+#pane-scanner .al-row.sc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 8px; padding-bottom: 8px; }
+#pane-scanner .sc-days { flex: none; font-size: .78rem; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+#pane-scanner .sc-days.open { color: var(--accent); }
 #alMenuFilter .al-freset { padding: 6px 4px 2px; }
 #alMenuFilter .al-freset button { width: 100%; min-height: 36px; border: 1px solid var(--border); border-radius: 9px; background: none;
   color: var(--text-secondary); font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
