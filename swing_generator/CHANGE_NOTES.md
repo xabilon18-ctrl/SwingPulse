@@ -7,6 +7,24 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-18 (22:20 SAST) COPY A SAVED FRAME TO THE MARKET. app.js v748, style.css v509. User: an option under the Save
+button to save one chart's adjusted view across the other instruments of its group, "across instruments that have not been
+adjusted, or override even the existing saved ones"; time carries over, price "maybe we can work that out later". Offered a
+one-time copy instead of bringing back the "Same frame" switch (removed 2026-11-25); they chose the strip after Save, Energy
+kept apart from Commodities, current timeframe only.
+- After Save, a strip over the footer (`viewCopyOffer`, `#viewCopyStrip`): "Saved · Copy to other <Market> · <TF> charts ›",
+  then "Only unsaved (n)" or "Replace all (n)", then "Copied to n charts · Undo". It closes itself (8s, 20s, 15s).
+- Markets are `reelMarketScope`'s (Stocks, Indices, Energy, Commodities, Crypto, Currencies, Other); the source chart is
+  never written. Keys are the device's own (`viewKey`, `|L` on the laptop workspace) on the strip's timeframe only.
+- Each target gets an ordinary saved view, version 3 (`VIEW_COPY_V`): `start`/`end` DATES of the source's first and last
+  slot, `from` (source name), no prices. It opens on those dates (`viewCopySpan`, so crypto and stocks show the same
+  calendar span) and fits ITS OWN candles in them with the 'all' margin (`REEL_ALL_FIT_PAD`). Nothing stays linked: Save or
+  forget on any chart is that chart's alone; to re-frame the market, save and copy again.
+- Undo puts back each chart's previous view, or none. One local save and one sync for the whole batch.
+- research/read_views.py lists v3 views with `copied_from` and leaves them out of the frame medians.
+- Check: tests/view_copy_browser.cjs (the fixture served as two more stocks plus an Energy and a Metals market). It is not in
+  a workflow yet: adding it to deploy-app.yml is a separate PR for the user (workflow files are theirs to merge).
+
 2026-12-18 (late) SIGNAL LABELS BOLD BLACK. app.js v747, style.css v508. User: "for the labels use the black bold";
 sizes tried on their picture: 27px "Too big", 18px "Smaller", then "The current size seems to be okay. But now it needs to be
 black" and "I do not like the current colors". Labels stay 12px and are bold black (#111) for buys and sells alike; the latest
