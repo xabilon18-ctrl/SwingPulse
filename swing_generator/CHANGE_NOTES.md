@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-18 (latest) SIGNAL LABELS: CODE ONLY, NOT IN THE WAY; LATEST B2/S2 WITH ITS AGE. app.js v746, style.css v507.
+User, with a picture of GOLD 3H labelled S1, S3, S3, "S2 - 2 days": "This is how I want my signal labels to be. Not
+obstructing my view and since the b2 s2 fires a lot that can only show the current fired and its age days or hours."
+Asked: 3H labels every setup-engine signal ("All except b2/s2 ... only show the most recent b2/s2 and its age"), the code
+only like the picture, 3H and Daily.
+- Source: on 3H, bundle.context.events (the setup engine the Alerts tab lists: B1-B4, S1-S4), no longer only the B1/S1
+  markers (`sg`); Daily keeps `sg`, which is that engine's already. The labels switch is unchanged (off until switched on).
+- Look: bold code, green buy / red sell, just under the low (buy) or over the high (sell), thin halo; no triangle, no MA name.
+- B2/S2: only the most recent one of either, labelled with its age from its bar ("S2 · 2 days", "B2 · 5h").
+- Not in the way: a run of one code on neighbouring bars is one label (at its first bar); a label that would cover another
+  moves one line further from the candles. GOLD 3H on live data: six S3 labels piled up became three, as in the picture.
+- Note: Signal clusters on 3H still count the B1/S1 chart markers (`sg`, h3_fires), the user's choice for clusters.
+
 2026-12-18 (later) SIGNAL CLUSTERS FILLED IN. webapp/signal_clusters.py, chart_feed (signal_clusters.json),
 config SIGNAL_CLUSTER_MIN, publish upload + /api/signal-clusters, app.js v745, style.css v506. User: "now let's fill in the
 signal clusters with real data". Asked first: a Daily cluster is "6 or more" (3H stays 4+); the days run to the "next

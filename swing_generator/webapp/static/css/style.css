@@ -2875,8 +2875,10 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 .tf-switch .tf-seg { border: 0; border-radius: 0; margin: 0; padding: 4px 10px; font-size: .72rem; font-weight: 700; background: transparent; color: var(--text-secondary); }
 .tf-switch .tf-seg.on { background: var(--accent); color: #fff; }
 /* Signal markers on the chart (app.js sgSvg), off until switched on */
-.sg-mark.buy { fill: var(--buy); } .sg-mark.sell { fill: var(--sell); }
-.sg-lbl { font-weight: 700; paint-order: stroke; stroke: var(--bg-card, #fff); stroke-width: 3px; stroke-linejoin: round; }
+/* Signal labels (2026-12-18): the code alone, bold, with a thin halo so it reads
+   over candles without hiding them; no triangle. */
+.sg-lbl { font-weight: 800; letter-spacing: .01em; paint-order: stroke; stroke: var(--bg-card, #fff); stroke-opacity: .75;
+  stroke-width: 2px; stroke-linejoin: round; pointer-events: none; }
 .sg-lbl.buy { fill: var(--buy); } .sg-lbl.sell { fill: var(--sell); }
 /* MA under the signal code in narrow badges (app.js sigStack) */
 .trs-sig-badge .sig-ma, .notif-sig .sig-ma { display: block; font-size: .5rem; font-weight: 600; opacity: .8; letter-spacing: 0; }
