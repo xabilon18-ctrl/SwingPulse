@@ -8538,6 +8538,17 @@
     if (reel.pan.has(name) || reel.tzoom.has(name) || reel.lockY.has(name)) return false;
     const v = savedViews[viewKey(name)];
     if (!v) return false;
+    if (v.v === VIEW_COPY_V) {
+      // A copied frame (viewCopyApply) is DATES, first to last slot, so the
+      // same calendar span shows on a 7-day crypto chart and a 5-day stock.
+      const n = bundle.c.length, span = viewCopySpan(bundle, v);
+      if (!span) return false;
+      reel.tzoom.set(name, Math.max(REEL_MIN_WINDOW_BARS, Math.min(span.slots, reelMaxBars(bundle, name))));
+      const W = reelWindowBars(bundle, name);
+      reel.pan.set(name, 0);
+      reelSetPan(name, n - W - span.from, bundle, true);
+      return true;
+    }
     if (v.v === 2) {
       const n = bundle.c.length;
       reel.tzoom.set(name, Math.max(REEL_MIN_WINDOW_BARS, Math.min(v.slots, reelMaxBars(bundle, name))));
@@ -8568,6 +8579,23 @@
   function reelViewSeedPrice(name, bundle, host, L) {
     const v = savedViews[viewKey(name)];
     if (!v) return true;
+    if (v.v === VIEW_COPY_V) {
+      // No prices travel with a copied frame: this chart's own candles in
+      // those dates, with the 'all' fit's margin. A frame wholly outside the
+      // data keeps the ordinary fit.
+      const span = viewCopySpan(bundle, v);
+      const a = span ? Math.max(0, span.from) : 0, z = span ? Math.min(bundle.c.length - 1, span.from + span.slots - 1) : -1;
+      let lo = Infinity, hi = -Infinity;
+      for (let i = a; i <= z; i++) {
+        if (bundle.l[i] != null && bundle.l[i] < lo) lo = bundle.l[i];
+        if (bundle.h[i] != null && bundle.h[i] > hi) hi = bundle.h[i];
+      }
+      if (isFinite(lo) && isFinite(hi) && hi > lo) {
+        const pad = (hi - lo) * REEL_ALL_FIT_PAD;
+        reel.lockY.set(name, { lo: lo - pad, hi: hi + pad, _saved: true });
+      }
+      return true;
+    }
     if (v.v === 2) {
       if (isFinite(v.lo) && isFinite(v.hi) && v.hi > v.lo) reel.lockY.set(name, { lo: v.lo, hi: v.hi, _saved: true });
       return true;
@@ -8610,6 +8638,7 @@
   // always saved and a 700ms HOLD forgot; that hold is gone.
   function reelViewToggle(name, host) {
     const k = viewKey(name);
+    viewCopyHide();
     if (savedViews[k]) { reelViewForget(name, k); return; }
     const cur = reelViewCapture(host);
     if (!cur) return;
@@ -8621,6 +8650,7 @@
     viewStoreSave();
     syncPush();
     reelViewBtnSync(name);
+    viewCopyOffer(name, host);
   }
   function reelViewForget(name, k = viewKey(name)) {
     if (!savedViews[k]) return;
@@ -8629,6 +8659,133 @@
     viewStoreSave();
     syncPush();
     reelViewBtnSync(name);
+  }
+
+  // ── COPY A SAVED FRAME TO THE MARKET (user, 2026-12-18: "an option under
+  // the save button" to save across the instruments of a group, either only
+  // the ones not adjusted yet or overriding the saved ones; strip after Save,
+  // Energy kept apart from Commodities, current timeframe only). ─────────────
+  // A ONE-TIME COPY, not the "Same frame" switch removed on 2026-11-25: that
+  // stayed live over every chart and its resets reached other charts. Here
+  // each chart in the market gets an ordinary saved view of its own and
+  // nothing stays linked; Save or forget on any of them is that chart's alone.
+  // The view is v3: the source's first and last slot as DATES, no prices
+  // (a price on Gold means nothing on the S&P). Each chart fits its own
+  // candles in those dates when it opens (reelViewSeedPrice).
+  const VIEW_COPY_V = 3;
+  let viewCopy = null;    // { name, tf, scope, start, end, undo }
+  function viewCopySpan(bundle, v) {
+    const a = reelBarIndexForDate(bundle, v.start), z = reelBarIndexForDate(bundle, v.end);
+    if (!Number.isFinite(a) || !Number.isFinite(z) || !(z > a)) return null;
+    const from = Math.round(a);
+    return { from, slots: Math.max(2, Math.round(z) - from + 1) };
+  }
+  // The other charts of `name`'s market (reelMarketScope: Energy is its own).
+  function viewCopyTargets(name, scope) {
+    return allData.filter(d => d.instrument_name !== name && reelMarketScope(d) === scope).map(d => d.instrument_name);
+  }
+  // The frame on screen as dates: first slot to last (blank future and
+  // scrolled-back slots included), the window reelChartSvg draws.
+  function viewCopyFrame(host, name) {
+    const ctx = host && host._reelCtx, src = ctx && ctx.bundle;
+    if (!src || !src.c.length) return null;
+    const W = reelWindowBars(src, name), from = src.c.length - W - reelPanOf(name, src);
+    const start = reelDateForBarIndex(src, from), end = reelDateForBarIndex(src, from + W - 1);
+    return start && end && reelParseTs(end) > reelParseTs(start) ? { start, end } : null;
+  }
+  function viewCopyHide() {
+    clearTimeout(viewCopyHide._t);
+    const el = document.getElementById('viewCopyStrip');
+    if (el) el.remove();
+    viewCopy = null;
+  }
+  function viewCopyOffer(name, host) {
+    viewCopyHide();
+    const item = instrumentByName(name), foot = host && host.closest('.reel-card')?.querySelector('.reel-foot');
+    const frame = item && foot && viewCopyFrame(host, name);
+    if (!frame) return;
+    const scope = reelMarketScope(item);
+    if (!viewCopyTargets(name, scope).length) return;
+    viewCopy = { name, tf: timeframe, scope, ...frame, undo: null };
+    const el = document.createElement('div');
+    el.id = 'viewCopyStrip'; el.className = 'reel-copy-strip'; el.setAttribute('role', 'status');
+    // Its own listener: the strip's buttons are not chart acts.
+    el.addEventListener('click', e => {
+      const b = e.target.closest('button[data-copy]');
+      if (!b) return;
+      e.stopPropagation();
+      try { viewCopyAct(b.dataset.copy); } catch (err) { reportFailure('copy saved view', err, 'Could not copy this view.'); }
+    });
+    foot.appendChild(el);
+    viewCopyRender('offer');
+  }
+  function viewCopyRender(stage) {
+    const el = document.getElementById('viewCopyStrip');
+    if (!el || !viewCopy) return;
+    const { name, tf, scope } = viewCopy;
+    const group = `${GRID_SCOPE_LABELS[scope]} · ${(TF_BY_CODE[tf] || tfMeta()).label}`;
+    const close = '<button type="button" class="reel-copy-x" data-copy="close" aria-label="Close">✕</button>';
+    const btn = (act, label, aria) => `<button type="button" class="reel-copy-btn" data-copy="${act}"${aria ? ` aria-label="${escText(aria)}"` : ''}>${label}</button>`;
+    if (stage === 'offer') {
+      el.innerHTML = `<span class="reel-copy-msg">Saved</span>${btn('choose', `Copy to other ${escText(group)} charts ›`)}${close}`;
+    } else if (stage === 'choose') {
+      const targets = viewCopyTargets(name, scope);
+      const fresh = targets.filter(nm => !savedViews[viewKey(nm, tf)]).length;
+      el.innerHTML = `<span class="reel-copy-msg">Copy to ${escText(group)}:</span>`
+        + btn('new', `Only unsaved (${fresh})`, `Only the ${fresh} charts with no saved view`)
+        + btn('all', `Replace all (${targets.length})`, `All ${targets.length} charts, replacing their saved views`) + close;
+    } else {
+      const n = viewCopy.undo ? viewCopy.undo.names.length : 0;
+      el.innerHTML = `<span class="reel-copy-msg">Copied to ${n} chart${n === 1 ? '' : 's'}</span>${n ? btn('undo', 'Undo') : ''}${close}`;
+    }
+    el.dataset.stage = stage;
+    clearTimeout(viewCopyHide._t);
+    viewCopyHide._t = setTimeout(viewCopyHide, stage === 'offer' ? 8000 : stage === 'choose' ? 20000 : 15000);
+  }
+  function viewCopyAct(act) {
+    if (!viewCopy) return;
+    // Keys are per timeframe (viewKey): a strip left over from another one
+    // must not write this timeframe's views.
+    if (act === 'close' || viewCopy.tf !== timeframe) { viewCopyHide(); return; }
+    if (act === 'choose') { viewCopyRender('choose'); return; }
+    if (act === 'new' || act === 'all') { viewCopyApply(act === 'all'); viewCopyRender('done'); return; }
+    if (act === 'undo') { viewCopyUndo(); viewCopyHide(); }
+  }
+  function viewCopyApply(replace) {
+    const { name, tf, scope, start, end } = viewCopy, prev = {}, names = [], now = Date.now();
+    for (const nm of viewCopyTargets(name, scope)) {
+      const k = viewKey(nm, tf);
+      if (savedViews[k] && !replace) continue;
+      prev[k] = savedViews[k] || null;
+      savedViews[k] = { v: VIEW_COPY_V, start, end, tf, from: name, savedAt: now };
+      viewsMod[k] = Math.max(now, (+viewsMod[k] || 0) + 1);
+      names.push(nm);
+    }
+    viewCopy.undo = { prev, names };
+    viewCopyDone(names);
+  }
+  // Puts back exactly what each chart had: its own view, or none.
+  function viewCopyUndo() {
+    const { prev, names } = viewCopy.undo || { prev: {}, names: [] };
+    for (const [k, v] of Object.entries(prev)) {
+      if (v) savedViews[k] = v; else delete savedViews[k];
+      viewsMod[k] = Math.max(Date.now(), (+viewsMod[k] || 0) + 1);
+    }
+    viewCopy.undo = null;
+    viewCopyDone(names);
+  }
+  // One save and one sync for the whole batch (a sync is a KV write). The
+  // charts drop what the reader moved on them so the next paint opens the view.
+  function viewCopyDone(names) {
+    if (!names.length) return;
+    for (const nm of names) {
+      reel.pan.delete(nm); reel.back.delete(nm); reel.tzoom.delete(nm); reel.lockY.delete(nm);
+      viewPricePending.delete(nm);
+      reelViewBtnSync(nm);
+    }
+    viewStoreSave();
+    syncPush();
+    reelRepaintVisible();
   }
   // Back to the saved view (user, 2026-11-03: "the chart never stay on the
   // saved view", then "Yes fix it" to "whenever you come back to a chart, it

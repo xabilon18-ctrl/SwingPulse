@@ -73,6 +73,12 @@ def rows_of(views: dict) -> list[dict]:
         name, tf = (key[:-2] if device == 'computer' else key).rsplit('|', 1)
         row = {'name': name, 'tf': tf, 'device': device, 'shared_frame': shared,
                'class': classes.get(name, '?'), 'version': v.get('v', 1)}
+        if v.get('v') == 3:
+            # Copied from another chart of the market (app.js viewCopyApply,
+            # 2026-12-18): dates only, not a frame the reader set on this chart.
+            row.update(start=v.get('start'), end=v.get('end'), copied_from=v.get('from'))
+            rows.append(row)
+            continue
         if v.get('v') != 2:
             row.update(bars=v.get('bars'), pan=v.get('pan'))
             rows.append(row)
