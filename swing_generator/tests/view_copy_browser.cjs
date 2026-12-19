@@ -13,6 +13,11 @@ const EXTRA = {
   TEST3: { group: 'US Equity', asset_class: 'Equity', industry: 'Software' },
   OILX: { group: 'Commodities', asset_class: 'Commodity', industry: 'Energy' },
   METX: { group: 'Commodities', asset_class: 'Commodity', industry: 'Metals' },
+  // Indices copy within their own group (2026-12-19): US to US only.
+  USA1: { group: 'US Index', asset_class: 'Index', industry: '' },
+  USA2: { group: 'US Index', asset_class: 'Index', industry: '' },
+  EUR1: { group: 'EU Index', asset_class: 'Index', industry: '' },
+  CCYI: { group: 'Currency Index', asset_class: 'Index', industry: '' },
 };
 
 (async () => {
@@ -41,6 +46,9 @@ const EXTRA = {
       // must give it the same proportions, not TEST's prices.
       const t = json.data.TEST, x10 = a => a.map(v => v == null ? v : v * 10);
       json.data.TEST2 = { ...t, o: x10(t.o), h: x10(t.h), l: x10(t.l), c: x10(t.c), m: t.m.map(x10) };
+      // USA2 sits far above zero, like EU50 beside US100.
+      const up = a => a.map(v => v == null ? v : v + 200);
+      json.data.USA2 = { ...t, o: up(t.o), h: up(t.h), l: up(t.l), c: up(t.c), m: t.m.map(up) };
       body = JSON.stringify(json);
     }
     await route.fulfill({ contentType: 'application/json', body });
@@ -162,6 +170,70 @@ const EXTRA = {
   await page.evaluate(() => window.SP.setTimeframe('D'));
   await open('TEST3');
   assert.equal((await host.evaluate(h => h._reelCtx.b.t[0])).slice(0, 10), frame.t0.slice(0, 10), 'copied view after a reload');
+
+  // Index groups and a frame that shows zero (2026-12-19): a copy from a US
+  // index reaches the US indices only, and keeps zero and the high at the
+  // same heights, so USA2 (far above zero) shows its true size.
+  {
+    await open('USA1');
+    const t0 = await host.evaluate(h => ({ start: h._reelCtx.b.t[0], win: h._reelCtx.win }));
+    await page.evaluate(t => {
+      const v = JSON.parse(localStorage.getItem('sp-views') || '{}');
+      v['USA1|D'] = { v: 2, start: t.start, slots: t.win, lo: -5, hi: 400 };
+      localStorage.setItem('sp-views', JSON.stringify(v));
+    }, t0);
+    await page.reload({ waitUntil: 'networkidle' });
+    if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
+    await page.evaluate(() => window.SP.navigateToTab('charts'));
+    await page.evaluate(() => window.SP.setTimeframe('D'));
+    await open('USA1');
+    const src = await host.evaluate(h => {
+      const c = h._reelCtx, highs = c.b.h.filter(x => x != null);
+      return { lo: c.sc.lo, hi: c.sc.hi, maxH: Math.max(...highs) };
+    });
+    assert.deepEqual([src.lo, src.hi], [-5, 400], 'USA1 opens on its frame with zero in view');
+    await save.click(); await save.click();   // forget, then save that frame again
+    assert.match(await strip.innerText(), /Copy to other US indices · Daily charts/, 'the US indices group: ' + await strip.innerText());
+    await strip.locator('[data-copy="choose"]').click();
+    assert.match(await strip.innerText(), /Replace all \(1\)/, 'only USA2, not the EU or currency index: ' + await strip.innerText());
+    await strip.locator('[data-copy="all"]').click();
+    const vv = await views();
+    assert.ok(vv['USA2|D'] && Number.isFinite(vv['USA2|D'].zhi) && Number.isFinite(vv['USA2|D'].zlo), 'zero kept: ' + JSON.stringify(vv['USA2|D']));
+    assert.ok(!vv['EUR1|D'] && !vv['CCYI|D'], 'EU and currency indices untouched');
+    await open('USA2');
+    const tgt = await host.evaluate(h => {
+      const c = h._reelCtx, highs = c.b.h.filter(x => x != null), lows = c.b.l.filter(x => x != null);
+      return { lo: c.sc.lo, hi: c.sc.hi, maxH: Math.max(...highs), minL: Math.min(...lows) };
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.02;
+    assert.ok(near(tgt.hi / tgt.maxH, src.hi / src.maxH) && near(tgt.lo / tgt.maxH, src.lo / src.maxH),
+      `zero and the high at the same heights: ${JSON.stringify({ src, tgt })}`);
+    assert.ok(tgt.lo <= 0 && tgt.minL > 250, 'USA2 shows zero and sits far above it, not stretched: ' + JSON.stringify(tgt));
+  }
+
+  // Time grid per index group (2026-12-19): an EU index's grid choice leaves
+  // the US indices on theirs.
+  {
+    const grid = async (name, pick) => {
+      await open(name);
+      const btn = page.locator('#chartFull [data-act="grid-menu"]').first();
+      await btn.click();
+      const menu = page.locator('.reel-grid-menu');
+      await menu.waitFor();
+      const label = await menu.locator('.reel-time-grid-label').first().innerText();
+      if (pick) await menu.locator(`[data-act="time-grid-set"][data-division="${pick}"]`).first().click();
+      const on = await menu.locator('[data-act="time-grid-set"].on').first().getAttribute('data-division');
+      await btn.click();
+      return { label, on };
+    };
+    const us0 = await grid('USA1');
+    assert.match(us0.label, /US indices/, 'the US group is named: ' + us0.label);
+    const eu = await grid('EUR1', us0.on === 'M9' ? 'Y' : 'M9');
+    assert.match(eu.label, /EU indices/);
+    assert.notEqual(eu.on, us0.on, 'the EU index took the new grid');
+    assert.equal((await grid('USA2')).on, us0.on, 'the US indices keep theirs');
+    assert.equal((await grid('CCYI')).on, us0.on, 'the currency indices keep theirs');
+  }
 
   // Storage full (2026-12-19, "could not save your last change" on every
   // reopen): recovery copies fill the device, then a save of the work drops

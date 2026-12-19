@@ -6850,6 +6850,8 @@
   function gridFlip(tf, scope) {
     const g = gridShade(tf), own = k => Object.prototype.hasOwnProperty.call(g.flipBy, k);
     if (own(scope)) return g.flipBy[scope];
+    // An index group reads the indices' swap until set (2026-12-19).
+    if (modules.chartPreferences.fromIndices.has(scope)) return gridFlip(tf, 'indices');
     return modules.chartPreferences.fromOther.has(scope) && own('other') ? g.flipBy.other : g.flip;
   }
   function gridBand(tf) { const g = gridShade(tf || timeframe); return g.on ? g.lvl : 0; }
@@ -8623,7 +8625,11 @@
       // made before that (no `top`) keeps the 'all' fit's margin. A frame
       // wholly outside the data keeps the ordinary fit.
       const c = viewCopyCandles(bundle, viewCopySpan(bundle, v));
-      if (c) {
+      if (c && Number.isFinite(v.zlo) && Number.isFinite(v.zhi) && c.hi > 0) {
+        // Zero kept (2026-12-19): the source's zero and high at the same heights.
+        const lo = v.zlo * c.hi, hi = v.zhi * c.hi;
+        if (hi > lo) reel.lockY.set(name, { lo, hi, _saved: true });
+      } else if (c) {
         const r = c.hi - c.lo, spaced = Number.isFinite(v.top) && Number.isFinite(v.bot);
         const lo = c.lo - (spaced ? v.bot : REEL_ALL_FIT_PAD) * r, hi = c.hi + (spaced ? v.top : REEL_ALL_FIT_PAD) * r;
         if (hi > lo) reel.lockY.set(name, { lo, hi, _saved: true });
@@ -8727,9 +8733,14 @@
     }
     return isFinite(lo) && isFinite(hi) && hi > lo ? { lo, hi } : null;
   }
-  // The other charts of `name`'s market (reelMarketScope: Energy is its own).
+  // Who a copy reaches: the chart's market, with INDICES per their own
+  // group (user, 2026-12-19: a copy from US100 reached all 54 indices, the EU
+  // ones and the hand-framed currency indices included). The same groups as
+  // the time grid and shading (reelGridScope).
+  const viewCopyScope = item => reelGridScope(item);
+  const viewCopyLabel = scope => GRID_SCOPE_LABELS[scope] || scope;
   function viewCopyTargets(name, scope) {
-    return allData.filter(d => d.instrument_name !== name && reelMarketScope(d) === scope).map(d => d.instrument_name);
+    return allData.filter(d => d.instrument_name !== name && viewCopyScope(d) === scope).map(d => d.instrument_name);
   }
   // The frame on screen as dates: first slot to last (blank future and
   // scrolled-back slots included), the window reelChartSvg draws.
@@ -8743,6 +8754,12 @@
     // the way the copies read it back (viewCopyCandles over the same dates).
     const c = viewCopyCandles(src, viewCopySpan(src, { start, end })), sc = ctx.sc;
     if (!c || !sc || !(sc.hi > sc.lo)) return { start, end };
+    // A frame that shows the zero line (user, 2026-12-19, US100 Yearly from
+    // 0): zero and the highest high keep their heights on every copy, as
+    // multiples of the high (`zlo`, `zhi`), so an index that never fell near
+    // zero (EU50 from 1,765) shows its true size, not its range stretched to
+    // US100's whole climb.
+    if (sc.lo <= 0 && c.lo >= 0 && c.hi > 0) return { start, end, zlo: sc.lo / c.hi, zhi: sc.hi / c.hi };
     const r = c.hi - c.lo;
     return { start, end, top: (sc.hi - c.hi) / r, bot: (c.lo - sc.lo) / r };
   }
@@ -8757,7 +8774,7 @@
     const item = instrumentByName(name), foot = host && host.closest('.reel-card')?.querySelector('.reel-foot');
     const frame = item && foot && viewCopyFrame(host, name);
     if (!frame) return;
-    const scope = reelMarketScope(item);
+    const scope = viewCopyScope(item);
     if (!viewCopyTargets(name, scope).length) return;
     viewCopy = { name, tf: timeframe, scope, ...frame, undo: null };
     const el = document.createElement('div');
@@ -8776,7 +8793,7 @@
     const el = document.getElementById('viewCopyStrip');
     if (!el || !viewCopy) return;
     const { name, tf, scope } = viewCopy;
-    const group = `${GRID_SCOPE_LABELS[scope]} · ${(TF_BY_CODE[tf] || tfMeta()).label}`;
+    const group = `${viewCopyLabel(scope)} · ${(TF_BY_CODE[tf] || tfMeta()).label}`;
     const close = '<button type="button" class="reel-copy-x" data-copy="close" aria-label="Close">✕</button>';
     const btn = (act, label, aria) => `<button type="button" class="reel-copy-btn" data-copy="${act}"${aria ? ` aria-label="${escText(aria)}"` : ''}>${label}</button>`;
     if (stage === 'offer') {
@@ -8805,7 +8822,10 @@
     if (act === 'undo') { viewCopyUndo(); viewCopyHide(); }
   }
   function viewCopyApply(replace) {
-    const { name, tf, scope, start, end, top, bot } = viewCopy, prev = {}, names = [], now = Date.now();
+    const { name, tf, scope, start, end, top, bot, zlo, zhi } = viewCopy, prev = {}, names = [], now = Date.now();
+    const r4 = x => +x.toFixed(4);
+    const price = Number.isFinite(zlo) && Number.isFinite(zhi) ? { zlo: r4(zlo), zhi: r4(zhi) }
+      : Number.isFinite(top) && Number.isFinite(bot) ? { top: r4(top), bot: r4(bot) } : {};
     for (const nm of viewCopyTargets(name, scope)) {
       const k = viewKey(nm, tf);
       if (savedViews[k] && !replace) continue;
@@ -8813,8 +8833,7 @@
       // Slim (2026-12-19): a copy writes one of these per chart, held again in
       // every local recovery copy. The key already names the timeframe and
       // viewsMod holds the time; spacing to 4 decimals is far below a pixel.
-      savedViews[k] = { v: VIEW_COPY_V, start, end, from: name,
-        ...(Number.isFinite(top) && Number.isFinite(bot) ? { top: +top.toFixed(4), bot: +bot.toFixed(4) } : {}) };
+      savedViews[k] = { v: VIEW_COPY_V, start, end, from: name, ...price };
       viewsMod[k] = Math.max(now, (+viewsMod[k] || 0) + 1);
       names.push(nm);
     }
@@ -11385,10 +11404,24 @@
     : (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
   const GRID_SCOPE_LABELS = { stocks: 'Stocks', indices: 'Indices', energy: 'Energy', commodities: 'Commodities',
-    crypto: 'Crypto', currency: 'Currencies', other: 'Other markets' };
+    crypto: 'Crypto', currency: 'Currencies', other: 'Other markets',
+    usIndices: 'US indices', euIndices: 'EU indices', asiaIndices: 'Asian indices', ccyIndices: 'Currency indices',
+    sectorIndices: 'Sector indices', themeIndices: 'Thematic indices', caIndices: 'Canadian indices', africaIndices: 'African indices' };
   // Oil is its own market, apart from metals and crops (user, 2026-10-21:
   // "Fx, crypto, commodities, stocks and brent as energy"). Rates stay 'other'.
-  function reelGridScope(item) { return reelMarketScope(item); }
+  // Time grid, its splits and the shaded-gap swap per market, with INDICES
+  // per their own group (user, 2026-12-19: an EU index's grid or shading must
+  // not change the US, Asian or currency indices). Copies use the same groups
+  // (viewCopyScope). The currency indices take USDX (ladderIsCurrency); an
+  // index of an unlisted group stays 'indices'.
+  const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'asiaIndices',
+    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'caIndices', 'Africa Index': 'africaIndices' };
+  function reelGridScope(item) {
+    const market = reelMarketScope(item);
+    if (market !== 'indices') return market;
+    if (ladderIsCurrency(item.instrument_name)) return 'ccyIndices';
+    return INDEX_GROUP_SCOPES[(item.group || '').trim()] || 'indices';
+  }
   function reelMarketScope(item) {
     if (!item) return 'other';
     const kind = assetClassOf(item);
@@ -11415,7 +11448,7 @@
           : `${d.parts} equal ${d.parts === 1 ? 'part' : 'parts'} per year`;
         return `<button type="button" class="reel-tool reel-time-grid-opt${selected === d.code ? ' on' : ''}" data-act="time-grid-set" data-grid-scope="${scope}" data-division="${d.code}" aria-pressed="${selected === d.code}" aria-label="${d.name}: ${what}" title="${d.name} · ${what}">${d.label || d.code}</button>`;
       }).join('')
-      + `</div><span class="reel-time-grid-scope">${tfMeta().label}</span><span class="reel-time-grid-note">Saved for ${label.toLowerCase()} · ${tfMeta().label} only</span>`;
+      + `</div><span class="reel-time-grid-scope">${tfMeta().label}</span><span class="reel-time-grid-note">Saved for ${modules.chartPreferences.fromIndices.has(scope) ? label : label.toLowerCase()} · ${tfMeta().label} only</span>`;
   }
   function reelTimeGridSwitch(name) {
     return `<div class="reel-time-grid-switch">${reelTimeGridSwitchHtml(name)}</div>`;

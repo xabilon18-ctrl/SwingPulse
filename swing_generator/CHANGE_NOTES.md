@@ -7,6 +7,32 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (13:15 SAST) TIME GRID AND SHADING PER INDEX GROUP. app.js v752, chart-preferences.js v21, sync Worker. User:
+changing an EU index's grid ("quarterly ... 9 months, or even a year") or shading must "only adjust on EU instruments and
+not touch all the other indices"; "please add that".
+- `reelGridScope`: indices read their own group: US, EU, Asian, Canadian, African, Sector, Thematic (XM) and currency
+  indices (with USDX, `ladderIsCurrency`); an unlisted index group stays 'indices'. Copies use the same groups
+  (`viewCopyScope = reelGridScope`), replacing the copy-only map of the 12:45 entry.
+- `chart-preferences.js`: one field per group (`usIndexGrids`, `euIndexGrids`, ...); each reads the 'indices' row until set
+  (`fromIndices`), so nothing moved on the split. The shaded-gap swap (`gridFlip`) reads the indices' swap likewise.
+- Sync Worker `mergeSavedWork` keeps and merges the new fields (it lists them; unlisted fields were dropped).
+- Checks: time_grid_test.cjs (group per index, USDX with the currency indices), saved_work_test.cjs and the Worker's
+  saved_work_test.mjs (an EU edit leaves US and currency indices; groups sync), view_copy_browser.cjs (EU grid choice in
+  the Grid menu leaves the US and currency indices on theirs).
+
+2026-12-19 (12:45 SAST) COPIES STAY IN THE INDEX'S OWN GROUP; A FRAME SHOWING ZERO KEEPS IT. app.js v752. User: the EU
+indices looked "thrown off" after copying from US100; told that a copy reached all 54 indices (their hand-framed currency
+indices included) and that EU indices never fell near zero (EU50 from 1,765, data from 2007), they said "Go ahead" to both.
+- `viewCopyScope`: indices copy within their group: US, EU, Asian, Canadian, African, Sector, Thematic (XM) indices, and the
+  currency indices with USDX (`ladderIsCurrency`). Other markets as before (`reelMarketScope`). Strip: "Copy to other US
+  indices · Daily charts".
+- A source frame that shows the zero line (frame low <= 0, candles >= 0) is copied as multiples of the highest high
+  (`zlo`, `zhi`): zero and the high sit at the same heights on every copy. Otherwise the candle-height spacing of 07:45.
+- Found while checking, not changed: on 3H the US indices carry ~6.5 bars a trading day (~2,020 a year) and the EU ones 3
+  (~755), so a copy by dates shows the EU charts with candles 2-3x wider. Daily is ~250 a year on both.
+- Check: view_copy_browser.cjs (a US index reaches only the other US index, not the EU or currency one; zero and high
+  at the same heights on an index far above zero).
+
 2026-12-19 (08:40 SAST) YOUR WORK SAVES FIRST WHEN STORAGE IS FULL. app.js v751, saved-work.js v5. User, with a
 screenshot of "This device could not save your last change (storage full or blocked)" on reopening the app: "build the fix
 so my work saves first". Cause: the five local recovery copies (`sp-work-backups`) each hold every saved view and drawing
