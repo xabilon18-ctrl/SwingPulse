@@ -79,3 +79,22 @@ console.log('PASS: grid migration, user isolation, independent device merges, ol
   assert.equal(backups.measure({getItem:()=>{throw new Error('blocked');}},{a:['k']}).used,0,'Blocked storage measures as empty');
 }
 
+
+// Storage full (2026-12-19): remember() keeps fewer recovery copies rather
+// than none, newest first.
+{
+  const big = 'y'.repeat(1000), store = new Map(), quota = 3500;
+  const size = () => [...store.values()].reduce((n, v) => n + v.length, 0);
+  const tight = { getItem: k => store.get(k) ?? null, setItem: (k, v) => {
+    const next = size() - (store.get(k) || '').length + String(v).length;
+    if (next > quota) throw new Error('QuotaExceededError');
+    store.set(k, String(v));
+  } };
+  let n = 0;
+  const work = backups.create({ storage: tight, key: () => 'bk', user: () => 'zabs',
+    capture: () => ({ channels: {}, channelsMod: {}, notes: { a: big + (n++) }, watchlists: { lists: [], mod: 0 }, views: {}, grids: {}, overlay: {} }) });
+  for (let i = 0; i < 6; i++) assert.equal(work.remember(true), true, 'a copy is kept on a full device');
+  const kept = JSON.parse(store.get('bk'));
+  assert.ok(kept.length >= 1 && kept.length < 5, 'fewer copies, not none: ' + kept.length);
+  assert.ok(kept[0].data.notes.a.endsWith(String(n - 1)), 'the newest copy is the one kept first');
+}

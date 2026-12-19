@@ -102,8 +102,15 @@
         if (!force && Date.now() - backupAt < 5 * 60000) return false;
         const copies = history();
         copies.unshift(b);
-        storage.setItem(key(), JSON.stringify(copies.slice(0, 5)));
-        lastFingerprint = fingerprint; backupAt = Date.now(); return true;
+        // Storage full (2026-12-19): keep fewer copies rather than none, the
+        // newest first. Never at the cost of the work itself (app.js storeWork
+        // trims these copies when a save of the work is refused).
+        for (let n = Math.min(5, copies.length); n > 0; n--) {
+          try { storage.setItem(key(), JSON.stringify(copies.slice(0, n))); }
+          catch (_) { continue; }
+          lastFingerprint = fingerprint; backupAt = Date.now(); return true;
+        }
+        return false;
       } catch (_) { return false; }
     }
     function download() {

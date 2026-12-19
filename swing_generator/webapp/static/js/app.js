@@ -35,9 +35,33 @@
   }
   const SAVE_FAILED = 'This device could not save your last change (storage full or blocked).';
   // Save the user's own work to this device; tell them if it did not stick.
+  // YOUR WORK SAVES FIRST (user, 2026-12-19: "build the fix so my work saves
+  // first", after "could not save your last change" on every reopen). The
+  // local recovery copies (sp-work-backups, up to five, each holding all the
+  // saved views and drawings again) had filled the ~5 MB, so the work itself
+  // was refused. A refused save now drops the oldest recovery copy and tries
+  // again, until it fits or no copy is left. The synced copy and the server's
+  // previous version stay as the other safety nets.
   function storeWork(key, value, what) {
     try { localStorage.setItem(key, value); return true; }
-    catch (e) { reportFailure('save ' + what, e, SAVE_FAILED); return false; }
+    catch (e) {
+      if (storeWorkFreeRecovery(key, value)) return true;
+      reportFailure('save ' + what, e, SAVE_FAILED); return false;
+    }
+  }
+  function storeWorkFreeRecovery(key, value) {
+    const bk = sk('sp-work-backups');
+    if (key === bk) return false;
+    let copies = [];
+    try { copies = JSON.parse(localStorage.getItem(bk) || '[]'); } catch (_) { copies = []; }
+    if (!Array.isArray(copies)) copies = [];
+    while (copies.length) {
+      copies.pop();   // newest first (saved-work.js remember), so this is the oldest
+      try { if (copies.length) localStorage.setItem(bk, JSON.stringify(copies)); else localStorage.removeItem(bk); }
+      catch (_) { continue; }
+      try { localStorage.setItem(key, value); return true; } catch (_) { /* still full: drop another */ }
+    }
+    return false;
   }
   // Draw one section; on failure say so inside it instead of leaving it blank.
   function renderSection(what, fn, containerId) {
@@ -8786,8 +8810,11 @@
       const k = viewKey(nm, tf);
       if (savedViews[k] && !replace) continue;
       prev[k] = savedViews[k] || null;
-      savedViews[k] = { v: VIEW_COPY_V, start, end, ...(Number.isFinite(top) && Number.isFinite(bot) ? { top, bot } : {}),
-        tf, from: name, savedAt: now };
+      // Slim (2026-12-19): a copy writes one of these per chart, held again in
+      // every local recovery copy. The key already names the timeframe and
+      // viewsMod holds the time; spacing to 4 decimals is far below a pixel.
+      savedViews[k] = { v: VIEW_COPY_V, start, end, from: name,
+        ...(Number.isFinite(top) && Number.isFinite(bot) ? { top: +top.toFixed(4), bot: +bot.toFixed(4) } : {}) };
       viewsMod[k] = Math.max(now, (+viewsMod[k] || 0) + 1);
       names.push(nm);
     }
