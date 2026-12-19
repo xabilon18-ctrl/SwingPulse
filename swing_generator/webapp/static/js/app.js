@@ -8591,19 +8591,18 @@
     const v = savedViews[viewKey(name)];
     if (!v) return true;
     if (v.v === VIEW_COPY_V) {
-      // No prices travel with a copied frame: this chart's own candles in
-      // those dates, with the 'all' fit's margin. A frame wholly outside the
-      // data keeps the ordinary fit.
-      const span = viewCopySpan(bundle, v);
-      const a = span ? Math.max(0, span.from) : 0, z = span ? Math.min(bundle.c.length - 1, span.from + span.slots - 1) : -1;
-      let lo = Infinity, hi = -Infinity;
-      for (let i = a; i <= z; i++) {
-        if (bundle.l[i] != null && bundle.l[i] < lo) lo = bundle.l[i];
-        if (bundle.h[i] != null && bundle.h[i] > hi) hi = bundle.h[i];
-      }
-      if (isFinite(lo) && isFinite(hi) && hi > lo) {
-        const pad = (hi - lo) * REEL_ALL_FIT_PAD;
-        reel.lockY.set(name, { lo: lo - pad, hi: hi + pad, _saved: true });
+      // No prices travel with a copied frame. Its SPACING does (user,
+      // 2026-12-19, BTC Yearly "the way I want to see it", ETH "way too
+      // stretched"): the room above and below the source's candles, in
+      // candle-heights (`top`, `bot`), put around THIS chart's candles in
+      // those dates, so its candles take the same share of the height. A copy
+      // made before that (no `top`) keeps the 'all' fit's margin. A frame
+      // wholly outside the data keeps the ordinary fit.
+      const c = viewCopyCandles(bundle, viewCopySpan(bundle, v));
+      if (c) {
+        const r = c.hi - c.lo, spaced = Number.isFinite(v.top) && Number.isFinite(v.bot);
+        const lo = c.lo - (spaced ? v.bot : REEL_ALL_FIT_PAD) * r, hi = c.hi + (spaced ? v.top : REEL_ALL_FIT_PAD) * r;
+        if (hi > lo) reel.lockY.set(name, { lo, hi, _saved: true });
       }
       return true;
     }
@@ -8681,8 +8680,10 @@
   // each chart in the market gets an ordinary saved view of its own and
   // nothing stays linked; Save or forget on any of them is that chart's alone.
   // The view is v3: the source's first and last slot as DATES, no prices
-  // (a price on Gold means nothing on the S&P). Each chart fits its own
-  // candles in those dates when it opens (reelViewSeedPrice).
+  // (a price on Gold means nothing on the S&P), and the SPACING around the
+  // candles in candle-heights (`top`, `bot`; 2026-12-19). Each chart puts that
+  // spacing around its own candles in those dates when it opens
+  // (reelViewSeedPrice), so a $50 and a $5,000 chart look alike.
   const VIEW_COPY_V = 3;
   let viewCopy = null;    // { name, tf, scope, start, end, undo }
   function viewCopySpan(bundle, v) {
@@ -8690,6 +8691,17 @@
     if (!Number.isFinite(a) || !Number.isFinite(z) || !(z > a)) return null;
     const from = Math.round(a);
     return { from, slots: Math.max(2, Math.round(z) - from + 1) };
+  }
+  // Lowest low and highest high of the bars inside a copied span.
+  function viewCopyCandles(bundle, span) {
+    if (!span) return null;
+    const a = Math.max(0, span.from), z = Math.min(bundle.c.length - 1, span.from + span.slots - 1);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = a; i <= z; i++) {
+      if (bundle.l[i] != null && bundle.l[i] < lo) lo = bundle.l[i];
+      if (bundle.h[i] != null && bundle.h[i] > hi) hi = bundle.h[i];
+    }
+    return isFinite(lo) && isFinite(hi) && hi > lo ? { lo, hi } : null;
   }
   // The other charts of `name`'s market (reelMarketScope: Energy is its own).
   function viewCopyTargets(name, scope) {
@@ -8702,7 +8714,13 @@
     if (!src || !src.c.length) return null;
     const W = reelWindowBars(src, name), from = src.c.length - W - reelPanOf(name, src);
     const start = reelDateForBarIndex(src, from), end = reelDateForBarIndex(src, from + W - 1);
-    return start && end && reelParseTs(end) > reelParseTs(start) ? { start, end } : null;
+    if (!(start && end && reelParseTs(end) > reelParseTs(start))) return null;
+    // The price on screen as spacing around this chart's own candles, measured
+    // the way the copies read it back (viewCopyCandles over the same dates).
+    const c = viewCopyCandles(src, viewCopySpan(src, { start, end })), sc = ctx.sc;
+    if (!c || !sc || !(sc.hi > sc.lo)) return { start, end };
+    const r = c.hi - c.lo;
+    return { start, end, top: (sc.hi - c.hi) / r, bot: (c.lo - sc.lo) / r };
   }
   function viewCopyHide() {
     clearTimeout(viewCopyHide._t);
@@ -8763,12 +8781,13 @@
     if (act === 'undo') { viewCopyUndo(); viewCopyHide(); }
   }
   function viewCopyApply(replace) {
-    const { name, tf, scope, start, end } = viewCopy, prev = {}, names = [], now = Date.now();
+    const { name, tf, scope, start, end, top, bot } = viewCopy, prev = {}, names = [], now = Date.now();
     for (const nm of viewCopyTargets(name, scope)) {
       const k = viewKey(nm, tf);
       if (savedViews[k] && !replace) continue;
       prev[k] = savedViews[k] || null;
-      savedViews[k] = { v: VIEW_COPY_V, start, end, tf, from: name, savedAt: now };
+      savedViews[k] = { v: VIEW_COPY_V, start, end, ...(Number.isFinite(top) && Number.isFinite(bot) ? { top, bot } : {}),
+        tf, from: name, savedAt: now };
       viewsMod[k] = Math.max(now, (+viewsMod[k] || 0) + 1);
       names.push(nm);
     }

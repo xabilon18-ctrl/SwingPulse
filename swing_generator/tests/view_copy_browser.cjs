@@ -37,6 +37,10 @@ const EXTRA = {
       body = JSON.stringify(json);
     } else if (json && /^chart\/\w+\/\d+\.json$/.test(relative) && json.data && json.data.TEST) {
       for (const name of Object.keys(EXTRA)) json.data[name] = json.data.TEST;
+      // TEST2 trades at ten times TEST's price, like ETH beside BTC: a copy
+      // must give it the same proportions, not TEST's prices.
+      const t = json.data.TEST, x10 = a => a.map(v => v == null ? v : v * 10);
+      json.data.TEST2 = { ...t, o: x10(t.o), h: x10(t.h), l: x10(t.l), c: x10(t.c), m: t.m.map(x10) };
       body = JSON.stringify(json);
     }
     await route.fulfill({ contentType: 'application/json', body });
@@ -73,8 +77,19 @@ const EXTRA = {
     const c = h._reelCtx; return { win: c.win, t0: c.b.t[0] };
   });
 
+  // Squeeze the price so there is room around the candles, as on the user's
+  // BTC Yearly (candles in the bottom quarter), then save.
+  {
+    const b = await host.boundingBox();
+    await page.mouse.move(b.x + b.width - 8, b.y + b.height * .5); await page.mouse.down();
+    await page.mouse.move(b.x + b.width - 8, b.y + b.height * .75, { steps: 8 }); await page.mouse.up();
+  }
   await save.click();
   assert.equal(await save.getAttribute('aria-pressed'), 'true', 'Save lights up');
+  const srcPrice = await host.evaluate(h => {
+    const c = h._reelCtx, b = c.b, lows = b.l.filter(x => x != null), highs = b.h.filter(x => x != null);
+    return { lo: c.sc.lo, hi: c.sc.hi, minL: Math.min(...lows), maxH: Math.max(...highs) };
+  });
   await strip.waitFor();
   assert.match(await strip.innerText(), /Copy to other Stocks · Daily charts/, 'the strip names the market and timeframe');
   // It sits over the footer, not over the Save button's row.
@@ -120,8 +135,14 @@ const EXTRA = {
   });
   assert.equal(got.t0.slice(0, 10), frame.t0.slice(0, 10), 'TEST2 starts where TEST was saved');
   assert.ok(Math.abs(got.win - frame.win) <= 1, `same width: ${got.win} vs ${frame.win}`);
-  assert.ok(got.lo <= got.minL && got.hi >= got.maxH && got.lo > got.minL - (got.maxH - got.minL) * 0.2,
-    'price fits its own candles: ' + JSON.stringify(got));
+  // The source's spacing in candle-heights around TEST2's own candles
+  // (2026-12-19): the same proportions at ten times the price.
+  const room = g => ({ top: (g.hi - g.maxH) / (g.maxH - g.minL), bot: (g.minL - g.lo) / (g.maxH - g.minL) });
+  const want = room(srcPrice), have = room(got);
+  assert.ok(Math.abs(want.top - have.top) < 0.03 && Math.abs(want.bot - have.bot) < 0.03,
+    `same spacing at 10x the price: ${JSON.stringify(want)} vs ${JSON.stringify(have)}`);
+  assert.ok(want.top > 0.5, 'the source was saved with room above its candles: ' + JSON.stringify(want));
+  assert.ok(got.hi > srcPrice.hi * 5, 'TEST2 on its own price scale, not TEST\'s: ' + JSON.stringify(got));
   assert.equal(await save.getAttribute('aria-pressed'), 'true', 'TEST2 reads Saved');
   assert.equal(await strip.count(), 0, 'no strip carried to another chart');
 

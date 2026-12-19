@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (07:45 SAST) COPIED FRAMES CARRY THE SOURCE'S SPACING. app.js v750. User, with two Yearly screenshots:
+"Bitcoin is the way I want to see it. And then ETH is way too stretched ... the size of my candles". BTC/GBP was framed
+0 to ~420k with its high (~100k) a quarter of the way up; ETH, copied from it, filled the height with its own candles (the
+first copy fitted each chart's candles with a 5% margin). A "dates only" fix was built and dropped unshipped: Yearly's
+opening fit is 'all', so it would have looked the same.
+- `viewCopyFrame` now also measures the source's price frame as spacing around its own candles in the copied dates, in
+  candle-heights: `top` = (frame high - highest high) / candle range, `bot` = (lowest low - frame low) / candle range
+  (`viewCopyCandles`). Copies store them; `reelViewSeedPrice` puts the same spacing around each target's candles, so
+  their candles take the same share of the height at any price. Copies made before this (no `top`) keep the 5% margin
+  until copied again.
+- Check: view_copy_browser.cjs serves TEST2 at ten times TEST's price; after a squeezed save, its spacing matches.
+
 2026-12-19 (07:30 SAST) STORAGE USED IN SAVED WORK. app.js v749, style.css v510, saved-work.js v4. User, asking how much
 room saving a chart frame across every instrument takes: "How's my memory going there?", then "I would need to see that" and
 chose the in-app line over an R2 bucket report (R2 holds market data, not their saved work).
