@@ -7,6 +7,23 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (23:00 SAST) SECTOR, INDUSTRY AND INDEX TAGS UNDER THE NAME ON THE FULL-SCREEN CHART. app.js v755, style.css v511.
+User: "Add an extra line below instrument name for sector and industry. And also need to see part of an index"; shown
+three mockups, chose B (each on its own line, nothing cut), and real membership over the Index/Group column.
+- Header: `chartSectorHtml` (Sector · Industry from the row) and `chartIndicesHtml` (tags) under `.cf-sub`. Tags come
+  from `indices.json` (`indicesLoad`, fetched once at load); when they arrive after the chart was painted it is repainted,
+  because `reelLayout` measures the header to place the readable frame.
+- Why not the group: one group per stock, mixing indices and themes (JBL 'AI Infra' though in the S&P 500; NVDA
+  'US30/US100' and in the S&P 500 too).
+- `webapp/index_feed.py`: S&P 500, Nasdaq 100, Dow 30, DAX, FTSE 100, FTSE MIB from yfiua/index-constituents (Yahoo
+  tickers; `BRK.B`, `BP/.L`, `BT/A.L` matched to `BRK-B`, `BP.L`, `BT-A.L`; matched within a market only). CAC 40, IBEX 35,
+  TSX 60, ASX 200, SMI, AEX, OMX 30, OMXC 25, OBX from the group (`config.INDEX_GROUP_LABELS`, not refreshed). JSE and
+  Japan get no tag (exchanges, not an index). A list under `INDEX_MEMBERS_MIN` stops the build; the live file stays.
+- Built with every Monthly run (`publish_htf.write_indices`) and alone with `--indices-only`. On 2026-12-19: 512
+  instruments tagged.
+- Checks: htf_feed_test.py `IndexFeedTest`; app_smoke.cjs (sector line and tags). drawing_toolbar_checks.cjs starts its
+  pan under the header: the taller header put its old start point under the header's rounded corner.
+
 2026-12-19 (13:45 SAST) EVERY NON-US REGIONAL INDEX GOES WITH THE EU INDICES; THE NIKKEI WITH THE US. app.js v754. User: "the
 non-EU or US also have to be added under the EU indices, except the Nikkei, because the Nikkei looks like it moves with the
 US", then "It can just go with the US"; an interim grouping "until we find a solution like opening an Oanda" for

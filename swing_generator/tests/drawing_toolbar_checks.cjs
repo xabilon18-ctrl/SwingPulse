@@ -400,8 +400,11 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     await drag(centre(await boxOf(sel().locator('.reel-ch-grab[data-h="a"]'))),geo.a);
     await drag(centre(await boxOf(sel().locator('.reel-ch-grab[data-h="b"]'))),geo.b);
     const anchors=await channelOn();
+    // In the clear part under the header: a taller header (sector line and
+    // index tags, 2026-12-19) put r.height*.2 just under its rounded corner.
     const start=await page.evaluate(()=>{const svg=document.querySelector('#chartFullHost svg'),r=svg.getBoundingClientRect();
-      for(let y=r.top+r.height*.2;y<r.top+r.height*.7;y+=5){const x=r.left+r.width*.04,e=document.elementFromPoint(x,y);
+      const hb=document.querySelector('#chartFull .cf-head').getBoundingClientRect().bottom;
+      for(let y=Math.max(r.top+r.height*.2,hb+12);y<r.top+r.height*.7;y+=5){const x=r.left+r.width*.04,e=document.elementFromPoint(x,y);
         if(e&&svg.contains(e)&&!e.closest('[data-h]'))return {x,y,w:r.width,right:r.right};}return null;});
     assert.ok(start,'Found a place to start a pan');
     const panDx=start.w*.55;

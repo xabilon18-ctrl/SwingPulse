@@ -700,5 +700,62 @@ class HoldingsFeedTest(unittest.TestCase):
         holdings_feed_test.main()
 
 
+
+class IndexFeedTest(unittest.TestCase):
+    """The index tags builder publish_htf.py runs on the Monthly run
+    (webapp/index_feed.py), offline: the lists are given, not fetched."""
+
+    LISTS = {
+        'sp500': ['AAPL', 'BRK.B', 'JBL', 'AB'] + [f'S{i}' for i in range(500)],
+        'nasdaq100': ['AAPL'] + [f'N{i}' for i in range(100)],
+        'dowjones': ['AAPL'] + [f'D{i}' for i in range(30)],
+        'dax': ['SAP.DE'] + [f'X{i}.DE' for i in range(40)],
+        'ftse100': ['BP/.L', 'BT/A.L'] + [f'L{i}.L' for i in range(100)],
+        'ftsemib': [f'M{i}.MI' for i in range(40)],
+    }
+    INSTRUMENTS = [
+        {'name': 'AAPL', 'ticker': 'AAPL', 'group': 'US30/US100'},
+        {'name': 'BRKB', 'ticker': 'BRK-B', 'group': 'US500'},
+        {'name': 'JBL', 'ticker': 'JBL', 'group': 'AI Infra'},
+        {'name': 'SAP', 'ticker': 'SAP.DE', 'group': 'GER40'},
+        {'name': 'BP', 'ticker': 'BP.L', 'group': 'UK100'},
+        {'name': 'BT_A', 'ticker': 'BT-A.L', 'group': 'UK100'},
+        {'name': 'AB_UK', 'ticker': 'AB.L', 'group': 'UK100'},   # not the S&P's AB
+        {'name': 'TTE', 'ticker': 'TTE.PA', 'group': 'FRA40'},
+        {'name': 'NPN', 'ticker': 'NPN.JO', 'group': 'JSE'},
+        {'name': 'US500', 'ticker': '^GSPC', 'group': 'US Index'},
+        {'name': 'GOLD', 'ticker': 'GC=F', 'group': 'Commodity'},
+    ]
+
+    def build(self, lists=None):
+        import index_feed
+        lists = lists or self.LISTS
+        return index_feed.build(self.INSTRUMENTS, fetch=lambda code: lists[code], built_on='2026-12-19')
+
+    def test_members(self):
+        m = self.build()['members']
+        self.assertEqual(m['AAPL'], ['S&P 500', 'Nasdaq 100', 'Dow 30'])
+        self.assertEqual(m['BRKB'], ['S&P 500'], 'BRK.B in the list is BRK-B on Yahoo')
+        self.assertEqual(m['JBL'], ['S&P 500'], 'a theme group still gets its index')
+        self.assertEqual(m['SAP'], ['DAX'])
+        self.assertEqual(m['BP'], ['FTSE 100'], 'BP/.L in the list is BP.L on Yahoo')
+        self.assertEqual(m['BT_A'], ['FTSE 100'], 'BT/A.L in the list is BT-A.L on Yahoo')
+        self.assertEqual(m['TTE'], ['CAC 40'], 'no list: named from its group')
+        for name in ('AB_UK', 'NPN', 'US500', 'GOLD'):
+            self.assertNotIn(name, m)
+
+    def test_short_list_is_refused(self):
+        lists = dict(self.LISTS, dowjones=['AAPL'])
+        with self.assertRaises(RuntimeError):
+            self.build(lists)
+
+    def test_write_indices_keeps_live_file_on_failure(self):
+        import index_feed
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(index_feed, 'fetch_list', side_effect=RuntimeError('offline')):
+            self.assertFalse(publish_htf.write_indices(Path(tmp), '2026-12-19'))
+            self.assertFalse((Path(tmp) / 'indices.json').exists())
+
+
 if __name__ == '__main__':
     unittest.main()
