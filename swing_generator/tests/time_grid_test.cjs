@@ -117,6 +117,7 @@ assert.equal(c.reelGridScope({asset_class:'Index',group:'Rates'}),'other');
 // indices' choice until set.
 assert.equal(c.reelGridScope({asset_class:'Index',group:'US Index',instrument_name:'US100'}),'usIndices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'EU Index',instrument_name:'DAX'}),'euIndices');
+assert.equal(c.reelGridScope({asset_class:'Index',group:'CA Index',instrument_name:'CAN60'}),'euIndices','Canada with the EU indices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'US Index',instrument_name:'USDX'}),'ccyIndices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Currency Index',instrument_name:'EUR_IDX'}),'ccyIndices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Sector Index',instrument_name:'ENERGY'}),'sectorIndices');

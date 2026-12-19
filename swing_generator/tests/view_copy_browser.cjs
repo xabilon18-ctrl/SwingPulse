@@ -18,6 +18,7 @@ const EXTRA = {
   USA2: { group: 'US Index', asset_class: 'Index', industry: '' },
   EUR1: { group: 'EU Index', asset_class: 'Index', industry: '' },
   CCYI: { group: 'Currency Index', asset_class: 'Index', industry: '' },
+  CAN1: { group: 'CA Index', asset_class: 'Index', industry: '' },
 };
 
 (async () => {
@@ -233,6 +234,7 @@ const EXTRA = {
     assert.notEqual(eu.on, us0.on, 'the EU index took the new grid');
     assert.equal((await grid('USA2')).on, us0.on, 'the US indices keep theirs');
     assert.equal((await grid('CCYI')).on, us0.on, 'the currency indices keep theirs');
+    assert.equal((await grid('CAN1')).on, eu.on, 'Canada follows the EU indices');
   }
 
   // Storage full (2026-12-19, "could not save your last change" on every
