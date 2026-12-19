@@ -266,6 +266,11 @@
   // device that had not pulled wiped another device's edit with its old copy.
   let notesMod = (() => { try { return JSON.parse(localStorage.getItem(sk('sp-notes-mod')) || '{}') || {}; } catch (_) { return {}; } })();
   let namesData        = {};   // ticker → full display name (e.g. 'NVDA' → 'NVIDIA')
+  // instrument name → index labels ('JBL' → ['S&P 500']), from indices.json
+  // (webapp/index_feed.py, rebuilt by the Monthly run). Loaded once, on the
+  // first full-screen chart; {} when the file is missing.
+  let indicesData      = null;
+  let indicesLoading   = null;
   // Hand-drawn trend channels, ONE PER INSTRUMENT — deliberately not per
   // timeframe. A channel is anchored in (date, price), and a date and a price
   // mean the same thing on 1H as on Weekly, so the same channel is a trend
@@ -4421,6 +4426,9 @@
   async function loadAll() {
     if (_dataLoadInFlight) return;
     _dataLoadInFlight = true;
+    // Monthly data, fetched once: early, so a full-screen chart opens with its
+    // index tags already in the header.
+    indicesLoad();
     try {
       const [sigRes, sumRes, statusRes, aiRes, trendsRes, explRes, namesRes, btRes, srRes, shRes, rotRes, rotPaperRes, quotesRes, alertsRes, marketRes, trendChRes, ...actRes] = await Promise.all([
         fetchJson('/api/signals', { data: [] }),
@@ -13100,6 +13108,36 @@
     reelRepaintVisible();
   }
 
+  function chartSectorHtml(item) {
+    const sector = String(item.sector || '').trim(), industry = String(item.industry || '').trim();
+    if (!sector && !industry) return '';
+    const parts = [sector && `<b>${escText(sector)}</b>`, industry && industry !== sector && escText(industry)].filter(Boolean);
+    const label = [sector, industry !== sector ? industry : ''].filter(Boolean).join(' · ');
+    return `<div class="cf-sector" title="${escText(label)}">${parts.join(' · ')}</div>`;
+  }
+  function chartIndicesHtml(name) {
+    if (!indicesData) { indicesLoad(); return ''; }
+    const list = indicesData[name];
+    return Array.isArray(list) ? list.map(l => `<span class="cf-index-tag">${escText(l)}</span>`).join('') : '';
+  }
+  function indicesLoad() {
+    if (indicesData || indicesLoading) return;
+    indicesLoading = fetchJson('/api/indices', null).then(d => {
+      // No file yet (or unreadable): no tags, and no retry loop.
+      indicesData = d && typeof d === 'object' && d.members && typeof d.members === 'object' ? d.members : {};
+      const row = document.querySelector('#chartFull [data-cf-indices]'), el = chartFullEl();
+      if (row && el && el.dataset.name) {
+        const html = chartIndicesHtml(el.dataset.name);
+        row.innerHTML = html; row.hidden = !html;
+        // The chart's readable frame starts under the header (reelLayout
+        // measures it when painting), so a header that just grew a line
+        // needs a repaint or the handles sit a line off where they are drawn.
+        const host = document.getElementById('chartFullHost');
+        if (html && host && host._reelCtx) reelRepaint(host);
+      }
+    });
+  }
+
   function chartFullHtml(item) {
     const name  = item.instrument_name;
     const edit  = reel.editing === name;
@@ -13112,6 +13150,11 @@
     // instrument full name here"); left out when it is just the symbol again.
     const full = instName(name);
     const fullRow = full && full !== name ? `<div class="cf-fullname" title="${escText(full)}">${escText(full)}</div>` : '';
+    // Sector · Industry under the name, then the indices the stock is part of
+    // (user, 2026-12-19: "Add an extra line below instrument name for sector
+    // and industry. And also need to see part of an index"; layout B of the
+    // mockup: each on its own line, nothing cut).
+    const sectorRow = chartSectorHtml(item);
     const steps = pos < 0 ? '' :
       `<button class="cf-step" data-act="chart-full-step" data-dir="-1" aria-label="Previous chart">‹</button>`
       // The counter opens the auto-play menu (chartAuto, 2026-11-17).
@@ -13142,6 +13185,8 @@
         </div>
         </div>
         <div class="cf-sub">${fullRow}${chartHeadChangeHtml(name)}</div>
+        ${sectorRow}
+        <div class="cf-indices" data-cf-indices${chartIndicesHtml(name) ? '' : ' hidden'}>${chartIndicesHtml(name)}</div>
         <details class="reel-data-status cf-info" data-freshness-name="${escText(name)}">
           <summary title="Chart information: moving average clusters and candle times">
             <span class="cf-info-trend">${trendContextHtml(item, timeframe, true)}</span>

@@ -881,7 +881,9 @@ def upload_to_r2(data_dir, max_workers=8, retries=2, r2_prefix='', skip_unchange
                   # job's output holds only its own.
                   'activity/D.json', 'activity/W.json', 'activity/M.json',
                   # Big-fund 13F moves, from tools/publish_htf.py's Monthly run.
-                  'holdings.json', 'holdings_cusips.json']:
+                  'holdings.json', 'holdings_cusips.json',
+                  # Index tags, from tools/publish_htf.py's Monthly run.
+                  'indices.json']:
         p = os.path.join(data_dir, fname)
         if os.path.exists(p):
             files.append((p, _key(fname)))
@@ -1201,6 +1203,7 @@ def build_ui():
     js = js.replace("'/api/explanations'", f"'{base}/explanations.json'")
     js = js.replace("'/api/ledger'",       f"'{base}/ledger_summary.json'")
     js = js.replace("'/api/names'",        f"'{base}/names.json'")
+    js = js.replace("'/api/indices'",      f"'{base}/indices.json'")
     js = js.replace("'/api/backtest'",     f"'{base}/backtest.json'")
     # NB the -w variants MUST be replaced before their unsuffixed siblings would
     # be reached, and they are distinct PATHS rather than '?tf=W' query strings

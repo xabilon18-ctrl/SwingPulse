@@ -78,6 +78,10 @@ for tf, period, hot in (('D', str(d.index[-1].date()), True), ('W', '2026-10-19'
         {'q': '2026-09-30', 'f': 'tgr', 'a': 'exit', 'sh': 0, 'was': 3_400_000, 'w': 0.0, 'wp': 2.0,
          'usd': -410_000_000, 'filed': '2026-11-16'}]},
     'indices': {}}))
+# Index tags (index_feed.py) under the full-screen chart's sector line.
+(out / 'indices.json').write_text(json.dumps({
+    'built': '2026-12-19', 'indices': ['S&P 500', 'Nasdaq 100'],
+    'members': {'TEST': ['S&P 500', 'Nasdaq 100']}}))
 stamp = pd.Timestamp.now('UTC').strftime('%Y-%m-%dT%H:%M:%SZ')
 summary = publish.build_summary(pd.DataFrame([row]), str(d.index[-1].date()))
 summary['fetched_at'] = stamp

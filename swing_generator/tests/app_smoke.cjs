@@ -292,6 +292,15 @@ let debugPage;
   const fullName = page.locator('#chartFull .cf-fullname');
   if (!live) assert.equal(await fullName.innerText(), 'Test instrument', 'full name under the symbol');
   else if (await fullName.count()) assert.ok((await fullName.innerText()).trim(), 'full name is not blank');
+  // Sector · Industry, then the index tags, each on its own line under the
+  // name (user, 2026-12-19). Live, the first chart can be a currency or an
+  // index with no tags, so only offline is the exact text known.
+  const sectorLine = page.locator('#chartFull .cf-sector');
+  if (!live) {
+    assert.equal(await sectorLine.innerText(), 'Technology · Software', 'sector and industry under the name');
+    await page.waitForFunction(() => document.querySelectorAll('#chartFull .cf-index-tag').length === 2);
+    assert.deepEqual(await page.locator('#chartFull .cf-index-tag').allInnerTexts(), ['S&P 500', 'Nasdaq 100'], 'index tags under the sector line');
+  } else if (await sectorLine.count()) assert.ok((await sectorLine.innerText()).trim(), 'sector line is not blank');
   for (let i = 0; i < 2; i++) {
     // Repainting replaces the SVG node, so read visibility and coordinates
     // together instead of racing waitFor() against a separate boundingBox().

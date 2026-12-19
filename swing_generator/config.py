@@ -727,3 +727,41 @@ SMART_MONEY_INDEX_ROLLUPS = {
     'US500': {'groups': ['US500', 'US100', 'US30', 'US30/US100', 'NYSE']},
     'SOX':   {'industry': r'Semiconductor'},
 }
+
+# ── Index membership (the chart header's index tags) ─────────────────────────
+# User, 2026-12-19: show which index a stock is part of, under its sector and
+# industry. The Index/Group column cannot say it: a stock has one group, and
+# groups mix indices with themes (JBL is 'AI Infra' though it is in the
+# S&P 500; NVDA is 'US30/US100' and in the S&P 500 too). So membership comes
+# from published constituent lists, by Yahoo ticker, rebuilt with every
+# Monthly run (tools/publish_htf.py -> indices.json; webapp/index_feed.py).
+# The source updates its lists on the 1st of each month.
+INDEX_MEMBERS_URL = 'https://raw.githubusercontent.com/yfiua/index-constituents/main/docs/constituents-{code}.json'
+# Shown in this order. code -> label.
+INDEX_MEMBER_SOURCES = {
+    'sp500':     'S&P 500',
+    'nasdaq100': 'Nasdaq 100',
+    'dowjones':  'Dow 30',
+    'dax':       'DAX',
+    'ftse100':   'FTSE 100',
+    'ftsemib':   'FTSE MIB',
+}
+# Below this many members a fetched list is broken (a blank page, an error
+# body that parsed): the build stops rather than publish missing tags.
+INDEX_MEMBERS_MIN = {'sp500': 450, 'nasdaq100': 90, 'dowjones': 28, 'dax': 35,
+                     'ftse100': 90, 'ftsemib': 35}
+# Indices with no published list: the group they are filed under in
+# Instruments.txt names the index. Taken from the list as it was built, so not
+# refreshed when the index itself changes. JSE and Japan are left out: those
+# groups are exchanges, not an index.
+INDEX_GROUP_LABELS = {
+    'FRA40':   'CAC 40',
+    'SPAIN35': 'IBEX 35',
+    'CAN60':   'TSX 60',
+    'ASX200':  'ASX 200',
+    'SMI20':   'SMI',
+    'AEX':     'AEX',
+    'OMX30':   'OMX 30',
+    'OMXC25':  'OMXC 25',
+    'OBX':     'OBX',
+}

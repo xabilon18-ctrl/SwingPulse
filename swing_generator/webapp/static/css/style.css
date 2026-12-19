@@ -5131,6 +5131,17 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 #chartFull .cf-title .reel-group { flex:0 0 auto; font-size:11px; }
 #chartFull .cf-fullname { margin-top: -2px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sector · Industry, then the indices the stock is in, each on its own line
+   under the name (user, 2026-12-19, layout B). */
+#chartFull .cf-sector { font-size: 11.5px; color: var(--text-secondary); line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chartFull .cf-sector b { font-weight: 600; }
+#chartFull .cf-indices { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 1px; }
+#chartFull .cf-indices[hidden] { display: none; }
+#chartFull .cf-index-tag { font-size: 10.5px; font-weight: 600; line-height: 1.5; padding: 0 6px;
+  border-radius: 5px; color: #a9c1e6; background: rgba(120, 160, 220, .16); white-space: nowrap; }
+[data-theme="light"] #chartFull .cf-index-tag,
+#chartFull:not(.desktop-chart) .cf-index-tag { color: #3f5f8f; background: #e6edf7; }
 .cf-actions { display:flex; align-items:center; gap:1px; flex:0 0 auto; }
 .cf-actions > .reel-share-btn, .cf-actions-more > summary, .cf-actions > .cf-close {
   display:flex; align-items:center; justify-content:center; width:32px; height:34px; padding:0;
@@ -5625,6 +5636,8 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 #chartFull:not(.desktop-chart) .cf-title .reel-name { font-size: 19px; }
 #chartFull:not(.desktop-chart) .cf-title .reel-group { font-size: 13px; }
 #chartFull:not(.desktop-chart) .cf-fullname { font-size: 14.5px; margin-top: -1px; }
+#chartFull:not(.desktop-chart) .cf-sector { font-size: 13px; }
+#chartFull:not(.desktop-chart) .cf-index-tag { font-size: 11.5px; }
 #chartFull:not(.desktop-chart) .cf-info .sp-trend-context.compact { font-size: 12.5px; }
 #chartFull:not(.desktop-chart) .cf-info-freshness { font-size: 11.5px; }
 #chartFull:not(.desktop-chart) > .cf-head {
