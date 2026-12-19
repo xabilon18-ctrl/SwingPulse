@@ -11414,16 +11414,21 @@
   // not change the US, Asian or currency indices). Copies use the same groups
   // (viewCopyScope). The currency indices take USDX (ladderIsCurrency); an
   // index of an unlisted group stays 'indices'.
-  // Canada goes with the EU indices (user, 2026-12-19: "the Canadian indice
-  // should also be part of the EU indice ... So it changes the way the EU
-  // changes"). 'caIndices' stays a valid store field, unused.
-  const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'asiaIndices',
-    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'africaIndices' };
+  // Every regional index that is not US goes with the EU indices (user,
+  // 2026-12-19: Canada, then "the non-EU or US also have to be added under
+  // the EU indices, except the Nikkei, because the Nikkei looks like it moves
+  // with the US"). They trade exchange hours; NI225 draws its intraday bars
+  // from round-the-clock futures (config.H4_SOURCE NKD=F), as the US indices
+  // do, so it goes with them. 'caIndices', 'asiaIndices' and 'africaIndices'
+  // stay valid store fields, unused.
+  const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'euIndices',
+    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'euIndices' };
+  const INDEX_NAME_SCOPES = { NI225: 'usIndices' };
   function reelGridScope(item) {
     const market = reelMarketScope(item);
     if (market !== 'indices') return market;
     if (ladderIsCurrency(item.instrument_name)) return 'ccyIndices';
-    return INDEX_GROUP_SCOPES[(item.group || '').trim()] || 'indices';
+    return INDEX_NAME_SCOPES[item.instrument_name] || INDEX_GROUP_SCOPES[(item.group || '').trim()] || 'indices';
   }
   function reelMarketScope(item) {
     if (!item) return 'other';

@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (13:45 SAST) EVERY NON-US REGIONAL INDEX GOES WITH THE EU INDICES; THE NIKKEI WITH THE US. app.js v754. User: "the
+non-EU or US also have to be added under the EU indices, except the Nikkei, because the Nikkei looks like it moves with the
+US", then "It can just go with the US"; an interim grouping "until we find a solution like opening an Oanda" for
+round-the-clock EU data. `INDEX_GROUP_SCOPES`: Asia Index and Africa Index read `euIndices` (CA Index since 13:00);
+`INDEX_NAME_SCOPES`: NI225 reads `usIndices` (its intraday bars come from NKD=F, round the clock, like the US indices').
+Sector, thematic and currency indices unchanged. Checks: time_grid_test.cjs, view_copy_browser.cjs (an Asian index follows
+an EU grid change).
+
 2026-12-19 (13:00 SAST) CANADA GOES WITH THE EU INDICES. app.js v753. User: "the Canadian indice should also be part of the
 EU indice ... So it changes the way the EU changes". `INDEX_GROUP_SCOPES`: 'CA Index' (CAN60) reads `euIndices` for the time
 grid, its splits, the shading swap and copies. The `caIndices` store field stays valid and unused (live for ten minutes).
