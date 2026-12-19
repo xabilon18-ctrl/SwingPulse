@@ -2,6 +2,11 @@
 (function (root) {
   'use strict';
   const FORMAT = 'SwingPulseBackup', MAX_BYTES = 5 * 1024 * 1024;
+  // STORAGE USED (user, 2026-12-19: "I would need to see that", on how much
+  // room saving a chart frame across every instrument takes). Browsers give a
+  // site about 5 MB of local storage, counted in characters (Safari 5 MB,
+  // Chrome 5 M characters); Cloudflare KV holds one value up to 25 MiB.
+  const DEVICE_LIMIT = 5 * 1024 * 1024, CLOUD_LIMIT = 25 * 1024 * 1024, NEAR_FULL = 0.8;
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
   function validate(value) {
     if (!object(value) || value.format !== FORMAT || value.version !== 1 || !object(value.data)) throw new Error('Choose a SwingPulse backup file.');
@@ -36,6 +41,45 @@
       watchlists: d.watchlists, views: d.views || {}, grids: root.SwingPulseModules.chartPreferences.migrate(d.grids), overlay: d.overlay || {},
     } }));
   }
+  // Characters each key and its value take in `storage` (a Storage, or any
+  // object with length/key/getItem). `groups` is { label: [keys] }; what no
+  // group names is reported as everything else. Never throws.
+  function measure(storage, groups = {}) {
+    const sizeOf = k => { try { const v = storage.getItem(k); return v == null ? 0 : k.length + v.length; } catch (_) { return 0; } };
+    let used = 0;
+    try { for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k != null) used += sizeOf(k); } } catch (_) {}
+    const parts = [];
+    let named = 0;
+    for (const [label, keys] of Object.entries(groups)) {
+      const size = [...new Set(keys)].reduce((n, k) => n + sizeOf(k), 0);
+      named += size; parts.push({ label, size });
+    }
+    parts.sort((a, b) => b.size - a.size);
+    parts.push({ label: 'Everything else', size: Math.max(0, used - named) });
+    used = Math.max(used, named);
+    return { used, limit: DEVICE_LIMIT, share: used / DEVICE_LIMIT, parts };
+  }
+  function formatSize(n) {
+    if (n < 1024) return Math.round(n) + ' bytes';
+    if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+    return (n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 2 : 1) + ' MB';
+  }
+  // The three lines the Saved work panel shows. `synced` is { size, at } of
+  // the last copy sent to or read from the sync server, or null.
+  function storageLines(report, synced, signedIn) {
+    const pct = Math.round(report.share * 100);
+    let device = `This device: ${formatSize(report.used)} of about 5 MB used (${pct}%)`;
+    if (report.share >= NEAR_FULL) device += '. Getting full: download a backup, then delete saved views or drawings you no longer need.';
+    const parts = report.parts.filter(p => p.size > 0).map(p => `${p.label} ${formatSize(p.size)}`).join(' · ');
+    let cloud;
+    if (!signedIn) cloud = 'Synced copy on Cloudflare: sign in to sync.';
+    else if (!synced || !synced.size) cloud = 'Synced copy on Cloudflare: not checked yet. Tap Sync now.';
+    else {
+      const at = synced.at ? ' (checked ' + new Date(synced.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')' : '';
+      cloud = `Synced copy on Cloudflare: ${formatSize(synced.size)} of 25 MB${at}`;
+    }
+    return { device, parts, cloud, full: report.share >= NEAR_FULL };
+  }
   function parse(text) {
     if (typeof text !== 'string' || new TextEncoder().encode(text).length > MAX_BYTES) throw new Error('Backup files must be smaller than 5 MB.');
     let value; try { value = JSON.parse(text); } catch (_) { throw new Error('This file is not valid JSON.'); }
@@ -47,7 +91,7 @@
     const grids = Object.values(root.SwingPulseModules.chartPreferences.scopes).reduce((n, field) => n + Object.keys(backup.data.grids[field] || {}).length, 0);
     return { drawings, charts, watchlists: backup.data.watchlists.lists.length, notes: Object.keys(backup.data.notes).length, grids };
   }
-  function create({ storage, key, user, capture, restore, syncNow, previousCloud, syncStatus, requestSync }) {
+  function create({ storage, key, user, capture, restore, syncNow, previousCloud, syncStatus, requestSync, storageGroups, syncedSize }) {
     let panel, selected = null, backupAt = 0, lastFingerprint = '';
     function backup() { return validate({ format: FORMAT, version: 1, user: user(), savedAt: new Date().toISOString(), data: capture() }); }
     function history() { try { const v = JSON.parse(storage.getItem(key()) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } }
@@ -97,6 +141,18 @@
       panel.querySelector('[data-work-status]').textContent = (user() ? user() + ' · ' : '') + syncStatus();
       panel.querySelector('[data-work-sync]').disabled = !user();
       panel.querySelector('[data-work-cloud]').disabled = !user();
+      if (panel.open) paintStorage();
+    }
+    function paintStorage() {
+      const groups = { ...(storageGroups ? storageGroups() : {}) };
+      groups[`Recovery copies (${history().length})`] = [key()];
+      // syncedSize() is null when this device has no sync password.
+      const synced = syncedSize ? syncedSize() : null;
+      const lines = storageLines(measure(storage, groups), synced, !!synced);
+      const device = panel.querySelector('[data-work-storage]');
+      device.textContent = lines.device; device.classList.toggle('full', lines.full);
+      panel.querySelector('[data-work-storage-parts]').textContent = lines.parts;
+      panel.querySelector('[data-work-storage-cloud]').textContent = lines.cloud;
     }
     function paintHistory() {
       const list = panel.querySelector('[data-work-history]'); list.replaceChildren();
@@ -117,6 +173,7 @@
           <p data-work-status></p><p class="work-explain">Drawings, watchlists and time-grid choices sync when you sign in. Backups also include notes, saved chart views and chart settings.</p>
           <div class="work-actions"><button type="button" data-work-sync>Sync now</button><button type="button" data-work-download>Download backup</button><button type="button" data-work-upload>Choose backup file</button><input type="file" accept=".json,application/json" data-work-file hidden></div>
           <p data-work-message role="status"></p>
+          <section><h3>Storage used</h3><p data-work-storage></p><p class="work-explain" data-work-storage-parts></p><p class="work-explain" data-work-storage-cloud></p></section>
           <section data-work-preview hidden><h3>Backup preview</h3><p data-work-date></p><p data-work-counts></p><button type="button" data-work-restore>Restore backup</button></section>
           <section><h3>Recovery copies</h3><div data-work-history></div><button type="button" data-work-cloud>Preview previous synced copy</button></section>`;
         document.body.append(panel);
@@ -142,12 +199,12 @@
         };
       }
       selected = null; panel.querySelector('[data-work-preview]').hidden = true;
-      remember(); paintStatus(); paintHistory(); message(''); panel.showModal();
+      remember(); paintStatus(); paintStorage(); paintHistory(); message(''); panel.showModal();
     }
     function reset() { backupAt = 0; lastFingerprint = ''; if (panel?.open) { panel.close(); selected = null; } }
     return { open, remember, backup, reset, updateStatus: paintStatus };
   }
-  const api = Object.freeze({ FORMAT, MAX_BYTES, validate, parse, summary, create });
+  const api = Object.freeze({ FORMAT, MAX_BYTES, DEVICE_LIMIT, CLOUD_LIMIT, validate, parse, summary, measure, formatSize, storageLines, create });
   (root.SwingPulseModules ||= {}).savedWork = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

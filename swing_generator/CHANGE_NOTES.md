@@ -7,6 +7,20 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (07:30 SAST) STORAGE USED IN SAVED WORK. app.js v749, style.css v510, saved-work.js v4. User, asking how much
+room saving a chart frame across every instrument takes: "How's my memory going there?", then "I would need to see that" and
+chose the in-app line over an R2 bucket report (R2 holds market data, not their saved work).
+- Menu → Saved work has a "Storage used" section: this device's local storage used of about 5 MB (counted in characters, as
+  browsers count it), split into Recovery copies (n), Saved chart views, Drawings, Watchlists and notes and Everything else;
+  and the synced copy's size of KV's 25 MB per value, as last sent or read (`syncCopySize`, set in `syncPushNow` and
+  `syncPull`, cleared on a user switch). At 80% the device line turns amber and says to download a backup and delete views
+  or drawings no longer needed.
+- Measured on 2026-12-19: one saved view is about 140 characters with its stamp; a copy to all 890 instruments on one
+  timeframe about 128 KB; every timeframe on phone and laptop keys about 1.5 MB. The five local recovery copies
+  (`sp-work-backups`) each hold the views again, so device use is up to six times the views' own size.
+- `modules/saved-work.js`: `measure`, `formatSize`, `storageLines`; checks in tests/saved_work_test.cjs and
+  tests/saved_work_browser.cjs.
+
 2026-12-18 (22:20 SAST) COPY A SAVED FRAME TO THE MARKET. app.js v748, style.css v509. User: an option under the Save
 button to save one chart's adjusted view across the other instruments of its group, "across instruments that have not been
 adjusted, or override even the existing saved ones"; time carries over, price "maybe we can work that out later". Offered a

@@ -80,6 +80,9 @@ const { pathToFileURL } = require('node:url');
     await page.locator('#savedWorkBtn').click();
     await page.locator('[data-work-sync]').click();
     await page.waitForFunction(fail=>document.querySelector('[data-work-message]').textContent.includes(fail?'unavailable':'Synced'),fail);
+    // Storage used: the device line always, the synced copy's size once a sync landed.
+    assert.match(await page.locator('[data-work-storage]').textContent(),/of about 5 MB used/);
+    if(!fail)assert.match(await page.locator('[data-work-storage-cloud]').textContent(),/Synced copy on Cloudflare: [\d.]+ (bytes|KB|MB) of 25 MB/);
     await page.locator('[data-work-close]').click();
   }
   const prefs=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('sp-chart-prefs__zabs')));
