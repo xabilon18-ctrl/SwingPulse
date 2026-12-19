@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (12:45 SAST) COPIES STAY IN THE INDEX'S OWN GROUP; A FRAME SHOWING ZERO KEEPS IT. app.js v752. User: the EU
+indices looked "thrown off" after copying from US100; told that a copy reached all 54 indices (their hand-framed currency
+indices included) and that EU indices never fell near zero (EU50 from 1,765, data from 2007), they said "Go ahead" to both.
+- `viewCopyScope`: indices copy within their group: US, EU, Asian, Canadian, African, Sector, Thematic (XM) indices, and the
+  currency indices with USDX (`ladderIsCurrency`). Other markets as before (`reelMarketScope`). Strip: "Copy to other US
+  indices · Daily charts".
+- A source frame that shows the zero line (frame low <= 0, candles >= 0) is copied as multiples of the highest high
+  (`zlo`, `zhi`): zero and the high sit at the same heights on every copy. Otherwise the candle-height spacing of 07:45.
+- Found while checking, not changed: on 3H the US indices carry ~6.5 bars a trading day (~2,020 a year) and the EU ones 3
+  (~755), so a copy by dates shows the EU charts with candles 2-3x wider. Daily is ~250 a year on both.
+- Check: view_copy_browser.cjs (a US index reaches only the other US index, not the EU or currency one; zero and high
+  at the same heights on an index far above zero).
+
 2026-12-19 (08:40 SAST) YOUR WORK SAVES FIRST WHEN STORAGE IS FULL. app.js v751, saved-work.js v5. User, with a
 screenshot of "This device could not save your last change (storage full or blocked)" on reopening the app: "build the fix
 so my work saves first". Cause: the five local recovery copies (`sp-work-backups`) each hold every saved view and drawing

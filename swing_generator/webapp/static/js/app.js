@@ -8623,7 +8623,11 @@
       // made before that (no `top`) keeps the 'all' fit's margin. A frame
       // wholly outside the data keeps the ordinary fit.
       const c = viewCopyCandles(bundle, viewCopySpan(bundle, v));
-      if (c) {
+      if (c && Number.isFinite(v.zlo) && Number.isFinite(v.zhi) && c.hi > 0) {
+        // Zero kept (2026-12-19): the source's zero and high at the same heights.
+        const lo = v.zlo * c.hi, hi = v.zhi * c.hi;
+        if (hi > lo) reel.lockY.set(name, { lo, hi, _saved: true });
+      } else if (c) {
         const r = c.hi - c.lo, spaced = Number.isFinite(v.top) && Number.isFinite(v.bot);
         const lo = c.lo - (spaced ? v.bot : REEL_ALL_FIT_PAD) * r, hi = c.hi + (spaced ? v.top : REEL_ALL_FIT_PAD) * r;
         if (hi > lo) reel.lockY.set(name, { lo, hi, _saved: true });
@@ -8727,9 +8731,26 @@
     }
     return isFinite(lo) && isFinite(hi) && hi > lo ? { lo, hi } : null;
   }
-  // The other charts of `name`'s market (reelMarketScope: Energy is its own).
+  // Who a copy reaches: the chart's market (reelMarketScope: Energy is its
+  // own), with INDICES split by their own group (user, 2026-12-19: a copy
+  // from US100 reached all 54 indices, the EU ones and the hand-framed
+  // currency indices included). The currency indices take USDX too
+  // (ladderIsCurrency); Rates stay 'other', as before.
+  const VIEW_COPY_INDEX_GROUPS = { 'US Index': 'us', 'EU Index': 'eu', 'Asia Index': 'asia', 'Sector Index': 'sector',
+    'XM Index': 'theme', 'CA Index': 'ca', 'Africa Index': 'africa' };
+  const VIEW_COPY_LABELS = { 'idx:us': 'US indices', 'idx:eu': 'EU indices', 'idx:asia': 'Asian indices',
+    'idx:ccy': 'Currency indices', 'idx:sector': 'Sector indices', 'idx:theme': 'Thematic indices',
+    'idx:ca': 'Canadian indices', 'idx:africa': 'African indices' };
+  function viewCopyScope(item) {
+    const market = reelMarketScope(item);
+    if (market !== 'indices') return market;
+    if (ladderIsCurrency(item.instrument_name)) return 'idx:ccy';
+    const g = VIEW_COPY_INDEX_GROUPS[(item.group || '').trim()];
+    return g ? 'idx:' + g : 'idx:' + (item.group || 'other');
+  }
+  const viewCopyLabel = scope => VIEW_COPY_LABELS[scope] || GRID_SCOPE_LABELS[scope] || String(scope).replace(/^idx:/, '');
   function viewCopyTargets(name, scope) {
-    return allData.filter(d => d.instrument_name !== name && reelMarketScope(d) === scope).map(d => d.instrument_name);
+    return allData.filter(d => d.instrument_name !== name && viewCopyScope(d) === scope).map(d => d.instrument_name);
   }
   // The frame on screen as dates: first slot to last (blank future and
   // scrolled-back slots included), the window reelChartSvg draws.
@@ -8743,6 +8764,12 @@
     // the way the copies read it back (viewCopyCandles over the same dates).
     const c = viewCopyCandles(src, viewCopySpan(src, { start, end })), sc = ctx.sc;
     if (!c || !sc || !(sc.hi > sc.lo)) return { start, end };
+    // A frame that shows the zero line (user, 2026-12-19, US100 Yearly from
+    // 0): zero and the highest high keep their heights on every copy, as
+    // multiples of the high (`zlo`, `zhi`), so an index that never fell near
+    // zero (EU50 from 1,765) shows its true size, not its range stretched to
+    // US100's whole climb.
+    if (sc.lo <= 0 && c.lo >= 0 && c.hi > 0) return { start, end, zlo: sc.lo / c.hi, zhi: sc.hi / c.hi };
     const r = c.hi - c.lo;
     return { start, end, top: (sc.hi - c.hi) / r, bot: (c.lo - sc.lo) / r };
   }
@@ -8757,7 +8784,7 @@
     const item = instrumentByName(name), foot = host && host.closest('.reel-card')?.querySelector('.reel-foot');
     const frame = item && foot && viewCopyFrame(host, name);
     if (!frame) return;
-    const scope = reelMarketScope(item);
+    const scope = viewCopyScope(item);
     if (!viewCopyTargets(name, scope).length) return;
     viewCopy = { name, tf: timeframe, scope, ...frame, undo: null };
     const el = document.createElement('div');
@@ -8776,7 +8803,7 @@
     const el = document.getElementById('viewCopyStrip');
     if (!el || !viewCopy) return;
     const { name, tf, scope } = viewCopy;
-    const group = `${GRID_SCOPE_LABELS[scope]} · ${(TF_BY_CODE[tf] || tfMeta()).label}`;
+    const group = `${viewCopyLabel(scope)} · ${(TF_BY_CODE[tf] || tfMeta()).label}`;
     const close = '<button type="button" class="reel-copy-x" data-copy="close" aria-label="Close">✕</button>';
     const btn = (act, label, aria) => `<button type="button" class="reel-copy-btn" data-copy="${act}"${aria ? ` aria-label="${escText(aria)}"` : ''}>${label}</button>`;
     if (stage === 'offer') {
@@ -8805,7 +8832,10 @@
     if (act === 'undo') { viewCopyUndo(); viewCopyHide(); }
   }
   function viewCopyApply(replace) {
-    const { name, tf, scope, start, end, top, bot } = viewCopy, prev = {}, names = [], now = Date.now();
+    const { name, tf, scope, start, end, top, bot, zlo, zhi } = viewCopy, prev = {}, names = [], now = Date.now();
+    const r4 = x => +x.toFixed(4);
+    const price = Number.isFinite(zlo) && Number.isFinite(zhi) ? { zlo: r4(zlo), zhi: r4(zhi) }
+      : Number.isFinite(top) && Number.isFinite(bot) ? { top: r4(top), bot: r4(bot) } : {};
     for (const nm of viewCopyTargets(name, scope)) {
       const k = viewKey(nm, tf);
       if (savedViews[k] && !replace) continue;
@@ -8813,8 +8843,7 @@
       // Slim (2026-12-19): a copy writes one of these per chart, held again in
       // every local recovery copy. The key already names the timeframe and
       // viewsMod holds the time; spacing to 4 decimals is far below a pixel.
-      savedViews[k] = { v: VIEW_COPY_V, start, end, from: name,
-        ...(Number.isFinite(top) && Number.isFinite(bot) ? { top: +top.toFixed(4), bot: +bot.toFixed(4) } : {}) };
+      savedViews[k] = { v: VIEW_COPY_V, start, end, from: name, ...price };
       viewsMod[k] = Math.max(now, (+viewsMod[k] || 0) + 1);
       names.push(nm);
     }
