@@ -163,6 +163,50 @@ const EXTRA = {
   await open('TEST3');
   assert.equal((await host.evaluate(h => h._reelCtx.b.t[0])).slice(0, 10), frame.t0.slice(0, 10), 'copied view after a reload');
 
+  // Storage full (2026-12-19, "could not save your last change" on every
+  // reopen): recovery copies fill the device, then a save of the work drops
+  // the oldest copies until it fits, and says nothing.
+  await open('TEST');
+  if (await save.getAttribute('aria-pressed') === 'true') await save.click();
+  await page.waitForTimeout(2500);   // let the app's own recovery copy settle first
+  const fill = () => page.evaluate(() => {
+    const used = () => { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + localStorage.getItem(k).length; } return n; };
+    if (!window.__realSet) window.__realSet = Storage.prototype.setItem;
+    Storage.prototype.setItem = window.__realSet;
+    // On disk the views must be written anew (they stay in the app's memory),
+    // so the next save GROWS storage; five big recovery copies fill the rest.
+    localStorage.removeItem('sp-views'); localStorage.removeItem('sp-views-mod');
+    const pad = 'x'.repeat(200000);
+    localStorage.setItem('sp-work-backups', JSON.stringify([1, 2, 3, 4, 5].map(i => ({ pad, i }))));
+    window.__quota = used() + 50;   // no room for any write that grows
+    const real = window.__realSet;
+    Storage.prototype.setItem = function (k, v) {
+      const old = this.getItem(k);
+      if (used() - (old == null ? 0 : k.length + old.length) + k.length + String(v).length > window.__quota)
+        throw new DOMException('full', 'QuotaExceededError');
+      return real.call(this, k, v);
+    };
+  });
+  const disk = () => page.evaluate(() => ({
+    views: JSON.parse(localStorage.getItem('sp-views') || '{}'),
+    filler: JSON.parse(localStorage.getItem('sp-work-backups') || '[]').filter(c => c.pad).length,
+    notice: !!document.querySelector('#spNotice.show'),
+  }));
+  await fill();
+  await save.click();   // the save itself, before any recovery copy is taken
+  let full = await disk();
+  assert.ok(full.views['TEST|D'], 'Save stored the view on a full device');
+  assert.ok(full.filler < 5, `an old recovery copy made room (${full.filler} of 5 left)`);
+  assert.equal(full.notice, false, 'no "could not save" notice');
+  await page.waitForTimeout(2500);
+  await fill();
+  await strip.locator('[data-copy="choose"]').click();
+  await strip.locator('[data-copy="all"]').click();
+  full = await disk();
+  assert.ok(full.views['TEST2|D'] && full.views['TEST2|D'].v === 3, 'the copy stored on a full device: ' + Object.keys(full.views));
+  assert.ok(full.filler < 5 && !full.notice, 'room made again, no notice: ' + JSON.stringify({ filler: full.filler, notice: full.notice }));
+  assert.ok(!('tf' in full.views['TEST2|D']) && !('savedAt' in full.views['TEST2|D']), 'copies are slim: ' + JSON.stringify(full.views['TEST2|D']));
+
   assert.equal(errors.length, 0, errors.join('\n'));
   await browser.close();
   console.log('view copy: ok');

@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (08:40 SAST) YOUR WORK SAVES FIRST WHEN STORAGE IS FULL. app.js v751, saved-work.js v5. User, with a
+screenshot of "This device could not save your last change (storage full or blocked)" on reopening the app: "build the fix
+so my work saves first". Cause: the five local recovery copies (`sp-work-backups`) each hold every saved view and drawing
+again, and copies to whole markets (2026-12-18) grew the views, so the ~5 MB filled and the work's own save was refused
+(on every reopen, when the sync pull's merge saved the views).
+- `storeWork`: a refused save drops the oldest recovery copy and tries again (`storeWorkFreeRecovery`), until it fits or
+  none is left; only then the notice. The synced copy and the server's previous version remain as safety nets.
+- `saved-work.js remember`: keeps fewer recovery copies (newest first) instead of none when five do not fit.
+- Copied views are slimmer: no `tf` (the key has it) or `savedAt` (viewsMod has it); `top`/`bot` to 4 decimals.
+- Checks: view_copy_browser.cjs fills the device with recovery copies, then Save and a copy still store without a notice
+  (fails with the trimming switched off); saved_work_test.cjs keeps fewer copies on a full store.
+
 2026-12-19 (07:45 SAST) COPIED FRAMES CARRY THE SOURCE'S SPACING. app.js v750. User, with two Yearly screenshots:
 "Bitcoin is the way I want to see it. And then ETH is way too stretched ... the size of my candles". BTC/GBP was framed
 0 to ~420k with its high (~100k) a quarter of the way up; ETH, copied from it, filled the height with its own candles (the
