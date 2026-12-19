@@ -11414,8 +11414,11 @@
   // not change the US, Asian or currency indices). Copies use the same groups
   // (viewCopyScope). The currency indices take USDX (ladderIsCurrency); an
   // index of an unlisted group stays 'indices'.
+  // Canada goes with the EU indices (user, 2026-12-19: "the Canadian indice
+  // should also be part of the EU indice ... So it changes the way the EU
+  // changes"). 'caIndices' stays a valid store field, unused.
   const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'asiaIndices',
-    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'caIndices', 'Africa Index': 'africaIndices' };
+    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'africaIndices' };
   function reelGridScope(item) {
     const market = reelMarketScope(item);
     if (market !== 'indices') return market;

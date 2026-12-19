@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-19 (13:00 SAST) CANADA GOES WITH THE EU INDICES. app.js v753. User: "the Canadian indice should also be part of the
+EU indice ... So it changes the way the EU changes". `INDEX_GROUP_SCOPES`: 'CA Index' (CAN60) reads `euIndices` for the time
+grid, its splits, the shading swap and copies. The `caIndices` store field stays valid and unused (live for ten minutes).
+Checks: time_grid_test.cjs, view_copy_browser.cjs (a Canadian index follows an EU grid change).
+
 2026-12-19 (13:15 SAST) TIME GRID AND SHADING PER INDEX GROUP. app.js v752, chart-preferences.js v21, sync Worker. User:
 changing an EU index's grid ("quarterly ... 9 months, or even a year") or shading must "only adjust on EU instruments and
 not touch all the other indices"; "please add that".
