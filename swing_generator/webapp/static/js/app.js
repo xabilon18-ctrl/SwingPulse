@@ -6850,6 +6850,8 @@
   function gridFlip(tf, scope) {
     const g = gridShade(tf), own = k => Object.prototype.hasOwnProperty.call(g.flipBy, k);
     if (own(scope)) return g.flipBy[scope];
+    // An index group reads the indices' swap until set (2026-12-19).
+    if (modules.chartPreferences.fromIndices.has(scope)) return gridFlip(tf, 'indices');
     return modules.chartPreferences.fromOther.has(scope) && own('other') ? g.flipBy.other : g.flip;
   }
   function gridBand(tf) { const g = gridShade(tf || timeframe); return g.on ? g.lvl : 0; }
@@ -8731,24 +8733,12 @@
     }
     return isFinite(lo) && isFinite(hi) && hi > lo ? { lo, hi } : null;
   }
-  // Who a copy reaches: the chart's market (reelMarketScope: Energy is its
-  // own), with INDICES split by their own group (user, 2026-12-19: a copy
-  // from US100 reached all 54 indices, the EU ones and the hand-framed
-  // currency indices included). The currency indices take USDX too
-  // (ladderIsCurrency); Rates stay 'other', as before.
-  const VIEW_COPY_INDEX_GROUPS = { 'US Index': 'us', 'EU Index': 'eu', 'Asia Index': 'asia', 'Sector Index': 'sector',
-    'XM Index': 'theme', 'CA Index': 'ca', 'Africa Index': 'africa' };
-  const VIEW_COPY_LABELS = { 'idx:us': 'US indices', 'idx:eu': 'EU indices', 'idx:asia': 'Asian indices',
-    'idx:ccy': 'Currency indices', 'idx:sector': 'Sector indices', 'idx:theme': 'Thematic indices',
-    'idx:ca': 'Canadian indices', 'idx:africa': 'African indices' };
-  function viewCopyScope(item) {
-    const market = reelMarketScope(item);
-    if (market !== 'indices') return market;
-    if (ladderIsCurrency(item.instrument_name)) return 'idx:ccy';
-    const g = VIEW_COPY_INDEX_GROUPS[(item.group || '').trim()];
-    return g ? 'idx:' + g : 'idx:' + (item.group || 'other');
-  }
-  const viewCopyLabel = scope => VIEW_COPY_LABELS[scope] || GRID_SCOPE_LABELS[scope] || String(scope).replace(/^idx:/, '');
+  // Who a copy reaches: the chart's market, with INDICES per their own
+  // group (user, 2026-12-19: a copy from US100 reached all 54 indices, the EU
+  // ones and the hand-framed currency indices included). The same groups as
+  // the time grid and shading (reelGridScope).
+  const viewCopyScope = item => reelGridScope(item);
+  const viewCopyLabel = scope => GRID_SCOPE_LABELS[scope] || scope;
   function viewCopyTargets(name, scope) {
     return allData.filter(d => d.instrument_name !== name && viewCopyScope(d) === scope).map(d => d.instrument_name);
   }
@@ -11414,10 +11404,24 @@
     : (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
   const GRID_SCOPE_LABELS = { stocks: 'Stocks', indices: 'Indices', energy: 'Energy', commodities: 'Commodities',
-    crypto: 'Crypto', currency: 'Currencies', other: 'Other markets' };
+    crypto: 'Crypto', currency: 'Currencies', other: 'Other markets',
+    usIndices: 'US indices', euIndices: 'EU indices', asiaIndices: 'Asian indices', ccyIndices: 'Currency indices',
+    sectorIndices: 'Sector indices', themeIndices: 'Thematic indices', caIndices: 'Canadian indices', africaIndices: 'African indices' };
   // Oil is its own market, apart from metals and crops (user, 2026-10-21:
   // "Fx, crypto, commodities, stocks and brent as energy"). Rates stay 'other'.
-  function reelGridScope(item) { return reelMarketScope(item); }
+  // Time grid, its splits and the shaded-gap swap per market, with INDICES
+  // per their own group (user, 2026-12-19: an EU index's grid or shading must
+  // not change the US, Asian or currency indices). Copies use the same groups
+  // (viewCopyScope). The currency indices take USDX (ladderIsCurrency); an
+  // index of an unlisted group stays 'indices'.
+  const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'asiaIndices',
+    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'caIndices', 'Africa Index': 'africaIndices' };
+  function reelGridScope(item) {
+    const market = reelMarketScope(item);
+    if (market !== 'indices') return market;
+    if (ladderIsCurrency(item.instrument_name)) return 'ccyIndices';
+    return INDEX_GROUP_SCOPES[(item.group || '').trim()] || 'indices';
+  }
   function reelMarketScope(item) {
     if (!item) return 'other';
     const kind = assetClassOf(item);
@@ -11444,7 +11448,7 @@
           : `${d.parts} equal ${d.parts === 1 ? 'part' : 'parts'} per year`;
         return `<button type="button" class="reel-tool reel-time-grid-opt${selected === d.code ? ' on' : ''}" data-act="time-grid-set" data-grid-scope="${scope}" data-division="${d.code}" aria-pressed="${selected === d.code}" aria-label="${d.name}: ${what}" title="${d.name} · ${what}">${d.label || d.code}</button>`;
       }).join('')
-      + `</div><span class="reel-time-grid-scope">${tfMeta().label}</span><span class="reel-time-grid-note">Saved for ${label.toLowerCase()} · ${tfMeta().label} only</span>`;
+      + `</div><span class="reel-time-grid-scope">${tfMeta().label}</span><span class="reel-time-grid-note">Saved for ${modules.chartPreferences.fromIndices.has(scope) ? label : label.toLowerCase()} · ${tfMeta().label} only</span>`;
   }
   function reelTimeGridSwitch(name) {
     return `<div class="reel-time-grid-switch">${reelTimeGridSwitchHtml(name)}</div>`;

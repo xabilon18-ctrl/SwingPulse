@@ -138,3 +138,11 @@ assert.deepEqual(daily.htf['1H'].on,on(true,false,false),'an older 1H row from t
 assert.deepEqual(mergeSavedWork({overlayPrefs:{htf:{D:{on:on(false,false,true),at:0}}}},{overlayPrefs:{htf:{D:{on:on(false,true,false),at:0}}}}).overlayPrefs.htf.D.on,on(false,false,true),'unstamped on both sides: the stored row stays');
 console.log('PASS: overlay MA settings sync (record and per-timeframe switches)');
 await import('./ladder_alerts_test.mjs');
+
+// Index groups (2026-12-19) are kept and merged by the Worker like the markets.
+{
+  const m = mergeSavedWork({ chartPrefs: { version: 2, euIndexGrids: { D: { division: 'M9', modifiedAt: 5 } } } },
+    { chartPrefs: { version: 2, usIndexGrids: { D: { division: 'Y', modifiedAt: 6 } } } });
+  assert.equal(m.chartPrefs.euIndexGrids.D.division, 'M9', 'EU index grid kept');
+  assert.equal(m.chartPrefs.usIndexGrids.D.division, 'Y', 'US index grid merged');
+}

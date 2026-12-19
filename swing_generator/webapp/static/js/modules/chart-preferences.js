@@ -23,8 +23,14 @@
   // equal").
   // Yearly opens on ten-year lines (user, 2026-11-24: "10 and 20 only").
   const defaults = { '15m': 'M', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
+  // Index groups (user, 2026-12-19: changing an EU index's grid or shading
+  // must not touch the other indices): each reads the 'indices' choice until
+  // it is set, so nothing moved on the split (fromIndices).
   const scopes = { other: 'grids', stocks: 'stockGrids', indices: 'indexGrids',
-    energy: 'energyGrids', commodities: 'commodityGrids', crypto: 'cryptoGrids', currency: 'currencyGrids' };
+    energy: 'energyGrids', commodities: 'commodityGrids', crypto: 'cryptoGrids', currency: 'currencyGrids',
+    usIndices: 'usIndexGrids', euIndices: 'euIndexGrids', asiaIndices: 'asiaIndexGrids', ccyIndices: 'ccyIndexGrids',
+    sectorIndices: 'sectorIndexGrids', themeIndices: 'themeIndexGrids', caIndices: 'caIndexGrids', africaIndices: 'africaIndexGrids' };
+  const fromIndices = new Set(['usIndices', 'euIndices', 'asiaIndices', 'ccyIndices', 'sectorIndices', 'themeIndices', 'caIndices', 'africaIndices']);
   // Split out of 'other' (user, 2026-10-21: "Fx, crypto, commodities, stocks
   // and brent as energy"); rates stay in 'other'. Until a market is set it
   // reads the 'other' choice, so nothing moved on the split.
@@ -89,7 +95,8 @@
     function snapshot() { return clean(state); }
     // The row a market reads: its own, else (split-out markets) the 'other' one.
     function effective(tf, scope) {
-      return state[scopes[scope] || 'grids'][tf] || (fromOther.has(scope) && state.grids[tf]) || null;
+      return state[scopes[scope] || 'grids'][tf] || (fromOther.has(scope) && state.grids[tf])
+        || (fromIndices.has(scope) && effective(tf, 'indices')) || null;
     }
     function division(tf, scope = 'other') {
       const code = effective(tf, scope)?.division || defaults[tf] || 'Y';
@@ -140,7 +147,7 @@
     reload();
     return { reload, snapshot, division, thirds, fourths, set, setThirds, setFourths, mergeRemote, pending, restore, previewRestore };
   }
-  const api = Object.freeze({ choices, defaults, scopes, fromOther, clean, migrate, merge, create });
+  const api = Object.freeze({ choices, defaults, scopes, fromOther, fromIndices, clean, migrate, merge, create });
   (root.SwingPulseModules ||= {}).chartPreferences = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

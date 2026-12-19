@@ -211,6 +211,30 @@ const EXTRA = {
     assert.ok(tgt.lo <= 0 && tgt.minL > 250, 'USA2 shows zero and sits far above it, not stretched: ' + JSON.stringify(tgt));
   }
 
+  // Time grid per index group (2026-12-19): an EU index's grid choice leaves
+  // the US indices on theirs.
+  {
+    const grid = async (name, pick) => {
+      await open(name);
+      const btn = page.locator('#chartFull [data-act="grid-menu"]').first();
+      await btn.click();
+      const menu = page.locator('.reel-grid-menu');
+      await menu.waitFor();
+      const label = await menu.locator('.reel-time-grid-label').first().innerText();
+      if (pick) await menu.locator(`[data-act="time-grid-set"][data-division="${pick}"]`).first().click();
+      const on = await menu.locator('[data-act="time-grid-set"].on').first().getAttribute('data-division');
+      await btn.click();
+      return { label, on };
+    };
+    const us0 = await grid('USA1');
+    assert.match(us0.label, /US indices/, 'the US group is named: ' + us0.label);
+    const eu = await grid('EUR1', us0.on === 'M9' ? 'Y' : 'M9');
+    assert.match(eu.label, /EU indices/);
+    assert.notEqual(eu.on, us0.on, 'the EU index took the new grid');
+    assert.equal((await grid('USA2')).on, us0.on, 'the US indices keep theirs');
+    assert.equal((await grid('CCYI')).on, us0.on, 'the currency indices keep theirs');
+  }
+
   // Storage full (2026-12-19, "could not save your last change" on every
   // reopen): recovery copies fill the device, then a save of the work drops
   // the oldest copies until it fits, and says nothing.

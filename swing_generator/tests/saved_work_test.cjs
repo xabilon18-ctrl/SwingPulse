@@ -98,3 +98,23 @@ console.log('PASS: grid migration, user isolation, independent device merges, ol
   assert.ok(kept.length >= 1 && kept.length < 5, 'fewer copies, not none: ' + kept.length);
   assert.ok(kept[0].data.notes.a.endsWith(String(n - 1)), 'the newest copy is the one kept first');
 }
+
+// Index groups (2026-12-19): each reads the 'indices' grid until set, and an
+// EU edit leaves the US and currency indices alone.
+{
+  const st = new Map(), d = { getItem: k => st.get(k) ?? null, setItem: (k, v) => st.set(k, String(v)) };
+  let t = 1000;
+  const p = prefs.create({ storage: d, key: () => 'idx', now: () => t++ });
+  p.set('D', 'H', 'indices');
+  assert.equal(p.division('D', 'euIndices').code, 'H', 'EU indices start from the indices grid');
+  assert.equal(p.division('D', 'usIndices').code, 'H');
+  p.set('D', 'M9', 'euIndices');
+  assert.equal(p.division('D', 'euIndices').code, 'M9', 'EU indices hold their own grid');
+  assert.equal(p.division('D', 'usIndices').code, 'H', 'an EU edit leaves the US indices');
+  assert.equal(p.division('D', 'ccyIndices').code, 'H', 'and the currency indices');
+  p.setThirds('D', true, 'euIndices');
+  assert.equal(p.thirds('D', 'usIndices'), false, 'EU thirds stay EU');
+  const q = prefs.create({ storage: { getItem: () => null, setItem: () => {} }, key: () => '', now: () => 1 });
+  q.mergeRemote(p.snapshot());
+  assert.equal(q.division('D', 'euIndices').code, 'M9', 'index groups sync');
+}

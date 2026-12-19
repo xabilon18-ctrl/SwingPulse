@@ -17,6 +17,7 @@ const context = () => {
     TF_BY_CODE: { '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
     tfMeta: () => ({ label: '1H' }),
     assetClassOf: item => item.asset_class,
+    ladderIsCurrency: name => name === 'USDX' || name === 'EUR_IDX',
     instrumentByName: name => ({instrument_name:name,asset_class:name==='STOCK'?'Equity':name==='INDEX'?'Index':'Crypto'}),
     reelBarTimes: b => b.t.map(t => Date.parse(t)),
   });
@@ -112,6 +113,13 @@ for(const [item,code,parts] of [[stock,'M',12],[index,'H',2],[crypto,'Y',1]]) {
 }
 assert.equal(c.reelTimeGrid(b,'D',stock).find(l=>!l.fixedOnly).division,'Q','another timeframe keeps its own grid');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Rates'}),'other');
+// Index groups (user, 2026-12-19): each its own grid and swap, reading the
+// indices' choice until set.
+assert.equal(c.reelGridScope({asset_class:'Index',group:'US Index',instrument_name:'US100'}),'usIndices');
+assert.equal(c.reelGridScope({asset_class:'Index',group:'EU Index',instrument_name:'DAX'}),'euIndices');
+assert.equal(c.reelGridScope({asset_class:'Index',group:'US Index',instrument_name:'USDX'}),'ccyIndices');
+assert.equal(c.reelGridScope({asset_class:'Index',group:'Currency Index',instrument_name:'EUR_IDX'}),'ccyIndices');
+assert.equal(c.reelGridScope({asset_class:'Index',group:'Sector Index',instrument_name:'ENERGY'}),'sectorIndices');
 // Per market (user, 2026-10-21: "Fx, crypto, commodities, stocks and brent as
 // energy"): oil never shares a grid or swap with crypto, metals or currencies.
 assert.equal(c.reelGridScope({asset_class:'Commodity',group:'Commodity',industry:'Energy',instrument_name:'BRENT'}),'energy');
