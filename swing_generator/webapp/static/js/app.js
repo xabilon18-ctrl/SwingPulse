@@ -52,6 +52,9 @@
   // ── State ────────────────────────────────────────────────────────────
   let savedWork = null, workBackupTimer = 0;
   let syncLastSuccess = 0, syncPending = false, syncUnavailable = false;
+  // Size of the synced copy, as last sent to or read from the sync Worker,
+  // for the Saved work panel's Storage used line.
+  let syncCopySize = { size: 0, at: 0 };
   let allData = [];
   // ONE DOLLAR INDEX (user, 2026-10-29: "Make the one with drawing the only
   // one"). USD_IDX, the app's equal-weight USD basket (currency_index.py), was
@@ -622,6 +625,7 @@
       const remote = await modules.dataClient.request(`${SYNC_WORKER}/sync?user=${user}`,
                                                       { cache: 'no-store', headers: syncHeaders() });
       if (syncUser !== user) return false;
+      if (remote) syncCopySize = { size: JSON.stringify(remote).length, at: Date.now() };
       if (!remote || !remote.lastModified) return true;
       const localMod = parseInt(localStorage.getItem(sk('sp-last-modified')) || '0');
       // Drawings merge chart by chart on EVERY pull, whatever the blob's own
@@ -731,6 +735,7 @@
       if (syncUser !== user) return false;
       // Only a confirmed save spends the catch-up marker.
       syncLastSuccess = Date.now(); syncUnavailable = false;
+      syncCopySize = { size: body.length, at: syncLastSuccess };
       localStorage.setItem(sk('sp-last-modified'), String(payload.lastModified));
       syncPending = sentChanges !== JSON.stringify(channelMod) || JSON.stringify(payload.chartPrefs) !== JSON.stringify(chartPreferences.snapshot());
       if (!syncPending) try { localStorage.removeItem(sk(SYNC_DRAW_DIRTY)); } catch (_) {}
@@ -883,7 +888,7 @@
     catch (_) { channelMod = {}; }
     chartPreferences.reload();
     wlReloadForUser();
-    savedWork?.reset();
+    savedWork?.reset(); syncCopySize = { size: 0, at: 0 };
     syncLastSuccess = 0; syncPending = false; syncUnavailable = false;
     // Saved chart views live in the user's own bucket too.
     try { savedViews = JSON.parse(localStorage.getItem(sk('sp-views')) || '{}') || {}; }
@@ -4349,6 +4354,12 @@
   savedWork = modules.savedWork.create({
     storage: localStorage, key: () => sk('sp-work-backups'), user: () => syncUser,
     capture: captureSavedWork, restore: restoreSavedWork, syncStatus: savedWorkStatus,
+    storageGroups: () => ({
+      'Saved chart views': [sk(VIEW_STORE), sk(VIEW_MOD_STORE)],
+      'Drawings': [sk('sp-channels'), sk('sp-channels-mod')],
+      'Watchlists and notes': [sk(WL_KEY), sk('sp-notes'), sk('sp-notes-mod')],
+    }),
+    syncedSize: () => (syncUser && syncToken() ? syncCopySize : null),
     syncNow: syncSavedWorkNow,
     requestSync: async () => { if (syncUser && syncToken()) await syncSavedWorkNow(); },
     previousCloud: async () => {

@@ -61,3 +61,21 @@ assert.throws(()=>backups.validate({...backup,version:99}));
 assert.throws(()=>backups.validate({...backup,data:{...backup.data,channels:{GOLD:{D:[{kind:'ladder',p1:'bad'}]}}}}));
 assert.ok(!JSON.stringify(backups.validate({...backup,password:'hidden',data:{...backup.data,syncToken:'hidden'}})).includes('hidden'),'Credentials are never exported');
 console.log('PASS: grid migration, user isolation, independent device merges, older changes, backup validation and credential exclusion');
+// Storage used (2026-12-19): sizes per group, everything else, and the near-full warning.
+{
+  const items=new Map([['sp-views__zabs','x'.repeat(986)],['sp-views-mod__zabs','y'.repeat(82)],['sp-work-backups__zabs','z'.repeat(2028)],['theme','dark']]);
+  const ls={get length(){return items.size;},key:i=>[...items.keys()][i]??null,getItem:k=>items.get(k)??null};
+  const r=backups.measure(ls,{'Saved chart views':['sp-views__zabs','sp-views-mod__zabs'],'Recovery copies (1)':['sp-work-backups__zabs'],'Missing':['nope']});
+  assert.equal(r.used,1000+100+2049+9);
+  assert.deepEqual(r.parts.map(p=>[p.label,p.size]),[['Recovery copies (1)',2049],['Saved chart views',1100],['Missing',0],['Everything else',9]]);
+  const lines=backups.storageLines(r,{size:300*1024,at:0},true);
+  assert.match(lines.device,/^This device: 3 KB of about 5 MB used \(0%\)$/);
+  assert.equal(lines.parts,'Recovery copies (1) 2 KB · Saved chart views 1 KB · Everything else 9 bytes','Empty groups are left out');
+  assert.equal(lines.cloud,'Synced copy on Cloudflare: 300 KB of 25 MB');
+  assert.equal(backups.storageLines(r,null,false).cloud,'Synced copy on Cloudflare: sign in to sync.');
+  assert.match(backups.storageLines(r,{size:0},true).cloud,/not checked yet/);
+  const full=backups.storageLines({used:4.5*1024*1024,share:0.9,parts:[]},null,true);
+  assert.ok(full.full);assert.match(full.device,/4\.50 MB of about 5 MB used \(90%\)\. Getting full/);
+  assert.equal(backups.measure({getItem:()=>{throw new Error('blocked');}},{a:['k']}).used,0,'Blocked storage measures as empty');
+}
+
