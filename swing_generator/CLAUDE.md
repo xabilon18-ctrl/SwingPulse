@@ -33,6 +33,15 @@ standard set, the currency set or both, unless the user has already said.
 Keep sync-worker `ladder-alerts.js` (`HOME_SUB`, `HOME_SUB_CCY`) equal to
 the 1H tiers of each set.
 
+**TELL A CHART STORY BY ITS TREND STRUCTURE (user, 2026-12-20).** When the
+user asks for the story of an instrument, tell it in time order the way the
+user reads a chart: when B1 (or S1) fired, with the date; then "first top
+around <date>", the reaction after it, "second top around <date>", and so on
+(first bottom, rally, second bottom... in a downtrend). Lead with the
+structure and the date; a price may follow, but never describe a turn by its
+price alone. The terms (top, reaction, the 3% same-top band, provisional S1)
+are defined in `research/signal_decisions_2026-12.md`.
+
 **Change history lives in `CHANGE_NOTES.md`**, newest first: the dated feature
 notes that used to open this file, and the per-version notes for app.js and
 style.css. Read the entry for a feature before changing it, and add new entries
