@@ -1,6 +1,6 @@
 # Signal rules decided in December 2026 — NOT CODED YET
 
-Decided by the user in the rules sessions of 14–15 Dec 2026 (SAST). The engine does **not**
+Decided by the user in the rules sessions of 14–15 and 20 Dec 2026 (SAST). The engine does **not**
 work this way yet: `SIGNAL_RULES.md` and `CLAUDE.md` describe the code that runs now. When a
 rule below is coded, move it into `SIGNAL_RULES.md` and mark it here as coded.
 
@@ -87,3 +87,72 @@ End = success: a close back above MA50 · failure: a close below MA500 (= S1) ·
 - Anticipation levels (Watch → Pending → Confirmed, with 2H as early warning for Daily):
   proposed, not decided.
 - Update `SIGNAL_RULES.md` (and `CLAUDE.md`, via a review PR) once the rules are coded.
+
+## Rules session 20 Dec 2026 — trend structure and B5 / S5
+
+Source: voice call of 20 Dec 2026, about 21:09–21:48 SAST, with the user's marked-up BTCUSD
+Daily chart (Aug 2023 – Dec 2026). The call was speech-to-text, and prices and dates below were
+read off a phone screenshot (about ±$3k, ±2 weeks): check them against the data before using
+them as test cases.
+
+### How the user reads a trend (context, not coded rules yet)
+
+16. Price is read **together with** MA50 / 250 / 500, never alone. MAs rising with price above
+    them is an uptrend, pullbacks included; the mirror is a downtrend. The weekly MA50 overlaid
+    on Daily runs close to the Daily MA250 and is used as a support/resistance level too.
+17. A trend runs: indication (B1 / S1) → first top → reaction → continuation → second top →
+    reaction → third top, after which the trend can end. Downtrends mirror it with bottoms and
+    rallies.
+18. Shapes at the MAs: in an uptrend a **V** (one sharp point) or **W** (double bottom), where
+    price dips into or through an MA and snaps back; in a downtrend an **inverted V** or **M**
+    (double top). A deep, fast drop and fast recovery leaves a "needle". **Flags** (a sideways
+    range drifting against the trend, e.g. BTC Mar–Sep 2024) are pauses inside a trend, and all
+    of these form within the MA band.
+19. Reaction **length** matters too. BTC: about 6 months after the first top (2024), about 4
+    after the second, about 6 weeks from the third top to the break. One trend only so far.
+20. **Presidential terms** (the term shading on the chart): used to see whether an instrument
+    runs, for example, 2 years up and 2 down within a term. Context only. On BTC the 4-year term
+    overlaps the halving cycle and there are only 3–4 terms of data: test it on US100 first.
+
+### B3 / B4 as restated on 20 Dec
+
+21. **B3**: after a first top, price touches MA250 and closes above the touch, or pierces it and
+    closes back above. **B4**: the same at MA500, where the pierce can look like a "fake S1"
+    before the close back above. Consistent with rules 10–11, apart from the open item on the
+    fake S1 below.
+
+### B5 / S5 — break of the previous top / bottom (new codes)
+
+22. **B5**: in an uptrend, price crosses above the **highest wick of the previous top** (for a
+    double top, the higher of the two wicks). It fires on the cross; no close is needed.
+23. **Caution** ("watch for B5") while price is within **3%** below that wick. 3% is a working
+    value from the BTC screenshot: in 2025 price poked about 2–3% above the ~$108k top and
+    pulled back before going on.
+24. B5 is **cancelled by a Daily close back below** the wick. The caution stays on, because
+    price may try again.
+25. **S5** mirrors it in a downtrend: a cross below the lowest wick of the previous bottom,
+    caution within 3% above it, cancelled by a Daily close back above.
+26. Example: BTC broke above its Dec 2024 / Jan 2025 top (~$108k) around May–June 2025, after
+    the W on MA250 in Mar–Apr 2025 and together with a B2. It ran to about $125k (Oct 2025)
+    and was back below $110k by late Nov 2025.
+
+### Still open from 20 Dec
+
+- **B5 fires on the cross, without a close**, but every timeframe is computed on finished bars
+  only (`CLAUDE.md`). Options: (a) the live cross shows as the caution or an alert only, and B5
+  is confirmed at the Daily close; (b) B5 fires on a close above the wick. To decide with the
+  user.
+- **"Previous top" has no coded definition yet** (a swing high over N bars? the highest high
+  before the last reaction?). B5 / S5 cannot be coded without one.
+- **Fake S1 vs rule 2.** A wick through MA500 with no close below is not an S1 under rule 1, so
+  that B4 fits. A close below MA500 and then back above is S1 then B1 under rule 2, not a B4.
+  Confirm which the user means.
+- **MA names on the BTC chart disagree.** The same thick purple dashed line was called the 250
+  (Apr 2025 bounce) and the 500 (Nov 2025 cross, Jan 2026 indication). Pin which line is which
+  before these dates become test cases.
+- **B5 late in a trend**: the 2025 example gave +13–15% and then a full reversal. Whether B5
+  still counts after a third top is not decided.
+- **V / W / inverted V / M span several candles**, while rule 10 judges one candle. They need a
+  rule, e.g. a close beyond the MA and back within N days.
+- **One instrument so far.** Next per the call: US100 and a downtrending market on Daily, then
+  three examples on 3H.
