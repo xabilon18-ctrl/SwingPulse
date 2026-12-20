@@ -200,6 +200,9 @@ US100 checks against Yahoo `^NDX` daily data (SAST date of the US close):
 - **Same level:** how close two wicks must be to count as one top (within the 3% caution band?).
   Decides whether Oct 2026 is a new top or a failed break of the June top.
 - Does April 2025 restart the top count, or does it count from the 2022 low?
-- Circle 1 (2021–22): did price close *below* MA250 before the downtrend? Circle 3 (2023): was
-  B2 a cross of MA50, not MA500?
+- *Answered 20 Dec:* circle 1 (2021–22) closed **below** MA250 before the downtrend (data:
+  first close below 21 Jan 2022; the retest closed above on 28 Mar – 1 Apr, back below 5 Apr;
+  below MA500 from 26 Apr 2022). Circle 3 (2023): the B2 was a cross of **MA50**, not MA500, as
+  corrected by the user (data: price never reached MA250 or MA500 in Jul 2023 – Jan 2024;
+  the close back above MA50 that held was 3 Nov 2023).
 - The user counted 8 circles on the US100 screenshot; 7 are visible.
