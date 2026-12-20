@@ -195,14 +195,41 @@ US100 checks against Yahoo `^NDX` daily data (SAST date of the US close):
   does not hold here as stated. If the April 2025 S1 → B1 restarts the count, Oct 2026 is the
   third top; the level that decided BTC was a close below MA500 (US100: about 25,050 on 18 Dec).
 
+### Trend change confirmed at MA500, not by counting tops (user, 2026-12-20)
+
+31. **Same level:** wicks within **3%** of each other are one top (bottoms the same). US100's
+    June 2026 (30,762) and Oct 2026 (31,361, +2%) are one double top.
+32. **S1 is provisional.** A Daily close below MA500 fires S1 as a warning. If price closes
+    back above MA500 within **10 days**, the S1 is cancelled and that close counts as a **B4**
+    (the trend never changed). Mirror: a B1 cancelled by a close back below MA500 within 10 days
+    counts as an **S4**. This replaces "every MA500 cross is a change in trend" (rule 2).
+    US100 April 2025: closes below on 4, 7, 8 Apr, back above on 9 Apr = cancelled S1, B4 on
+    9 Apr; the uptrend and its top count run on from 2022.
+33. **The top count does not end a trend** (user: "we don't count the tops"). A trend change is
+    confirmed when price **closes below MA500, stays below for more than 10 days, then rallies
+    and touches MA500 from below**. Downtrend → uptrend mirrors it. "Third top = end" (from
+    BTC) is dropped.
+
+BTC checked against Yahoo `BTC-USD` daily data (crypto trades every day, so 10 days = 10
+calendar days): top 126,198 on 6 Oct 2025 (red circle). Close below MA500 on 17 Nov, back above
+18 Nov (under rule 32: S1 cancelled, B4 on 18 Nov), below again 19 Nov and stayed below 14 days
+(S1 stands). Touches of MA500 from below from 28 Nov; 3 Dec and 14 Jan 2026 closed above for one
+day and fell back (cancelled B1 = S4 under rule 32). Confirmation came at about 92k–97k, 25%
+below the top.
+
 ### Still open from later on 20 Dec
 
-- **Same level:** how close two wicks must be to count as one top (within the 3% caution band?).
-  Decides whether Oct 2026 is a new top or a failed break of the June top.
-- Does April 2025 restart the top count, or does it count from the 2022 low?
+- **The 17–18 Nov 2025 BTC chop:** rule 32 turns a one-day close below MA500 and back into a B4
+  buy at the start of the bear market. Needs a margin or a second close?
+- **10 days = 10 bars or 10 calendar days?** On BTC they are the same; on US100, 10 bars is two
+  weeks.
+- **If price never comes back to touch MA500** after an S1 that stays below more than 10 days,
+  is the trend change confirmed anyway (at day 10), or never?
+- **"Touch from below"** needs the same touch size as rule 9 (0.25 × ATR).
 - *Answered 20 Dec:* circle 1 (2021–22) closed **below** MA250 before the downtrend (data:
   first close below 21 Jan 2022; the retest closed above on 28 Mar – 1 Apr, back below 5 Apr;
   below MA500 from 26 Apr 2022). Circle 3 (2023): the B2 was a cross of **MA50**, not MA500, as
   corrected by the user (data: price never reached MA250 or MA500 in Jul 2023 – Jan 2024;
   the close back above MA50 that held was 3 Nov 2023).
 - The user counted 8 circles on the US100 screenshot; 7 are visible.
+- The "fake S1" open item from the first 20 Dec session is answered by rule 32.
