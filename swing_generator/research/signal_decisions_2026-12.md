@@ -278,12 +278,28 @@ Checked on Yahoo 1H data in 3H candles counted from the 18:00 New York session o
 - On 3H the 2-day / two-close rule still flips: USDX B1 → S4 → B1 within a day in Sep 2026,
   gold 11 cancelled S1s from late Jun to Aug 2025.
 
+### Counting and chart labels, end of 20 Dec
+
+36. **Windows count candles, not days** (user, 2026-12-20, on the utilities 3H chart): Daily
+    S1 / B1 window = 10 candles; 3H = 16 candles (2 days of a 24-hour market; on a US stock
+    with 3 candles a day it is about 5 days). Utilities 3H Nov–Dec 2026: with 16 candles the B1s
+    of 12 Nov, 16 Nov and 2 Dec are all cancelled (S4s) and the downtrend since 29 Jul stands;
+    with 6 candles the 2 Dec B1 and 8 Dec S1 still stand. The app's 3H engine today fires on every
+    full-ribbon cross, which is why that chart shows S1 / B1 / S1 / B1.
+37. **Chart labels (to build; mock-up for the user's review first):** the **active** (latest)
+    signal circled **green**, no fill; each **coming** signal as a **light grey** label circled
+    **orange**, no fill, at its trigger level, **both** shown when two can come next (gold 3H:
+    S5 below the 3rd bottom's wick, B1 above MA500). Daily and 3H. A second switch **Swings**
+    next to **Signals**, either or both on, labelling turns "Bottom (1st)", "Bottom (2nd)"…
+    / "Top (1st)"…, no labels on reactions. Must stay light (computed from candles the app
+    already loads; no new requests or storage): to check.
+
 ### Still open from later on 20 Dec
 
 - *Decided later on 20 Dec:* the 17–18 Nov 2025 BTC chop is handled by the two-close rule
   (rule 32).
 - **10 days = 10 bars or 10 calendar days?** On BTC they are the same; on US100, 10 bars is two
-  weeks. (3H uses 2 days, rule 35.)
+  weeks. (Decided: candles, rule 36.)
 - **If price never comes back to touch MA500** after an S1 that stays below more than 10 days,
   is the trend change confirmed anyway (at day 10), or never?
 - **"Touch from below"** needs the same touch size as rule 9 (0.25 × ATR).
