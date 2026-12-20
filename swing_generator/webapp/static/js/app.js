@@ -7009,6 +7009,10 @@
     if (!marks.length) return '';
     let latest = null;   // the most recent B2/S2 (times compare as text: one format per timeframe)
     for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
+    // The active signal (user, 2026-12-20: "the active signal ... circle it
+    // green"): the most recent label of any code, ringed green with no fill.
+    let active = null;
+    for (const m of marks) if (!active || m[0] > active[0]) active = m;
     const at = new Map();
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
     // Size (user, 2026-12-18: 27px, measured on their picture, was "Too big",
@@ -7027,7 +7031,8 @@
       if (i == null || b.c[i] == null) continue;
       const aged = m === latest, text = aged ? `${code} · ${sgAge(t)}` : code;
       const w = text.length * charW, xc = xOf(i);
-      if (!aged && lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
+      const ring = m === active;
+      if (!aged && !ring && lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
       lastX[code] = xc;
       const buy = code[0] === 'B', cls = buy ? 'buy' : 'sell';
       // The aged label starts at its candle and reads to the right, as in the picture.
@@ -7035,7 +7040,12 @@
       let base = buy ? sc.y(b.l[i] ?? b.c[i]) + gap + fs * 0.8 : sc.y(b.h[i] ?? b.c[i]) - gap;
       const hit = y => boxes.some(r => x0 < r.x1 && x0 + w > r.x0 && y - fs * 0.8 < r.y1 && y + fs * 0.2 > r.y0);
       for (let k = 0; k < 4 && hit(base); k++) base += buy ? lineH : -lineH;
-      boxes.push({ x0, x1: x0 + w, y0: base - fs * 0.8, y1: base + fs * 0.2 });
+      const pad = ring ? fs * 0.35 : 0;
+      boxes.push({ x0: x0 - pad, x1: x0 + w + pad, y0: base - fs * 0.8 - pad, y1: base + fs * 0.2 + pad });
+      if (ring) {
+        const rh = fs + 2 * pad;
+        out += `<rect class="sg-ring" x="${(x0 - pad).toFixed(1)}" y="${(base - fs * 0.8 - pad).toFixed(1)}" width="${(w + 2 * pad).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>`;
+      }
       out += `<text class="sg-lbl ${cls}${aged ? ' aged' : ''}" x="${(aged ? x0 : xc).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${aged ? 'start' : 'middle'}" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
     }
     return out ? `<g class="sg-g">${out}</g>` : '';
