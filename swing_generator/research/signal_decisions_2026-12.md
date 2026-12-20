@@ -154,5 +154,49 @@ them as test cases.
   still counts after a third top is not decided.
 - **V / W / inverted V / M span several candles**, while rule 10 judges one candle. They need a
   rule, e.g. a close beyond the MA and back within N days.
-- **One instrument so far.** Next per the call: US100 and a downtrending market on Daily, then
-  three examples on 3H.
+- **Next examples** per the call: a downtrending market on Daily, then three examples on 3H.
+
+### Later on 20 Dec — "top" defined, B5 scrapped at MA50 (US100 Daily)
+
+27. **Top** = a level price reaches and fails to get through, then reacts away from. Single,
+    double or triple top is the number of **wicks** testing that level: a double top is still
+    **one** top in the count. (User, 2026-12-20.)
+28. No fixed percentage for the reaction that makes a top: the user rejected it because a fixed
+    size would clash with B2–B4 (a small dip that never reaches MA250 would count as a top
+    while B2 fires past it). Proposed instead, **not yet agreed**: a high counts as a top once
+    the pullback after it reaches the MAs (a close below MA50, a touch of MA250 or MA500).
+29. **B5 is scrapped** (the caution with it) at a **Daily close below MA50**. Working value
+    (user: "let's work with that for now"); the user also considered halfway between MA50 and
+    MA250.
+
+US100 checks against Yahoo `^NDX` daily data (SAST date of the US close):
+
+- **Last circle:** top 31,361 on 6 Oct 2026; first close below MA250 on 5 Nov; low 24,910 on
+  20 Nov (66 points above MA500, closed near the low); 25 Nov low 24,971, 94 points above
+  MA500 (about 0.1 × ATR), closed near the high: a B4 under rules 9–10, but not under the
+  engine's current 0.1% touch. Close above MA250 on 3 Dec by 12 points, back below on 4 Dec
+  (the B4 → B3 chop listed above, on real data); close above again on 18 Dec (27,827 vs
+  27,653): the B4 → B3 handover of rule 12. MA50 (27,869) was falling and 216 points above
+  MA250.
+- **Weekly MA50 ≈ Daily MA250** on US100: 27,664 vs 27,653 on 18 Dec, as the user said.
+- **April 2025 is not a B4 under rules 1–2:** closes below MA500 on 4, 7 and 8 Apr (down to
+  3.9% below), back above on 9 Apr. That is S1 then B1. The user read it as a B4, so this is
+  the "fake S1" open item with numbers: a B4 would need a limit such as N closes or X% below
+  MA500.
+- **B5 against the June 2026 double top (30,762 / 30,643):** fired 22 Sep (cancelled the same
+  day, close 30,732), 2 Oct (cancelled 8 Oct), 9 Oct (cancelled 12 Oct); scrapped under rule 29
+  on 16 Oct (close 29,188 below MA50). On closes only it would have fired twice; both failed.
+  Same late-trend weakness as the BTC 2025 example.
+- **Top count:** the user counted about 6 tops from the 2022 low, an 8% swing count gives 7.
+  Either way more than three, with the trend still up, so "third top = end of trend" (BTC)
+  does not hold here as stated. If the April 2025 S1 → B1 restarts the count, Oct 2026 is the
+  third top; the level that decided BTC was a close below MA500 (US100: about 25,050 on 18 Dec).
+
+### Still open from later on 20 Dec
+
+- **Same level:** how close two wicks must be to count as one top (within the 3% caution band?).
+  Decides whether Oct 2026 is a new top or a failed break of the June top.
+- Does April 2025 restart the top count, or does it count from the 2022 low?
+- Circle 1 (2021–22): did price close *below* MA250 before the downtrend? Circle 3 (2023): was
+  B2 a cross of MA50, not MA500?
+- The user counted 8 circles on the US100 screenshot; 7 are visible.
