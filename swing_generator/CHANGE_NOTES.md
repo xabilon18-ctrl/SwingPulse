@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-20 (23:50 SAST) THE ACTIVE SIGNAL IS RINGED GREEN ON THE CHART. app.js v756, style.css v512.
+User, after a mock-up (claude.ai artifact "SwingPulse chart labels mock-up"): "the active signal ... circle it green", "The size
+looks okay ... they don't look like they overpower the chart", "go ahead with building them, deploying them". `sgSvg`: the most
+recent label of any code (`active`) gets `<rect class="sg-ring">`, a pill with rounded ends round the code, green, no fill;
+it is never dropped by the run-of-one-code rule. Only when signal labels are switched on (unchanged, off by default).
+Not built yet, waiting on the engine: the coming signals (grey, ringed orange, at their trigger levels) and the Swings
+switch need the 20 Dec rules in the engine first (research/signal_decisions_2026-12.md rules 32-37), so a coming B1 or S5
+matches what the engine will fire.
+
 2026-12-19 (23:00 SAST) SECTOR, INDUSTRY AND INDEX TAGS UNDER THE NAME ON THE FULL-SCREEN CHART. app.js v755, style.css v511.
 User: "Add an extra line below instrument name for sector and industry. And also need to see part of an index"; shown
 three mockups, chose B (each on its own line, nothing cut), and real membership over the Index/Group column.
