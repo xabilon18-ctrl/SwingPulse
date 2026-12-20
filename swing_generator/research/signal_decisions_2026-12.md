@@ -252,12 +252,38 @@ the pooled "all 13" row first. The top rule used for B5 is rule 28, which is not
 - **"Late B5 is weak" is not supported:** pooled, the 1st, 2nd, 3rd and 4th+ B5 of a trend
   averaged +1.4%, +1.7%, +2.4% and +2.1% at 60 days. US100's own 1st and 2nd were negative.
 
+### 3H, later on 20 Dec (gold downtrend, USDX uptrend)
+
+35. **The same rules on 3H**, on the 3H chart's own MA50 / 250 / 500 (the blue Daily overlays on
+    the 3H chart are left for later, rule 34). The S1 / B1 window is **2 days** on 3H (about 16
+    candles; user: "it has to be shorter"), two closes to cancel as on Daily. The same-top band
+    must be **smaller than 3%** on 3H; 1% was suggested, not decided.
+
+Checked on Yahoo 1H data in 3H candles counted from the 18:00 New York session open (SAST below):
+
+- **Gold 3H (down):** S1 28 Sep 2026 (the user's "end of Q3"). Bottoms, as the user counts
+  them: **first 7 Oct** (retested 14 Oct), **second 30 Oct**, **third 20 Nov**, made a double
+  bottom by 25 Nov (the lowest wick, about 3,455; Yahoo runs about 1% above the app). The rally
+  after the second bottom touched MA250 on 9 Nov (S3); the rally from 30 Nov touched MA250 on
+  9 Dec (S3) and closed back below MA50 on 11 Dec (S2). On 18 Dec price was about 6% above the
+  25 Nov wick, so S5 is not near yet. **No retest of the 3H MA500 after the S1**, yet price
+  fell about 19%: a real case for the open item "if price never comes back to MA500".
+  Daily: closed below the Daily MA500 on 16 Nov 2026 and stayed below (Daily S1 stands).
+- **USDX 3H (up), prices match the app:** S1 31 Jul; double bottom 20 Aug and 9 Sep (W). B1 on
+  16 Sep was cancelled the next morning (S4), then **B1 17 Sep 2026** stood. **First top 14 Oct**
+  (retested 28 Oct, one top), reaction to 4 Nov below MA250, not MA500, under the M50 / W250
+  overlays; **B5 12 Nov**. **Second top 23 Nov**, B5 30 Nov. **Third top 4 Dec**, B5 10 Dec.
+  New highs since 16 Dec. The user first called the 27 Nov and 10 Dec signals B2s and agreed
+  they are the B5s. Reactions got shorter and shallower (a month to MA250, then days to MA50).
+- On 3H the 2-day / two-close rule still flips: USDX B1 → S4 → B1 within a day in Sep 2026,
+  gold 11 cancelled S1s from late Jun to Aug 2025.
+
 ### Still open from later on 20 Dec
 
 - *Decided later on 20 Dec:* the 17–18 Nov 2025 BTC chop is handled by the two-close rule
   (rule 32).
 - **10 days = 10 bars or 10 calendar days?** On BTC they are the same; on US100, 10 bars is two
-  weeks.
+  weeks. (3H uses 2 days, rule 35.)
 - **If price never comes back to touch MA500** after an S1 that stays below more than 10 days,
   is the trend change confirmed anyway (at day 10), or never?
 - **"Touch from below"** needs the same touch size as rule 9 (0.25 × ATR).
