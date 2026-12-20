@@ -147,7 +147,7 @@ them as test cases.
 - **Fake S1 vs rule 2.** A wick through MA500 with no close below is not an S1 under rule 1, so
   that B4 fits. A close below MA500 and then back above is S1 then B1 under rule 2, not a B4.
   Confirm which the user means.
-- **MA names on the BTC chart disagree.** The same thick purple dashed line was called the 250
+- *Resolved later on 20 Dec (rule 34):* **MA names on the BTC chart disagree.** The same thick purple dashed line was called the 250
   (Apr 2025 bounce) and the 500 (Nov 2025 cross, Jan 2026 indication). Pin which line is which
   before these dates become test cases.
 - **B5 late in a trend**: the 2025 example gave +13–15% and then a full reversal. Whether B5
@@ -216,6 +216,16 @@ calendar days): top 126,198 on 6 Oct 2025 (red circle). Close below MA500 on 17 
 (S1 stands). Touches of MA500 from below from 28 Nov; 3 Dec and 14 Jan 2026 closed above for one
 day and fell back (cancelled B1 = S4 under rule 32). Confirmation came at about 92k–97k, 25%
 below the top.
+
+34. **Signals use the Daily MA50 / 250 / 500 only.** B3 always uses the Daily MA250, never the
+    weekly MA50 overlay (W50), even where they run close. Rules for the weekly and monthly
+    overlays (W50, W250, W500, M50, M250) come later; until then they are chart context only
+    (rule 16). (User, 2026-12-20.)
+
+**BTC line names resolved:** the thick purple dashed line on the BTC chart is the W50 overlay
+(user, 2026-12-20), so the lines in the red circle were W50, not MA500. The Daily MA500 itself
+was about 92k–96k from Nov 2025 to Jan 2026, and the crosses of it are the ones listed above
+(17 and 19 Nov 2025, the 14 Jan 2026 retest).
 
 ### Still open from later on 20 Dec
 
