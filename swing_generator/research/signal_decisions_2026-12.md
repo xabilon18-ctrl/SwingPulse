@@ -168,6 +168,9 @@ them as test cases.
 29. **B5 is scrapped** (the caution with it) at a **Daily close below MA50**. Working value
     (user: "let's work with that for now"); the user also considered halfway between MA50 and
     MA250.
+30. **The mirror holds in a downtrend** (user, 2026-12-20): a **bottom** is a level price falls
+    to and fails to break, then rallies away from (single / double / triple bottom = the
+    wicks), and **S5 is scrapped** at a **Daily close above MA50**.
 
 US100 checks against Yahoo `^NDX` daily data (SAST date of the US close):
 
