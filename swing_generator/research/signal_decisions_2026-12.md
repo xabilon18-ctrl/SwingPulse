@@ -123,14 +123,15 @@ them as test cases.
 
 ### B5 / S5 — break of the previous top / bottom (new codes)
 
-22. **B5**: in an uptrend, price crosses above the **highest wick of the previous top** (for a
-    double top, the higher of the two wicks). It fires on the cross; no close is needed.
+22. **B5**: in an uptrend, a **Daily close above the highest wick of the previous top** (for a
+    double top, the higher of the two wicks). *Changed later on 20 Dec* (user: "let's go with
+    the close"); it first fired on the intraday cross. The live cross only shows the caution.
 23. **Caution** ("watch for B5") while price is within **3%** below that wick. 3% is a working
     value from the BTC screenshot: in 2025 price poked about 2–3% above the ~$108k top and
     pulled back before going on.
 24. B5 is **cancelled by a Daily close back below** the wick. The caution stays on, because
     price may try again.
-25. **S5** mirrors it in a downtrend: a cross below the lowest wick of the previous bottom,
+25. **S5** mirrors it in a downtrend: a Daily close below the lowest wick of the previous bottom,
     caution within 3% above it, cancelled by a Daily close back above.
 26. Example: BTC broke above its Dec 2024 / Jan 2025 top (~$108k) around May–June 2025, after
     the W on MA250 in Mar–Apr 2025 and together with a B2. It ran to about $125k (Oct 2025)
@@ -138,21 +139,132 @@ them as test cases.
 
 ### Still open from 20 Dec
 
-- **B5 fires on the cross, without a close**, but every timeframe is computed on finished bars
-  only (`CLAUDE.md`). Options: (a) the live cross shows as the caution or an alert only, and B5
-  is confirmed at the Daily close; (b) B5 fires on a close above the wick. To decide with the
-  user.
+- *Decided later on 20 Dec:* B5 fires on a Daily close above the wick (rule 22).
 - **"Previous top" has no coded definition yet** (a swing high over N bars? the highest high
   before the last reaction?). B5 / S5 cannot be coded without one.
 - **Fake S1 vs rule 2.** A wick through MA500 with no close below is not an S1 under rule 1, so
   that B4 fits. A close below MA500 and then back above is S1 then B1 under rule 2, not a B4.
   Confirm which the user means.
-- **MA names on the BTC chart disagree.** The same thick purple dashed line was called the 250
+- *Resolved later on 20 Dec (rule 34):* **MA names on the BTC chart disagree.** The same thick purple dashed line was called the 250
   (Apr 2025 bounce) and the 500 (Nov 2025 cross, Jan 2026 indication). Pin which line is which
   before these dates become test cases.
-- **B5 late in a trend**: the 2025 example gave +13–15% and then a full reversal. Whether B5
-  still counts after a third top is not decided.
+- **B5 late in a trend**: the 2025 example gave +13–15% and then a full reversal. *Tested on
+  20 Dec:* pooled, later B5s did no worse than early ones (see "Tested on 20 Dec").
 - **V / W / inverted V / M span several candles**, while rule 10 judges one candle. They need a
   rule, e.g. a close beyond the MA and back within N days.
-- **One instrument so far.** Next per the call: US100 and a downtrending market on Daily, then
-  three examples on 3H.
+- **Next examples** per the call: a downtrending market on Daily, then three examples on 3H.
+
+### Later on 20 Dec — "top" defined, B5 scrapped at MA50 (US100 Daily)
+
+27. **Top** = a level price reaches and fails to get through, then reacts away from. Single,
+    double or triple top is the number of **wicks** testing that level: a double top is still
+    **one** top in the count. (User, 2026-12-20.)
+28. No fixed percentage for the reaction that makes a top: the user rejected it because a fixed
+    size would clash with B2–B4 (a small dip that never reaches MA250 would count as a top
+    while B2 fires past it). Proposed instead, **not yet agreed**: a high counts as a top once
+    the pullback after it reaches the MAs (a close below MA50, a touch of MA250 or MA500).
+29. **B5 is scrapped** (the caution with it) at a **Daily close below MA50**. Working value
+    (user: "let's work with that for now"); the user also considered halfway between MA50 and
+    MA250.
+30. **The mirror holds in a downtrend** (user, 2026-12-20): a **bottom** is a level price falls
+    to and fails to break, then rallies away from (single / double / triple bottom = the
+    wicks), and **S5 is scrapped** at a **Daily close above MA50**.
+
+US100 checks against Yahoo `^NDX` daily data (SAST date of the US close):
+
+- **Last circle:** top 31,361 on 6 Oct 2026; first close below MA250 on 5 Nov; low 24,910 on
+  20 Nov (66 points above MA500, closed near the low); 25 Nov low 24,971, 94 points above
+  MA500 (about 0.1 × ATR), closed near the high: a B4 under rules 9–10, but not under the
+  engine's current 0.1% touch. Close above MA250 on 3 Dec by 12 points, back below on 4 Dec
+  (the B4 → B3 chop listed above, on real data); close above again on 18 Dec (27,827 vs
+  27,653): the B4 → B3 handover of rule 12. MA50 (27,869) was falling and 216 points above
+  MA250.
+- **Weekly MA50 ≈ Daily MA250** on US100: 27,664 vs 27,653 on 18 Dec, as the user said.
+- **April 2025 is not a B4 under rules 1–2:** closes below MA500 on 4, 7 and 8 Apr (down to
+  3.9% below), back above on 9 Apr. That is S1 then B1. The user read it as a B4, so this is
+  the "fake S1" open item with numbers: a B4 would need a limit such as N closes or X% below
+  MA500.
+- **B5 against the June 2026 double top (30,762 / 30,643):** fired 22 Sep (cancelled the same
+  day, close 30,732), 2 Oct (cancelled 8 Oct), 9 Oct (cancelled 12 Oct); scrapped under rule 29
+  on 16 Oct (close 29,188 below MA50). On closes only it would have fired twice; both failed.
+  Same late-trend weakness as the BTC 2025 example.
+- **Top count:** the user counted about 6 tops from the 2022 low, an 8% swing count gives 7.
+  Either way more than three, with the trend still up, so "third top = end of trend" (BTC)
+  does not hold here as stated. If the April 2025 S1 → B1 restarts the count, Oct 2026 is the
+  third top; the level that decided BTC was a close below MA500 (US100: about 25,050 on 18 Dec).
+
+### Trend change confirmed at MA500, not by counting tops (user, 2026-12-20)
+
+31. **Same level:** wicks within **3%** of each other are one top (bottoms the same). US100's
+    June 2026 (30,762) and Oct 2026 (31,361, +2%) are one double top.
+32. **S1 is provisional.** A Daily close below MA500 fires S1 as a warning. If price makes
+    **two Daily closes in a row** back above MA500 within **10 days**, the S1 is cancelled and
+    the second close counts as a **B4** (two closes: user, later on 20 Dec, to stop one-day
+    fakes like BTC 17–18 Nov 2025)
+    (the trend never changed). Mirror: a B1 cancelled by two closes in a row back below MA500
+    within 10 days counts as an **S4**. This replaces "every MA500 cross is a change in trend" (rule 2).
+    US100 April 2025: closes below on 4, 7, 8 Apr, back above on 9 Apr = cancelled S1, B4 on
+    9 Apr; the uptrend and its top count run on from 2022.
+33. **The top count does not end a trend** (user: "we don't count the tops"). A trend change is
+    confirmed when price **closes below MA500, stays below for more than 10 days, then rallies
+    and touches MA500 from below**. Downtrend → uptrend mirrors it. "Third top = end" (from
+    BTC) is dropped.
+
+BTC checked against Yahoo `BTC-USD` daily data (crypto trades every day, so 10 days = 10
+calendar days): top 126,198 on 6 Oct 2025 (red circle). Close below MA500 on 17 Nov, back above
+18 Nov (one close only, so under rule 32 the S1 is not cancelled), below again 19 Nov and
+stayed below 14 days
+(S1 stands). Touches of MA500 from below from 28 Nov; 3 Dec and 14 Jan 2026 closed above for one
+day and fell back (cancelled B1 = S4 under rule 32). Confirmation came at about 92k–97k, 25%
+below the top.
+
+34. **Signals use the Daily MA50 / 250 / 500 only.** B3 always uses the Daily MA250, never the
+    weekly MA50 overlay (W50), even where they run close. Rules for the weekly and monthly
+    overlays (W50, W250, W500, M50, M250) come later; until then they are chart context only
+    (rule 16). (User, 2026-12-20.)
+
+**BTC line names resolved:** the thick purple dashed line on the BTC chart is the W50 overlay
+(user, 2026-12-20). The break in the red circle that changed the trend was the **Daily MA500**
+(user, later on 20 Dec: "that's the 500"), at about 92k–96k from Nov 2025 to Jan 2026: closes
+below on 17 and 19 Nov 2025, the retests from below up to 14 Jan 2026.
+
+### Tested on 20 Dec (`research/trend_b5_results.txt`)
+
+The 20 Dec rules run on 13 instruments from 2008 (US500, Gold and ETH asked for by the user;
+BTC and US100 for comparison). Small per-instrument samples (8–22 trend changes each), so read
+the pooled "all 13" row first. The top rule used for B5 is rule 28, which is not agreed yet.
+
+- **Trend change (rules 32–33, 10 days, two closes):** of 1,224 closes past MA500, 279 stood
+  and 316 were cancelled (B4/S4). Under the old rule 2 (every cross) a close past MA500 was a
+  coin flip: wrong 60 days later 47% of the time, about 0% on average. The 10-day rule cuts
+  "wrong at 60" to 36%, but **the move is in the first 10 days**: from the first close past
+  MA500 it averages +2.4% at 60 days, from the day it is known to stand −0.6%. Rule 33's
+  retest happened after 92% of the S1s that stood, so it confirms almost everything; selling at
+  the retest averaged +0.8% at 60 days, +1.6% at 120 (US500 −1.0%, US100 −3.0%).
+- **10 days vs other windows, two closes vs one:** 20 days lowers "wrong at 60" to 28%; one or
+  three closes instead of two changes little (32–37%). The two-close choice is not hurt by the
+  data; nothing here says it helps much either.
+- **B5 (close, 3% band):** 993 B5s, +2.0% at 60 days against +1.4% for any day in the same
+  trend above MA50: +0.6 points, with a standard error of about 0.6, so **not distinguishable
+  from chance**. 51% are cancelled within 10 days. The close beats the intraday cross (+2.0% vs
+  +1.6%, 51% vs 59% cancelled), which supports the 20 Dec choice of the close. The 3% band
+  beats no band (+2.0% vs +1.6%).
+- **"Late B5 is weak" is not supported:** pooled, the 1st, 2nd, 3rd and 4th+ B5 of a trend
+  averaged +1.4%, +1.7%, +2.4% and +2.1% at 60 days. US100's own 1st and 2nd were negative.
+
+### Still open from later on 20 Dec
+
+- *Decided later on 20 Dec:* the 17–18 Nov 2025 BTC chop is handled by the two-close rule
+  (rule 32).
+- **10 days = 10 bars or 10 calendar days?** On BTC they are the same; on US100, 10 bars is two
+  weeks.
+- **If price never comes back to touch MA500** after an S1 that stays below more than 10 days,
+  is the trend change confirmed anyway (at day 10), or never?
+- **"Touch from below"** needs the same touch size as rule 9 (0.25 × ATR).
+- *Answered 20 Dec:* circle 1 (2021–22) closed **below** MA250 before the downtrend (data:
+  first close below 21 Jan 2022; the retest closed above on 28 Mar – 1 Apr, back below 5 Apr;
+  below MA500 from 26 Apr 2022). Circle 3 (2023): the B2 was a cross of **MA50**, not MA500, as
+  corrected by the user (data: price never reached MA250 or MA500 in Jul 2023 – Jan 2024;
+  the close back above MA50 that held was 3 Nov 2023).
+- The user counted 8 circles on the US100 screenshot; 7 are visible.
+- The "fake S1" open item from the first 20 Dec session is answered by rule 32.
