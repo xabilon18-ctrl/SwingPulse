@@ -17,13 +17,20 @@ class WorkflowTests(unittest.TestCase):
         return pd.DataFrame({'Close':values,'Open':values,'High':[v+1 for v in values],
             'Low':[v-1 for v in values],'Volume':100},index=pd.date_range('2000-01-01',periods=len(values),freq=frequency))
     def test_new_anchor_crosses_even_when_ribbon_not_ordered(self):
-        f=self.frame([100]*500+[110]*12+[90,110,90])
+        f=self.frame([100]*500+[110]*12+[90]*25+[110]*25+[90]*25)
         for tf in ('D','4H'):
             signal=add_workflow_signals(f,tf)
-            self.assertEqual(signal.primary_signal.iloc[-3:].tolist(),['S1','B1','S1'])
+            trend=signal.primary_signal[signal.primary_signal.isin(['B1','S1'])].tolist()
+            self.assertEqual(trend[-3:],['S1','B1','S1'])
             feed=frame_context(f,tf,now='2030-01-01')
-            self.assertEqual([e['code'] for e in feed['events'][-3:]],['S1','B1','S1'])
+            self.assertEqual([e['code'] for e in feed['events'] if e['code'] in ('B1','S1')][-3:],['S1','B1','S1'])
             self.assertEqual(signal.established_trend.iloc[-1],feed['direction'])
+    def test_a_flip_inside_the_window_is_cancelled(self):
+        f=self.frame([100]*500+[110]*12+[90,110,110,90])
+        for tf in ('D','4H'):
+            signal=add_workflow_signals(f,tf)
+            self.assertEqual(signal.primary_signal.iloc[-4:].tolist()[:3],['','','B4'])
+            self.assertEqual(signal.established_trend.iloc[-1],'UPTREND')
     def test_prefix_replay_does_not_read_future_bars(self):
         f=self.frame([100]*500+[110]*12+[90]*10+[110]*10)
         full=add_workflow_signals(f,'4H')

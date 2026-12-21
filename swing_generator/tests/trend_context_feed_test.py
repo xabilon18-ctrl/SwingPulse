@@ -10,9 +10,21 @@ class ContextTests(unittest.TestCase):
     def frame(self, values, freq='D'):
         return pd.DataFrame({'Close':values},index=pd.date_range('2020-01-01',periods=len(values),freq=freq))
     def test_crosses_both_ways_and_no_first_observation_signal(self):
-        out=frame_context(self.frame([100]*500+[101,102,98,97,105]),'D',now='2030-01-01')
+        # 20 Dec 2026 rules: a cross is a B1/S1 once 20 Daily closes stayed
+        # past MA500; the label sits on the crossing candle (`from`).
+        out=frame_context(self.frame([100]*500+[101]*5+[90]*30+[120]*30),'D',now='2030-01-01')
         self.assertEqual(out['direction'],'UPTREND')
-        self.assertEqual([e['code'] for e in out['events']],['S1','B1'])
+        trend=[e for e in out['events'] if e['code'] in ('B1','S1')]
+        self.assertEqual([e['code'] for e in trend],['S1','B1'])
+        self.assertEqual(trend[0]['from'],'2021-05-20')
+        self.assertEqual(trend[0]['at'],'2021-06-09')
+    def test_two_closes_back_cancel_a_provisional_cross(self):
+        out=frame_context(self.frame([100]*500+[101]*5+[99]*3+[101,101]),'D',now='2030-01-01')
+        self.assertEqual(out['direction'],'UPTREND')
+        self.assertEqual([e['code'] for e in out['events'] if e['code'] in ('B1','S1','B4','S4')],['B4'])
+        pend=frame_context(self.frame([100]*500+[101]*5+[99]*3),'D',now='2030-01-01')
+        self.assertEqual(pend['direction'],'UPTREND')
+        self.assertEqual(pend['coming'][0],{'code':'S1','level':pend['mas']['500'],'pending':True,'candles':18})
     def test_unfinished_daily_cannot_reverse_main(self):
         f=self.frame([100]*500+[110,1]); now=f.index[-1]+pd.Timedelta(hours=12)
         out=frame_context(f,'D',now=now)
@@ -24,9 +36,13 @@ class ContextTests(unittest.TestCase):
             f=self.frame([100]*500+[110,1],freq)
             before=frame_context(f,tf,now=f.index[-1]+pd.Timedelta(minutes=30))
             self.assertEqual(before['direction'],'UPTREND')
+            self.assertFalse(any(c.get('pending') for c in before.get('coming',[])))
             after=frame_context(f,tf,now=f.index[-1]+pd.Timedelta(hours=duration))
-            self.assertEqual(after['direction'],'DOWNTREND')
-            self.assertEqual(after['events'][-1]['code'],'S1')
+            # The closed cross is provisional (20 Dec 2026 rules): the trend
+            # holds until 16 candles have passed.
+            self.assertEqual(after['direction'],'UPTREND')
+            self.assertEqual(after['coming'][0]['code'],'S1')
+            self.assertTrue(after['coming'][0]['pending'])
     def test_missing_history_is_unavailable(self):
         out=frame_context(self.frame([100]*499),'4H',now='2030-01-01')
         self.assertEqual(out['direction'],'NEUTRAL')
