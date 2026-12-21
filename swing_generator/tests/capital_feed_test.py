@@ -1,0 +1,174 @@
+"""EU index CFDs from Capital.com (capital_feed.py), offline.
+
+Capital.com's replies are canned here. Checked: its bars come out shaped like
+Yahoo's (mid prices, UTC); the redirect is off without the CAPITAL_* secrets,
+so the engine and its golden files are untouched by default; a session error
+names no credential; windows are paged and empty windows skipped; and a
+'CAPITAL:' source gets a cache file name and a download route of its own.
+"""
+import os
+from pathlib import Path
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'webapp')]
+import capital_feed
+import data_fetcher
+from config import CAPITAL_SOURCE
+
+SECRETS = {'CAPITAL_API_KEY': 'k-123', 'CAPITAL_API_PASSWORD': 'p-456', 'CAPITAL_IDENTIFIER': 'me@example.com'}
+NO_SECRETS = {k: '' for k in SECRETS}
+
+
+def bar(utc, o, h, low, c, spread=2.0):
+    side = lambda m: {'bid': m - spread / 2, 'ask': m + spread / 2}   # noqa: E731
+    return {'snapshotTime': utc, 'snapshotTimeUTC': utc, 'openPrice': side(o), 'highPrice': side(h),
+            'lowPrice': side(low), 'closePrice': side(c), 'lastTradedVolume': 42}
+
+
+class FrameTests(unittest.TestCase):
+    def test_mid_prices_on_utc_instants(self):
+        df = capital_feed.frame([bar('2026-12-18T08:00:00', 10, 12, 9, 11),
+                                 bar('2026-12-18T07:00:00', 9, 10, 8, 10)], '1h')
+        self.assertEqual(list(df.columns), ['Open', 'High', 'Low', 'Close', 'Volume'])
+        self.assertEqual(str(df.index.tz), 'UTC')
+        self.assertTrue(df.index.is_monotonic_increasing)
+        self.assertEqual(df['Close'].tolist(), [10.0, 11.0])
+        self.assertEqual(df.index.name, 'date')
+
+    def test_daily_bars_on_naive_dates(self):
+        df = capital_feed.frame([bar('2026-12-18T00:00:00', 10, 12, 9, 11)], '1d')
+        self.assertIsNone(df.index.tz)
+        self.assertEqual(str(df.index[0].date()), '2026-12-18')
+
+    def test_incomplete_bar_is_dropped(self):
+        broken = bar('2026-12-18T08:00:00', 10, 12, 9, 11)
+        broken['closePrice'] = None
+        self.assertTrue(capital_feed.frame([broken], '1h').empty)
+
+
+class RedirectTests(unittest.TestCase):
+    def test_off_without_secrets(self):
+        with patch.dict(os.environ, NO_SECRETS):
+            for ticker in CAPITAL_SOURCE:
+                self.assertEqual(data_fetcher.h4_ticker(ticker), ticker)
+
+    def test_on_with_secrets(self):
+        with patch.dict(os.environ, SECRETS):
+            self.assertEqual(data_fetcher.h4_ticker('^GDAXI'), 'CAPITAL:DE40')
+            self.assertEqual(data_fetcher.h4_ticker('^NDX'), 'NQ=F')      # US indices unchanged
+            self.assertEqual(data_fetcher.h4_ticker('AAPL'), 'AAPL')
+
+    def test_cache_file_name(self):
+        name = os.path.basename(data_fetcher._cache_path('CAPITAL:DE40', suffix='1h'))
+        self.assertEqual(name, 'CAPITAL_C_DE40_1h.parquet')
+
+    def test_full_download_routes_capital(self):
+        canned = capital_feed.frame([bar('2026-12-18T08:00:00', 10, 12, 9, 11)], '1h')
+        with patch.object(capital_feed, 'download', return_value=canned) as dl, \
+             patch.object(data_fetcher.yf, 'Ticker') as yahoo:
+            out = data_fetcher._full_download('CAPITAL:DE40', datetime(2026, 12, 1), datetime(2026, 12, 19), '1h')
+        dl.assert_called_once()
+        yahoo.assert_not_called()
+        self.assertEqual(out['Close'].tolist(), [11.0])
+
+
+class SessionTests(unittest.TestCase):
+    def test_login_tries_demo_then_live_and_hides_credentials(self):
+        s = capital_feed.Session()
+        calls = []
+
+        def refuse(method, url, body=None, headers=None, attempts=4):
+            calls.append(url)
+            raise capital_feed.CapitalError('HTTP 401 error.invalid.api.key from /session')
+        with patch.dict(os.environ, SECRETS), patch.object(s, '_request', side_effect=refuse):
+            with self.assertRaises(capital_feed.CapitalError) as ctx:
+                s.login()
+        self.assertEqual([u.split('/api')[0] for u in calls],
+                         [capital_feed.DEMO_URL.split('/api')[0], capital_feed.LIVE_URL.split('/api')[0]])
+        for secret in SECRETS.values():
+            self.assertNotIn(secret, str(ctx.exception))
+
+    def test_no_secrets_no_request(self):
+        s = capital_feed.Session()
+        with patch.dict(os.environ, NO_SECRETS), patch.object(s, '_request') as req:
+            with self.assertRaises(capital_feed.CapitalError):
+                s.login()
+        req.assert_not_called()
+
+    def test_download_pages_windows_and_skips_empty_ones(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        s._headers = {'CST': 'x', 'X-SECURITY-TOKEN': 'y'}
+        asked = []
+
+        def prices(epic, interval, start, end, count=capital_feed.PRICES_MAX):
+            asked.append((start, end))
+            if len(asked) == 1:
+                raise capital_feed.CapitalError('HTTP 404 error.prices.not-found from /prices/DE40')
+            return [bar(start.strftime('%Y-%m-%dT%H:00:00'), 1, 2, 0.5, 1.5)]
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        end = start + timedelta(hours=capital_feed.WINDOW_BARS * 2 + 5)
+        with patch.object(s, 'raw_prices', side_effect=prices):
+            df = s.download('DE40', '1h', start, end)
+        self.assertEqual(len(asked), 3)
+        self.assertEqual(asked[0][0], start)
+        self.assertEqual(asked[-1][1], end)
+        self.assertEqual(len(df), 2)
+
+    def test_too_long_window_is_split(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        spans = []
+
+        def prices(epic, interval, start, end, count=capital_feed.PRICES_MAX):
+            spans.append(end - start)
+            if end - start > timedelta(hours=200):
+                raise capital_feed.CapitalError('HTTP 400 error.invalid.max.daterange from /prices/DE40')
+            return [bar(start.strftime('%Y-%m-%dT%H:00:00'), 1, 2, 0.5, 1.5)]
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        with patch.object(s, 'raw_prices', side_effect=prices), patch.object(capital_feed, 'WINDOW_BARS', 500):
+            df = s.download('DE40', '1h', start, start + timedelta(hours=500))
+        # 500h refused -> 250h refused -> 125h, 125h; then the second 250h the same way
+        self.assertEqual([sp // timedelta(hours=1) for sp in spans], [500, 250, 125, 125, 250, 125, 125])
+        self.assertEqual(len(df), 4)
+
+    def test_other_errors_are_not_swallowed(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        with patch.object(s, 'raw_prices', side_effect=capital_feed.CapitalError('HTTP 403 error.forbidden')):
+            with self.assertRaises(capital_feed.CapitalError):
+                s.download('DE40', '1h', datetime(2026, 1, 1, tzinfo=timezone.utc),
+                           datetime(2026, 1, 2, tzinfo=timezone.utc))
+
+    def test_expired_session_logs_in_again_once(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        s._headers = {'CST': 'old', 'X-SECURITY-TOKEN': 'old'}
+        replies = [capital_feed.CapitalError('HTTP 401 error.invalid.session.token from /markets'),
+                   ({'markets': [{'epic': 'DE40'}]}, {})]
+
+        def request(method, url, body=None, headers=None, attempts=4):
+            r = replies.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        with patch.object(s, '_request', side_effect=request), \
+             patch.object(s, 'login') as login, patch.object(capital_feed, 'PAUSE', 0):
+            self.assertEqual(s.search('Germany 40'), [{'epic': 'DE40'}])
+        login.assert_called_once()
+
+    def test_period_replaces_start(self):
+        seen = {}
+
+        class Fake:
+            def download(self, epic, interval, start, end):
+                seen.update(epic=epic, days=(end - start).days)
+                return capital_feed.frame([bar('2026-12-18T08:00:00', 1, 2, 0.5, 1.5)], '5m')
+        with patch.object(capital_feed, '_session', Fake()):
+            capital_feed.download('CAPITAL:FR40', '5m', period='60d')
+        self.assertEqual(seen, {'epic': 'FR40', 'days': 60})
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=1)
