@@ -3,19 +3,21 @@
 Logs in with the CAPITAL_* secrets and reports, for each index the app reads
 from Capital.com (config.CAPITAL_SOURCE) plus a few candidates: trading hours,
 which UTC hours have hourly bars, how far back HOUR, MINUTE_5 and DAY history
-reach, and — with --level — how far its hourly closes sit from Yahoo's cash
+reach, with --download the app's own full download (two years of 1h, 60 days
+of 5m) and how long it takes, and with --level how far its hourly closes sit from Yahoo's cash
 index over the hours both trade. Read-only: session, markets and prices only.
 
 Prints nothing secret: no credential, token, account id or balance (the
 repository and its Actions logs are public). Exits 1 when the login fails or
 an epic in config.CAPITAL_SOURCE returns no recent hourly bars.
 
-    python3 tools/check_capital_feed.py [--level]
+    python3 tools/check_capital_feed.py [--level] [--download]
 """
 from __future__ import annotations
 
 import os
 import sys
+import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -24,14 +26,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import capital_feed  # noqa: E402
 from config import CAPITAL_SOURCE  # noqa: E402
 
-CANDIDATES = {'^AXJO': 'CAPITAL:AU200', '^STI': 'CAPITAL:SG25', '^NDX': 'CAPITAL:US100'}
-DEPTH = {'1h': [60, 240, 365, 729], '5m': [20, 40, 60], '1d': [365 * 5, 365 * 10, 365 * 20]}
+CANDIDATES = {}
+DEPTH = {'1h': [60, 240, 365, 729], '5m': [7, 30, 60], '1d': [365 * 5, 365 * 10, 365 * 20]}
+WINDOW_DAYS = {'1h': 5, '5m': 1, '1d': 5}   # under 1,000 bars, the API's cap
 
 
 def has_bars(s: capital_feed.Session, epic: str, interval: str, days_ago: int) -> str:
     start = datetime.now(timezone.utc) - timedelta(days=days_ago)
     try:
-        rows = s.raw_prices(epic, interval, start, start + timedelta(days=5), count=10)
+        rows = s.raw_prices(epic, interval, start, start + timedelta(days=WINDOW_DAYS[interval]), count=10)
     except capital_feed.CapitalError as exc:
         return f'no ({exc})'
     return 'yes' if rows else 'no (empty)'
@@ -93,6 +96,16 @@ def main() -> int:
         for interval, days_list in DEPTH.items():
             print(f'  {interval} history: ' + ', '.join(
                 f'{d}d {has_bars(s, epic, interval, d)}' for d in days_list))
+        if '--download' in sys.argv:
+            for interval, period in (('1h', 'max'), ('5m', '60d')):
+                t0 = time.time()
+                try:
+                    df = capital_feed.download(source, interval, period=period)
+                    print(f'  download {interval} {period}: {len(df)} bars, {df.index[0]} to {df.index[-1]}, '
+                          f'{time.time() - t0:.1f}s')
+                except capital_feed.CapitalError as exc:
+                    print(f'  download {interval} {period}: FAIL {exc}')
+                    failed.append(ticker)
         if '--level' in sys.argv:
             print(f'  level vs Yahoo {ticker}: {level_gap(ticker, recent)}')
         print()

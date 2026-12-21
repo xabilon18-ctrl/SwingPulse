@@ -211,10 +211,13 @@ H4_SOURCE = {
 # account (capital_feed.py); data_fetcher.h4_ticker applies it only when the
 # CAPITAL_* secrets are set, so without them nothing changes. Epics and hours
 # checked 2026-12-21 (tools/check_capital_feed.py): DE40, EU50, UK100, HK50
-# trade ~23h a weekday, FR40 00:15-21:00 UTC, SP35/NL25/IT40/SW20
-# 07:00-21:00 UTC. Hourly history >= 729 days on all of them.
+# trade ~23h a weekday, AU200 ~22h, FR40 00:15-21:00 UTC, SP35/NL25/IT40/
+# SW20 07:00-21:00 UTC. Hourly history >= 729 days on all of them, and the
+# level is the cash index's (median hourly gap within 0.03%), so no level
+# reference (FIVE_MIN_LEVEL_REF) is needed.
 # No Capital.com CFD for CAN60, NQTW, CHINAH or SA40; SG25 is a different
-# index from the Straits Times; CHINA50 keeps its SGX future (SGX_FRONT).
+# index from the Straits Times (~1/11 of its level); CHINA50 keeps its SGX
+# future (SGX_FRONT).
 CAPITAL_SOURCE = {
     '^GDAXI':     'CAPITAL:DE40',    # DAX
     '^STOXX50E':  'CAPITAL:EU50',    # EU50EUR
@@ -225,6 +228,7 @@ CAPITAL_SOURCE = {
     'FTSEMIB.MI': 'CAPITAL:IT40',    # IT40
     '^SSMI':      'CAPITAL:SW20',    # SW20
     '^HSI':       'CAPITAL:HK50',    # HANGSENG
+    '^AXJO':      'CAPITAL:AU200',   # AUS200
 }
 
 # Charted as 24h contracts but with no usable yfinance future — scale the
