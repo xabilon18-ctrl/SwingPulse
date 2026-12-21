@@ -8370,6 +8370,11 @@
     if (reelRange()) return null;
     const spec = reelOpenSpec();
     if (!spec) return null;
+    // A candle-only chart (chart_feed.CANDLES_ONLY: a new listing too young
+    // for its MAs; user, 2026-12-21: "Show new listings with candles and no
+    // MAs") opens fitted to its own bars. The frames above span months to
+    // years: Daily's put ANTHROPIC's 21 bars in ~2% of the width.
+    if (bundle.candles_only) return null;
     if (bundle._sv !== undefined) return bundle._sv;
     const fr = window.SwingPulseModules.gridGeometry.yearFrame(bundle, reelBarTimes);
     if (!fr) return (bundle._sv = null);

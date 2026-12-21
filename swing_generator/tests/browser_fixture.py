@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import tempfile
 from unittest.mock import patch
 
 import numpy as np
@@ -12,6 +13,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'webapp'), str(ROOT / 'tests'), str(ROOT /
 from hourly_test import hourly_frame
 import main
 import chart_feed
+import data_fetcher
 import publish
 import publish_htf
 
@@ -42,6 +44,17 @@ with patch.object(chart_feed, 'load_1h', return_value=h1), \
      patch.object(chart_feed, 'build_3h', _fixture_build_3h), \
      patch.object(chart_feed, 'build_daily', return_value={**chart_feed._bundle(d, [50, 250, 500], '%Y-%m-%d', bars=1000, context_tf='D'), 'references': chart_feed.reference_history(d)}):
     chart_feed.build_chart_feed(str(out), str(out), {'TEST': 'TEST'}, h1_fires_path=str(fires))
+# A new listing's charts (user, 2026-12-21: "Show new listings with candles and
+# no MAs"): 21 daily bars and 147 hours, built by the real builders, written
+# apart. new_listing_checks.cjs serves them in TEST's place on its own page.
+(out / 'new-listing').mkdir(exist_ok=True)
+with tempfile.TemporaryDirectory() as _tmp, patch.object(data_fetcher, 'CACHE_DIR', _tmp), \
+     patch.object(chart_feed, 'load_1h', return_value=h1.tail(147)):
+    d.tail(21).to_parquet(Path(_tmp) / chart_feed._cache_name('TEST'))
+    for _tf, _build in (('D', chart_feed.build_daily), ('3H', chart_feed.build_3h)):
+        _young = _build(_tmp, 'TEST')
+        assert _young and _young.get(chart_feed.CANDLES_ONLY) and _young['p'] == [], _tf
+        (out / 'new-listing' / f'{_tf}.json').write_text(json.dumps(_young))
 # Monthly as tools/publish_htf.py publishes it, from a deeper history than the
 # Daily bundle carries (~25 years). There is no Weekly chart (removed
 # 2026-11-16).
