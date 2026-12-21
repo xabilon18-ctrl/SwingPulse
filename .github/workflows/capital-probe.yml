@@ -1,0 +1,29 @@
+name: Capital.com probe (one-off, branch only)
+
+# Runs only when the claude/capital-probe branch is pushed. Read-only: logs in
+# and reads market details and prices. Never merged to main.
+on:
+  push:
+    branches: [claude/capital-probe]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pandas
+      - name: Probe Capital.com
+        env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+        run: |
+          cd swing_generator
+          python3 tools/check_capital_feed.py
