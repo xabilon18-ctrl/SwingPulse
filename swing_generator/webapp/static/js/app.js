@@ -6802,7 +6802,7 @@
     try {
       const j = JSON.parse(localStorage.getItem(sk('sp-overlay')) || 'null');
       if (j && typeof j === 'object') {
-        const o = { v: j.v, set: j.set, layers: (j.layers && typeof j.layers === 'object') ? j.layers : {}, nativeW: j.nativeW || {}, gridW: j.gridW || {}, maW: (j.maW && typeof j.maW === 'object') ? j.maW : {}, shade: (j.shade && typeof j.shade === 'object') ? j.shade : {}, rib: (j.rib && typeof j.rib === 'object') ? j.rib : {}, htf: (j.htf && typeof j.htf === 'object') ? j.htf : {}, htfMod: (j.htfMod && typeof j.htfMod === 'object') ? j.htfMod : {}, proj: (j.proj && typeof j.proj === 'object') ? j.proj : {}, volBlue: j.volBlue, volBlueLast: j.volBlueLast, smart: j.smart, sigLbl: j.sigLbl, syncAt: +j.syncAt || 0, syncSnap: typeof j.syncSnap === 'string' ? j.syncSnap : '' };
+        const o = { v: j.v, set: j.set, layers: (j.layers && typeof j.layers === 'object') ? j.layers : {}, nativeW: j.nativeW || {}, gridW: j.gridW || {}, maW: (j.maW && typeof j.maW === 'object') ? j.maW : {}, shade: (j.shade && typeof j.shade === 'object') ? j.shade : {}, rib: (j.rib && typeof j.rib === 'object') ? j.rib : {}, htf: (j.htf && typeof j.htf === 'object') ? j.htf : {}, htfMod: (j.htfMod && typeof j.htfMod === 'object') ? j.htfMod : {}, proj: (j.proj && typeof j.proj === 'object') ? j.proj : {}, volBlue: j.volBlue, volBlueLast: j.volBlueLast, smart: j.smart, sigLbl: j.sigLbl, swLbl: j.swLbl, syncAt: +j.syncAt || 0, syncSnap: typeof j.syncSnap === 'string' ? j.syncSnap : '' };
         // v2 (2026-09-28, user: "make sure on the daily the candlesticks do not
         // vanish when i turn on the weekly and monthly overlays"). Until now a
         // timeframe's layer served BOTH roles: layers.D.bars faded the Daily
@@ -6989,10 +6989,19 @@
   const SG_TFS = new Set(['D', SIGNAL_TF]);
   const SG_LATEST_ONLY = new Set(['B2', 'S2']);
   function sgOn() { return tfOverlay.sigLbl === 1; }
+  // Swings (user, 2026-12-20: "two switches ... Signals and Swings"): the
+  // trend's tops and bottoms, "Top (1st)", "Bottom (2nd)", from the engine's
+  // context.swings. OFF until switched on, per device (tfOverlay.swLbl === 1).
+  function swOn() { return tfOverlay.swLbl === 1; }
+  // B5/S5 (20 Dec 2026 rules): a close past the trend's last top / bottom.
+  const SG_EXTRA = new Set(['B5', 'S5']);
+  const SG_ORD = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   // [[bar time, code]] for the open timeframe.
   function sgMarks(bundle) {
     const ev = timeframe !== 'D' && bundle.context && bundle.context.events;
-    if (Array.isArray(ev) && ev.length) return ev.map(e => [String(e.at), e.code]);
+    // A B1/S1 is known when its window has passed (`at`); its label sits on
+    // the candle that crossed MA500 (`from`, 20 Dec 2026 rules).
+    if (Array.isArray(ev) && ev.length) return ev.map(e => [String(e.from || e.at), e.code]);
     return (bundle.sg || []).map(([k, code]) => [bundle.t[k] == null ? '' : String(bundle.t[k]), code]);
   }
   // How long ago a bar opened: hours under a day, then whole days.
@@ -7004,9 +7013,12 @@
     return `${days} day${days === 1 ? '' : 's'}`;
   }
   function sgSvg(b, bundle, sc, xOf, unit) {
-    if (!sgOn() || !SG_TFS.has(timeframe) || !bundle) return '';
-    const marks = sgMarks(bundle).filter(([t, code]) => t && SIG_MA[code]);
-    if (!marks.length) return '';
+    if (!SG_TFS.has(timeframe) || !bundle) return '';
+    const sw = swOn() ? swSvg(b, bundle, sc, xOf, unit) : '';
+    if (!sgOn()) return sw;
+    const marks = sgMarks(bundle).filter(([t, code]) => t && (SIG_MA[code] || SG_EXTRA.has(code)));
+    const coming = sgComingSvg(b, bundle, sc, xOf, unit);
+    if (!marks.length) return sw + coming;
     let latest = null;   // the most recent B2/S2 (times compare as text: one format per timeframe)
     for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     // The active signal (user, 2026-12-20: "the active signal ... circle it
@@ -7048,7 +7060,46 @@
       }
       out += `<text class="sg-lbl ${cls}${aged ? ' aged' : ''}" x="${(aged ? x0 : xc).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${aged ? 'start' : 'middle'}" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
     }
-    return out ? `<g class="sg-g">${out}</g>` : '';
+    return sw + (out ? `<g class="sg-g">${out}</g>` : '') + coming;
+  }
+  // Coming signals (user, 2026-12-20: "the one that's coming up, circle it
+  // orange", grey letters): from context.coming, at their trigger level just
+  // right of the last candle, only when that candle is on screen.
+  function sgComingSvg(b, bundle, sc, xOf, unit) {
+    const ctx = bundle.context || {}, coming = Array.isArray(ctx.coming) ? ctx.coming : [];
+    if (!coming.length || !ctx.asOf) return '';
+    let last = -1;
+    for (let i = 0; i < b.t.length; i++) if (String(b.t[i]) === String(ctx.asOf)) last = i;
+    if (last < 0) return '';
+    const fs = 11 / unit, charW = fs * 0.62, pad = fs * 0.35, rh = fs + 2 * pad;
+    const x0 = xOf(last) + 8 / unit;
+    let out = '';
+    for (const c of coming) {
+      if (!c || !c.code || !isFinite(+c.level)) continue;
+      const y = sc.y(+c.level), w = c.code.length * charW;
+      const tip = c.pending ? `${c.code}: provisional, ${c.candles != null ? c.candles + ' candles to confirm' : 'to confirm'}` : `${c.code} at ${formatPrice(+c.level)}`;
+      out += `<g class="sg-coming"><title>${escText(tip)}</title><rect class="sg-coming-ring" x="${(x0 - pad).toFixed(1)}" y="${(y - rh / 2).toFixed(1)}" width="${(w + 2 * pad).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>`
+        + `<text class="sg-coming-lbl" x="${x0.toFixed(1)}" y="${(y + fs * 0.36).toFixed(1)}" style="font-size:${fs.toFixed(1)}px">${escText(c.code)}</text></g>`;
+    }
+    return out;
+  }
+  function swSvg(b, bundle, sc, xOf, unit) {
+    const swings = bundle.context && Array.isArray(bundle.context.swings) ? bundle.context.swings : [];
+    if (!swings.length) return '';
+    const at = new Map();
+    for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
+    const fs = 10 / unit, gap = 4 / unit;
+    let out = '';
+    for (const s of swings) {
+      const i = at.get(String(s.at));
+      if (i == null || b.c[i] == null) continue;
+      const top = s.kind === 'top';
+      const text = s.retest ? 'retest' : `${top ? 'Top' : 'Bottom'} (${SG_ORD(s.n)})`;
+      // One line further out than the signal labels, which sit next to the candle.
+      const y = top ? sc.y(b.h[i] ?? b.c[i]) - gap - fs * 1.3 : sc.y(b.l[i] ?? b.c[i]) + gap + fs * 2.1;
+      out += `<text class="sw-lbl" x="${xOf(i).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
+    }
+    return out ? `<g class="sw-g">${out}</g>` : '';
   }
   const FM_TFS = new Set(['M']);
   const FM_TAP_PX = 22;            // a tap this close (CSS px) to a marker opens it
@@ -12408,7 +12459,10 @@
       const so = sgOn();
       h += `<div class="reel-grid-sep"></div>
       <button class="reel-tool reel-grid-switch${so ? ' on' : ''}" data-act="sg-set" role="menuitemcheckbox" aria-checked="${so}">
-        <span>Signal labels<em>B1–B4 / S1–S4 with their MA · ${escText(TF_BY_CODE[timeframe].label)} and the other signal timeframe</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+        <span>Signal labels<em>B1–B5 / S1–S5 · the active one ringed green, coming ones in grey · ${escText(TF_BY_CODE[timeframe].label)} and the other signal timeframe</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+      const wo = swOn();
+      h += `<button class="reel-tool reel-grid-switch${wo ? ' on' : ''}" data-act="sw-set" role="menuitemcheckbox" aria-checked="${wo}">
+        <span>Swings<em>The trend's tops and bottoms: Top (1st), Bottom (2nd) …</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     }
     if (FM_TFS.has(timeframe)) {
       const fo = fmOn();
@@ -15208,6 +15262,14 @@
         const full = chartFullEl();
         const fh = full && full.classList.contains('open') && full.querySelector('.reel-chart');
         if (fh && fh._reelCtx) reelRepaint(fh);
+        return true;
+      }
+      if (btn.dataset.act === 'sw-set') {
+        tfOverlay.swLbl = swOn() ? 0 : 1;
+        ovSave();
+        fmRepaint();
+        const menu = btn.closest('.reel-grid-menu');
+        if (menu) { menu.innerHTML = reelGridMenuHtml(menu._name); reelGridMenuPlace(menu); }
         return true;
       }
       if (btn.dataset.act === 'sg-set') {

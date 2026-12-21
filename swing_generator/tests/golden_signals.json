@@ -322,13 +322,13 @@
    },
    {
     "code": "S1",
-    "date": "2018-12-14",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2019-01-15",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B1",
-    "date": "2019-02-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2019-03-05",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -336,14 +336,9 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2019-05-31",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-06-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2019-06-05",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -371,94 +366,44 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-06-10",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-06-24",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2022-06-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-07-05",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2022-06-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-10-05",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2022-06-29",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-10-24",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2022-06-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-10-31",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2022-07-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-11-11",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2022-09-29",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-10-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-12-01",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-10-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-10-21",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-10-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-10-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-11-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-11-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-11-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-11-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-12-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S4",
-    "date": "2022-12-13",
-    "status": "Daily main trend: downtrend \u2014 S4 pullback"
+    "date": "2023-01-04",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -466,29 +411,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2023-02-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B4",
-    "date": "2023-02-22",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
-   },
-   {
-    "code": "S1",
-    "date": "2023-02-24",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-02-27",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2023-03-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B4",
-    "date": "2023-03-10",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
+    "date": "2023-03-31",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -521,87 +451,37 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2025-04-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-04-15",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2025-04-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-04-24",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2025-04-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-05-13",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2025-04-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-06-04",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2025-05-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-07-01",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2025-05-12",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-05-22",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-06-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-06-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-06-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-06-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-06-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-06-11",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-06-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-08-01",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-08-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-08-07",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    }
   ],
-  "hash": "5730aaa36aa1516f",
+  "hash": "e90fe34d1a431914",
   "trend_transitions": [
    {
     "date": "2016-03-08",
@@ -612,163 +492,19 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-12-14",
+    "date": "2019-01-15",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-02-04",
+    "date": "2019-03-05",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-05-31",
+    "date": "2023-01-04",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-06-04",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-10",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-06-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-06-29",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-30",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-07-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-09-29",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-10-04",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-10-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-10-21",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-10-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-10-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-11-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-11-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-11-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-11-30",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-12-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-02-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-02-24",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-03-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-04-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-04-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-04-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-04-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-05-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-05-12",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-05-22",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-06-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-06-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-06-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-06-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-06-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-06-11",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-06-30",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-08-01",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-08-06",
+    "date": "2023-03-31",
     "trend": "UPTREND"
    }
   ]
@@ -1324,39 +1060,29 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-01-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-02-05",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2022-02-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-02-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-02-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-03-01",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-03-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
     "date": "2022-03-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "S1",
+    "code": "S4",
     "date": "2022-04-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 8 candles to confirm"
+   },
+   {
+    "code": "S4",
+    "date": "2022-04-07",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -1369,99 +1095,39 @@
     "status": "Daily main trend: downtrend \u2014 S2 pullback"
    },
    {
-    "code": "B1",
-    "date": "2023-04-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-04-21",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-04-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-05-12",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2023-04-25",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-05-19",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B4",
-    "date": "2023-05-01",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
+    "code": "S4",
+    "date": "2023-05-22",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B4",
-    "date": "2023-05-08",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
+    "code": "S4",
+    "date": "2023-05-25",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-05-11",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-05-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-05-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-06-08",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2023-05-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-05-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-05-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-05-24",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-05-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B4",
-    "date": "2023-05-28",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
-   },
-   {
-    "code": "B4",
-    "date": "2023-06-02",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
-   },
-   {
-    "code": "S1",
-    "date": "2023-06-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-06-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-07-07",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -1550,28 +1216,8 @@
    },
    {
     "code": "S1",
-    "date": "2025-11-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-11-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-11-19",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-12-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-12-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2025-12-07",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -1579,17 +1225,12 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2026-01-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2026-01-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2026-01-16",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    }
   ],
-  "hash": "deedbb69da6c05d6",
+  "hash": "5b1ea815054baf5f",
   "trend_transitions": [
    {
     "date": "2019-05-26",
@@ -1600,119 +1241,15 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2022-01-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-02-04",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-02-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-02-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-03-04",
-    "trend": "DOWNTREND"
-   },
-   {
     "date": "2022-03-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-04-06",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2023-04-10",
+    "date": "2023-07-07",
     "trend": "UPTREND"
    },
    {
-    "date": "2023-04-20",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-04-25",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-05-11",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-05-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-05-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-05-24",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-27",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-11-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-19",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-12-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-12-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-01-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-01-15",
+    "date": "2025-12-07",
     "trend": "DOWNTREND"
    }
   ]
@@ -2354,8 +1891,8 @@
    },
    {
     "code": "S1",
-    "date": "2018-11-13",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2018-12-13",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -2364,8 +1901,8 @@
    },
    {
     "code": "B1",
-    "date": "2019-03-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2019-04-10",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B2",
@@ -2374,8 +1911,8 @@
    },
    {
     "code": "S1",
-    "date": "2019-05-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2019-06-21",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -2383,14 +1920,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-07-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-07-15",
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 17 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2019-07-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-07-16",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -2398,14 +1935,9 @@
     "status": "Daily main trend: downtrend \u2014 S3 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-09-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-09-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-09-18",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -2423,24 +1955,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-12-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-12-23",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2019-12-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-12-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-01-08",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-01-09",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -2448,39 +1970,19 @@
     "status": "Daily main trend: downtrend \u2014 S3 pullback"
    },
    {
-    "code": "B1",
-    "date": "2020-12-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-12-22",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2020-12-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-12-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-12-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-12-29",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2020-12-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2021-01-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2021-01-05",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2021-01-29",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -2533,29 +2035,14 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-11-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-11-22",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-12-01",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-11-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-11-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-12-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2023-01-03",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -2579,33 +2066,23 @@
    },
    {
     "code": "B1",
-    "date": "2023-09-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-10-02",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
+   },
+   {
+    "code": "B4",
+    "date": "2023-10-10",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
+   },
+   {
+    "code": "B4",
+    "date": "2023-10-16",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2023-10-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-10-09",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-10-11",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-10-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-10-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2023-11-20",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -2628,34 +2105,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2024-04-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2024-04-18",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2024-04-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-04-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-04-24",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-04-25",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-04-29",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2024-04-30",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -2664,8 +2121,8 @@
    },
    {
     "code": "B1",
-    "date": "2024-06-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2024-07-18",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B4",
@@ -2674,18 +2131,8 @@
    },
    {
     "code": "S1",
-    "date": "2024-07-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-08-12",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-08-13",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2024-08-20",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -2698,14 +2145,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2025-01-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-01-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2025-01-22",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -2713,14 +2155,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2025-06-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-06-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2025-06-23",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -2744,8 +2181,8 @@
    },
    {
     "code": "B1",
-    "date": "2026-03-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2026-03-30",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -2753,17 +2190,12 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2026-06-25",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2026-07-07",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2026-07-08",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    }
   ],
-  "hash": "852e0e586f45efdf",
+  "hash": "492ed1def401afd4",
   "trend_transitions": [
    {
     "date": "2016-03-10",
@@ -2774,187 +2206,43 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-11-13",
+    "date": "2018-12-13",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-03-13",
+    "date": "2019-04-10",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-05-23",
+    "date": "2019-06-21",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-07-10",
+    "date": "2021-01-29",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-07-15",
+    "date": "2023-01-03",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-09-16",
+    "date": "2023-10-02",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-09-17",
+    "date": "2023-11-20",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-12-19",
+    "date": "2024-07-18",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-12-20",
+    "date": "2024-08-20",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-12-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-01-08",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-12-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-12-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-12-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-12-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-12-30",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-01-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-01-05",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-11-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-11-22",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-11-23",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-11-30",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-12-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-09-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-10-09",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-11",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-10-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-23",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-04-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-04-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-04-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-04-24",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-04-25",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-04-29",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-06-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-07-23",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-08-12",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-08-13",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-01-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-01-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-06-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-06-20",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-03-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-06-25",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-07-07",
+    "date": "2026-03-30",
     "trend": "UPTREND"
    }
   ]
@@ -3774,19 +3062,14 @@
     "status": "Daily main trend: uptrend \u2014 B2 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-04-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-05-02",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-05-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-05-25",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -3799,134 +3082,44 @@
     "status": "Daily main trend: downtrend \u2014 S2 pullback"
    },
    {
-    "code": "B1",
-    "date": "2023-04-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-04-20",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-04-19",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-05-07",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2023-05-05",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-05-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2023-06-10",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2023-05-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-07-11",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B4",
-    "date": "2023-05-31",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
+    "date": "2023-08-30",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-06-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-09-15",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2023-06-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-09-29",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-06-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-08",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-06-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-21",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-08-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-08-29",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-08-31",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-09-07",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-09-08",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-09-09",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-09-10",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-09-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-09-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-09-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-10-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-10-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-10-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-10-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-10-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -3934,94 +3127,34 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2024-08-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-08-09",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2024-08-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-08-29",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2024-08-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-09-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2024-08-08",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-10-15",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2024-08-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-10-29",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2024-08-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-09-01",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-09-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-09-03",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-09-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-10-01",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-10-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-10-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-10-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-10-25",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-10-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-10-31",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-11-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-11-07",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -4040,8 +3173,8 @@
    },
    {
     "code": "S1",
-    "date": "2025-02-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2025-02-24",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -4070,8 +3203,8 @@
    },
    {
     "code": "B1",
-    "date": "2025-07-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2025-07-30",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -4089,62 +3222,22 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2025-11-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-12-04",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2025-11-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-11-19",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-11-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2026-01-03",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2025-11-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-11-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-11-29",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-12-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-12-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2026-01-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2026-01-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2026-02-09",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    }
   ],
-  "hash": "3f4c4f007fab54f0",
+  "hash": "3bcc6e48cfe7e88b",
   "trend_transitions": [
    {
     "date": "2019-05-26",
@@ -4155,239 +3248,23 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2022-04-30",
+    "date": "2022-05-25",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2022-05-01",
+    "date": "2023-07-11",
     "trend": "UPTREND"
    },
    {
-    "date": "2022-05-05",
+    "date": "2025-02-24",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2023-04-14",
+    "date": "2025-07-30",
     "trend": "UPTREND"
    },
    {
-    "date": "2023-04-19",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-05",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-05-06",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-08",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-21",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-08-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-08-29",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-08-31",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-09-07",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-09-08",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-09-09",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-09-10",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-09-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-09-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-09-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-10-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-10-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-08-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-08-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-08-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-08-08",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-08-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-08-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-09-01",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-09-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-09-03",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-09-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-10-01",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-10-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-10-23",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-10-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-10-25",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-10-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-10-31",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-11-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-02-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-07-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-11-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-19",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-11-26",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-11-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-29",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-12-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-12-15",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-01-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-01-20",
+    "date": "2026-02-09",
     "trend": "DOWNTREND"
    }
   ]
@@ -4969,39 +3846,24 @@
   "bars": 2600,
   "fires": [
    {
-    "code": "S1",
-    "date": "2018-08-13",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-08-22",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2018-08-21",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-10-08",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2018-10-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2018-10-05",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-10-11",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2018-10-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2018-10-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2018-10-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2018-11-15",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -5034,14 +3896,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2020-03-09",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-03-11",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-03-12",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -5054,19 +3911,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2020-06-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-06-19",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-06-22",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2020-06-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2020-07-21",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -5089,39 +3941,19 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2021-09-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-10-05",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2021-10-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2021-10-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2021-10-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-10-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2021-10-26",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2021-10-29",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2021-11-01",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2021-11-23",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -5155,33 +3987,18 @@
    },
    {
     "code": "B1",
-    "date": "2023-04-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-05-11",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S1",
-    "date": "2023-04-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2023-06-12",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B1",
-    "date": "2023-04-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-05-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B4",
-    "date": "2023-06-30",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
+    "date": "2023-07-14",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B4",
@@ -5194,34 +4011,24 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2023-09-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2023-09-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 15 candles to confirm"
    },
    {
     "code": "S1",
-    "date": "2023-09-14",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2023-10-04",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "B1",
-    "date": "2023-11-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
+    "code": "S4",
     "date": "2023-11-10",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 16 candles to confirm"
    },
    {
     "code": "B1",
-    "date": "2023-11-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-12-04",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -5254,14 +4061,9 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2024-04-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-04-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-04-19",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B2",
@@ -5289,19 +4091,14 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2024-10-22",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-10-31",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-11-01",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2024-11-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2024-12-05",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -5309,29 +4106,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2025-03-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-03-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2025-03-27",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2025-03-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-03-26",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-03-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2025-04-29",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -5354,7 +4136,7 @@
     "status": "Daily main trend: uptrend \u2014 B2 pullback"
    }
   ],
-  "hash": "07f91cf4ce6ba3e8",
+  "hash": "ce2800a07391b96f",
   "trend_transitions": [
    {
     "date": "2016-07-13",
@@ -5365,163 +4147,43 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-08-13",
+    "date": "2018-11-15",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-08-21",
+    "date": "2020-07-21",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-10-04",
+    "date": "2021-11-23",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-10-05",
+    "date": "2023-05-11",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-10-09",
+    "date": "2023-06-12",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-10-10",
+    "date": "2023-07-14",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-10-18",
+    "date": "2023-10-04",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2020-03-09",
+    "date": "2023-12-04",
     "trend": "UPTREND"
    },
    {
-    "date": "2020-03-11",
+    "date": "2024-12-05",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2020-06-04",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-06-19",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-06-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-09-30",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-10-04",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-10-06",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-10-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-10-26",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-10-29",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-11-01",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-04-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-04-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-04-19",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-05-15",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-09-06",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-09-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-09-14",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-11-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-11-10",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-11-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-04-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-04-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-10-22",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-10-31",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-11-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-03-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-03-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-03-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-03-26",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-03-28",
+    "date": "2025-04-29",
     "trend": "UPTREND"
    }
   ]
@@ -6029,73 +4691,48 @@
    },
    {
     "code": "S1",
-    "date": "2018-06-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2018-07-16",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "B1",
-    "date": "2018-12-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
+    "code": "S4",
     "date": "2018-12-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
     "code": "B1",
-    "date": "2018-12-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2019-01-22",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "S1",
-    "date": "2019-04-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2019-04-22",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 17 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2019-04-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2019-04-25",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2019-04-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-05-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2019-05-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2019-05-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2019-05-06",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
+    "code": "B4",
     "date": "2019-05-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2019-05-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-05-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2019-05-24",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B4",
@@ -6123,14 +4760,9 @@
     "status": "Daily main trend: uptrend \u2014 B2 pullback"
    },
    {
-    "code": "S1",
-    "date": "2021-08-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2021-08-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-08-11",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B2",
@@ -6148,104 +4780,44 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2021-09-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-10-01",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2021-09-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-12-06",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2021-11-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-12-13",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2021-12-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-12-17",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2021-12-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-01-10",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2021-12-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-02-02",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2021-12-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2021-12-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-05-20",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2021-12-14",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2021-12-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-01-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-01-07",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-01-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S4",
-    "date": "2022-01-31",
-    "status": "Daily main trend: downtrend \u2014 S4 pullback"
-   },
-   {
-    "code": "B1",
-    "date": "2022-02-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-05-12",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-06-13",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-06-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-06-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-07-13",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -6258,39 +4830,24 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2022-12-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2022-12-16",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2022-12-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-12-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-12-22",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2022-12-23",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2022-12-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-01-26",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "S1",
-    "date": "2023-09-29",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-10-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-10-11",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -6298,7 +4855,7 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    }
   ],
-  "hash": "111e9ff5301239e6",
+  "hash": "366e6f32858fdb1d",
   "trend_transitions": [
    {
     "date": "2016-03-09",
@@ -6309,171 +4866,19 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-06-15",
+    "date": "2018-07-16",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-12-20",
+    "date": "2019-01-22",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-12-21",
+    "date": "2022-07-13",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-12-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-04-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-04-22",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-04-23",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-04-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-05-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-05-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-05-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-05-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-05-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-05-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-08-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-08-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-09-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-09-30",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-11-30",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-12-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-12-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-12-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-12-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-12-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-12-14",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-12-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-01-06",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-01-07",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-01-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-02-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-12",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-19",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-13",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-06-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-12-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-12-15",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-12-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-12-22",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-12-27",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-09-29",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-10-10",
+    "date": "2023-01-26",
     "trend": "UPTREND"
    }
   ]
@@ -6913,8 +5318,8 @@
    },
    {
     "code": "S1",
-    "date": "2018-11-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2018-12-18",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -6923,38 +5328,18 @@
    },
    {
     "code": "B1",
-    "date": "2019-10-25",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2019-11-22",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "S1",
-    "date": "2019-10-31",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-11-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-03-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2020-03-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2020-03-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-03-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2020-03-20",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -6967,29 +5352,14 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-05-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-05-31",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-05-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-06-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-07-11",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -6997,24 +5367,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2022-08-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-08-08",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-08-15",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-08-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2022-08-09",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -7023,18 +5378,8 @@
    },
    {
     "code": "B1",
-    "date": "2023-01-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-01-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-01-31",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-02-21",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -7067,7 +5412,7 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    }
   ],
-  "hash": "14fee42b42cde057",
+  "hash": "a6d814c4db8be8b3",
   "trend_transitions": [
    {
     "date": "2016-03-08",
@@ -7078,83 +5423,19 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-11-16",
+    "date": "2018-12-18",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-10-25",
+    "date": "2019-11-22",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-10-31",
+    "date": "2022-07-11",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-11-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-03-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-03-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-03-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-03-19",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-27",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-08-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-08-08",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-08-15",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-08-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-01-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-01-30",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-01-31",
+    "date": "2023-02-21",
     "trend": "UPTREND"
    }
   ]
@@ -7574,44 +5855,19 @@
     "status": "Daily main trend: downtrend \u2014 S2 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-07-04",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-07-08",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2019-07-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-07-15",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2019-07-09",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-07-10",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-07-11",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-07-12",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-07-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-07-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-07-18",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -7619,14 +5875,9 @@
     "status": "Daily main trend: downtrend \u2014 S3 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-10-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-10-24",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-10-25",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -7660,23 +5911,13 @@
    },
    {
     "code": "B1",
-    "date": "2021-08-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2021-09-03",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "S1",
-    "date": "2021-10-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S4",
-    "date": "2021-11-09",
-    "status": "Daily main trend: downtrend \u2014 S4 pullback"
-   },
-   {
-    "code": "B1",
-    "date": "2021-11-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2021-11-11",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -7705,8 +5946,8 @@
    },
    {
     "code": "S1",
-    "date": "2022-09-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-10-19",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -7715,48 +5956,33 @@
    },
    {
     "code": "B1",
-    "date": "2023-02-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
     "date": "2023-03-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "B1",
+    "code": "B4",
     "date": "2023-03-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2023-06-13",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-03-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
+    "code": "B4",
     "date": "2023-06-15",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 18 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2023-06-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-06-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2023-06-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 9 candles to confirm"
+   },
+   {
+    "code": "B4",
+    "date": "2023-06-29",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B4",
@@ -7764,29 +5990,19 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2023-07-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2023-07-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 11 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2023-08-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-07-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S4",
-    "date": "2023-08-15",
-    "status": "Daily main trend: downtrend \u2014 S4 pullback"
-   },
-   {
-    "code": "B1",
-    "date": "2023-08-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-08-25",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B4",
@@ -7794,54 +6010,29 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2023-10-23",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-11-06",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2023-11-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-11-14",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-11-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-11-17",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2023-11-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-12-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2023-11-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-11-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-12-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-12-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-12-22",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-01-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-01-03",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -7849,24 +6040,9 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2024-02-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-02-15",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-02-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-02-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-02-20",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -7905,8 +6081,8 @@
    },
    {
     "code": "S1",
-    "date": "2025-11-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2025-12-02",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -7914,14 +6090,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2026-04-07",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2026-04-09",
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 18 candles to confirm"
    },
    {
-    "code": "S1",
-    "date": "2026-04-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2026-04-10",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -7929,24 +6105,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2026-04-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2026-04-22",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2026-04-23",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2026-04-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2026-04-28",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -7954,42 +6115,22 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2026-05-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2026-05-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
     "code": "S4",
     "date": "2026-05-08",
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2026-05-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2026-06-08",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2026-06-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2026-06-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2026-06-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2026-06-17",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    }
   ],
-  "hash": "3a47d0d93405a172",
+  "hash": "21cbce5da31440c8",
   "trend_transitions": [
    {
     "date": "2016-05-12",
@@ -8000,219 +6141,19 @@
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-07-04",
+    "date": "2021-09-03",
     "trend": "UPTREND"
    },
    {
-    "date": "2019-07-05",
+    "date": "2022-10-19",
     "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-07-09",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-07-10",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-07-11",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-07-12",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-07-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-07-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-10-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-10-24",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-08-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2021-10-15",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-11-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-09-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-02-16",
-    "trend": "UPTREND"
    },
    {
     "date": "2023-03-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-03-20",
     "trend": "UPTREND"
    },
    {
-    "date": "2023-06-13",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-15",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-19",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-06-20",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-06-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-07-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-07-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-08-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-08-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-23",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-11-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-11-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-11-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-11-15",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-11-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-12-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-12-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-12-22",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-01-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-02-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-02-15",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-02-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-02-19",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-11-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-04-07",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-04-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-04-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-04-22",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-04-23",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-04-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-05-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-05-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-05-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-06-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2026-06-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2026-06-16",
+    "date": "2025-12-02",
     "trend": "DOWNTREND"
    }
   ]
@@ -8907,14 +6848,14 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2018-06-26",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-06-27",
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
-    "code": "B1",
-    "date": "2018-06-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-06-28",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B4",
@@ -8922,29 +6863,9 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2018-08-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2018-08-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2018-08-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S4",
-    "date": "2018-08-23",
-    "status": "Daily main trend: downtrend \u2014 S4 pullback"
-   },
-   {
-    "code": "B1",
-    "date": "2018-08-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-08-27",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B4",
@@ -8952,29 +6873,19 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2018-09-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
+    "code": "B4",
     "date": "2018-09-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: uptrend \u2014 B4 pullback \u2014 provisional cross, 19 candles to confirm"
+   },
+   {
+    "code": "B4",
+    "date": "2018-09-11",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2018-12-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2018-12-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2018-12-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2019-01-18",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -8987,34 +6898,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-02-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-02-18",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2019-02-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-02-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-02-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-02-28",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-03-21",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-03-22",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -9023,18 +6914,13 @@
    },
    {
     "code": "B1",
-    "date": "2019-04-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B4",
-    "date": "2019-04-10",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
+    "date": "2019-04-29",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S1",
-    "date": "2019-05-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2019-06-04",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -9072,14 +6958,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2020-01-14",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-01-24",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-01-27",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -9087,44 +6968,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2020-02-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-03-02",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2020-02-10",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-02-11",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-02-14",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-02-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-02-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-03-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-03-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-03-30",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S2",
@@ -9158,8 +7009,8 @@
    },
    {
     "code": "B1",
-    "date": "2021-03-05",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2021-04-02",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -9232,34 +7083,19 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2024-08-26",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-09-02",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2024-08-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-09-27",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2024-09-05",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-09-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2024-09-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2024-10-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2024-10-04",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -9282,29 +7118,19 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2025-03-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-03-19",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2025-03-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-03-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-03-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-03-25",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2025-04-03",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2025-05-05",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -9322,14 +7148,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2025-08-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-08-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2025-08-05",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S3",
@@ -9342,14 +7163,9 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2025-09-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2025-09-29",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2025-09-30",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -9358,11 +7174,11 @@
    },
    {
     "code": "B1",
-    "date": "2025-10-07",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2025-11-04",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    }
   ],
-  "hash": "a0233d2bfb483c3a",
+  "hash": "a75b44a3e60f526c",
   "trend_transitions": [
    {
     "date": "2016-07-15",
@@ -9373,187 +7189,27 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-06-26",
+    "date": "2019-01-18",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-06-27",
+    "date": "2019-04-29",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-08-16",
+    "date": "2019-06-04",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-08-17",
+    "date": "2021-04-02",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-08-20",
+    "date": "2025-05-05",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-08-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2018-09-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2018-09-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2018-12-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2018-12-27",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2018-12-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-02-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-02-15",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-02-26",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-02-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-02-28",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-03-21",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-04-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-05-06",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-01-14",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-01-24",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-02-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-02-10",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-02-11",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-02-14",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-02-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-02-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-03-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-03-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2021-03-05",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-08-26",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-08-30",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-09-05",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-09-26",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2024-09-30",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2024-10-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-03-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-03-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-03-20",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-03-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-04-03",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-08-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-08-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-09-26",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-09-29",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-10-07",
+    "date": "2025-11-04",
     "trend": "UPTREND"
    }
   ]
@@ -9970,39 +7626,19 @@
     "status": "Daily main trend: uptrend \u2014 B2 pullback"
    },
    {
-    "code": "S1",
-    "date": "2018-08-15",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-08-17",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2018-08-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2018-09-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2018-09-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2018-09-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2018-09-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2018-10-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2018-10-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2018-10-29",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -10010,64 +7646,29 @@
     "status": "Daily main trend: downtrend \u2014 S3 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-04-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-05-08",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2019-05-07",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-05-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-05-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-05-20",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2019-06-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2019-07-16",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
+   },
+   {
+    "code": "B4",
+    "date": "2019-07-22",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2019-06-25",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-06-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-07-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-07-19",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-07-30",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-08-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-08-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2019-08-27",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S4",
@@ -10075,19 +7676,14 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2019-09-09",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2019-10-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2019-10-04",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2019-10-11",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2019-11-08",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -10101,28 +7697,18 @@
    },
    {
     "code": "S1",
-    "date": "2020-02-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2020-03-27",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
+   },
+   {
+    "code": "S4",
+    "date": "2020-06-15",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2020-06-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B4",
-    "date": "2020-06-11",
-    "status": "Daily main trend: uptrend \u2014 B4 pullback"
-   },
-   {
-    "code": "S1",
-    "date": "2020-06-12",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-06-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2020-07-14",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -10130,14 +7716,9 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2020-10-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-11-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2020-11-04",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -10165,74 +7746,49 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-03-01",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-03-17",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "B1",
-    "date": "2022-03-16",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-04-06",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-04-08",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-04-21",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-04-11",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-05-20",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "B1",
-    "date": "2022-04-20",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-04-22",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
+    "code": "S4",
     "date": "2022-05-31",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 18 candles to confirm"
    },
    {
-    "code": "B1",
-    "date": "2022-06-02",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2022-06-01",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
+    "code": "S4",
     "date": "2022-06-08",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 16 candles to confirm"
+   },
+   {
+    "code": "S4",
+    "date": "2022-06-09",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
+   },
+   {
+    "code": "S4",
+    "date": "2022-11-29",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2022-11-24",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-11-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-01-06",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-02-03",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B4",
@@ -10255,14 +7811,9 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2023-10-27",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-10-30",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-10-31",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -10290,7 +7841,7 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    }
   ],
-  "hash": "221bf3c304ee0794",
+  "hash": "9445cab421acc7c4",
   "trend_transitions": [
    {
     "date": "2016-04-13",
@@ -10301,179 +7852,35 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-08-15",
+    "date": "2018-10-29",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-08-16",
+    "date": "2019-07-16",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-09-04",
+    "date": "2019-08-27",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-09-20",
+    "date": "2019-11-08",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-09-28",
+    "date": "2020-03-27",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2018-10-01",
+    "date": "2020-07-14",
     "trend": "UPTREND"
    },
    {
-    "date": "2018-10-02",
+    "date": "2022-05-20",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-04-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-05-07",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-05-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-05-17",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-06-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-06-25",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-06-26",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-07-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-07-19",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-07-30",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-08-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-08-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-09-09",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2019-10-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2019-10-11",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-02-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-06-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-06-12",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-06-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-10-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-11-03",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-03-01",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-03-16",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-04-06",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-04-08",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-04-11",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-04-20",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-04-22",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-27",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-31",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-06-02",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-08",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-11-24",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-11-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-01-06",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-27",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-10-30",
+    "date": "2023-02-03",
     "trend": "UPTREND"
    }
   ]
@@ -10751,14 +8158,9 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2018-12-17",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2019-01-15",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2019-01-16",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -10777,48 +8179,23 @@
    },
    {
     "code": "S1",
-    "date": "2020-03-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2020-04-06",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "B1",
-    "date": "2020-03-10",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-04-21",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
-    "code": "S1",
-    "date": "2020-03-11",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-04-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-04-20",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2020-04-27",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
+    "code": "S4",
     "date": "2020-04-28",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 19 candles to confirm"
    },
    {
-    "code": "B1",
-    "date": "2020-04-29",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2020-05-01",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "code": "S4",
+    "date": "2020-05-04",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S4",
@@ -10826,19 +8203,19 @@
     "status": "Daily main trend: downtrend \u2014 S4 pullback"
    },
    {
-    "code": "B1",
-    "date": "2020-05-07",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
+    "code": "S4",
     "date": "2020-05-12",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 17 candles to confirm"
+   },
+   {
+    "code": "S4",
+    "date": "2020-05-13",
+    "status": "Daily main trend: downtrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B1",
-    "date": "2020-05-18",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2020-06-16",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B3",
@@ -10861,59 +8238,29 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2022-05-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-13",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2022-05-27",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "S1",
-    "date": "2022-05-16",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-07-11",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
-    "code": "B1",
-    "date": "2022-05-17",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-05-18",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-05-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2022-06-09",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2022-07-29",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
+    "code": "S4",
     "date": "2022-08-02",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "status": "Daily main trend: downtrend \u2014 S4 pullback \u2014 provisional cross, 18 candles to confirm"
    },
    {
     "code": "B1",
-    "date": "2022-08-03",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2022-08-26",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S1",
-    "date": "2022-08-26",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
+    "date": "2022-09-27",
+    "status": "Daily main trend: downtrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "S3",
@@ -10942,18 +8289,8 @@
    },
    {
     "code": "B1",
-    "date": "2023-05-26",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S1",
-    "date": "2023-05-31",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2023-06-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "date": "2023-06-27",
+    "status": "Daily main trend: uptrend \u2014 closes stayed past MA500 for 20 candles"
    },
    {
     "code": "B4",
@@ -10961,19 +8298,9 @@
     "status": "Daily main trend: uptrend \u2014 B4 pullback"
    },
    {
-    "code": "S1",
-    "date": "2023-10-25",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "S4",
-    "date": "2023-10-31",
-    "status": "Daily main trend: downtrend \u2014 S4 pullback"
-   },
-   {
-    "code": "B1",
-    "date": "2023-11-01",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2023-11-02",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -10991,14 +8318,9 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    },
    {
-    "code": "S1",
-    "date": "2025-04-04",
-    "status": "Daily main trend: downtrend \u2014 completed close crossed MA500"
-   },
-   {
-    "code": "B1",
-    "date": "2025-04-09",
-    "status": "Daily main trend: uptrend \u2014 completed close crossed MA500"
+    "code": "B4",
+    "date": "2025-04-10",
+    "status": "Daily main trend: uptrend \u2014 2 closes back across MA500 cancelled the provisional cross"
    },
    {
     "code": "B3",
@@ -11006,7 +8328,7 @@
     "status": "Daily main trend: uptrend \u2014 B3 pullback"
    }
   ],
-  "hash": "dc70b4755e2167ec",
+  "hash": "9654ad1e68f742ef",
   "trend_transitions": [
    {
     "date": "2016-03-08",
@@ -11017,131 +8339,27 @@
     "trend": "UPTREND"
    },
    {
-    "date": "2018-12-17",
+    "date": "2020-04-06",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2019-01-15",
+    "date": "2020-06-16",
     "trend": "UPTREND"
    },
    {
-    "date": "2020-03-09",
+    "date": "2022-07-11",
     "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-03-10",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-03-11",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-04-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-04-20",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-04-27",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-04-28",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-04-29",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-05-01",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-05-07",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2020-05-12",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2020-05-18",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-13",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-16",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-17",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-05-18",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-05-26",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-06-09",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-07-29",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2022-08-02",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2022-08-03",
-    "trend": "UPTREND"
    },
    {
     "date": "2022-08-26",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-05-26",
     "trend": "UPTREND"
    },
    {
-    "date": "2023-05-31",
+    "date": "2022-09-27",
     "trend": "DOWNTREND"
    },
    {
-    "date": "2023-06-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2023-10-25",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2023-11-01",
-    "trend": "UPTREND"
-   },
-   {
-    "date": "2025-04-04",
-    "trend": "DOWNTREND"
-   },
-   {
-    "date": "2025-04-09",
+    "date": "2023-06-27",
     "trend": "UPTREND"
    }
   ]

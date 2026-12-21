@@ -1137,7 +1137,8 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
     attach_setup_context(built)
     for name, bundle in built.get('D', {}).items():
         positions = {t: i for i, t in enumerate(bundle['t'])}
-        bundle['sg'] = [[positions[e['at']], e['code']] for e in bundle.get('context', {}).get('events', []) if e['at'] in positions]
+        bundle['sg'] = [[positions[e.get('from', e['at'])], e['code']] for e in bundle.get('context', {}).get('events', [])
+                        if e.get('from', e['at']) in positions]
     # The "B1 / S1 · 2 sessions" filter reads the intraday signal chart (1H
     # since 4H went 2026-11-04, 2H from 2026-12-12, 3H since 2026-12-16): the latest workflow
     # B1/S1 (completed close across its MA500) on its last two trading dates,

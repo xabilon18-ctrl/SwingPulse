@@ -4,6 +4,38 @@
 > Engine: `signals.py` · indicators: `indicators.py` · thresholds: `config.py`
 > Backtest/confidence: `backtest.py` → `confidence_map.json`
 
+## Trend rules of 20 Dec 2026 (coded 2026-12-21, `workflow_signals.py`, rule version `daily500-4h-v2`)
+
+The engine behind the Daily table, the chart labels (Daily and 3H) and Alerts. Decided in
+`research/signal_decisions_2026-12.md` rules 22-37; the user took the suggested defaults on
+2026-12-21 ("use your defaults"). Constants at the top of `workflow_signals.py`.
+
+| Rule | Daily | 3H (and other intraday) |
+|---|---|---|
+| A close past MA500 against the trend is provisional for | 20 candles (`WINDOW`) | 16 candles (`WINDOW_INTRADAY`) |
+| It is cancelled by closes in a row back past MA500 | 2 (`CANCEL_CLOSES`) | 2 |
+| Same-top / same-bottom band | 3% (`BAND`) | 1% (`BAND_INTRADAY`) |
+
+- **B1/S1** is written on the candle where the window has passed (nothing is rewritten later); the
+  crossing candle is `trend_cross_at`, and the chart puts the label there (`from` in the context
+  events, `sg` on the Daily bundle). The trend direction changes only then. No retest of MA500 is
+  required.
+- **Cancelled:** the second close back is a **B4/S4** of the trend that held.
+- **Tops / bottoms:** the highest high while closes are above MA50, fixed when 2 closes in a row
+  land below MA50 (bottoms mirror); a wick within the band of the previous top that B5 has not
+  broken is the same top (`retest`). Numbered per trend (`context.swings`).
+- **B5/S5:** a close beyond the latest top / bottom; a close back below it cancels it (it may fire
+  again); a close past MA50 ends it. In `swing_signal` and the chart's context events only: not
+  in the Daily table, the ledger or Alerts yet.
+- **Coming signals** (`context.coming`): the opposite B1/S1 at MA500 (marked `pending` with the
+  candles left while a cross is provisional, with the B4/S4 that would cancel it) and the next
+  B5/S5 at the latest top / bottom.
+- B2-B4 / S2-S4 from `signals.py` count only on the trend's own side of MA500.
+- Not changed: the 3H `h3_` columns and `h3_fires.json` still come from the legacy full-ribbon
+  engine (`main._intraday_signal_frame`), and `confidence_map.json` was not re-run for these rules.
+
+---
+
 ## Active intraday rules (2026-10-07)
 
 30m and restored **1H** run the same existing intraday engine: MA50/250/500,

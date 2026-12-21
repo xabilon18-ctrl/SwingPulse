@@ -80,9 +80,32 @@ def frame_context(frame, tf, now=None):
     if tf in ('D', '1H', '2H', '3H', '4H'):
         from workflow_signals import add_workflow_signals
         signalled = add_workflow_signals(closed, tf=tf)
-        events = [{'at': pd.Timestamp(stamp).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
-                   'code': row.primary_signal, 'price': float(row.Close)}
-                  for stamp, row in signalled[signalled.primary_signal.ne('')].iterrows()]
+        fmt = '%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'
+        events = []
+        for stamp, row in signalled[signalled.primary_signal.ne('') | signalled.swing_signal.ne('')].iterrows():
+            for code in (row.primary_signal, row.swing_signal):
+                if not code:
+                    continue
+                e = {'at': pd.Timestamp(stamp).strftime(fmt), 'code': code, 'price': float(row.Close)}
+                # A B1/S1 is known when its window has passed (`at`); the chart
+                # puts its label on the candle that crossed MA500 (`from`).
+                if code in ('B1', 'S1') and pd.notna(row.trend_cross_at):
+                    e['from'] = pd.Timestamp(row.trend_cross_at).strftime(fmt)
+                events.append(e)
+        # The trend's direction is the engine's: a provisional cross does not
+        # change it until its window passes (20 Dec 2026 rules).
+        engine_dir = signalled.established_trend.iloc[-1]
+        if engine_dir in (UP, DOWN) and direction != UNKNOWN:
+            crossed = signalled.trend_cross_at.dropna()
+            if len(crossed):
+                since = pd.Timestamp(crossed.iloc[-1]).strftime(fmt)
+            direction = engine_dir
+        swings = [{'at': pd.Timestamp(s['at']).strftime(fmt), 'kind': s['kind'], 'n': s['n'],
+                   'price': s['price'], 'retest': s['retest']} for s in signalled.attrs.get('swings', [])[-16:]]
+        coming = signalled.attrs.get('coming', [])
+        return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime(fmt),
+                'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
+                'events': events[-60:], 'swings': swings, 'coming': coming}
     return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
             'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
             'events': events[-60:]}
@@ -90,7 +113,10 @@ def frame_context(frame, tf, now=None):
 
 def workflow_context(built):
     """Compact all-instrument context; no per-chart downloads needed for filters."""
-    return {tf: {name: b['context'] for name, b in built.get(tf, {}).items() if b.get('context')}
+    # Swings and coming signals stay in each chart's own bundle: in this
+    # all-instrument file they would add about 1 MB for nothing.
+    return {tf: {name: {k: v for k, v in b['context'].items() if k not in ('swings', 'coming')}
+                 for name, b in built.get(tf, {}).items() if b.get('context')}
             for tf in ('D', SIGNAL_TF_INTRADAY)}
 
 
@@ -106,6 +132,8 @@ def workflow_alerts(built, now=None):
         cutoff = now - pd.Timedelta(days=10 if tf == 'D' else 5)
         for name, b in built.get(tf, {}).items():
             for e in b.get('context', {}).get('events', []):
+                if e['code'] not in ('B1', 'S1', 'B2', 'S2', 'B3', 'S3', 'B4', 'S4'):
+                    continue    # B5/S5: chart labels only, not Alerts yet
                 stamp = pd.Timestamp(e['at'], tz='UTC')
                 if stamp < cutoff:
                     continue

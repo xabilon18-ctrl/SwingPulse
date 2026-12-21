@@ -1,4 +1,4 @@
-# Signal rules decided in December 2026 — NOT CODED YET
+# Signal rules decided in December 2026
 
 Decided by the user in the rules sessions of 14–15 and 20 Dec 2026 (SAST). The engine does **not**
 work this way yet: `SIGNAL_RULES.md` and `CLAUDE.md` describe the code that runs now. When a
@@ -293,6 +293,16 @@ Checked on Yahoo 1H data in 3H candles counted from the 18:00 New York session o
     next to **Signals**, either or both on, labelling turns "Bottom (1st)", "Bottom (2nd)"…
     / "Top (1st)"…, no labels on reactions. Must stay light (computed from candles the app
     already loads; no new requests or storage): to check.
+
+### Coded on 21 Dec 2026 (user: "use your defaults")
+
+Rules 22-37 are in `workflow_signals.py` (see `SIGNAL_RULES.md`, "Trend rules of 20 Dec 2026") with
+these answers to the open items: window **20 candles on Daily** (16 on 3H), two closes to
+cancel, **no retest of MA500 required**, a top is the highest high while closes are above MA50,
+fixed at the second close in a row below MA50 (rule 28 with two closes, to keep 3H from counting
+every wobble), band 3% Daily / 1% 3H. B5/S5 are on the chart only (not Alerts or the table yet).
+Still to do: Alerts for B5/S5; the 3H `h3_` table columns (legacy engine); re-run the backtest
+for `confidence_map.json`.
 
 ### Still open from later on 20 Dec
 

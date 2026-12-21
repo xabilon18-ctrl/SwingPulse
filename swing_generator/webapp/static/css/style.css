@@ -2883,6 +2883,12 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 .sg-lbl.buy, .sg-lbl.sell { fill: #111; }
 /* The active (most recent) signal, ringed green with no fill (user, 2026-12-20). */
 .sg-ring { fill: none; stroke: #1a9b4b; pointer-events: none; }
+/* Coming signals (user, 2026-12-20): light grey letters, ringed orange, no fill. */
+.sg-coming-ring { fill: none; stroke: #e8770e; }
+.sg-coming-lbl { font-weight: 800; fill: #a3a3a3; pointer-events: none; }
+/* Swings: the trend's tops and bottoms, small and dark grey. */
+.sw-lbl { font-weight: 600; fill: #3d3d3d; paint-order: stroke; stroke: var(--bg-card, #fff); stroke-opacity: .75;
+  stroke-width: 2px; stroke-linejoin: round; pointer-events: none; }
 /* MA under the signal code in narrow badges (app.js sigStack) */
 .trs-sig-badge .sig-ma, .notif-sig .sig-ma { display: block; font-size: .5rem; font-weight: 600; opacity: .8; letter-spacing: 0; }
 .trs-sig-badge.sig-p1 { background: rgba(99,102,241,.18); color: #a78bfa; }

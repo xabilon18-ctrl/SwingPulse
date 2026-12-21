@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-21 THE 20 DEC TREND RULES IN THE ENGINE; COMING SIGNALS AND SWINGS ON THE CHART. app.js v757, style.css v513,
+rule version daily500-4h-v2. User: "use your defaults" (window 20 Daily candles, top = high before closes below MA50,
+no retest, band 3% Daily / 1% 3H). `workflow_signals.add_workflow_signals`: a close past MA500 is provisional for
+20 Daily / 16 intraday candles; two closes back cancel it (B4/S4); B1/S1 on the candle where it stands, with
+`trend_cross_at`; tops/bottoms and B5/S5 (`swing_signal`); `df.attrs` swings and coming. `trend_context_feed.frame_context`
+passes them on (`from`, `swings`, `coming`; direction and `since` from the engine); `workflow_context` leaves swings
+and coming out of the all-instrument file (size); `workflow_alerts` skips B5/S5. `chart_feed` places Daily `sg` at
+`from`. app.js: `sgComingSvg` (grey, ringed orange, right of the last candle at the level), `swSvg` and a Swings switch
+(`tfOverlay.swLbl`, off by default) under Signal labels; B5/S5 labels. Checked on Yahoo data: utilities 3H Nov-Dec 2026
+gives S4 on 12 Nov, 17 Nov and 8 Dec (no B1/S1 flips), BTC Daily S1 from 17 Nov 2025 (known 7 Dec). Golden refreshed
+(452 B1/S1 lost, 64 new, 158 new B4/S4 from cancels). Not re-run: backtest / confidence_map.json. Not changed: 3H
+`h3_` columns (legacy engine). The signal ledger restarts under the new rule version.
+
 2026-12-20 (23:50 SAST) THE ACTIVE SIGNAL IS RINGED GREEN ON THE CHART. app.js v756, style.css v512.
 User, after a mock-up (claude.ai artifact "SwingPulse chart labels mock-up"): "the active signal ... circle it green", "The size
 looks okay ... they don't look like they overpower the chart", "go ahead with building them, deploying them". `sgSvg`: the most
