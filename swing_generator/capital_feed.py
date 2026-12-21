@@ -33,7 +33,7 @@ import pandas as pd
 DEMO_URL = 'https://demo-api-capital.backend-capital.com/api/v1'
 LIVE_URL = 'https://api-capital.backend-capital.com/api/v1'
 PRICES_MAX = 1000                 # bars per /prices request (API maximum)
-WINDOW_BARS = 500                 # a request's time span, in bars (see Session._window)
+WINDOW_BARS = 990                 # a request's span in bars: 999 passes, 1,000 is refused (2026-12-21)
 PAUSE = 0.15                      # the limit is 10 requests/s per endpoint
 RESOLUTION = {'1d': 'DAY', '1h': 'HOUR', '5m': 'MINUTE_5'}
 STEP = {'1d': timedelta(days=1), '1h': timedelta(hours=1), '5m': timedelta(minutes=5)}

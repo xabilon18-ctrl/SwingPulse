@@ -11,7 +11,7 @@ Prints nothing secret: no credential, token, account id or balance (the
 repository and its Actions logs are public). Exits 1 when the login fails or
 an epic in config.CAPITAL_SOURCE returns no recent hourly bars.
 
-    python3 tools/check_capital_feed.py [--level] [--download]
+    python3 tools/check_capital_feed.py [--level] [--download] [--list-indices]
 """
 from __future__ import annotations
 
@@ -59,6 +59,35 @@ def level_gap(ticker: str, recent) -> str:
             f'range {pct.min():+.3f}% to {pct.max():+.3f}%')
 
 
+def list_indices(s: capital_feed.Session) -> None:
+    """Every index market Capital.com lists, from its market navigation tree."""
+    try:
+        top = s.get('marketnavigation').get('nodes', [])
+    except capital_feed.CapitalError as exc:
+        print(f'market navigation: {exc}')
+        return
+    print('Top-level nodes: ' + ', '.join(f"{n.get('name')} [{n.get('id')}]" for n in top))
+    queue = [n for n in top if 'indic' in (n.get('name') or '').lower()]
+    seen, markets = set(), {}
+    while queue and len(seen) < 60:
+        node = queue.pop(0)
+        if node.get('id') in seen:
+            continue
+        seen.add(node.get('id'))
+        try:
+            got = s.get(f"marketnavigation/{node['id']}", limit=500)
+        except capital_feed.CapitalError as exc:
+            print(f"  node {node.get('name')}: {exc}")
+            continue
+        queue += got.get('nodes', [])
+        for m in got.get('markets', []):
+            markets[m.get('epic')] = m
+    print(f'{len(markets)} index markets in {len(seen)} nodes:')
+    for epic, m in sorted(markets.items()):
+        print(f"  {epic} | {m.get('instrumentName')} | {m.get('instrumentType')} | {m.get('marketStatus')}")
+    print()
+
+
 def main() -> int:
     if not capital_feed.configured():
         print('FAIL: CAPITAL_API_KEY / CAPITAL_API_PASSWORD / CAPITAL_IDENTIFIER not all set')
@@ -70,6 +99,16 @@ def main() -> int:
         print(f'FAIL: {exc}')
         return 1
     print(f'Login OK on the {where.upper()} host\n')
+    if '--list-indices' in sys.argv:
+        list_indices(s)
+        for term in ('Canada', 'Toronto', 'South Africa', 'Taiwan', 'China H', 'Hang Seng China', 'Singapore',
+                     'Straits', 'India', 'Korea', 'Japan', 'China A50', 'New Zealand'):
+            try:
+                hits = [m for m in s.search(term) if m.get('instrumentType') == 'INDICES']
+            except capital_feed.CapitalError as exc:
+                hits, term = [], f'{term} ({exc})'
+            print(f'search {term!r}: ' + (', '.join(f"{m.get('epic')}={m.get('instrumentName')}" for m in hits) or 'none'))
+        return 0
 
     failed = []
     for ticker, source in {**CAPITAL_SOURCE, **CANDIDATES}.items():
