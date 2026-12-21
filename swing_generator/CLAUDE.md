@@ -121,10 +121,15 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 ## Signals
 
-- **B1/S1** trend reversal: price crosses above/below all MAs from a
-  non-trending state (anchor-gated); re-fires near MA500 within `refire_pct`.
+- **B1/S1** (Daily and the chart/Alerts engine, `workflow_signals.py`, since
+  2026-12-21): a close past MA500 is provisional for 20 Daily / 16 intraday
+  candles; two closes back cancel it as a **B4/S4**; otherwise B1/S1 is written
+  where the window passes and labelled on the crossing candle. The 3H `h3_`
+  columns still use the legacy full-ribbon B1/S1 (`signals.py`).
 - **B2/S2** pullback recovery through MA50 · **B3/S3** wick at MA250 ·
-  **B4/S4** wick at MA500, close confirmed.
+  **B4/S4** wick at MA500, close confirmed (on the trend's side of MA500).
+- **B5/S5** (chart labels only): a close past the trend's latest top/bottom;
+  tops, bottoms and coming signals ride in each chart's `context`.
 - Full rules: `SIGNAL_RULES.md`.
 - `signal_confidence` (high/standard/low) is the backtest expectancy of that
   code × timeframe × asset class from `confidence_map.json`, written by
