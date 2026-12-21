@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -46,6 +47,11 @@ def configured() -> bool:
     return all(os.environ.get(k) for k in ENV_KEYS)
 
 
+def epic(source: str) -> str:
+    """'CAPITAL:DE40' -> 'DE40'."""
+    return source.split(':', 1)[1]
+
+
 def _fmt(ts: datetime) -> str:
     """The API's date format: YYYY-MM-DDTHH:MM:SS, UTC, no zone suffix."""
     return ts.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
@@ -57,6 +63,7 @@ class Session:
     def __init__(self, base: str | None = None):
         self.base = base
         self._headers: dict[str, str] = {}
+        self._lock = threading.RLock()
 
     def _request(self, method: str, url: str, body: dict | None = None,
                  headers: dict | None = None, attempts: int = 4):
@@ -111,10 +118,22 @@ class Session:
         raise CapitalError('login refused — ' + '; '.join(refusals))
 
     def get(self, path: str, **params):
+        """GET, one request at a time across threads (the API allows 10 a
+        second), logging in again once if the session has expired (it lapses
+        after 10 minutes without a request)."""
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
-        url = f'{self.base}/{path}' + (f'?{query}' if query else '')
-        payload, _ = self._request('GET', url, headers=self._headers)
-        time.sleep(PAUSE)
+        with self._lock:
+            if not self._headers:
+                self.login()
+            url = f'{self.base}/{path}' + (f'?{query}' if query else '')
+            try:
+                payload, _ = self._request('GET', url, headers=self._headers)
+            except CapitalError as exc:
+                if 'HTTP 401' not in str(exc):
+                    raise
+                self.login()
+                payload, _ = self._request('GET', url, headers=self._headers)
+            time.sleep(PAUSE)
         return payload or {}
 
     def search(self, term: str) -> list[dict]:
@@ -171,3 +190,40 @@ def frame(prices: list[dict], interval: str) -> pd.DataFrame:
     df.index = index.tz_localize(None).normalize() if interval == '1d' else index
     df.index.name = 'date'
     return df.sort_index().astype(float)
+
+
+_session: Session | None = None
+_session_lock = threading.Lock()
+
+
+def download(source: str, interval: str, start=None, end=None, period: str | None = None) -> pd.DataFrame:
+    """Bars for 'CAPITAL:DE40' between start and end, exchange_feed.download's
+    contract: `period` ('60d'; 'max' means two years) replaces start, naive
+    datetimes are UTC, and an empty answer raises. One logged-in session is
+    shared by every thread of the run."""
+    global _session
+    if interval not in RESOLUTION:
+        raise CapitalError(f'unsupported interval {interval!r} for {source}')
+
+    def _utc(value):
+        if value is None:
+            return None
+        ts = pd.Timestamp(value)
+        ts = ts.tz_localize('UTC') if ts.tzinfo is None else ts.tz_convert('UTC')
+        return ts.to_pydatetime()
+
+    end = _utc(end) or datetime.now(timezone.utc)
+    start = _utc(start)
+    if period == 'max':
+        start = end - timedelta(days=729)
+    elif period:
+        start = end - timedelta(days=int(period.rstrip('d')))
+    if start is None:
+        start = end - timedelta(days=729)
+    with _session_lock:
+        if _session is None:
+            _session = Session()
+    df = _session.download(epic(source), interval, start, end)
+    if df.empty:
+        raise CapitalError(f'empty response from {source}')
+    return df

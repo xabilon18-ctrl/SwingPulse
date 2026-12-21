@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install pandas
+      - run: pip install pandas yfinance
       - name: Probe Capital.com
         env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
@@ -26,4 +26,4 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
         run: |
           cd swing_generator
-          python3 tools/check_capital_feed.py
+          python3 tools/check_capital_feed.py --level

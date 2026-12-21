@@ -205,6 +205,28 @@ H4_SOURCE = {
     '^N225': 'NKD=F',   # NI225
 }
 
+# Cash index → Capital.com index CFD, for the intraday feeds (1H/2H/3H and
+# the 5m quotes) — the EU indices' answer to H4_SOURCE (user, 2026-12-21:
+# the EU indices "do not run like the US 100"). Read from a Capital.com demo
+# account (capital_feed.py); data_fetcher.h4_ticker applies it only when the
+# CAPITAL_* secrets are set, so without them nothing changes. Epics and hours
+# checked 2026-12-21 (tools/check_capital_feed.py): DE40, EU50, UK100, HK50
+# trade ~23h a weekday, FR40 00:15-21:00 UTC, SP35/NL25/IT40/SW20
+# 07:00-21:00 UTC. Hourly history >= 729 days on all of them.
+# No Capital.com CFD for CAN60, NQTW, CHINAH or SA40; SG25 is a different
+# index from the Straits Times; CHINA50 keeps its SGX future (SGX_FRONT).
+CAPITAL_SOURCE = {
+    '^GDAXI':     'CAPITAL:DE40',    # DAX
+    '^STOXX50E':  'CAPITAL:EU50',    # EU50EUR
+    '^FTSE':      'CAPITAL:UK100',   # UK100
+    '^FCHI':      'CAPITAL:FR40',    # FRA40
+    '^IBEX':      'CAPITAL:SP35',    # SPAIN35
+    '^AEX':       'CAPITAL:NL25',    # NETH25
+    'FTSEMIB.MI': 'CAPITAL:IT40',    # IT40
+    '^SSMI':      'CAPITAL:SW20',    # SW20
+    '^HSI':       'CAPITAL:HK50',    # HANGSENG
+}
+
 # Charted as 24h contracts but with no usable yfinance future — scale the
 # ribbon instead. Every remaining cash index in the book.
 H4_SESSION_NORMALIZE = {

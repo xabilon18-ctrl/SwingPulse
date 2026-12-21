@@ -19,8 +19,9 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+import capital_feed
 import exchange_feed
-from _active_config import (HISTORY_YEARS, CACHE_DIR, MIN_ROWS_REQUIRED, H4_SOURCE,
+from _active_config import (HISTORY_YEARS, CACHE_DIR, MIN_ROWS_REQUIRED, H4_SOURCE, CAPITAL_SOURCE,
                             FIVE_MIN_PERIOD, FIVE_MIN_KEEP_DAYS)
 
 
@@ -35,6 +36,10 @@ def h4_ticker(ticker: str) -> str:
     """
     if ticker in SGX_FRONT:
         return sgx_front(SGX_FRONT[ticker])
+    # EU (and Hong Kong) indices: Capital.com's index CFD, only when its
+    # secrets are set (config.CAPITAL_SOURCE); without them, the cash index.
+    if ticker in CAPITAL_SOURCE and capital_feed.configured():
+        return CAPITAL_SOURCE[ticker]
     return H4_SOURCE.get(ticker, ticker)
 
 
@@ -441,6 +446,7 @@ def scale_daily(ticker: str, df: pd.DataFrame) -> pd.DataFrame:
 def _cache_path(ticker: str, suffix: str = '') -> str:
     """Convert ticker to a safe filename. suffix differentiates daily vs hourly."""
     safe = (ticker
+            .replace(':', '_C_')
             .replace('=', '_EQ_')
             .replace('^', '_IDX_')
             .replace('.', '_DOT_'))
@@ -667,6 +673,9 @@ def _full_download(ticker: str, start: datetime, end: datetime,
     venue = exchange_feed.source(ticker)
     if venue:
         return _drop_priceless(exchange_feed.download(venue, interval, start, end, period))
+    # EU index CFDs: Capital.com (h4_ticker hands out 'CAPITAL:DE40').
+    if ticker.startswith('CAPITAL:'):
+        return _drop_priceless(capital_feed.download(ticker, interval, start, end, period))
     hist_kw = ({'period': period} if period else
                {'start': start.strftime('%Y-%m-%d'), 'end': end.strftime('%Y-%m-%d')})
     df = yf.Ticker(ticker).history(

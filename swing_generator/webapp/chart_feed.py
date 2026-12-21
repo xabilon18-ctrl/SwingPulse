@@ -780,7 +780,9 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
            # index or XAUT — which the app uses whenever it is the fresher print.
            # Crypto polls its exchange instead ('BINANCE:XRPUSDT'), which the
            # live Worker routes there (exchange_feed, 2026-10-19).
-           'y': exchange_feed.source(ticker) or src}
+           # A Capital.com index CFD (config.CAPITAL_SOURCE) polls its cash
+           # index on Yahoo: the live Worker has no Capital.com route.
+           'y': exchange_feed.source(ticker) or (ticker if src.startswith('CAPITAL:') else src)}
     # The last hour's range (2026-11-03, ladder line alerts): the sync Worker
     # checks the user's alert lines against it after every data run, so a
     # wick through a line between two runs still counts. Finished 5m bars in
