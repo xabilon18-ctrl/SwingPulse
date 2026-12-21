@@ -79,7 +79,8 @@ def frame_context(frame, tf, now=None):
     # 3H took 2H's on 2026-12-16.
     if tf in ('D', '1H', '2H', '3H', '4H'):
         from workflow_signals import add_workflow_signals
-        signalled = add_workflow_signals(closed, tf=tf)
+        extras = {}
+        signalled = add_workflow_signals(closed, tf=tf, extras=extras)
         fmt = '%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'
         events = []
         for stamp, row in signalled[signalled.primary_signal.ne('') | signalled.swing_signal.ne('')].iterrows():
@@ -101,8 +102,8 @@ def frame_context(frame, tf, now=None):
                 since = pd.Timestamp(crossed.iloc[-1]).strftime(fmt)
             direction = engine_dir
         swings = [{'at': pd.Timestamp(s['at']).strftime(fmt), 'kind': s['kind'], 'n': s['n'],
-                   'price': s['price'], 'retest': s['retest']} for s in signalled.attrs.get('swings', [])[-16:]]
-        coming = signalled.attrs.get('coming', [])
+                   'price': s['price'], 'retest': s['retest']} for s in extras.get('swings', [])[-16:]]
+        coming = extras.get('coming', [])
         return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime(fmt),
                 'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
                 'events': events[-60:], 'swings': swings, 'coming': coming}

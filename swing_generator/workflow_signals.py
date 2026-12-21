@@ -38,8 +38,12 @@ def band_for(tf):
     return BAND.get(tf, BAND_INTRADAY)
 
 
-def add_workflow_signals(frame, tf='D'):
-    """Caller supplies completed bars. Keep legacy research rules unchanged."""
+def add_workflow_signals(frame, tf='D', extras=None):
+    """Caller supplies completed bars. Keep legacy research rules unchanged.
+
+    `extras`, when a dict, receives 'swings' and 'coming' (never df.attrs:
+    pandas deep-copies attrs on every operation, which made a full data run
+    several times slower on 2026-12-21)."""
     df = frame.copy()
     for period in (50, 250, 500):
         df[f'ma_{period}'] = df.Close.rolling(period, min_periods=period).mean()
@@ -170,9 +174,10 @@ def add_workflow_signals(frame, tf='D'):
             coming.append({'code': 'S1' if d > 0 else 'B1', 'level': level})
         if sw is not None and sw['top'] is not None and not sw['hit'] and not sw['on']:
             coming.append({'code': 'B5' if d > 0 else 'S5', 'level': float(abs(sw['top']))})
-    df.attrs['coming'] = coming
-    df.attrs['swings'] = [{'at': df.index[s_['i']], 'kind': s_['kind'], 'n': s_['n'],
-                           'price': s_['price'], 'retest': s_['retest']} for s_ in swings]
+    if isinstance(extras, dict):
+        extras['coming'] = coming
+        extras['swings'] = [{'at': df.index[s_['i']], 'kind': s_['kind'], 'n': s_['n'],
+                             'price': s_['price'], 'retest': s_['retest']} for s_ in swings]
     df['trend_cross_at'] = [df.index[int(c)] if c else pd.NaT for c in crosses]
     df['swing_signal'] = swing_codes
     df['primary_signal'] = codes
