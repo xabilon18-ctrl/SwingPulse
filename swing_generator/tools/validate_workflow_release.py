@@ -41,8 +41,13 @@ def validate(directory, require_ledger=True):
     assert len(contexts['D']) >= len(rows)*0.8 and len(contexts['3H']) >= len(rows)*0.8, 'Workflow chart coverage below 80%'
     for name, context in contexts['D'].items():
         price, anchor = context.get('close'), context.get('mas', {}).get('500')
+        # 20 Dec 2026 rules: while a cross is provisional the trend holds, so
+        # either side of MA500 is valid then; otherwise they must agree.
         if price is not None and anchor is not None and abs(price-anchor)>max(1,abs(anchor))*1e-12:
-            assert context['direction'] == ('UPTREND' if price>anchor else 'DOWNTREND'), f'Daily MA500 mismatch: {name}'
+            if context.get('provisional'):
+                assert context['direction'] in ('UPTREND', 'DOWNTREND'), f'Daily direction missing: {name}'
+            else:
+                assert context['direction'] == ('UPTREND' if price>anchor else 'DOWNTREND'), f'Daily MA500 mismatch: {name}'
         if anchor is None:
             assert context['direction'] == 'NEUTRAL', f'Missing Daily anchor substituted: {name}'
     assert all(e[1] in ('D','3H') for e in alerts['workflow_ev']), 'A timeframe other than Daily/3H in the Alerts workflow'

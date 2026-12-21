@@ -104,9 +104,12 @@ def frame_context(frame, tf, now=None):
         swings = [{'at': pd.Timestamp(s['at']).strftime(fmt), 'kind': s['kind'], 'n': s['n'],
                    'price': s['price'], 'retest': s['retest']} for s in extras.get('swings', [])[-16:]]
         coming = extras.get('coming', [])
+        # `provisional`: a close past MA500 is waiting out its window, so the
+        # direction may differ from the side of MA500 the close is on.
         return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime(fmt),
                 'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
-                'events': events[-60:], 'swings': swings, 'coming': coming}
+                'events': events[-60:], 'swings': swings, 'coming': coming,
+                'provisional': any(c.get('pending') for c in coming)}
     return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
             'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
             'events': events[-60:]}
