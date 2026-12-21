@@ -150,6 +150,65 @@ class HourlyTests(unittest.TestCase):
             self.assertTrue(all(e[1] in ('3H', 'D') for e in read('alerts.json')['ev']))
             self.assertFalse([c for c in main.OUTPUT_COLUMNS if c.startswith(('m30_', 'h4_'))])
 
+    def test_new_listing_gets_candles_without_mas(self):
+        # User, 2026-12-21: "Show new listings with candles and no MAs".
+        # NEWCO has 21 daily bars and 147 hourly ones (ANTHROPIC a month after
+        # its 2026-11-19 listing): below every ribbon floor, so it had no chart
+        # at all. It now gets candles on D, 1H, 2H and 3H with only the MAs its
+        # history warms, flagged candles_only, and every after-step publishes
+        # exactly what it published without it.
+        mature, young = hourly_frame(2000, jump=5), hourly_frame(147)
+        state = main._compute_3h_state(mature, 'Equity', mature.index[-1].date())
+        days = lambda n: pd.bdate_range(end=pd.Timestamp.now('UTC').tz_localize(None).normalize()
+                                        - pd.Timedelta(days=1), periods=n)
+
+        def publish(tmp, names):
+            for ticker, n in (('TEST', 600), ('NEWCO', 21)):
+                c = 100 + 10 * np.sin(np.arange(n) / 30)
+                _bars(c, days(n)).to_parquet(Path(tmp) / chart_feed._cache_name(ticker))
+            fires = Path(tmp) / 'fires.json'
+            fires.write_text(json.dumps({'TEST': state[2]}))
+            with patch.object(data_fetcher, 'CACHE_DIR', tmp), \
+                 patch.object(chart_feed, 'load_1h', side_effect=lambda t: mature if t == 'TEST' else young):
+                stats = chart_feed.build_chart_feed(tmp, tmp, {n: n for n in names}, h3_fires_path=str(fires))
+            def read(p):
+                return json.loads(gzip.decompress((Path(tmp) / p).read_bytes()))
+            return stats, read
+
+        with tempfile.TemporaryDirectory() as before_dir, tempfile.TemporaryDirectory() as after_dir:
+            _, before = publish(before_dir, ['TEST'])
+            stats, after = publish(after_dir, ['TEST', 'NEWCO'])
+            self.assertEqual(stats['candles_only'], 4)
+            for tf in ('D', '1H', '2H', '3H'):
+                self.assertEqual(stats[tf], 1, f'{tf}: the signal charts are TEST alone')
+                chunk = after(f'chart/{tf}/0.json')['data']
+                new = chunk['NEWCO']
+                self.assertTrue(new['candles_only'], tf)
+                self.assertGreater(len(new['c']), 1, tf)
+                self.assertTrue(all(len(new[k]) == len(new['c']) for k in 'tohl'), tf)
+                self.assertFalse(any(k in new for k in ('context', 'sg', 'xm', 'references', 'w', 'mo')), tf)
+                self.assertEqual(len(new['m']), len(new['p']), tf)
+                self.assertNotIn('candles_only', chunk['TEST'], tf)
+                self.assertEqual(chunk['TEST'], before(f'chart/{tf}/0.json')['data']['TEST'], f'{tf}: TEST unchanged')
+            # No MA under 50 bars: Daily (21) and 3H (49 bars); the MA50 where
+            # it is warm, on 1H (147) and 2H (74).
+            self.assertEqual(after('chart/D/0.json')['data']['NEWCO']['p'], [])
+            self.assertEqual(len(after('chart/D/0.json')['data']['NEWCO']['c']), 21)
+            self.assertEqual(after('chart/3H/0.json')['data']['NEWCO']['p'], [])
+            self.assertEqual(after('chart/1H/0.json')['data']['NEWCO']['p'], [50])
+            self.assertEqual(after('chart/2H/0.json')['data']['NEWCO']['p'], [50])
+            # Display only: nothing an after-step publishes moved.
+            for path in ('alerts.json', 'signal_clusters.json'):
+                self.assertEqual(after(path), before(path), path)
+            trends_after, trends_before = after('trend_channels.json'), before('trend_channels.json')
+            for key in ('tf', 'since', 'workflow'):
+                self.assertEqual(trends_after[key], trends_before[key], key)
+            index_after, index_before = after('chart/index.json'), before('chart/index.json')
+            for key in ('events_by_tf', 'near', 'novol'):
+                self.assertEqual(index_after[key], index_before[key], key)
+            self.assertIn('NEWCO', index_after['chunks'])
+
+
 def _bars(closes, index):
     c = np.asarray(closes, dtype=float)
     return pd.DataFrame({'Open': c, 'High': c * 1.01, 'Low': c * 0.99, 'Close': c, 'Volume': 1}, index=index)

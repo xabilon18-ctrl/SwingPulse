@@ -64,6 +64,17 @@ from _active_config import MA_PERIODS, RUN_CHART_BUILDERS, SHOWN_SIGNAL_TFS, SIG
 # 3-Day. Under the old 20-MA ribbon those same frames kept a dozen lines.
 MIN_RIBBON_LINES = 2
 
+# CANDLES BEFORE THE MAs (user, 2026-12-21: "Show new listings with candles and
+# no MAs"). Below the ribbon floor (no MA50 on Daily; fewer than
+# MIN_RIBBON_LINES on 1H, 2H and 3H) a chart used to be dropped, so ANTHROPIC,
+# listed 2026-11-19, had no chart at all. Such a chart now ships its candles
+# with whatever MAs its history warms (none under 50 bars), flagged with this
+# key. Display only: build_chart_feed keeps these bundles out of every
+# after-step (markers, setups, alerts, clusters, activity, trend read, near-MA,
+# the Monthly/Yearly forming candle), which see exactly the instruments they
+# saw before, and adds them to the chunks when they are written.
+CANDLES_ONLY = 'candles_only'
+
 # How many calendar months the 10m bundle CARRIES. The app opens on the most
 # recent one; the rest is what panning back reaches.
 CARRY_MONTHS = 2
@@ -280,6 +291,16 @@ def _bundle(df: pd.DataFrame, periods: list[int], date_fmt: str,
     return out
 
 
+def _candles_only(frame: pd.DataFrame, periods: list[int], date_fmt: str, bars: int,
+                  with_volume: bool = False) -> dict | None:
+    """A chart below the ribbon floor (see CANDLES_ONLY): its candles and the
+    MAs it has warmed, no trend context, no deep block, flagged display only."""
+    out = _bundle(frame, periods, date_fmt, with_volume=with_volume, bars=bars)
+    if out:
+        out[CANDLES_ONLY] = True
+    return out
+
+
 def _attach_deep(bundle: dict) -> dict:
     """Stitch the `deep` block (older bars, see DEEP_BARS_BY_TF) on in front of
     a finished bundle, shifting every bar-position field — `mi`, and the `sg` /
@@ -306,7 +327,7 @@ def build_daily(cache_dir: str, ticker: str) -> dict | None:
     df = scale_daily(ticker, pd.read_parquet(path))
     periods = [p for p in MA_PERIODS if p <= len(df)]
     if not periods:
-        return None
+        return _candles_only(df, [], '%Y-%m-%d', BARS_BY_TF['D'], with_volume=True)
     out = _bundle(df, periods, '%Y-%m-%d', with_volume=True, bars=BARS_BY_TF['D'], context_tf='D',
                   deep=DEEP_BARS_BY_TF['D'])
     if out:
@@ -390,13 +411,15 @@ def _htf_mas(df: pd.DataFrame, since: str, resample, periods) -> dict | None:
     }
 
 
-def _attach_forming(bundle: dict, hourly: pd.DataFrame,
-                    completed: pd.DataFrame, hours: int) -> dict:
+def _attach_forming(bundle: dict | None, hourly: pd.DataFrame,
+                    completed: pd.DataFrame, hours: int) -> dict | None:
     """Carry one hourly-fetch snapshot separately from closed-bar analysis.
 
     Signals, alerts and channel trends continue to consume the unchanged
     columnar arrays. Only the chart renderer appends this provisional candle.
     """
+    if bundle is None:
+        return None
     raw = hourly.copy()
     if raw.index.tz is not None:
         raw.index = raw.index.tz_convert('UTC').tz_localize(None)
@@ -448,10 +471,11 @@ def build_1h(cache_dir: str, ticker: str) -> dict | None:
     if len(frame) < 2:
         return None
     periods = _m1h_ma_periods(frame)
-    if len(periods) < MIN_RIBBON_LINES:
-        return None
     cutoff  = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_1H)
     n_carry = int((frame.index > cutoff).sum()) or len(frame)
+    if len(periods) < MIN_RIBBON_LINES:
+        return _attach_forming(_candles_only(frame, periods, '%Y-%m-%d %H:%M',
+                                             min(n_carry, BARS_BY_TF['1H'])), df_1h, frame, 1)
     warm_cap = len(frame) - max(periods)
     bars = min(n_carry, BARS_BY_TF['1H'], max(warm_cap, 1))
     n_deep = int((frame.index > cutoff - pd.DateOffset(months=DEEP_MONTHS_1H)).sum())
@@ -481,10 +505,11 @@ def build_2h(cache_dir: str, ticker: str) -> dict | None:
     if len(frame) < 2:
         return None
     periods = _m1h_ma_periods(frame)
-    if len(periods) < MIN_RIBBON_LINES:
-        return None
     cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_2H)
     n_carry = int((frame.index > cutoff).sum()) or len(frame)
+    if len(periods) < MIN_RIBBON_LINES:
+        return _attach_forming(_candles_only(frame, periods, '%Y-%m-%d %H:%M',
+                                             min(n_carry, BARS_BY_TF['2H'])), df_1h, frame, 2)
     warm_cap = len(frame) - max(periods)
     bars = min(n_carry, BARS_BY_TF['2H'], max(warm_cap, 1))
     # No trend context since 2026-12-16: 2H's alerts, setups and trend read
@@ -505,10 +530,11 @@ def build_3h(cache_dir: str, ticker: str) -> dict | None:
     if len(frame) < 2:
         return None
     periods = _m1h_ma_periods(frame)
-    if len(periods) < MIN_RIBBON_LINES:
-        return None
     cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_3H)
     n_carry = int((frame.index > cutoff).sum()) or len(frame)
+    if len(periods) < MIN_RIBBON_LINES:
+        return _attach_forming(_candles_only(frame, periods, '%Y-%m-%d %H:%M',
+                                             min(n_carry, BARS_BY_TF['3H'])), df_1h, frame, 3)
     warm_cap = len(frame) - max(periods)
     bars = min(n_carry, BARS_BY_TF['3H'], max(warm_cap, 1))
     return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars, context_tf='3H'), df_1h, frame, 3)
@@ -1107,10 +1133,16 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
     for key, (tf, _, ticker), (bundle, reads) in zip(keys, jobs, built_jobs):
         store.save(tf, ticker, metas[key], reads, bundle)
         results[key] = bundle
+    # Candle-only charts (CANDLES_ONLY) are held apart until the chunks are
+    # written, so every after-step below sees exactly what it saw before.
+    candles_only: dict[str, dict[str, dict]] = {}
     for tf in CHART_BUILDERS:
         store.prune(tf, ticker_map.values())
-        built[tf] = {name: results[(tf, name)] for name in names if results.get((tf, name))}
+        every = {name: results[(tf, name)] for name in names if results.get((tf, name))}
+        built[tf] = {n: b for n, b in every.items() if not b.get(CANDLES_ONLY)}
+        candles_only[tf] = {n: b for n, b in every.items() if b.get(CANDLES_ONLY)}
         stats[tf] = len(built[tf])
+    stats['candles_only'] = sum(len(v) for v in candles_only.values())
     stats['cached'] = store.hits
 
     # The 30m marker pass went with the 30m chart (2026-11-11); `fires_path`
@@ -1242,6 +1274,12 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
     except Exception as exc:
         print(f'  WARN chart/M|Y/forming.json not built: {exc}')
 
+    # Read off the charts the after-steps saw, before the candle-only ones join.
+    near = near_ma_map(built.get('D', {}))
+    novol = unreliable_volume_names(built.get('D', {}))
+    for tf, extra in candles_only.items():
+        built.setdefault(tf, {}).update(extra)
+
     for tf, bundles in built.items():
         # Full precision OHLC is only needed while building setup context.
         # Keep phone downloads compact; display arrays remain unchanged.
@@ -1266,8 +1304,8 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
               {'chunk_size': CHUNK_SIZE, 'bars': BARS,
                'bars_by_tf': BARS_BY_TF, 'chunks': chunk_of,
                'events_by_tf': {SIGNAL_TF_INTRADAY: hourly_events},
-               'near': near_ma_map(built.get('D', {})),
-               'novol': unreliable_volume_names(built.get('D', {}))})
+               'near': near,
+               'novol': novol})
 
     return stats
 

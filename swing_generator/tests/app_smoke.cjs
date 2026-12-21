@@ -657,6 +657,7 @@ let debugPage;
   if (!live) await require('./quotes_waking_checks.cjs')(browser);
   if (!live) await require('./footer_tap_checks.cjs')(browser);
   if (!live) await require('./yearly_chart_checks.cjs')(browser);
+  if (!live) await require('./new_listing_checks.cjs')(browser);
   if (!live) await require('./grid_shade_checks.cjs')(browser);
   if (!live) await require('./live_last_bar_checks.cjs')(browser);
   if (!live) await require('./dollar_index_checks.cjs')(browser);

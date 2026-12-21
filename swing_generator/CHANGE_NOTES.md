@@ -7,6 +7,26 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-21 (15:15 SAST) NEW LISTINGS GET CANDLE-ONLY CHARTS. app.js v758. User: "Show new listings with candles and
+no MAs". ANTHROPIC (listed 2026-11-19; 21 daily bars, ~147 hourly) had no chart on any timeframe: `build_daily`
+dropped a chart with no MA50, `build_1h/2h/3h` one with fewer than `MIN_RIBBON_LINES` (2) MAs, so 3H waited for
+~250 3H bars (~mid-March 2027) and Daily for 50 bars (~3 Feb 2027).
+- `chart_feed`: below those floors a chart now ships its candles and the MAs it has warmed (none under 50 bars; the
+  MA50 alone on 1H/2H/3H between 50 and 249 bars), flagged `candles_only` (`CANDLES_ONLY`, `_candles_only`): no
+  trend context, references, deep block or Weekly/Monthly overlay lines. Intraday ones keep the forming bar.
+- Display only: `build_chart_feed` holds these apart from every after-step (markers, setup context, alerts, signal
+  clusters, activity, trend read, `near`, `novol`, the M/Y forming candle) and adds them to the chunks as they are
+  written. `stats['candles_only']` counts them; `stats[tf]` is unchanged in meaning.
+- app.js `reelStockView`: a `candles_only` chart opens fitted to its own bars instead of the timeframe's opening
+  frame. Daily's term frame (mid-2023 to 2030) put 21 bars in ~2% of the width (seen in the browser check before the
+  fix). Once a listing passes the floor it is an ordinary chart and opens on the ordinary frame, so on Daily a
+  50-bar chart is again a narrow strip of the term view until it has more history.
+- Not changed: Monthly (needs 50 months for its MA50) and Yearly (needs 3 years), Weekly (activity strip only), signals,
+  the golden snapshot. ANTHROPIC has one closed month, which is too few for a Monthly chart either way.
+- Checks: `tests/hourly_test.py` `test_new_listing_gets_candles_without_mas` (every after-step file identical with and
+  without the new listing; fails on the old code); `tests/new_listing_checks.cjs` from `app_smoke.cjs` (Daily and 3H drawn,
+  no MA line, candles across >= 60% of the width; fails without the app.js change).
+
 2026-12-21 THE 20 DEC TREND RULES IN THE ENGINE; COMING SIGNALS AND SWINGS ON THE CHART. app.js v757, style.css v513,
 rule version daily500-4h-v2. User: "use your defaults" (window 20 Daily candles, top = high before closes below MA50,
 no retest, band 3% Daily / 1% 3H). `workflow_signals.add_workflow_signals`: a close past MA500 is provisional for
