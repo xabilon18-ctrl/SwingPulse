@@ -100,6 +100,12 @@ jobs:
           # fetched, and the next morning's run finalised that mid-session
           # snapshot as a closed bar. ~1 extra minute and ~90 Actions minutes a month.
           FETCH_MAX_AGE_HOURS: '1'
+          # EU and Asia-Pacific index CFDs from the user's Capital.com demo
+          # account (capital_feed.py, config.CAPITAL_SOURCE; 2026-12-21).
+          # Without these the intraday feeds fall back to Yahoo's cash index.
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
         run: |
           cd swing_generator
           python3 main.py --profile ma500
