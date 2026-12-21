@@ -7,6 +7,29 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-21 (22:00 SAST) EU AND ASIA-PACIFIC INDICES FROM CAPITAL.COM (DORMANT UNTIL THE WORKFLOWS PASS THE SECRETS). User: the EU indices
+"do not run like the US 100"; OANDA does not take South African residents, so a Capital.com DEMO account (FSCA-licensed
+in SA) supplies round-the-clock index CFD prices. Secrets CAPITAL_API_KEY, CAPITAL_API_PASSWORD (the key's own password),
+CAPITAL_IDENTIFIER (login email) added by the user on 2026-12-21.
+- `capital_feed.py`: session (demo host, else live), markets, prices; mid of bid/ask; Yahoo-shaped frames; one shared,
+  serialised session per run (10 requests/s limit; re-login on 401). Windows of `WINDOW_BARS` (990: a 999-bar span
+  passes, 1,000 answers 400 error.invalid.max.daterange); a refused window is halved, an empty one (404) skipped.
+  A cold start (two years of 1h, 60 days of 5m) measured ~75s an index at 500-bar windows; ~half that at 990.
+  Prints no credential: the repo and its Actions logs are public. Every Capital.com key can trade; only GETs are made.
+- `config.CAPITAL_SOURCE`: DAX, EU50EUR, UK100, FRA40, SPAIN35, NETH25, IT40, SW20, HANGSENG, AUS200 -> 'CAPITAL:<epic>'.
+  `data_fetcher.h4_ticker` hands it out ONLY when the three secrets are set, so the 1H/2H/3H feeds and the 5m quotes move
+  and the Daily stays Yahoo; without them (tests, golden, local runs) nothing changes. `_full_download` routes
+  'CAPITAL:' sources; `_cache_path` writes ':' as '_C_'. quotes.json `y` stays the cash index (no Capital.com route in
+  the live Worker).
+- Measured 2026-12-21 (tools/check_capital_feed.py, branch-only probe workflow): DE40/EU50/UK100/HK50 ~23.3 bars a
+  weekday, AU200 22.4, FR40 20.8 (00:15-21:00 UTC), SP35/NL25/IT40/SW20 14 (07:00-21:00 UTC). Hourly history >= 729
+  days, daily >= 20 years. Level = the cash index: median hourly gap within 0.03% on all ten, so no FIVE_MIN_LEVEL_REF.
+  Capital.com lists 20 indices in all (market navigation, 2026-12-21): none for CAN60, SA40, NQTW, CHINAH or the STI
+  (SG25 is another index, ~1/11 of the STI's level). CN50 (China A50, 01:00-21:00 UTC) exists; CHINA50 keeps its SGX
+  future until CN50's level is checked against it. NI225 already reads NKD=F round the clock.
+- Turned on by a separate workflow PR (Claude does not merge workflow changes): the secrets go to publish.yml's and
+  deploy-app.yml's data steps, and tests/capital_feed_test.py joins the test lists.
+
 2026-12-21 (15:15 SAST) NEW LISTINGS GET CANDLE-ONLY CHARTS. app.js v758. User: "Show new listings with candles and
 no MAs". ANTHROPIC (listed 2026-11-19; 21 daily bars, ~147 hourly) had no chart on any timeframe: `build_daily`
 dropped a chart with no MA50, `build_1h/2h/3h` one with fewer than `MIN_RIBBON_LINES` (2) MAs, so 3H waited for
