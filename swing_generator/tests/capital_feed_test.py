@@ -129,8 +129,8 @@ class SessionTests(unittest.TestCase):
                 raise capital_feed.CapitalError('HTTP 400 error.invalid.max.daterange from /prices/DE40')
             return [bar(start.strftime('%Y-%m-%dT%H:00:00'), 1, 2, 0.5, 1.5)]
         start = datetime(2026, 1, 1, tzinfo=timezone.utc)
-        with patch.object(s, 'raw_prices', side_effect=prices):
-            df = s.download('DE40', '1h', start, start + timedelta(hours=capital_feed.WINDOW_BARS))
+        with patch.object(s, 'raw_prices', side_effect=prices), patch.object(capital_feed, 'WINDOW_BARS', 500):
+            df = s.download('DE40', '1h', start, start + timedelta(hours=500))
         # 500h refused -> 250h refused -> 125h, 125h; then the second 250h the same way
         self.assertEqual([sp // timedelta(hours=1) for sp in spans], [500, 250, 125, 125, 250, 125, 125])
         self.assertEqual(len(df), 4)
