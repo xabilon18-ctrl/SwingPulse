@@ -97,6 +97,15 @@ def main() -> int:
             print(f'  {interval} history: ' + ', '.join(
                 f'{d}d {has_bars(s, epic, interval, d)}' for d in days_list))
         if '--download' in sys.argv:
+            for interval in ('1h', '5m'):
+                for n in (1000, 999, 750, 500):
+                    end = datetime.now(timezone.utc) - timedelta(days=2)
+                    try:
+                        s.raw_prices(epic, interval, end - capital_feed.STEP[interval] * n, end, count=5)
+                        verdict = 'ok'
+                    except capital_feed.CapitalError as exc:
+                        verdict = str(exc).split(' from ')[0]
+                    print(f'  window {interval} x{n}: {verdict}')
             for interval, period in (('1h', 'max'), ('5m', '60d')):
                 t0 = time.time()
                 try:

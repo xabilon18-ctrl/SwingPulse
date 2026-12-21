@@ -33,6 +33,7 @@ import pandas as pd
 DEMO_URL = 'https://demo-api-capital.backend-capital.com/api/v1'
 LIVE_URL = 'https://api-capital.backend-capital.com/api/v1'
 PRICES_MAX = 1000                 # bars per /prices request (API maximum)
+WINDOW_BARS = 500                 # a request's time span, in bars (see Session._window)
 PAUSE = 0.15                      # the limit is 10 requests/s per endpoint
 RESOLUTION = {'1d': 'DAY', '1h': 'HOUR', '5m': 'MINUTE_5'}
 STEP = {'1d': timedelta(days=1), '1h': timedelta(hours=1), '5m': timedelta(minutes=5)}
@@ -149,20 +150,29 @@ class Session:
                                       'to': _fmt(end) if end else None}).get('prices', [])
 
     def download(self, epic: str, interval: str, start: datetime, end: datetime) -> pd.DataFrame:
-        """Bars between start and end, in windows of PRICES_MAX bars."""
+        """Bars between start and end, in windows of WINDOW_BARS bars."""
         rows, cursor = [], start
         end = min(end, datetime.now(timezone.utc))
         while cursor < end:
-            upto = min(cursor + STEP[interval] * PRICES_MAX, end)
-            try:
-                rows += self.raw_prices(epic, interval, cursor, upto)
-            except CapitalError as exc:
-                # A window with no bars at all (before the market's history
-                # begins, a holiday) answers 404 error.prices.not-found.
-                if 'not-found' not in str(exc):
-                    raise
+            upto = min(cursor + STEP[interval] * WINDOW_BARS, end)
+            rows += self._window(epic, interval, cursor, upto)
             cursor = upto
         return frame(rows, interval)
+
+    def _window(self, epic: str, interval: str, start: datetime, end: datetime) -> list[dict]:
+        """One window's bars. A window with no bars at all (a weekend, a
+        holiday, before the history begins) answers 404 error.prices.not-found
+        and is empty; one the API finds too long (400 error.invalid.max.daterange,
+        as a full 1,000-bar window was on 2026-12-21) is split in half."""
+        try:
+            return self.raw_prices(epic, interval, start, end)
+        except CapitalError as exc:
+            if 'not-found' in str(exc):
+                return []
+            if 'max.daterange' not in str(exc) or end - start <= STEP[interval] * 2:
+                raise
+        mid = start + (end - start) / 2
+        return self._window(epic, interval, start, mid) + self._window(epic, interval, mid, end)
 
 
 def _mid(side: dict | None) -> float | None:

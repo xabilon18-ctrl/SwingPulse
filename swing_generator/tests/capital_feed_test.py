@@ -111,13 +111,36 @@ class SessionTests(unittest.TestCase):
                 raise capital_feed.CapitalError('HTTP 404 error.prices.not-found from /prices/DE40')
             return [bar(start.strftime('%Y-%m-%dT%H:00:00'), 1, 2, 0.5, 1.5)]
         start = datetime(2026, 1, 1, tzinfo=timezone.utc)
-        end = start + timedelta(hours=capital_feed.PRICES_MAX * 2 + 5)
+        end = start + timedelta(hours=capital_feed.WINDOW_BARS * 2 + 5)
         with patch.object(s, 'raw_prices', side_effect=prices):
             df = s.download('DE40', '1h', start, end)
         self.assertEqual(len(asked), 3)
         self.assertEqual(asked[0][0], start)
         self.assertEqual(asked[-1][1], end)
         self.assertEqual(len(df), 2)
+
+    def test_too_long_window_is_split(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        spans = []
+
+        def prices(epic, interval, start, end, count=capital_feed.PRICES_MAX):
+            spans.append(end - start)
+            if end - start > timedelta(hours=200):
+                raise capital_feed.CapitalError('HTTP 400 error.invalid.max.daterange from /prices/DE40')
+            return [bar(start.strftime('%Y-%m-%dT%H:00:00'), 1, 2, 0.5, 1.5)]
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        with patch.object(s, 'raw_prices', side_effect=prices):
+            df = s.download('DE40', '1h', start, start + timedelta(hours=capital_feed.WINDOW_BARS))
+        # 500h refused -> 250h refused -> 125h, 125h; then the second 250h the same way
+        self.assertEqual([sp // timedelta(hours=1) for sp in spans], [500, 250, 125, 125, 250, 125, 125])
+        self.assertEqual(len(df), 4)
+
+    def test_other_errors_are_not_swallowed(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        with patch.object(s, 'raw_prices', side_effect=capital_feed.CapitalError('HTTP 403 error.forbidden')):
+            with self.assertRaises(capital_feed.CapitalError):
+                s.download('DE40', '1h', datetime(2026, 1, 1, tzinfo=timezone.utc),
+                           datetime(2026, 1, 2, tzinfo=timezone.utc))
 
     def test_expired_session_logs_in_again_once(self):
         s = capital_feed.Session(base=capital_feed.DEMO_URL)
