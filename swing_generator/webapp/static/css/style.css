@@ -5095,7 +5095,7 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 .saved-work-panel section { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e2e5e9; }
 .saved-work-panel [data-work-restore] { background: #20252b; color: #fff; }
 .saved-work-panel [data-work-lists] { display: block; margin-bottom: 8px; background: #20252b; color: #fff; }
-.saved-work-panel [data-work-lists][hidden] { display: none; }
+.saved-work-panel [data-work-lists][hidden], .saved-work-panel [data-work-restore][hidden] { display: none; }
 .saved-work-panel [data-work-message] { min-height: 18px; color: #46515e; }
 .saved-work-panel [data-work-history] { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; font: 400 12px system-ui; }
 .saved-work-panel [data-work-storage] { font-weight: 650; margin-bottom: 2px; }

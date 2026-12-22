@@ -30,7 +30,11 @@
       }
     }
     visit(value, 0);
-    const d = value.data;
+    // A watchlist file (user, 2026-12-22: "create this watch list for me"):
+    // `listsOnly`, no drawings or notes. It can only ever add lists; an app
+    // from before this refuses it, so it can never restore as an empty store.
+    const listsOnly = value.listsOnly === true;
+    const d = listsOnly ? { channels: {}, notes: {}, watchlists: value.data.watchlists } : value.data;
     if (!object(d.channels) || !object(d.notes) || !object(d.watchlists) || !Array.isArray(d.watchlists.lists)) throw new Error('This backup is missing saved work.');
     for (const [name, timeframes] of Object.entries(d.channels)) {
       if (name.length > 120 || !object(timeframes)) throw new Error('Invalid drawing list.');
@@ -46,7 +50,7 @@
     for (const list of d.watchlists.lists) if (!object(list) || typeof list.id !== 'string' || typeof list.name !== 'string' || !Array.isArray(list.items) || list.items.some(n => typeof n !== 'string')) throw new Error('Invalid watchlist.');
     if (d.views != null && !object(d.views)) throw new Error('Invalid saved views.');
     if (d.overlay != null && !object(d.overlay)) throw new Error('Invalid chart settings.');
-    return JSON.parse(JSON.stringify({ format: FORMAT, version: 1, user: typeof value.user === 'string' ? value.user : '', savedAt: value.savedAt || '', data: {
+    return JSON.parse(JSON.stringify({ format: FORMAT, version: 1, ...(listsOnly ? { listsOnly } : {}), user: typeof value.user === 'string' ? value.user : '', savedAt: value.savedAt || '', data: {
       channels: d.channels, channelsMod: object(d.channelsMod) ? d.channelsMod : {}, notes: d.notes,
       watchlists: d.watchlists, views: d.views || {}, grids: root.SwingPulseModules.chartPreferences.migrate(d.grids), overlay: d.overlay || {},
     } }));
@@ -159,6 +163,12 @@
       const add = preview.querySelector('[data-work-lists]');
       add.hidden = !missing.length;
       add.textContent = 'Add back only: ' + missing.map(l => l.name).join(', ');
+      preview.querySelector('[data-work-restore]').hidden = !!selected.listsOnly;
+      if (selected.listsOnly) {
+        preview.querySelector('[data-work-counts]').textContent = selected.data.watchlists.lists.map(l => `${l.name}: ${count(l.items.filter(x => !x.startsWith('§')).length, 'instrument')}`).join(' · ');
+        message(missing.length ? 'A watchlist file. Adding it changes nothing else.' : 'You already have this watchlist.');
+        return;
+      }
       message('Review the backup below. Your current work will be backed up before restoring.');
     }
     async function addLists() {
@@ -173,7 +183,7 @@
       paintStatus();
     }
     async function apply() {
-      if (!selected) return;
+      if (!selected || selected.listsOnly) return;
       const b = selected;
       if (!remember(true)) { message(rememberError ? 'Nothing was restored: your current work could not be copied first. ' + rememberError : 'Could not save a recovery copy. Download a backup and free browser storage before restoring.'); return; }
       try {
