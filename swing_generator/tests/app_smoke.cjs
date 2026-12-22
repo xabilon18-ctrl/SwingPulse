@@ -394,8 +394,16 @@ let debugPage;
   // One line (2026-12-18): the Filter dropdown, and beside it a smaller
   // 3H | Daily switch. Every filter lives in the dropdown's sections.
   assert.equal(await page.locator('#alertsPane .al-chips').count(), 1, 'one filter line in Alerts');
-  const fBox = await page.locator('#alFilterBtn').boundingBox();
-  const swBox = await page.locator('#alertsPane .al-tfsw').boundingBox();
+  // Wait until both have a box: the Alerts pane can still be redrawing when
+  // the chips above appear, and a node caught mid-redraw has none (the live
+  // release check failed on a null box on 2026-12-21 and 2026-12-22).
+  let fBox = null, swBox = null;
+  for (let i = 0; i < 50 && !(fBox && swBox); i++) {
+    if (i) await page.waitForTimeout(100);
+    fBox = await page.locator('#alFilterBtn').boundingBox();
+    swBox = await page.locator('#alertsPane .al-tfsw').boundingBox();
+  }
+  assert.ok(fBox && swBox, 'the Filter and the 3H | Daily switch are on screen');
   assert.ok(Math.abs((fBox.y + fBox.height / 2) - (swBox.y + swBox.height / 2)) < 4, 'Filter and switch on one line');
   assert.ok(swBox.width < fBox.width && swBox.height < fBox.height, 'the switch is smaller than the Filter');
   await page.locator('#alFilterBtn').click();

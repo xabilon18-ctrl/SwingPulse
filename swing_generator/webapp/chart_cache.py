@@ -125,7 +125,8 @@ class Store:
         self.hits = 0
 
     def _path(self, tf: str, ticker: str) -> str:
-        safe = ticker.replace('=', '_EQ_').replace('^', '_IDX_').replace('.', '_DOT_').replace('/', '_')
+        safe = (ticker.replace(':', '_C_').replace('=', '_EQ_').replace('^', '_IDX_')
+                .replace('.', '_DOT_').replace('/', '_'))
         return os.path.join(self.root, tf, safe + '.pkl')
 
     def meta(self, tf: str, ticker: str, sources: tuple) -> tuple:

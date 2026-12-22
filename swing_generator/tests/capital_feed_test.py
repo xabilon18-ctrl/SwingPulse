@@ -13,6 +13,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
+import pandas as pd
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'webapp')]
@@ -128,6 +130,33 @@ class Sing25Tests(unittest.TestCase):
         self.assertEqual([r['ticker'] for r in row], ['CAPITAL:SG25'])
         with patch.dict(os.environ, SECRETS):
             self.assertEqual(data_fetcher.h4_ticker('CAPITAL:SG25'), 'CAPITAL:SG25')
+
+
+class OwnTickerQuoteTests(unittest.TestCase):
+    def test_chart_feed_finds_the_same_cache_files(self):
+        import chart_feed
+        for t in ('CAPITAL:SG25', '^GDAXI', 'NQ=F', 'BRK-B'):
+            self.assertEqual(chart_feed._cache_name(t, 'x'), os.path.basename(data_fetcher._cache_path(t, suffix='x')))
+
+    def test_quote_for_a_capital_only_ticker(self):
+        """SING25 had signals but no quote on 2026-12-22: chart_feed looked for
+        'CAPITAL:SG25.parquet' while data_fetcher wrote CAPITAL_C_SG25.parquet."""
+        import tempfile
+        import chart_feed
+        days = pd.bdate_range(end=pd.Timestamp('2026-12-21'), periods=30)
+        daily = pd.DataFrame({'Open': 430.0, 'High': 432.0, 'Low': 428.0, 'Close': [430.0 + i * 0.1 for i in range(30)],
+                              'Volume': 0.0}, index=days)
+        five = pd.DataFrame({'Open': 433.0, 'High': 434.0, 'Low': 432.0, 'Close': 433.5, 'Volume': 0.0},
+                            index=pd.date_range('2026-12-22 01:00', periods=24, freq='5min', tz='UTC'))
+        with tempfile.TemporaryDirectory() as tmp:
+            daily.to_parquet(os.path.join(tmp, chart_feed._cache_name('CAPITAL:SG25')))
+            five.to_parquet(os.path.join(tmp, chart_feed._cache_name('CAPITAL:SG25', '5m')))
+            with patch.object(data_fetcher, 'CACHE_DIR', tmp), patch.dict(os.environ, SECRETS), \
+                 patch.object(capital_feed, 'opening_hours', return_value=None):
+                q = chart_feed._quote_one(tmp, 'CAPITAL:SG25')
+        self.assertIsNotNone(q)
+        self.assertEqual(q['p'], 433.5)
+        self.assertNotIn('y', q, 'no Yahoo symbol to poll')
 
 
 class China50Tests(unittest.TestCase):
