@@ -103,10 +103,45 @@
     return out;
   }
 
+  // 15m MONTHS (user, 2026-12-22: "split the month into four"). Real months
+  // too: the year's equal parts put a stock's December line on 2 December.
+  // Bars still to come (the rest of this month, the months ahead, a first
+  // month the bundle starts inside) are counted at the bundle's own average
+  // rate, so the month in progress closes on the true date as it nears.
+  function monthGrid(src, from, times, slots, division) {
+    const n = times.length;
+    if (n < 2 || !(times[n - 1] > times[0])) return [];
+    const rate = (n - 1) / (times[n - 1] - times[0]);
+    const key = ms => { const d = new Date(ms + SAST); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+    const opens = k => Date.UTC(Math.floor(k / 12), k % 12, 1) - SAST;
+    const at = new Map();
+    times.forEach((ms, i) => { const k = key(ms); if (!at.has(k)) at.set(k, i); });
+    const k0 = key(times[0]), k1 = key(times[n - 1]);
+    // The first month: its own first bar unless the bundle starts well inside it.
+    if (times[0] - opens(k0) > 4 * DAY) at.set(k0, -(times[0] - opens(k0)) * rate);
+    const pos = k => k > k1 ? n + (opens(k) - times[n - 1]) * rate
+      : at.has(k) ? at.get(k) : (opens(k) - times[0]) * rate;
+    let a = k0, z = k1 + 1;
+    while (pos(a) > from && a > k0 - 1200) a--;
+    while (pos(z) < from + Math.max(slots, 0) && z < k1 + 1200) z++;
+    const out = [];
+    for (let k = a; k <= z; k++) {
+      const p0 = pos(k), len = pos(k + 1) - p0, year = Math.floor(k / 12), part = k % 12;
+      out.push({ fi: p0 - from, label: partLabel(year, part, 'M'), future: p0 > n - 1, par: k % 2, ord: k,
+        year, part, division: 'M', ...(part === 0 ? { annual: true } : {}) });
+      for (let p = 1; division.parted && p < division.split; p++) {
+        const x = p0 + len * p / division.split;
+        out.push({ fi: x - from, future: x > n - 1, fixedOnly: true, partLine: true, year, part });
+      }
+    }
+    return out;
+  }
+
   function timeGrid(b, tf, { barTimes, getDivision, slots = 0 }) {
     const src = b._src || b, from = b._from || 0;
     const chosen = getDivision(tf);
     if (chosen.code === 'DY' || chosen.code === 'WK') return dayWeekGrid(src, from, barTimes(src), slots, chosen);
+    if (chosen.code === 'M' && tf === '15m') return monthGrid(src, from, barTimes(src), slots, chosen);
     // Measure the whole bundle in fractional calendar years. A single year
     // width is used everywhere: holidays and leap years cannot change a gap.
     // Anchor January of the newest year to its bar position; division labels

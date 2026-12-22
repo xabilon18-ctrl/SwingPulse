@@ -11526,7 +11526,11 @@
     if (kind === 'Currency') return 'currency';
     return 'other';
   }
-  function reelGridDivision(tf, scope = 'other') { return chartPreferences.division(tf, scope); }
+  function reelGridDivision(tf, scope = 'other') {
+    const d = chartPreferences.division(tf, scope);
+    // 15m's month is in four, like its day (user, 2026-12-22). 15m only.
+    return tf === '15m' && d.code === 'M' ? { ...d, split: 4 } : d;
+  }
   function reelSetGridDivision(tf, code, scope = 'other') {
     return !!TF_BY_CODE[tf] && chartPreferences.set(tf, code, scope);
   }
@@ -12547,7 +12551,7 @@
     const fourths = timeframe !== 'D' || reelGridDivision(timeframe, scope).code !== 'T' ? ''
       : `<button class="reel-tool reel-grid-switch${fourthsOn ? ' on' : ''}" data-act="time-grid-fourths" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${fourthsOn}">
         <span>Split each term into 4<em>three light lines per term, one a year</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
-    // Day into 4, week into 5 (user, 2026-12-22): on unless switched off.
+    // Day into 4, week into 5, month into 4 (user, 2026-12-22): on unless switched off.
     const div = reelGridDivision(timeframe, scope), partedOn = chartPreferences.split(timeframe, scope);
     const parted = !div.split ? ''
       : `<button class="reel-tool reel-grid-switch${partedOn ? ' on' : ''}" data-act="time-grid-split" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${partedOn}">

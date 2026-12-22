@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (13:15 SAST) 15m MONTH GRID IN FOUR; A SWITCH PER SPLIT. app.js v762, grid-geometry.js v28,
+chart-preferences.js v23. User: "Just split the month into
+four." 15m only (`reelGridDivision` adds `split: 4`), with the Day / Week grids' switch. 15m's months are now real ones
+(`gridGeometry.monthGrid`: the first bar of each month, SAST); the equal-year geometry put AAPL's December line on
+2 December. Other timeframes' M grid is unchanged. The week stays in five: three parts
+and no parts were both considered the same day and dropped (user: "the divisions of the five? That's what I want").
+Day, Week and Month each have their own split switch (user: "there should be like a separate"): the row's `splitsOff`
+lists the grids whose parts are hidden, synced; it replaces the one shared `split: false`.
+
 2026-12-22 (12:30 SAST) 15m CHART BACK, WITH LIVE BARS BETWEEN RUNS; DAY AND WEEK TIME GRIDS. app.js v761, grid-geometry.js v27,
 chart-preferences.js v22, style.css v514. User: "how big
 of a job is it to add a 15-minute time frame"; asked, a chart with live candles between updates and no signals: "Okay".
