@@ -134,6 +134,17 @@ def main() -> int:
         print(f'FAIL: {exc}')
         return 1
     print(f'Login OK on the {where.upper()} host\n')
+    if '--raw-daily' in sys.argv:
+        for epic in ('SG25', 'DE40', 'US100'):
+            rows = s.raw_prices(epic, '1d', count=4)
+            for r in rows:
+                print(f"  {epic} DAY snapshotTime={r.get('snapshotTime')} snapshotTimeUTC={r.get('snapshotTimeUTC')} "
+                      f"close={r.get('closePrice')}")
+            for years in (8, 10, 12, 14, 16, 18):
+                print(f'  {epic} daily {years}y back: {has_bars(s, epic, "1d", int(years * 365.25))}')
+        h = capital_feed.frame(s.raw_prices('SG25', '1h', count=30), '1h')
+        print('  SG25 last hourly bars:', [f"{t:%a %H:%M}={c:.2f}" for t, c in h['Close'].tail(6).items()])
+        return 0
     if '--compare' in sys.argv:
         front = sgx_front_symbol()
         print(f'CHINA50 front contract: {front}')

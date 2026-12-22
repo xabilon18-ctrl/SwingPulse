@@ -26,4 +26,4 @@ jobs:
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
         run: |
           cd swing_generator
-          python3 tools/check_capital_feed.py --compare
+          python3 tools/check_capital_feed.py --raw-daily
