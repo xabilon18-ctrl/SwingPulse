@@ -118,7 +118,6 @@ assert.equal(c.reelGridScope({asset_class:'Index',group:'Rates'}),'other');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'US Index',instrument_name:'US100'}),'usIndices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'EU Index',instrument_name:'DAX'}),'usIndices','the DAX runs round the clock (Capital.com) and goes with the US');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Asia Index',instrument_name:'CHINA50'}),'usIndices');
-assert.equal(c.reelGridScope({asset_class:'Index',group:'Asia Index',instrument_name:'SING25'}),'usIndices','SING25 is Capital.com only');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Asia Index',instrument_name:'NQTW'}),'euIndices','exchange hours stay with the EU');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'CA Index',instrument_name:'CAN60'}),'euIndices','Canada with the EU indices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Asia Index',instrument_name:'HANGSENG'}),'usIndices','HANGSENG runs round the clock');

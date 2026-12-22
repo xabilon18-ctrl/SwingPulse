@@ -11500,12 +11500,11 @@
   // (config.CAPITAL_SOURCE; user, 2026-12-22: "make all indices futures
   // adjustable with us indices in terms of time and shades"). The EU group
   // keeps the ones still on exchange hours: CAN60, SA40, NQTW, CHINAH.
-  // SING25 is Capital.com's Singapore 25 (ticker CAPITAL:SG25, 2026-12-22).
   // tests/capital_feed_test.py checks this list against the config.
   const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'euIndices',
     'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'euIndices' };
   const ROUND_THE_CLOCK_INDICES = ['NI225', 'DAX', 'EU50EUR', 'UK100', 'FRA40', 'SPAIN35', 'NETH25', 'IT40', 'SW20',
-    'HANGSENG', 'AUS200', 'CHINA50', 'SING25'];
+    'HANGSENG', 'AUS200', 'CHINA50'];
   const INDEX_NAME_SCOPES = Object.fromEntries(ROUND_THE_CLOCK_INDICES.map(n => [n, 'usIndices']));
   function reelGridScope(item) {
     const market = reelMarketScope(item);

@@ -164,9 +164,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   are public. Check the feed with `tools/check_capital_feed.py`.
   quotes.json `oh` carries Capital.com's hours this week, which the
   Watchlist's "Opens" label follows (`freshness.js publishedSession`).
-  Capital.com has no CAN60, SA40, NQTW or CHINAH; those stay on Yahoo.
-  SING25 (Singapore 25, ticker `CAPITAL:SG25`) has no Yahoo listing at all:
-  every feed of it, Daily included, is Capital.com. Time grid and shading: the Capital.com indices
+  Capital.com has no CAN60, SA40, NQTW or CHINAH; those stay on Yahoo. Time grid and shading: the Capital.com indices
   and NI225 share the US indices' scope (`app.js ROUND_THE_CLOCK_INDICES`, kept
   equal to config.CAPITAL_SOURCE by tests/capital_feed_test.py); the five on
   exchange hours share the EU scope.

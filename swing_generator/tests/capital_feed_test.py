@@ -99,8 +99,9 @@ class HoursTests(unittest.TestCase):
         self.assertIsNone(capital_feed.session_spans(None))
 
 
-class Sing25Tests(unittest.TestCase):
-    """SING25's own ticker is CAPITAL:SG25: every feed, Daily included, is Capital.com."""
+class OwnTickerTests(unittest.TestCase):
+    """An instrument whose own ticker is a Capital.com source (none listed since
+    SING25 was taken out on 2026-12-22) gets every feed there, Daily included."""
     def test_daily_downloads_route_to_capital(self):
         canned = capital_feed.frame([bar('2026-12-18T00:00:00', 430, 432, 429, 431)], '1d')
         with patch.object(capital_feed, 'download', return_value=canned) as dl, \
@@ -121,13 +122,6 @@ class Sing25Tests(unittest.TestCase):
             capital_feed.download('CAPITAL:SG25', '1d', period='max')
             capital_feed.download('CAPITAL:SG25', '1h', period='max')
         self.assertEqual(seen, {'1d': 9131, '1h': 729})
-
-    def test_listed_and_not_redirected(self):
-        from instruments import load_instruments
-        row = [i for i in load_instruments(include_retired=True) if i['name'] == 'SING25']
-        self.assertEqual([r['ticker'] for r in row], ['CAPITAL:SG25'])
-        with patch.dict(os.environ, SECRETS):
-            self.assertEqual(data_fetcher.h4_ticker('CAPITAL:SG25'), 'CAPITAL:SG25')
 
 
 class China50Tests(unittest.TestCase):

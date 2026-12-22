@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (889)
+  GANN SCANNER — FULL INSTRUMENT LIST (888)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -62,14 +62,13 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 36   | ^GSPTSE       | CAN60         | CA Index      | Index                     | S&P/TSX 60
 
 ═══════════════════════════════════════════════════════════════════════════════
-  ASIAN INDICES (6)
+  ASIAN INDICES (5)
 ═══════════════════════════════════════════════════════════════════════════════
 37   | ^TWII         | NQTW          | Asia Index    | Index                     | Taiwan Weighted
 38   | ^N225         | NI225         | Asia Index    | Index                     | Nikkei 225
 39   | 2822.HK       | CHINA50       | Asia Index    | Index                     | FTSE China A50
 40   | ^HSI          | HANGSENG      | Asia Index    | Index                     | Hang Seng
 741  | ^HSCE         | CHINAH        | Asia Index    | Index                     | Hang Seng China Enterprises
-898  | CAPITAL:SG25  | SING25        | Asia Index    | Index                     | Singapore 25
 
 ═══════════════════════════════════════════════════════════════════════════════
   SEMICONDUCTORS (20)
@@ -1206,7 +1205,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   US Indices ..............   6
   European Indices ........   8
   Canadian Index ..........   1
-  Asian Indices ...........   7  (CHINAH→^HSCE added 2026-07-12; SG30SGD→SING25, Capital.com SG25, 2026-12-22)
+  Asian Indices ...........   6  (CHINAH→^HSCE added 2026-07-12; SG30SGD removed 2026-12-22)
   Africa Index ............   1
   Semiconductors ..........  29
   Tech Stocks .............  23
@@ -1246,5 +1245,5 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   XM Index ................   4  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV; CHINA_NET removed 2026-12-22)
   Sector Index ............  11  (SPDR sector funds XLE…XLRE, named by sector — 2026-12-09)
   ─────────────────────────────
-  TOTAL .................. 889  (load_instruments() count, 2026-12-22)
+  TOTAL .................. 888  (load_instruments() count, 2026-12-22)
 ═══════════════════════════════════════════════════════════════════════════════

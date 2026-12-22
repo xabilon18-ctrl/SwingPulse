@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (04:05 SAST) SING25 TAKEN OUT AGAIN. app.js v761, Instruments.txt (889 -> 888). User, told SING25 is a
+different index from the STI (434 against 4,766), hourly-only on the Watchlist and with no Yahoo fallback: "Don't add
+it then". #898 CAPITAL:SG25 deleted; SG30SGD and CHINA_NET stay removed. Kept: the generic support for an instrument
+whose own ticker is a Capital.com source (`_full_download` route, 25-year daily 'max', no `y`), tested without a
+listed instrument (capital_feed_test OwnTickerTests).
+
 2026-12-22 (04:00 SAST) SG30SGD AND CHINA_NET REMOVED; SING25 (CAPITAL.COM SINGAPORE 25) ADDED. app.js v760,
 Instruments.txt (890 -> 889). User, with 3H screenshots of both: "Remove these two. And add sing25".
 - Removed: #41 ^STI SG30SGD (Straits Times; Capital.com has no STI) and #739 KWEB CHINA_NET (XM Index, 5 -> 4).
