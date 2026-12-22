@@ -7,7 +7,7 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-22 (13:15 SAST) 15m MONTH GRID IN FOUR; A SWITCH PER SPLIT. app.js v762, grid-geometry.js v28,
+2026-12-22 (13:15 SAST) 15m MONTH GRID IN FOUR; A SWITCH PER SPLIT; YEARLY LADDER IN 24 / 36 ON 15m. app.js v762, grid-geometry.js v28,
 chart-preferences.js v23. User: "Just split the month into
 four." 15m only (`reelGridDivision` adds `split: 4`), with the Day / Week grids' switch. 15m's months are now real ones
 (`gridGeometry.monthGrid`: the first bar of each month, SAST); the equal-year geometry put AAPL's December line on
@@ -15,6 +15,9 @@ four." 15m only (`reelGridDivision` adds `split: 4`), with the Day / Week grids'
 and no parts were both considered the same day and dropped (user: "the divisions of the five? That's what I want").
 Day, Week and Month each have their own split switch (user: "there should be like a separate"): the row's `splitsOff`
 lists the grids whose parts are hidden, synced; it replaces the one shared `split: false`.
+YEARLY LADDER on 15m, both sets: a 10% gap in 24 (0.42%), on a currency in 36 (0.28%), twice 3H's 12 and 18 (user:
+"everything that's a 12 from the 3 hour, on the 15, make it a 24. And then for 18 ... times 2"). Two tiers, `[12, 2]` and
+`[18, 2]`: the 3H lines a little darker, and kept when the halves are too close to draw. Alerts stay on the 1H steps.
 
 2026-12-22 (12:30 SAST) 15m CHART BACK, WITH LIVE BARS BETWEEN RUNS; DAY AND WEEK TIME GRIDS. app.js v761, grid-geometry.js v27,
 chart-preferences.js v22, style.css v514. User: "how big

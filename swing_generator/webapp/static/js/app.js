@@ -10582,6 +10582,11 @@
   // time frames"): 2H in twelve, on a currency in eighteen. Daily and Monthly
   // ladders stay off them. Alerts are unchanged (they read the 1H tiers).
   for (const tf of INTRADAY_TFS) if (tf !== '1H') for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
+  // 15m halves each of those (user, 2026-12-22: "everything that's a 12 from
+  // the 3 hour, on the 15, make it a 24. And then for 18 ... times 2"): 24, on
+  // a currency 36. As two tiers, so a crowded chart drops only the halves and
+  // keeps the 3H lines. Alerts are unchanged.
+  for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y['15m'] = [...set.Y['1H'], 2];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency
