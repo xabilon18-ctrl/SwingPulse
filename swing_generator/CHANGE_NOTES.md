@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (15:45 SAST) SAVED WORK: RESTORE WORKS WITH POSITION DRAWINGS AND LARGE STORES; ADD BACK ONLY A WATCHLIST.
+app.js v763, saved-work.js v6, style.css v515. User deleted a watchlist by mistake; Restore stopped with "Could not save a recovery
+copy ... free browser storage" at 84% used.
+- `validate` did not know the `pos` drawing (▲ / ▼ Position), so one of them made every backup, download and restore
+  fail; and it stopped at 100,000 values, which 2,610 drawings and 832 KB of saved views come up against. `pos` added,
+  the bound raised to 1,000,000 (the 5 MB file limit stays). The message now gives the real reason.
+- The preview has "Add back only: <names>" when the copy holds watchlists the app no longer has: only those are added.
+- The newest copy holding a watchlist deleted in the last seven days is not pushed out by later copies, and a reload
+  with no change no longer stores a duplicate copy.
+
 2026-12-22 (13:15 SAST) 15m MONTH GRID IN FOUR; A SWITCH PER SPLIT; YEARLY LADDER IN 24 / 36 ON 15m. app.js v762, grid-geometry.js v28,
 chart-preferences.js v23. User: "Just split the month into
 four." 15m only (`reelGridDivision` adds `split: 4`), with the Day / Week grids' switch. 15m's months are now real ones

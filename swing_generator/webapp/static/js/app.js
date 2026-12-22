@@ -4382,7 +4382,8 @@
   }
   savedWork = modules.savedWork.create({
     storage: localStorage, key: () => sk('sp-work-backups'), user: () => syncUser,
-    capture: captureSavedWork, restore: restoreSavedWork, syncStatus: savedWorkStatus,
+    capture: captureSavedWork, restore: restoreSavedWork,
+    restoreLists: lists => { wlStore.lists.push(...lists); wlSave(); renderWatchlist(); }, syncStatus: savedWorkStatus,
     storageGroups: () => ({
       'Saved chart views': [sk(VIEW_STORE), sk(VIEW_MOD_STORE)],
       'Drawings': [sk('sp-channels'), sk('sp-channels-mod')],
