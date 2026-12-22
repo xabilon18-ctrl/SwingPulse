@@ -7,12 +7,22 @@
   // site about 5 MB of local storage, counted in characters (Safari 5 MB,
   // Chrome 5 M characters); Cloudflare KV holds one value up to 25 MiB.
   const DEVICE_LIMIT = 5 * 1024 * 1024, CLOUD_LIMIT = 25 * 1024 * 1024, NEAR_FULL = 0.8;
+  // A sanity bound on nesting, not the size limit (MAX_BYTES). It was 100,000,
+  // which 2,600 drawings and 800 KB of saved views reach (2026-12-22).
+  const MAX_ENTRIES = 1000000;
+  // How long a recovery copy holding a since-deleted watchlist is kept.
+  const KEEP_LIST_MS = 7 * 24 * 3600 * 1000;
+  // Watchlists in `from` that `now` no longer has (both { lists: [...] }).
+  function missingLists(from, now) {
+    const have = new Set((now?.lists || []).map(l => l.id));
+    return (from?.lists || []).filter(l => !have.has(l.id));
+  }
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
   function validate(value) {
     if (!object(value) || value.format !== FORMAT || value.version !== 1 || !object(value.data)) throw new Error('Choose a SwingPulse backup file.');
     let entries = 0;
     function visit(v, depth) {
-      if (depth > 18 || ++entries > 100000) throw new Error('This backup is too large or complex.');
+      if (depth > 18 || ++entries > MAX_ENTRIES) throw new Error('This backup is too large or complex.');
       if (typeof v === 'number' && !Number.isFinite(v)) throw new Error('Invalid number in backup.');
       if (v && typeof v === 'object') for (const key of Object.keys(v)) {
         if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error('Invalid field in backup.');
@@ -27,7 +37,7 @@
       for (const [tf, drawings] of Object.entries(timeframes)) {
         if (!/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf) || !Array.isArray(drawings) || drawings.length > 1000) throw new Error('Invalid drawing timeframe.');
         for (const drawing of drawings) {
-          if (!object(drawing) || !['channel', 'trend', 'hline', 'vline', 'ladder', 'entry', 'circle', 'triangle'].includes(drawing.kind || 'channel')) throw new Error('Invalid drawing.');
+          if (!object(drawing) || !['channel', 'trend', 'hline', 'vline', 'ladder', 'entry', 'circle', 'triangle', 'pos'].includes(drawing.kind || 'channel')) throw new Error('Invalid drawing.');
           for (const field of ['p', 'p1', 'p2', 'p3', 'p4', 'up', 'dn']) if (drawing[field] != null && !Number.isFinite(drawing[field])) throw new Error('Invalid drawing price.');
         }
       }
@@ -91,27 +101,42 @@
     const grids = Object.values(root.SwingPulseModules.chartPreferences.scopes).reduce((n, field) => n + Object.keys(backup.data.grids[field] || {}).length, 0);
     return { drawings, charts, watchlists: backup.data.watchlists.lists.length, notes: Object.keys(backup.data.notes).length, grids };
   }
-  function create({ storage, key, user, capture, restore, syncNow, previousCloud, syncStatus, requestSync, storageGroups, syncedSize }) {
-    let panel, selected = null, backupAt = 0, lastFingerprint = '';
+  function create({ storage, key, user, capture, restore, syncNow, previousCloud, syncStatus, requestSync, storageGroups, syncedSize, restoreLists }) {
+    let panel, selected = null, backupAt = 0, lastFingerprint = '', rememberError = '';
     function backup() { return validate({ format: FORMAT, version: 1, user: user(), savedAt: new Date().toISOString(), data: capture() }); }
     function history() { try { const v = JSON.parse(storage.getItem(key()) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } }
+    // The copies to keep, newest first. The newest one still holding a
+    // watchlist deleted in the last week takes the last place rather than
+    // being pushed out by later saves (user, 2026-12-22, a list deleted by
+    // mistake).
+    function keepCopies(copies, n) {
+      const out = copies.slice(0, n), lost = c => missingLists(c?.data?.watchlists, copies[0].data.watchlists).length > 0;
+      if (n > 1 && !out.some(lost)) {
+        const keeper = copies.slice(n).find(c => lost(c) && Date.now() - Date.parse(c.savedAt) < KEEP_LIST_MS);
+        if (keeper) out[n - 1] = keeper;
+      }
+      return out;
+    }
     function remember(force = false) {
+      rememberError = '';
       try {
         const b = backup(), fingerprint = JSON.stringify(b.data);
         if (fingerprint === lastFingerprint) return true;
         if (!force && Date.now() - backupAt < 5 * 60000) return false;
         const copies = history();
+        // The newest copy is already this (a page reopened with no change).
+        if (copies.length && JSON.stringify(copies[0].data) === fingerprint) { lastFingerprint = fingerprint; return true; }
         copies.unshift(b);
         // Storage full (2026-12-19): keep fewer copies rather than none, the
         // newest first. Never at the cost of the work itself (app.js storeWork
         // trims these copies when a save of the work is refused).
         for (let n = Math.min(5, copies.length); n > 0; n--) {
-          try { storage.setItem(key(), JSON.stringify(copies.slice(0, n))); }
+          try { storage.setItem(key(), JSON.stringify(keepCopies(copies, n))); }
           catch (_) { continue; }
           lastFingerprint = fingerprint; backupAt = Date.now(); return true;
         }
         return false;
-      } catch (_) { return false; }
+      } catch (e) { rememberError = e.message; return false; }
     }
     function download() {
       const b = backup(), blob = new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' });
@@ -129,12 +154,28 @@
       preview.querySelector('[data-work-counts]').textContent = `${count(counts.drawings, 'drawing')} on ${count(counts.charts, 'chart')} · ${count(counts.watchlists, 'watchlist')} · ${count(counts.notes, 'note')} · ${count(counts.grids, 'grid choice')}`;
       preview.querySelector('[data-work-date]').textContent = 'Saved ' + (selected.savedAt ? new Date(selected.savedAt).toLocaleString() : 'time unavailable') + (selected.user ? ' · ' + selected.user : '');
       preview.querySelector('[data-work-restore]').textContent = 'Restore to ' + (user() || 'this device');
+      // Bring back only the lists this copy has and the app no longer does.
+      const missing = restoreLists ? missingLists(selected.data.watchlists, capture().watchlists) : [];
+      const add = preview.querySelector('[data-work-lists]');
+      add.hidden = !missing.length;
+      add.textContent = 'Add back only: ' + missing.map(l => l.name).join(', ');
       message('Review the backup below. Your current work will be backed up before restoring.');
+    }
+    async function addLists() {
+      if (!selected) return;
+      const missing = missingLists(selected.data.watchlists, capture().watchlists);
+      if (!missing.length) return;
+      restoreLists(JSON.parse(JSON.stringify(missing)));
+      selected = null; panel.querySelector('[data-work-preview]').hidden = true;
+      const done = 'Added back: ' + missing.map(l => l.name).join(', ') + '. Nothing else was changed.';
+      message(done);
+      try { await requestSync(); } catch (e) { message(done + ' ' + e.message); }
+      paintStatus();
     }
     async function apply() {
       if (!selected) return;
       const b = selected;
-      if (!remember(true)) { message('Could not save a recovery copy. Download a backup and free browser storage before restoring.'); return; }
+      if (!remember(true)) { message(rememberError ? 'Nothing was restored: your current work could not be copied first. ' + rememberError : 'Could not save a recovery copy. Download a backup and free browser storage before restoring.'); return; }
       try {
         await restore(b.data);
         selected = null; panel.querySelector('[data-work-preview]').hidden = true;
@@ -181,7 +222,7 @@
           <div class="work-actions"><button type="button" data-work-sync>Sync now</button><button type="button" data-work-download>Download backup</button><button type="button" data-work-upload>Choose backup file</button><input type="file" accept=".json,application/json" data-work-file hidden></div>
           <p data-work-message role="status"></p>
           <section><h3>Storage used</h3><p data-work-storage></p><p class="work-explain" data-work-storage-parts></p><p class="work-explain" data-work-storage-cloud></p></section>
-          <section data-work-preview hidden><h3>Backup preview</h3><p data-work-date></p><p data-work-counts></p><button type="button" data-work-restore>Restore backup</button></section>
+          <section data-work-preview hidden><h3>Backup preview</h3><p data-work-date></p><p data-work-counts></p><button type="button" data-work-lists hidden></button><button type="button" data-work-restore>Restore backup</button></section>
           <section><h3>Recovery copies</h3><div data-work-history></div><button type="button" data-work-cloud>Preview previous synced copy</button></section>`;
         document.body.append(panel);
         panel.querySelector('[data-work-close]').onclick = () => panel.close();
@@ -195,6 +236,7 @@
           catch (err) { selected = null; panel.querySelector('[data-work-preview]').hidden = true; message(err.message); }
         };
         panel.querySelector('[data-work-restore]').onclick = apply;
+        panel.querySelector('[data-work-lists]').onclick = addLists;
         panel.querySelector('[data-work-sync]').onclick = async () => { message('Syncing…'); try { await syncNow(); paintStatus(); message(syncStatus()); } catch (e) { message(e.message); } };
         panel.querySelector('[data-work-cloud]').onclick = async () => {
           message('Loading the previous synced copy…');
@@ -211,7 +253,7 @@
     function reset() { backupAt = 0; lastFingerprint = ''; if (panel?.open) { panel.close(); selected = null; } }
     return { open, remember, backup, reset, updateStatus: paintStatus };
   }
-  const api = Object.freeze({ FORMAT, MAX_BYTES, DEVICE_LIMIT, CLOUD_LIMIT, validate, parse, summary, measure, formatSize, storageLines, create });
+  const api = Object.freeze({ FORMAT, MAX_BYTES, DEVICE_LIMIT, CLOUD_LIMIT, missingLists, validate, parse, summary, measure, formatSize, storageLines, create });
   (root.SwingPulseModules ||= {}).savedWork = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

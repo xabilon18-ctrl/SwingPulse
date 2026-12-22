@@ -1,0 +1,63 @@
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+// A watchlist deleted by mistake (user, 2026-12-22) comes back from a
+// recovery copy on its own, with a Position drawing on the chart: that
+// drawing used to make every new backup, and so every restore, fail.
+// Fresh context: it starts from a device with that work saved.
+module.exports = async function checkWatchlistRecovery(browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await context.newPage(), errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('dialog', d => d.accept());
+  const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
+  await p.route('**/ma500/**', async route => {
+    const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
+    let body = fs.existsSync(path.join(dataDir, rel)) ? fs.readFileSync(path.join(dataDir, rel)) : Buffer.from('null');
+    if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
+    await route.fulfill({ contentType: 'application/json', body });
+  });
+  const pos = { kind: 'pos', t: '2026-12-01', p: 100, sl: 95, tp: 110 };
+  const lists = [{ id: 'l1', name: 'Core', items: ['TEST'] }, { id: 'l2', name: 'Swing <b>', items: ['TEST'] }];
+  const copy = { format: 'SwingPulseBackup', version: 1, user: '', savedAt: new Date(Date.now() - 36e5).toISOString(),
+    data: { channels: {}, channelsMod: {}, notes: {}, watchlists: { lists, mod: 1 }, views: {}, grids: {}, overlay: {} } };
+  await p.addInitScript(([d, l, c]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('sp-channels', JSON.stringify({ TEST: { D: [d] } }));
+    localStorage.setItem('sp-watchlists', JSON.stringify({ lists: [l], mod: 2 }));
+    localStorage.setItem('sp-work-backups', JSON.stringify([c]));
+  }, [pos, lists[0], copy]);
+  await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
+  if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
+  await p.locator('#userMenuBtn').click();
+  await p.locator('#savedWorkBtn').click();
+  const panel = p.locator('.saved-work-panel'), add = panel.locator('[data-work-lists]');
+  // Give the seeded copy this app's chart settings, as every real copy has.
+  await p.evaluate(() => {
+    const c = JSON.parse(localStorage.getItem('sp-work-backups'));
+    c[c.length - 1].data.overlay = c[0].data.overlay;
+    localStorage.setItem('sp-work-backups', JSON.stringify(c));
+  });
+  await panel.locator('[data-work-close]').click();
+  await p.locator('#userMenuBtn').click();
+  await p.locator('#savedWorkBtn').click();
+  await panel.locator('[data-work-history] button').last().click();
+  assert.equal(await add.innerText(), 'Add back only: Swing <b>', 'it names the missing list');
+  if (process.env.RECOVERY_SHOT) await p.screenshot({ path: process.env.RECOVERY_SHOT });
+  await add.click();
+  await p.waitForFunction(() => /Added back: Swing <b>/.test(document.querySelector('[data-work-message]').textContent));
+  const read = key => p.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
+  assert.deepEqual((await read('sp-watchlists')).lists, lists, 'the list is back beside the others');
+  assert.ok((await read('sp-watchlists')).mod > 2, 'stamped, so it reaches the other devices');
+  assert.ok((await read('sp-channels')).TEST.D.some(d => d.kind === 'pos'), 'the newer drawing stays');
+  await panel.locator('[data-work-history] button').last().click();
+  assert.equal(await add.isVisible(), false, 'nothing left to add back');
+  await panel.locator('[data-work-restore]').click();
+  await p.waitForFunction(() => /Restored on this device/.test(document.querySelector('[data-work-message]').textContent));
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log('PASS: a deleted watchlist is added back on its own, and Restore works with a Position drawing');
+};

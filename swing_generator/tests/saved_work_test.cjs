@@ -118,3 +118,27 @@ console.log('PASS: grid migration, user isolation, independent device merges, ol
   q.mergeRemote(p.snapshot());
   assert.equal(q.division('D', 'euIndices').code, 'M9', 'index groups sync');
 }
+
+// 2026-12-22: Position drawings and a large store can be backed up; a deleted
+// watchlist comes back on its own and its copy is not pushed out.
+{
+  const at=Date.now(), pos={kind:'pos',t:'2026-12-22',p:100,sl:95,tp:110};
+  const big={};for(let i=0;i<3000;i++)big['I'+i]={D:[{...pos,tfs:['15m','3H','D','M','Y'],a:1,b:2,c:3}]};
+  const views={};for(let i=0;i<9000;i++)views['I'+i+'|D']={a:1,b:2,c:3,d:4,e:5,f:6,g:7};
+  assert.equal(backups.summary(backups.validate({...backup,data:{...backup.data,channels:big,views}})).drawings,3000);
+  const lists=[{id:'a',name:'One',items:['GOLD']},{id:'b',name:'Two',items:['DAX']}];
+  let work={channels:{},notes:{},watchlists:{lists,mod:1},views:{},grids:{},overlay:{}};
+  const mem=new Map(),st={getItem:k=>mem.get(k)??null,setItem:(k,v)=>{const n=JSON.parse(v).length;if(n>2)throw new Error('full');mem.set(k,v);}};
+  const make=()=>backups.create({storage:st,key:()=>'c',user:()=>'zabs',capture:()=>work});
+  const copies=()=>JSON.parse(mem.get('c'));
+  let w=make();assert.ok(w.remember(true));
+  work={...work,watchlists:{lists:[lists[0]],mod:2}};assert.ok(w.remember(true));
+  for(let i=0;i<4;i++){work={...work,notes:{GOLD:'n'+i},channels:{GOLD:{D:[pos]}}};assert.ok(w.remember(true));}
+  assert.equal(copies().length,2);assert.equal(copies()[0].data.notes.GOLD,'n3');
+  assert.deepEqual(backups.missingLists(copies()[1].data.watchlists,work.watchlists).map(l=>l.name),['Two'],'the copy with the deleted list stays');
+  const before=mem.get('c');w=make();assert.ok(w.remember(true));assert.equal(mem.get('c'),before,'a reload with no change adds no copy');
+  const old=copies();old[1].savedAt=new Date(at-8*864e5).toISOString();mem.set('c',JSON.stringify(old));
+  work={...work,notes:{GOLD:'later'}};assert.ok(w.remember(true));
+  assert.equal(backups.missingLists(copies()[1].data.watchlists,work.watchlists).length,0,'after a week it goes like any other');
+}
+console.log('PASS: backups with positions and large stores; deleted watchlist kept and found');
