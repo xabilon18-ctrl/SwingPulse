@@ -48,10 +48,10 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
 from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
-                          scale_daily, _utc_now)
+                          scale_daily, _utc_now, align_hourly_level, fix_hundredfold)
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
-                  _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_1h, _m1h_ma_periods)
+                  _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_15m, _frame_1h, _m1h_ma_periods)
 from trend_context_feed import frame_context, workflow_context, workflow_alerts
 from setup_context import reference_history, attach_setup_context
 from chart_cache import Store, recording
@@ -87,7 +87,7 @@ CARRY_MONTHS = 2
 # for all instruments ... 5 months max"). Only what the 5m cache has kept can
 # be shown — Yahoo serves 60 days of 5m, so older bars build up run by run.
 CARRY_MONTHS_30M = 5
-CARRY_MONTHS_15M = 2   # 15m back beside 30m, 2026-09-29
+CARRY_MONTHS_15M = 2   # 15m chart (back 2026-12-22)
 
 # The 1H bundle (2026-09-27): the chart opens on a month, and carries six so a
 # drag can reach back a season. ~4,400 bars on a 24/7 instrument (under the
@@ -429,8 +429,15 @@ def _attach_forming(bundle: dict | None, hourly: pd.DataFrame,
     if raw.empty:
         return bundle
     frame = raw if hours == 1 else _resample_4h(raw, hours=hours, completed_only=False)
+    return _forming_bar(bundle, raw, frame, completed, now, pd.Timedelta(hours=hours), pd.Timedelta(hours=1))
+
+
+def _forming_bar(bundle: dict, raw: pd.DataFrame, frame: pd.DataFrame, completed: pd.DataFrame,
+                 now: pd.Timestamp, length: pd.Timedelta, source: pd.Timedelta) -> dict:
+    """Put `frame`'s last bar on the bundle as `forming` if it is still open.
+    `length` is that bar's length, `source` that of the feed bars in `raw`."""
     start = frame.index[-1]
-    end = start + pd.Timedelta(hours=hours)
+    end = start + length
     if start <= completed.index[-1] or end <= now:
         return bundle
     # A bar is session-anchored, so the last one of a session is short: a US
@@ -439,8 +446,8 @@ def _attach_forming(bundle: dict | None, hourly: pd.DataFrame,
     # candle has stopped forming; say it closed then, so the chart reads
     # "Awaiting final update" instead of "Still forming" for up to 2 hours
     # after the session (the final completed bar still waits for `end`).
-    last_hour_end = raw.index[-1] + pd.Timedelta(hours=1)
-    closes = min(end, last_hour_end) if last_hour_end <= now else end
+    last_source_end = raw.index[-1] + source
+    closes = min(end, last_source_end) if source >= pd.Timedelta(hours=1) and last_source_end <= now else end
     row = frame.iloc[-1]
     values = {key: _round(row[col]) for key, col in
               [('o', 'Open'), ('h', 'High'), ('l', 'Low'), ('c', 'Close')]}
@@ -454,6 +461,35 @@ def _attach_forming(bundle: dict | None, hourly: pd.DataFrame,
               for p in bundle['p']],
     }
     return bundle
+
+
+def build_15m(cache_dir: str, ticker: str) -> dict | None:
+    """15m chart (back 2026-12-22, chart only): the 5m download (load_5m, the
+    same sources and cash/spot level as the quotes) in 15-minute bars, EXACT
+    50/250/500, CARRY_MONTHS_15M of calendar, capped so MA500 is warm at the
+    left edge, with its forming bar. No signals and no trend context."""
+    five = load_5m(ticker)
+    if five is None or five.empty:
+        return None
+    # Its own feed: older bars on the Daily's level, as load_1h does.
+    if h4_ticker(ticker) == ticker and ticker not in FIVE_MIN_LEVEL_REF:
+        five = fix_hundredfold(align_hourly_level(ticker, five))
+    frame = _frame_15m(five)
+    if len(frame) < 2:
+        return None
+    periods = _m1h_ma_periods(frame)
+    cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_15M)
+    bars = min(int((frame.index > cutoff).sum()) or len(frame), BARS_BY_TF['15m'])
+    if len(periods) < MIN_RIBBON_LINES:
+        bundle = _candles_only(frame, periods, '%Y-%m-%d %H:%M', bars)
+    else:
+        bundle = _bundle(frame, periods, '%Y-%m-%d %H:%M', bars=min(bars, max(len(frame) - max(periods), 1)))
+    now = _utc_now()
+    raw = five.loc[five.index <= now].dropna(subset=['Open', 'High', 'Low', 'Close'])
+    if bundle is None or raw.empty:
+        return bundle
+    return _forming_bar(bundle, raw, _frame_15m(raw, completed_only=False), frame, now,
+                        pd.Timedelta(minutes=15), pd.Timedelta(minutes=5))
 
 
 def build_1h(cache_dir: str, ticker: str) -> dict | None:

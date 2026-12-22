@@ -151,5 +151,38 @@ class ThreeHourChartTests(unittest.TestCase):
         self.assertEqual(three['t'][-1], '2026-10-10 12:00')
 
 
+class FifteenMinuteChartTests(unittest.TestCase):
+    """15m (user, 2026-12-22, chart only): the 5m feed in quarter-hour bars,
+    finished bars only, the open one as `forming`."""
+
+    def _build(self, now, last):
+        c = [100 + (i % 50) / 10 for i in range(3000)]
+        idx = pd.date_range(end=last, periods=len(c), freq='5min')
+        five = pd.DataFrame({'Open': c, 'High': [x + 1 for x in c], 'Low': [x - 1 for x in c], 'Close': c, 'Volume': 1}, index=idx)
+        with patch.object(data_fetcher, '_utc_now', return_value=now), \
+             patch.object(chart_feed, '_utc_now', return_value=now), \
+             patch.object(chart_feed, 'load_5m', return_value=five):
+            return five, chart_feed.build_15m('', 'TEST')
+
+    def test_quarter_hour_bars_and_forming(self):
+        now = pd.Timestamp('2026-12-22 10:22')
+        five, b = self._build(now, pd.Timestamp('2026-12-22 10:20'))
+        self.assertEqual(b['t'][-1], '2026-12-22 10:00')
+        done = five.loc['2026-12-22 10:00':'2026-12-22 10:14']
+        self.assertEqual([b[k][-1] for k in 'ohlc'],
+                         [done.Open.iloc[0], done.High.max(), done.Low.min(), done.Close.iloc[-1]])
+        self.assertEqual(b['p'], [50, 250, 500])
+        self.assertEqual(b['forming']['t'], '2026-12-22 10:15')
+        self.assertEqual(b['forming']['closes_at'], '2026-12-22T10:30:00Z')
+        self.assertEqual(b['forming']['c'], five.Close.iloc[-1])
+        for k in ('context', 'sg', 'xm'):
+            self.assertNotIn(k, b)
+
+    def test_no_forming_bar_once_the_quarter_has_closed(self):
+        _, b = self._build(pd.Timestamp('2026-12-22 21:40'), pd.Timestamp('2026-12-22 20:55'))
+        self.assertEqual(b['t'][-1], '2026-12-22 20:45')
+        self.assertNotIn('forming', b)
+
+
 if __name__ == '__main__':
     unittest.main()

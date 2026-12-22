@@ -29,3 +29,24 @@ assert.deepEqual(out.AAPL, [255.5, 1792400000]);
 assert.equal(seen.filter(u => u.includes('binance')).length, 1);
 assert.ok(seen.filter(u => u.includes('yahoo')).every(u => !u.includes('BINANCE') && !u.includes('COINBASE')));
 console.log('PASS: live prices — Binance and Coinbase pairs from their exchanges, the rest from Yahoo');
+
+// /bars (2026-12-22): 15-minute bars for the 15m chart on screen.
+const T = 1792396800;   // a quarter hour
+globalThis.fetch = async url => {
+  url = String(url);
+  const json = body => new Response(JSON.stringify(body));
+  if (url.includes('/v8/finance/chart/AAPL')) return json({ chart: { result: [{
+    timestamp: [T, T + 300, T + 600, T + 900, T + 1200],
+    meta: { currentTradingPeriod: { regular: { start: T + 1200 - 23400 + 86400, end: T + 1200 + 86400 } } },
+    indicators: { quote: [{ open: [10, 11, null, 13, 99], high: [12, 14, null, 15, 99], low: [9, 10, null, 12, 99], close: [11, 12, null, 14, 99] }] } }] } });
+  if (url.includes('klines?symbol=XRPUSDT&interval=15m')) return json([[T * 1000, '1', '3', '0.5', '2', '7']]);
+  if (url.includes('/BTC-USD/candles?granularity=900')) return json([[T + 900, 4, 8, 5, 6, 1], [T, 1, 5, 2, 3, 1]]);
+  return new Response('no', { status: 404 });
+};
+const bars = await (await worker.fetch(new Request('https://w/bars?s=AAPL,GONE,BINANCE:XRPUSDT,COINBASE:BTCUSD,CAPITAL:SG25'))).json();
+assert.deepEqual(bars, {
+  AAPL: [[T, 10, 14, 9, 12], [T + 900, 13, 15, 12, 14]],   // the empty row and the closing print are left out
+  'BINANCE:XRPUSDT': [[T, 1, 3, 0.5, 2]],
+  'COINBASE:BTCUSD': [[T, 2, 5, 1, 3], [T + 900, 5, 8, 4, 6]],
+});
+console.log('PASS: /bars — 15-minute bars from Yahoo, Binance and Coinbase; a failed symbol is left out');

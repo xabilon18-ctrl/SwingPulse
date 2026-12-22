@@ -50,6 +50,38 @@ async function main() {
   assert.deepEqual([next.t.at(-1), next.o.at(-1), next.c.at(-1)], ['2026-11-27', 61, 63]);
   assert.equal(next._live, true, 'the new day is marked live');
 
+  // LIVE BARS ON 15m (2026-12-22): /bars fills the gap since the run.
+  const S = v => ts(v) / 1000;
+  const mk = t => ({ t, o: t.map(() => 100), h: t.map(() => 101), l: t.map(() => 99), c: t.map((_, i) => 100 + i), p: [2], ms: 1, mi: t.map((_, i) => i), m: [t.map(() => 100)] });
+  const pub15 = { ...mk(['2026-12-22 09:00', '2026-12-22 09:15', '2026-12-22 09:30']), forming: { t: '2026-12-22 09:45', closes_at: '2026-12-22T10:00:00Z', o: 1, h: 1, l: 1, c: 1, m: [1] } };
+  const rows = off => [['2026-12-22 09:00', 100], ['2026-12-22 09:15', 101], ['2026-12-22 09:30', 102], ['2026-12-22 09:45', 103], ['2026-12-22 10:00', 104], ['2026-12-22 10:15', 105]]
+    .map(([t, c]) => [S(t), c + off, c + 1 + off, c - 1 + off, c + off]);
+  const fill = (pub, bars, q = {}) => { live.__a = [pub, bars, q]; return vm.runInContext('reelWithLiveBars(__a[0], __a[1], 9e5, __a[2])', live); };
+  vm.runInContext('var LIVE_FORMING_BAND = 0.25;', live);
+  const was = JSON.stringify(pub15);
+  for (const off of [0, 7]) {   // 7: a future above the cash level, taken off by the shared closes
+    const f = fill(pub15, rows(off));
+    assert.deepEqual([...f.t.slice(-2)], ['2026-12-22 09:45', '2026-12-22 10:00'], 'every finished bar since the run is added');
+    assert.deepEqual([...f.c.slice(-2)], [103, 104]);
+    assert.deepEqual([...f.m[0].slice(-2)], [102.5, 103.5], 'with its MA points');
+    assert.deepEqual([f.forming.t, f.forming.c, f.forming.m[0], f.forming.closes_at], ['2026-12-22 10:15', 105, 104.5, '2026-12-22T10:30:00.000Z']);
+    assert.equal(f.mi.length, f.m[0].length);
+  }
+  assert.equal(JSON.stringify(pub15), was, 'the published bundle is untouched');
+  assert.equal(fill(pub15, rows(0).slice(0, 3)), pub15, 'nothing newer: as published');
+  assert.equal(fill(pub15, rows(0).slice(4), { oh: [] }), pub15, 'a Capital.com index with no shared bar is left as published');
+  assert.equal(fill(pub15, rows(900)).c.at(-1), 104, 'any level is matched on shared bars');
+  assert.equal(fill(pub15, rows(900).slice(3)), pub15, 'off the level with nothing shared: not used');
+  // Through the display: repaints redo it from the published bundle.
+  Object.assign(live, { quotesData: { q: { X: {} } }, document: { hidden: false } });
+  live.__rows = rows(0); vm.runInContext("liveBars.set('X', { at: 1, bars: __rows })", live);
+  price = null;
+  let d15 = live.reelDisplayBundle(pub15, 'X', '15m');
+  assert.equal(d15.t.at(-1), '2026-12-22 10:15');
+  assert.equal(d15._base, pub15);
+  assert.equal(live.reelDisplayBundle(d15, 'X', '15m').t.length, d15.t.length, 'a repaint adds nothing twice');
+  assert.equal(live.reelDisplayBundle(pub15, 'X', '3H').t.at(-1), '2026-12-22 09:45', 'other timeframes are unchanged');
+
   const host = { innerHTML: 'old candles', _reelItem: { instrument_name: 'BTC' } };
   const item = { instrument_name: 'BTC', price: 123 };
   const bundle = { c: [100, 123] };

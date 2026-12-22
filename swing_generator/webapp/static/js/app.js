@@ -356,8 +356,6 @@
         // 5m became 15m (2026-09-25). A drawing is anchored in (date, price),
         // so one made on the 5m chart sits in the same place on 15m.
         if (per['5m'] && !per['15m']) per['15m'] = per['5m'].map(c => ({ ...c }));
-        // And 15m became 30m (2026-09-29), the same way.
-        if (per['15m'] && !per['30m']) per['30m'] = per['15m'].map(c => ({ ...c }));
         if (Object.keys(per).length) out[name] = per;
       }
     }
@@ -1174,7 +1172,7 @@
   // A bar count as the reader's unit: days on Daily, TRADING time intraday
   // ("30m", "3h") — a 30m run of 4 bars is two hours, not four days.
   function barsLabel(n) {
-    const per = { '1H': 60, '2H': 120, '3H': 180 }[timeframe];
+    const per = { '15m': 15, '1H': 60, '2H': 120, '3H': 180 }[timeframe];
     if (timeframe === 'M') return `${n}mo`;
     if (timeframe === 'Y') return `${n}y`;
     if (!per) return `${n}d`;
@@ -1382,7 +1380,7 @@
   // Where an instrument's Buy / Sell markers are: one entry per timeframe.
   // A timeframe the app no longer charts (4H, 30m) still counts, and is named
   // as an old chart: a marker there cannot be reached from any chart.
-  const WL_TF_NAME = { '1H': '1H', '2H': '2H', '3H': '3H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
+  const WL_TF_NAME = { '15m': '15m', '1H': '1H', '2H': '2H', '3H': '3H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
   function wlTradeMarks(name) {
     const live = new Set(tabTfs('charts'));
     const out = [];
@@ -1710,6 +1708,7 @@
   // print's age is shown honestly: futures run 10 min behind, European
   // exchanges 15; a market with no print for an hour reads "closed".
   const WL_LIVE_URL = 'https://swingpulse-cron.xabilon18.workers.dev/live';
+  const WL_BARS_URL = 'https://swingpulse-cron.xabilon18.workers.dev/bars';   // 15m bars, reelFillLiveBars
   let wlLiveAt = 0, wlLiveUnavailable = false;
   // The Charts tab polls the same feed for the charts in view, so the price
   // beside each chart's name stays current (2026-11-23, chartPaintLive).
@@ -6644,7 +6643,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -6782,7 +6781,7 @@
   // drawings controlled per time frame"): bars, ribbon and drawings each get an
   // opacity, applied through CSS custom properties so a slider moves without a
   // repaint. Device-only, like saved views.
-  const OV_TF_MS = { '1H': 36e5, '2H': 2 * 36e5, '3H': 3 * 36e5, 'D': 864e5,
+  const OV_TF_MS = { '15m': 9e5, '1H': 36e5, '2H': 2 * 36e5, '3H': 3 * 36e5, 'D': 864e5,
                      'M': 31 * 864e5, 'Y': 366 * 864e5 };
   const OV_PARTS = [['bars', 'Bars'], ['ma', 'MAs'], ['draw', 'Drawings']];
   // Grid contrast (user, 2026-09-26: "remember i need to be able to contrast the
@@ -6819,13 +6818,6 @@
           o.v = 2;
           try { localStorage.setItem(sk('sp-overlay'), JSON.stringify(o)); } catch (_) {}
         }
-        // 15m became 30m (2026-09-29): its fades, shading and overlay
-        // switches carry over, once.
-        let moved = false;
-        ['layers', 'shade', 'rib', 'htf', 'maW'].forEach(k => {
-          if (o[k] && o[k]['15m'] != null && o[k]['30m'] == null) { o[k]['30m'] = JSON.parse(JSON.stringify(o[k]['15m'])); moved = true; }
-        });
-        if (moved) try { localStorage.setItem(sk('sp-overlay'), JSON.stringify(o)); } catch (_) {}
         return o;
       }
     } catch (_) {}
@@ -6906,7 +6898,7 @@
     if (!OV_MA_WIDTHS.some(([v]) => v === g.w)) g.w = 0.6;
     return g;
   }
-  const OV_PROJ_DIV = { '1H': 'month', '2H': 'month', '3H': 'month', 'D': 'year' };
+  const OV_PROJ_DIV = { '15m': 'week', '1H': 'month', '2H': 'month', '3H': 'month', 'D': 'year' };
   // The instant the NEXT division after the one holding `t` ends (UTC).
   function ovProjEnd(t) {
     const d = new Date(t), Y = d.getUTCFullYear(), M = d.getUTCMonth();
@@ -8308,6 +8300,12 @@
       // The 15m/30m/2H views that shared this branch went with those timeframes.
       if (!bundle._defBars) bundle._defBars = reelBarsInSpan(bundle, 2, 0);
       return bundle._defBars;
+    }
+    if (timeframe === '15m') {
+      // The last ten days on a market with sessions, 520 bars (5 to 6 days) on
+      // a round-the-clock one, so the day grid's quarters have room.
+      const { starts } = window.SwingPulseModules.gridGeometry.dayBlocks(reelBarTimes(bundle), false);
+      return Math.min(n, REEL_DEFAULT_WINDOW_BARS, n - (starts.length > 10 ? starts[starts.length - 10].i : 0));
     }
     return Math.min(n, REEL_DEFAULT_WINDOW_BARS);
   }
@@ -9805,25 +9803,28 @@
   // whatever its chips switched off elsewhere. Waits (no key) while 3H is not
   // shown or takes no Yearly split.
   const LADDER_Y_3H_KEY = 'sp-ladder-yearly-3h-2026-12-16';
-  function ladderYearly3hOnce() {
-    try { if (localStorage.getItem(sk(LADDER_Y_3H_KEY))) return 0; } catch (_) { return 0; }
+  function ladderYearlyAddTfOnce(tf, key) {
+    try { if (localStorage.getItem(sk(key))) return 0; } catch (_) { return 0; }
     const order = tabTfs('charts');
-    if (!order.includes('3H') || !(LADDER_HOME_SUB.Y['3H'] || []).length) return 0;
+    if (!order.includes(tf) || !(LADDER_HOME_SUB.Y[tf] || []).length) return 0;
     let n = 0;
     for (const name of Object.keys(instChannels)) {
       for (const list of Object.values(instChannels[name] || {})) {
         if (!Array.isArray(list)) continue;
         for (const d of list) {
-          if (!d || d.kind !== 'ladder' || ladderHome(d) !== 'Y' || !d.link || !Array.isArray(d.tfs) || d.tfs.includes('3H')) continue;
-          d.tfs = order.filter(t => t === '3H' || d.tfs.includes(t)); n++;
+          if (!d || d.kind !== 'ladder' || ladderHome(d) !== 'Y' || !d.link || !Array.isArray(d.tfs) || d.tfs.includes(tf)) continue;
+          d.tfs = order.filter(t => t === tf || d.tfs.includes(t)); n++;
         }
       }
     }
     if (n) channelSave();
-    try { localStorage.setItem(sk(LADDER_Y_3H_KEY), String(Date.now())); } catch (_) {}
+    try { localStorage.setItem(sk(key), String(Date.now())); } catch (_) {}
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
+  const ladderYearly3hOnce = () => ladderYearlyAddTfOnce('3H', LADDER_Y_3H_KEY);
+  // The same for 15m (added 2026-12-22).
+  const ladderYearly15mOnce = () => ladderYearlyAddTfOnce('15m', 'sp-ladder-yearly-15m-2026-12-22');
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
@@ -11474,9 +11475,11 @@
   // "Make yearly time grid 10 and 20 only"; 40/50/80/100 from 2026-11-23
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
   // 40, 80 and 160 years added on Yearly only (user, 2026-11-29).
-  const ONLY_GRID_CODES = { Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
+  // 15m: a day, a week or a month (user, 2026-12-22); two months of bars hold
+  // nothing longer. Day and week are 15m's alone (gridOffered).
+  const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
-    : (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
+    : !['DY', 'WK'].includes(code) && (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
   const GRID_SCOPE_LABELS = { stocks: 'Stocks', indices: 'Indices', energy: 'Energy', commodities: 'Commodities',
     crypto: 'Crypto', currency: 'Currencies', other: 'Other markets',
@@ -11534,6 +11537,8 @@
       + GRID_DIVISIONS.filter(d => gridOffered(d.code, timeframe)).map(d => {
         const what = d.code === 'T' ? 'one equal part per four-year administration term'
           : d.code === 'T2' ? 'two equal parts per administration term, two years each'
+          : d.code === 'DY' ? 'one block per day, from midnight SAST'
+          : d.code === 'WK' ? 'one block per week, from Monday'
           : d.code === 'M9' ? 'one equal part per nine months, counted from January 2000'
           : /^Y\d+$/.test(d.code) ? `one equal part per ${d.code.slice(1)} years`
           : `${d.parts} equal ${d.parts === 1 ? 'part' : 'parts'} per year`;
@@ -11576,6 +11581,7 @@
     return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, slots, getDivision: code => {
       const d = reelGridDivision(code, scope);
       if (['Q', 'H', 'Y', 'M9'].includes(d.code) && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
+      if (d.split) return { ...d, parted: chartPreferences.split(code, scope) };
       // Term fourths: Daily only (user, 2026-11-04).
       if (d.code === 'T' && code === 'D' && chartPreferences.fourths(code, scope)) return { ...d, fourths: true };
       return d;
@@ -11711,7 +11717,7 @@
   // 2026-12-12: "keep the 2h active bar updated"), and still does as a chart
   // only (2026-12-16). 3H's too (user, 2026-12-16, asked: "Yes, follow live").
   // Named, not SIGNAL_TF: moving the signals must not stop a chart following.
-  const LIVE_CHART_TFS = new Set(['1H', '2H', '3H', 'D', 'M', 'Y']);
+  const LIVE_CHART_TFS = new Set(['15m', '1H', '2H', '3H', 'D', 'M', 'Y']);
   // Redraw the charts in view after a live price (chartPaintLive). Not one a
   // finger or the mouse is on: a pan or a drag is not cut short by a
   // repaint; it is redrawn on the next poll.
@@ -11731,9 +11737,9 @@
   // redone from `_base` each time, with the newest price; anything else is
   // returned as it is, so a repaint never appends twice.
   function reelDisplayBundle(bundle, name, tf) {
-    const base = bundle._base || bundle;
+    const pub = bundle._base || bundle, base = reelFillLiveBars(pub, name, tf);
     const liveForming = !!reelFormingWindow(base.forming), liveLast = !base.forming && LIVE_LAST_BAR_TFS.has(tf);
-    if (bundle._base && !liveForming && !liveLast) return bundle;
+    if (bundle._base && base === pub && !liveForming && !liveLast) return bundle;
     if (liveLast) {
       // Daily: today's bar follows the price; once the UTC day has turned and
       // the data run has not yet added the new day, the new day's bar starts
@@ -11749,7 +11755,7 @@
     }
     const f = src.forming, n = src.t.length;
     if (!f || !n || f.t <= src.t[n - 1] || !['o', 'h', 'l', 'c'].every(k => Number.isFinite(f[k]))) return bundle;
-    let out = reelCopyForAppend(src, { _base: base });
+    let out = reelCopyForAppend(src, { _base: pub });
     for (const key of ['t', 'o', 'h', 'l', 'c']) out[key] = [...src[key], f[key]];
     out.mi = [...(src.mi || src.m[0].map((_, j) => Math.min(j * (src.ms || 1), n - 1))), n];
     out.m = src.m.map((series, i) => [...series, f.m?.[i] ?? series[series.length - 1]]);
@@ -11762,9 +11768,106 @@
     else if (liveForming && !f.live) {
       const w = reelFormingWindow(f);
       const next = w && reelLiveNextBar(out, name, w[1] - w[0], w[1]);
-      if (next) out = { ...next, _base: base };
+      if (next) out = { ...next, _base: pub };
     }
     return out;
+  }
+
+  // LIVE BARS ON 15m (user, 2026-12-22: the chart must not wait for the hourly
+  // run). The run lands about half an hour into the hour, and one forming bar
+  // plus one bar from the live price cover 30 minutes, so a 15m chart would
+  // stand still for most of the hour. While one is on screen the finished
+  // 15-minute bars since the run come from the cron Worker's /bars (the
+  // symbol /live prices, `y`) and are added after the published ones, their
+  // MA points worked out as usual; the newest is the forming bar, which the
+  // live price then moves. Display only: the published bundle is not changed
+  // and the next run's bars replace these.
+  // Level: /bars is the raw feed (a future, or a cash index where the chart is
+  // Capital.com's), so it is moved by the median gap to the published closes
+  // the two share, else by the quote's own basis `b`. A Capital.com index with
+  // no shared bar, or a hole between the two, is left as published.
+  const LIVE_BARS_TFS = { '15m': 9e5 };
+  const liveBars = new Map();      // name -> { at, bars: [[unix s, o, h, l, c], ...] }
+  const liveFilled = new WeakMap();   // published bundle -> { got, out }
+  function reelFillLiveBars(pub, name, tf) {
+    const len = LIVE_BARS_TFS[tf];
+    if (!len || !name) return pub;
+    liveBarsWant(name);
+    const got = liveBars.get(name), n = pub.t.length;
+    if (!got || !got.bars.length || !n) return pub;
+    const kept = liveFilled.get(pub);
+    if (kept && kept.got === got) return kept.out;
+    const out = reelWithLiveBars(pub, got.bars, len, quotesData && quotesData.q && quotesData.q[name] || {});
+    liveFilled.set(pub, { got, out });
+    return out;
+  }
+  function reelWithLiveBars(pub, bars, len, q) {
+    const n = pub.t.length, lastT = freshness.timestamp(pub.t[n - 1]), c0 = pub.c[n - 1];
+    const fresh = bars.filter(b => b[0] * 1000 > lastT);
+    if (!fresh.length) return pub;
+    const formT = pub.forming ? freshness.timestamp(pub.forming.t) : null;
+    if (formT != null && fresh[fresh.length - 1][0] * 1000 < formT) return pub;
+    const closeAt = new Map(bars.map(b => [b[0] * 1000, b[4]])), gaps = [];
+    for (let i = n - 1; i >= 0 && i >= n - 120; i--) {
+      const c = closeAt.get(freshness.timestamp(pub.t[i]));
+      if (c != null) gaps.push(c - pub.c[i]);
+    }
+    let shift = q.b || 0;
+    if (gaps.length >= 3) { gaps.sort((a, b) => a - b); shift = gaps[gaps.length >> 1]; }
+    else if (q.oh) return pub;
+    if (q.oh && fresh[0][0] * 1000 - lastT > len) return pub;
+    if (Math.abs(shift) < Math.abs(c0) * 1e-5) shift = 0;
+    if (fresh.some(b => !b.every(Number.isFinite)) || Math.abs((fresh[0][1] - shift) / c0 - 1) > LIVE_FORMING_BAND) return pub;
+    const out = reelCopyForAppend(pub);
+    for (const k of ['t', 'o', 'h', 'l', 'c']) out[k] = [...pub[k]];
+    out.mi = [...(pub.mi || (pub.m[0] || []).map((_, j) => Math.min(j * (pub.ms || 1), n - 1)))];
+    out.m = pub.m.map(series => [...series]);
+    const maAt = (i, close) => {      // MA i with `close` as the next bar
+      const per = (pub.p || [])[i], k = out.c.length, s = out.m[i];
+      return per && k >= per - 1 ? (out.c.slice(k - (per - 1)).reduce((a, x) => a + x, 0) + close) / per : s[s.length - 1];
+    };
+    fresh.forEach((b, j) => {
+      const t = reelBarLabel(b[0] * 1000, false), [o, h, l, c] = b.slice(1).map(v => v - shift);
+      const m = out.m.map((_, i) => maAt(i, c));
+      if (j === fresh.length - 1) {
+        out.forming = { t, closes_at: new Date(b[0] * 1000 + len).toISOString(), o, h, l, c, m };
+        return;
+      }
+      out.mi.push(out.t.length);
+      out.t.push(t); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c);
+      m.forEach((v, i) => out.m[i].push(v));
+    });
+    return out;
+  }
+  // Ask for a chart's bars, at most once a minute each; charts drawn together
+  // go in one request. Failure keeps the published chart, and the next live
+  // poll asks again.
+  const LIVE_BARS_EVERY = 55000;
+  const liveBarsAsked = new Map(), liveBarsQueue = new Set();
+  let liveBarsT = 0;
+  function liveBarsWant(name) {
+    const q = quotesData && quotesData.q && quotesData.q[name];
+    if (!q || !q.y || document.hidden || Date.now() - (liveBarsAsked.get(name) || 0) < LIVE_BARS_EVERY) return;
+    liveBarsAsked.set(name, Date.now());
+    liveBarsQueue.add(name);
+    if (!liveBarsT) liveBarsT = setTimeout(liveBarsFetch, 150);
+  }
+  async function liveBarsFetch() {
+    const names = [...liveBarsQueue];
+    liveBarsT = 0; liveBarsQueue.clear();
+    const symOf = n => ((quotesData && quotesData.q[n]) || {}).y;
+    for (let i = 0; i < names.length; i += 20) {
+      const part = names.slice(i, i + 20);
+      try {
+        const syms = [...new Set(part.map(symOf).filter(Boolean))];
+        const res = await fetch(WL_BARS_URL + '?s=' + syms.map(encodeURIComponent).join(','), { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+        if (!res.ok) continue;
+        const got = await res.json(), at = Date.now();
+        const news = part.filter(n => Array.isArray(got[symOf(n)]) && got[symOf(n)].length);
+        news.forEach(n => liveBars.set(n, { at, bars: got[symOf(n)] }));
+        if (news.length) reelRepaintLiveForming(news);
+      } catch (_) { /* as published until the next poll */ }
+    }
   }
 
   // A copy of a bundle that is about to get one more bar: without the caches
@@ -11810,7 +11913,7 @@
     if (p == null) return null;
     const dayAgo = reelBarLabel(start - 864e5, daily);
     let traded = false;
-    for (let i = n - 1; i >= Math.max(0, n - 40) && !traded; i--) traded = src.t[i] === dayAgo;
+    for (let i = n - 1; i >= Math.max(0, n - Math.max(40, Math.ceil(864e5 / len) + 4)) && !traded; i--) traded = src.t[i] === dayAgo;
     if (!traded) return null;
     const t = reelBarLabel(start, daily), key = name + '|' + t, seen = reelLiveSeen.get(key) || { h: c0, l: c0 };
     seen.h = Math.max(seen.h, p); seen.l = Math.min(seen.l, p);
@@ -12164,10 +12267,13 @@
       const div = tg.filter(t => !t.fixedOnly && t.ord != null);
       const gap = div.length > 1 ? Math.abs(xOf(div[1].fi) - xOf(div[0].fi)) : Infinity;
       const MIN_GRID_GAP = 16;
+      // A day's or week's parts go when they would stand closer than this.
+      const pl = tg.filter(t => t.partLine);
+      if (pl.length > 1 && Math.abs(xOf(pl[1].fi) - xOf(pl[0].fi)) < 12) tg = tg.filter(t => !t.partLine);
       if (gap > 0 && gap < MIN_GRID_GAP) {
         let k = 2;
         while (gap * k < MIN_GRID_GAP) k *= 2;
-        tg = tg.filter(t => t.fixedOnly ? !(t.third || t.fourth) : (t.ord == null || ((t.ord % k) + k) % k === 0))
+        tg = tg.filter(t => t.fixedOnly ? !(t.third || t.fourth || t.partLine) : (t.ord == null || ((t.ord % k) + k) % k === 0))
           .map(t => (t.fixedOnly || t.ord == null) ? t : { ...t, par: ((Math.round(t.ord / k) % 2) + 2) % 2 });
       }
     }
@@ -12217,6 +12323,7 @@
                  : t.annual ? 'reel-tgrid reel-tgrid-year'
                  : t.quarter ? 'reel-tgrid reel-tgrid-quarter'
                  : t.month ? 'reel-tgrid reel-tgrid-month'
+                 : t.partLine ? 'reel-tgrid reel-tgrid-part'
                  : 'reel-tgrid';
       const label = (!near && room && !!t.label);
       let text = t.label;
@@ -12440,8 +12547,13 @@
     const fourths = timeframe !== 'D' || reelGridDivision(timeframe, scope).code !== 'T' ? ''
       : `<button class="reel-tool reel-grid-switch${fourthsOn ? ' on' : ''}" data-act="time-grid-fourths" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${fourthsOn}">
         <span>Split each term into 4<em>three light lines per term, one a year</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+    // Day into 4, week into 5 (user, 2026-12-22): on unless switched off.
+    const div = reelGridDivision(timeframe, scope), partedOn = chartPreferences.split(timeframe, scope);
+    const parted = !div.split ? ''
+      : `<button class="reel-tool reel-grid-switch${partedOn ? ' on' : ''}" data-act="time-grid-split" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${partedOn}">
+        <span>Split each ${div.name.toLowerCase()} into ${div.split}<em>${div.split - 1} light lines, equal parts</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     let h = `${reelTimeGridSwitch(name)}
-      ${thirds}${fourths}
+      ${thirds}${fourths}${parted}
       ${reelRangeSwitch()}
       <div class="reel-grid-sep"></div>
       <button class="reel-tool reel-grid-switch${on ? ' on' : ''}" data-act="grid-set" data-part="on" role="menuitemcheckbox" aria-checked="${on}">
@@ -14194,7 +14306,7 @@
     const d = new Date(t);
     if (tf === 'Y') return String(d.getUTCFullYear());
     if (tf === 'M') return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-    if (tf === '1H' || tf === '2H' || tf === '3H') {
+    if (tf === '15m' || tf === '1H' || tf === '2H' || tf === '3H') {
       const z = { timeZone: 'Africa/Johannesburg' };
       return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', ...z })
         + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, ...z }) + ' SAST';
@@ -15244,10 +15356,12 @@
       if (btn.dataset.act === 'tf-menu') { reelTfMenuToggle(btn); return true; }
       if (btn.dataset.act === 'tf-set')  { reelTfMenuClose(); reelSwitchTf(name, btn.dataset.tf); return true; }
       if (btn.dataset.act === 'grid-menu') { reelGridMenuToggle(btn); return true; }
-      if (btn.dataset.act === 'time-grid-set' || btn.dataset.act === 'time-grid-thirds' || btn.dataset.act === 'time-grid-fourths') {
+      if (btn.dataset.act === 'time-grid-set' || btn.dataset.act === 'time-grid-thirds' || btn.dataset.act === 'time-grid-fourths' || btn.dataset.act === 'time-grid-split') {
         const scope = btn.dataset.gridScope || 'other';
         const ok = btn.dataset.act === 'time-grid-set'
           ? reelSetGridDivision(timeframe, btn.dataset.division, scope)
+          : btn.dataset.act === 'time-grid-split'
+            ? !!TF_BY_CODE[timeframe] && chartPreferences.setPartSplit(timeframe, !chartPreferences.split(timeframe, scope), scope)
           : btn.dataset.act === 'time-grid-fourths'
             ? timeframe === 'D' && chartPreferences.setFourths(timeframe, !chartPreferences.fourths(timeframe, scope), scope)
             : !!TF_BY_CODE[timeframe] && chartPreferences.setThirds(timeframe, !chartPreferences.thirds(timeframe, scope), scope);

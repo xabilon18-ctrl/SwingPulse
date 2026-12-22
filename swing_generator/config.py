@@ -502,10 +502,16 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h3_', 'h4_'}
 # Watchlist strip's Week row only (activity/W.json), and the Weekly MA lines
 # on other charts come from the Daily bundle's `w` block.
 #
-# A timeframe whose builder or signal code no longer exists (5m, 10m, 15m,
+# A timeframe whose builder or signal code no longer exists (5m, 10m,
 # 30m, 2H, 4H, 12H, 3D, W were deleted) cannot be switched back on here alone:
 # restore its code from git history first. History: CHANGE_NOTES.md.
 TIMEFRAME_TABLE = (
+    # 15m (user, 2026-12-22, asked by name; chart only, "no signals"): built
+    # each hourly run from the 5m download in 15-minute bars
+    # (chart_feed.build_15m). Between runs the app adds the finished bars
+    # itself from the cron Worker's /bars (app.js reelFillLiveBars).
+    {'code': '15m', 'prefix': '', 'label': '15m', 'name': '15-min', 'bar': '15-minute bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_15m', 'enabled': True},
     # 1H HIDDEN (user, 2026-12-12: "hide 1h on the app ... the signals move to
     # 2h"; asked, "Keep hidden"): its h1_ signal columns and its chart are
     # still computed every run, so bringing it back is this one switch.

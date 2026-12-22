@@ -98,7 +98,7 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   await p.locator('#chartFull .reel-toolbar [data-kind="ladder"]').click();
   got = await stored();
   const fresh = (got.Y || []).filter(d => d && d.kind === 'ladder' && d.made);
-  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['3H', 'D', 'M', 'Y'].join(),
+  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['15m', '3H', 'D', 'M', 'Y'].join(),
     'a new Yearly ladder is home Y on Yearly, Monthly, Daily, 3H and 2H: ' + JSON.stringify(fresh));
   assert.ok((got.D || []).some(d => d && d.link === fresh[0].link), 'its copy is on Daily');
   assert.deepEqual(errors, []);

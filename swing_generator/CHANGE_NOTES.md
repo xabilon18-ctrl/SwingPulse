@@ -7,6 +7,36 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (12:30 SAST) 15m CHART BACK, WITH LIVE BARS BETWEEN RUNS; DAY AND WEEK TIME GRIDS. app.js v761, grid-geometry.js v27,
+chart-preferences.js v22, style.css v514. User: "how big
+of a job is it to add a 15-minute time frame"; asked, a chart with live candles between updates and no signals: "Okay".
+- `config.TIMEFRAME_TABLE` has a 15m row, first in the list: `signals: False` (no columns, alerts, trend read, ledger
+  or backtest), built every hourly run by `chart_feed.build_15m`: `load_5m` in quarter-hour bars (`main._frame_15m`),
+  no extra download, exact 50/250/500, `CARRY_MONTHS_15M` (2), capped at 6,000 bars, with a forming bar
+  (`_forming_bar`, split out of `_attach_forming`). Own-feed instruments get load_1h's level fixes. Off
+  `publish.RETIRED_CHART_TFS`.
+- LIVE BARS: the run lands ~30-40 minutes into the hour, and a forming bar plus one bar from the live price cover only
+  30 minutes, so the chart would stand still for ~45 minutes of every hour. The cron Worker's new `GET /bars?s=...`
+  returns the last 24 hours in 15-minute bars (Yahoo 5m bucketed, Binance, Coinbase; 20 symbols a call). `app.js
+  reelFillLiveBars` asks for the charts on screen once a minute and adds the bars newer than the published ones, with
+  their MA points; the newest is the forming bar, which the live price moves. Display only.
+- Level: moved by the median gap to the published closes both share (a future above cash, a Capital.com index against
+  Yahoo's cash index), else by quotes.json `b`. Capital.com indices are filled only while their cash index prints and
+  only with no hole; CHINA50 and SING25 have no Yahoo symbol (`y`), so theirs move with each hourly run.
+- `reelLiveNextBar` looks back a whole day of bars for "traded this period yesterday" (40 bars is 10 hours on 15m).
+- DAY AND WEEK GRIDS, 15m only (user, same day: "one block is daily ... divide it into four ... also have a weekly,
+  where we divide by five", then "divide by five. Yeah. So with crypto, of course, you can go that route"). `DY` (the
+  15m default) and `WK` in chart-preferences `choices`; 15m offers Day, Week and Month. `gridGeometry.dayWeekGrid`:
+  real boundaries, SAST days and weeks from Monday, not the year's equal parts; 4 and 5 light lines' worth of equal
+  parts of each block's OWN bars (a seven-day crypto week is in five too, 1.4 days each), on unless switched off
+  (`split: false`, synced: saved-work-store). "Shade every other gap" alternates the blocks. 15m opens on ten days of a
+  session market, 520 bars of a round-the-clock one.
+- Removed: the 2026-09-29 migrations that copied 15m drawings and overlay settings onto 30m on every load; with 15m
+  back they would have written each new 15m drawing to the retired 30m (app_smoke caught it).
+- Ladders: 15m takes the hourly Yearly split by the existing rule, and saved Yearly ladders are switched on for it once
+  per device (`ladderYearlyAddTfOnce`, shared with 3H). No split changed. Tests: fifteen_minute_checks.cjs (browser),
+  chart_refresh_test, live_worker_test, four_hour_test.
+
 2026-12-22 (04:40 SAST) SING25 GETS ITS QUOTE AND DAILY CHART; ONE CACHE-FILE NAME RULE. After #397 went live, SING25
 had signals but no quote (quotes.json 886 of 887) and no Daily chart. `chart_feed._cache_name` kept its own copy of
 the file-name rule, without ':' -> '_C_', so it looked for 'CAPITAL:SG25.parquet' while data_fetcher wrote

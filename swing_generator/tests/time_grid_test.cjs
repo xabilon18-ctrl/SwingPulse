@@ -14,7 +14,7 @@ const context = () => {
     modules, window: { SwingPulseModules: modules },
     chartPreferences: preferences.create({ storage: disk, key: () => 'test-chart-preferences' }),
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
-    TF_BY_CODE: { '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
+    TF_BY_CODE: { '15m': {}, '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
     tfMeta: () => ({ label: '1H' }),
     assetClassOf: item => item.asset_class,
     ladderIsCurrency: name => name === 'USDX' || name === 'EUR_IDX',
@@ -419,3 +419,53 @@ console.log('PASS: term fourths switch');
 }
 console.log('PASS: nine-month grid from January 2000 with its thirds switch');
 console.log('PASS: equal M/Q/H/Y, removed W, permanent equal 1H years and Daily admins, equal Weekly/Monthly terms, half terms, Weekly 10Y and Monthly 10Y/20Y, saved choices and shading');
+
+// Day and week grids on 15m (user, 2026-12-22): a day in four, a week in five.
+{
+  const q = context();
+  q.timeframe = '15m';
+  assert.equal(q.reelGridDivision('15m').code, 'DY', '15m opens on the day grid');
+  const html = q.reelTimeGridSwitchHtml();
+  assert.deepEqual([...html.matchAll(/data-division="(\w+)"/g)].map(m => m[1]), ['DY', 'WK', 'M']);
+  for (const tf of ['3H', 'D', 'Y']) { q.timeframe = tf; assert.doesNotMatch(q.reelTimeGridSwitchHtml(), /data-division="(DY|WK)"/); }
+  q.timeframe = '15m';
+  const feed = (day0, days, bars, startMin, open) => {
+    const t = [];
+    for (let d = 0; d < days; d++) {
+      const ms = day0 + d * 864e5;
+      if (open(new Date(ms).getUTCDay(), d)) for (let i = 0; i < bars; i++) t.push(new Date(ms + (startMin + i * 15) * 6e4).toISOString());
+    }
+    return { t };
+  };
+  // A US stock: 26 bars from 14:30 UTC, weekdays, one holiday (Thu 10 Dec), today half done.
+  const us = feed(Date.UTC(2026, 10, 30), 23, 26, 870, (w, d) => w > 0 && w < 6 && d !== 10);
+  us.t.length -= 13;
+  const g = q.reelTimeGrid(us, '15m', null, us.t.length + 60);
+  const main = g.filter(l => !l.fixedOnly), parts = g.filter(l => l.partLine);
+  main.filter(l => l.fi >= 0 && l.fi < us.t.length).forEach(l => assert.equal(us.t[l.fi].slice(11, 16), '14:30', 'a day starts on its first bar'));
+  main.slice(1).forEach((l, i) => { assert.equal(l.fi - main[i].fi, 26); assert.notEqual(l.par, main[i].par, 'shading alternates, the holiday included'); });
+  main.slice(0, -1).forEach(l => assert.deepEqual(parts.filter(p => p.fi > l.fi && p.fi < l.fi + 26).map(p => (p.fi - l.fi) / 26), [0.25, 0.5, 0.75]));
+  assert.ok(main.some(l => l.future) && !main.some(l => /Sat|Sun/.test(l.label)), 'days ahead, no weekend: ' + main.map(l => l.label));
+  assert.ok(main.some(l => l.label === 'Tue 22 Dec'), main.map(l => l.label).join());
+  // Panning moves nothing.
+  const pan = q.reelTimeGrid({ t: us.t.slice(100, 200), _src: us, _from: 100 }, '15m', null, 100).filter(l => !l.fixedOnly);
+  pan.filter(l => l.fi >= -100).forEach(l => assert.ok(main.some(m => m.fi === l.fi + 100 && m.par === l.par && m.label === l.label)));
+  // Week in five: on a five-day market the parts are the days.
+  assert.equal(q.reelSetGridDivision('15m', 'WK'), true);
+  const full = feed(Date.UTC(2026, 10, 30), 19, 26, 870, w => w > 0 && w < 6);
+  const wk = q.reelTimeGrid(full, '15m', null, full.t.length), wm = wk.filter(l => !l.fixedOnly);
+  assert.deepEqual(wm.slice(0, 3).map(l => [l.fi, l.label]), [[0, '30 Nov'], [130, '7 Dec'], [260, '14 Dec']]);
+  assert.deepEqual(wk.filter(l => l.partLine).slice(0, 4).map(l => l.fi), [26, 52, 78, 104]);
+  // Crypto: SAST midnight (22:00 UTC), seven days, in five equal parts.
+  const btc = feed(Date.UTC(2026, 11, 1), 21, 96, 0, () => true), cw = q.reelTimeGrid(btc, '15m', null, btc.t.length);
+  const cm = cw.filter(l => !l.fixedOnly && l.fi > 0 && l.fi < btc.t.length);
+  assert.equal(btc.t[cm[0].fi], '2026-12-06T22:00:00.000Z', 'Monday 00:00 SAST');
+  assert.equal(cw.filter(l => l.partLine && l.fi > cm[0].fi && l.fi < cm[1].fi).length, 4);
+  // The split switch: off is remembered, across a grid change and a clean.
+  assert.equal(q.chartPreferences.setPartSplit('15m', false, 'other'), true);
+  assert.equal(q.reelTimeGrid(full, '15m').some(l => l.partLine), false);
+  q.reelSetGridDivision('15m', 'DY');
+  assert.equal(context().chartPreferences.split('15m'), false);
+  assert.equal(preferences.clean(q.chartPreferences.snapshot()).grids['15m'].split, false);
+}
+console.log('PASS: 15m day grid in four and week grid in five, SAST, shading alternating');

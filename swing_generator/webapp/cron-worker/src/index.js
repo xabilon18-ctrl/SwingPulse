@@ -157,6 +157,68 @@ async function livePrices(url) {
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS } });
 }
 
+/**
+ * GET /bars?s=SYM,SYM,...  → {"SYM": [[unixSeconds, open, high, low, close], ...], ...}
+ *
+ * The last 24 hours in 15-minute bars, oldest first, for the 15m chart on
+ * screen (2026-12-22): the hourly run is up to ~75 minutes behind, and the app
+ * adds the bars since (app.js reelFillLiveBars). The newest bar may still be
+ * forming. Yahoo's 5m bars in 15-minute buckets, as the run builds them;
+ * Binance and Coinbase pairs from their exchange. One upstream request a
+ * symbol, so at most BARS_MAX (the free plan allows 50 subrequests). A symbol
+ * that fails is left out; the app keeps its published chart.
+ */
+const BARS_MAX = 20, BAR_S = 900, BARS_BACK_S = 86400;
+
+async function yahooBars(sym, now) {
+  const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym)
+    + `?interval=5m&period1=${now - now % BAR_S - BARS_BACK_S}&period2=${now + 300}&includePrePost=false`,
+    { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!r.ok) return null;
+  const res = (await r.json())?.chart?.result?.[0], q = res?.indicators?.quote?.[0];
+  if (!res || !q || !Array.isArray(res.timestamp)) return null;
+  let ts = res.timestamp;
+  // A session market's closing print comes as an extra row stamped at the
+  // close itself (16:00 New York): not a bar of its own.
+  const reg = res.meta?.currentTradingPeriod?.regular, last = ts[ts.length - 1];
+  if (reg && reg.end - reg.start < 80000 && last % 86400 === reg.end % 86400) ts = ts.slice(0, -1);
+  const out = [];
+  ts.forEach((t, i) => {
+    const [o, h, l, c] = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]];
+    if (![o, h, l, c].every(v => Number.isFinite(v) && v > 0)) return;
+    const at = t - t % BAR_S, b = out[out.length - 1];
+    if (b && b[0] === at) { b[2] = Math.max(b[2], h); b[3] = Math.min(b[3], l); b[4] = c; }
+    else out.push([at, o, h, l, c]);
+  });
+  return out;
+}
+async function binanceBars(pair) {
+  const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${pair}&interval=15m&limit=96`);
+  return r.ok ? (await r.json()).map(k => [k[0] / 1000, +k[1], +k[2], +k[3], +k[4]]) : null;
+}
+async function coinbaseBars(pair, now) {
+  const iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
+  const r = await fetch(COINBASE_PRODUCTS + pair.slice(0, -3) + '-' + pair.slice(-3)
+    + `/candles?granularity=${BAR_S}&start=${iso(now - BARS_BACK_S)}&end=${iso(now)}`, { headers: { 'User-Agent': 'SwingPulse/1.0' } });
+  // Coinbase: [time, low, high, open, close, volume], newest first.
+  return r.ok ? (await r.json()).map(k => [k[0], k[3], k[2], k[1], k[4]]).sort((a, b) => a[0] - b[0]) : null;
+}
+async function liveBars(url) {
+  const syms = [...new Set((url.searchParams.get('s') || '').split(',')
+    .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x)))].slice(0, BARS_MAX);
+  const now = Math.floor(Date.now() / 1000), out = {};
+  await Promise.all(syms.map(async s => {
+    try {
+      const bars = s.startsWith('BINANCE:') ? await binanceBars(s.slice(8))
+        : s.startsWith('COINBASE:') ? await coinbaseBars(s.slice(9), now)
+        : s.includes(':') ? null : await yahooBars(s, now);
+      if (bars && bars.length) out[s] = bars;
+    } catch (_) { /* leaves this symbol out */ }
+  }));
+  return new Response(JSON.stringify(out), {
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS } });
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (!env.GH_TOKEN) { console.error('GH_TOKEN secret is not set'); return; }
@@ -166,6 +228,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (url.pathname === '/live') return livePrices(url);
+    if (url.pathname === '/bars') return liveBars(url);
     return new Response('swingpulse-cron: dispatches publish.yml at :25 every hour, 24/7 including weekends\n',
                         { headers: { 'content-type': 'text/plain' } });
   },
