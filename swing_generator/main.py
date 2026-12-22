@@ -35,7 +35,7 @@ from _active_config import (
     MA_PERIODS,
     OUTPUT_COLUMNS,  # noqa: F401 -- re-exported: tests/hourly_test.py reads main.OUTPUT_COLUMNS
     SIGNAL_LOOKBACK_1H, SIGNAL_LOOKBACK_3H, SIGNAL_LOOKBACK_4H, SIGNAL_LOOKBACK_DAILY,
-    FIFTEEN_MIN_SIGNAL_CODES, FIFTEEN_MIN_SIGNAL_LIVE_HOURS, SIGNAL_LIVE_HOURS, THIRTY_MIN_RULE, ACTIVE_PROFILE,
+    FIFTEEN_MIN_SIGNAL_CODES, FIFTEEN_MIN_SIGNAL_LIVE_HOURS, SIGNAL_LIVE_HOURS, THIRTY_MIN_RULE, FIFTEEN_MIN_RULE, ACTIVE_PROFILE,
     CONTEXT_RULES, CONF_TIER_ORDER,
     H1_SESSION_NORMALIZE, H1_BARS_PER_SESSION_TARGET,
     INTRADAY_PREFIXES, TIMEFRAMES, WEEKLY_RESAMPLE_RULE, THREE_DAY_EPOCH, THREE_DAY_SIZE, FIVE_MIN_MAX_AGE_HOURS,
@@ -47,7 +47,7 @@ from instruments   import (load_instruments, instruments_by_ticker, asset_class_
                            find_stale)
 from data_fetcher  import (fetch_all, fetch_all_5m, fetch_all_1h, drop_unfinished_1h, drop_unfinished_4h,
                            drop_unfinished_5m,
-                           drop_unfinished_30m)
+                           drop_unfinished_30m, drop_unfinished_15m)
 from indicators    import add_all_indicators, price_decimals
 from key_levels    import find_key_levels, today_level_summary
 from signals       import add_signals
@@ -578,6 +578,23 @@ def _frame_30m(df_5m: pd.DataFrame) -> pd.DataFrame:
     thirty = five.resample(THIRTY_MIN_RULE).agg(agg).dropna(subset=['Close'])
     # Important Rule 10: a bucket whose last 5m bar has not printed is still open.
     return drop_unfinished_30m(thirty)
+
+
+def _frame_15m(df_5m: pd.DataFrame, *, completed_only: bool = True) -> pd.DataFrame:
+    """The 15m CHART's frame (back 2026-12-22, chart only): the 5m bars in
+    15-minute buckets, as _frame_30m. completed_only=False keeps the bucket
+    still open (chart_feed's forming candle)."""
+    if completed_only:
+        five = _frame_5m(df_5m)
+    else:
+        five = df_5m[~df_5m.index.duplicated(keep='last')].sort_index().dropna(subset=['Close'])
+    if five.empty:
+        return five
+    agg = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'}
+    if 'Volume' in five.columns:
+        agg['Volume'] = 'sum'
+    out = five.resample(FIFTEEN_MIN_RULE).agg(agg).dropna(subset=['Close'])
+    return drop_unfinished_15m(out) if completed_only else out
 
 
 def _resample_weekly(df_daily: pd.DataFrame) -> pd.DataFrame:

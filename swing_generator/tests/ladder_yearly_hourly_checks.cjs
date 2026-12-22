@@ -35,13 +35,13 @@ module.exports = async function checkLadderYearlyHourly(page) {
     localStorage.setItem('sp-channels', JSON.stringify(s));
   }, { TEST: per });
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
-  await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-all-2026-12-12') && localStorage.getItem('sp-ladder-yearly-3h-2026-12-16') && localStorage.getItem('sp-ladder-md-delete-2026-12-12'), null, { timeout: 60000 });
+  await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-all-2026-12-12') && localStorage.getItem('sp-ladder-yearly-15m-2026-12-22') && localStorage.getItem('sp-ladder-md-delete-2026-12-12'), null, { timeout: 60000 });
   const got = await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   const tfsOf = (tf, link) => ((got[tf] || []).find(d => d && d.link === link) || {}).tfs;
   for (const tf of ['1H', 'D', 'M', 'Y']) {
     // Every timeframe the app shows: 1H is hidden since 2026-12-12.
-    assert.deepEqual(tfsOf(tf, 'Lyr'), ['3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
-    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
+    assert.deepEqual(tfsOf(tf, 'Lyr'), ['15m', '3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
+    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['15m', '3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
     assert.equal(tfsOf(tf, 'Lmon'), undefined, tf + ': a Monthly ladder is not made Yearly (it is deleted)');
     assert.equal(tfsOf(tf, 'Lday'), undefined, tf + ': a Daily ladder is not made Yearly (it is deleted)');
   }

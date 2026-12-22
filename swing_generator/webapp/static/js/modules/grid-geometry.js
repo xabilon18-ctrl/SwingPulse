@@ -49,8 +49,64 @@
     return { anchor, yearBars, n };
   }
 
+  // DAY AND WEEK GRIDS (15m, user, 2026-12-22). Unlike the year's equal parts
+  // these stand on real boundaries: the first bar of each day, or of each week
+  // (from Monday), in SAST, the user's zone. SAST midnight is also when the
+  // forex week opens in northern winter, and no exchange session crosses it.
+  // `parts` light lines split each block into equal parts of ITS OWN bars, so
+  // a 26-bar stock day and a 96-bar crypto day both read in quarters. The
+  // block in progress is given the usual length (the median of the last ten
+  // finished ones), and blocks of that length carry on to the right edge.
+  const SAST = 2 * 36e5, DAY = 864e5;
+  function dayBlocks(times, week) {
+    const key = ms => { const d = Math.floor((ms + SAST) / DAY); return week ? Math.floor((d + 3) / 7) : d; };
+    const starts = [];
+    let last = null, weekend = false;
+    times.forEach((ms, i) => {
+      const k = key(ms);
+      if (k === last) return;
+      last = k; starts.push({ i, k });
+      if (!week && (k + 3) % 7 > 4) weekend = true;
+    });
+    return { starts, weekend };
+  }
+  function dayWeekGrid(src, from, times, slots, division) {
+    const week = division.code === 'WK', n = times.length;
+    const { starts, weekend } = dayBlocks(times, week);
+    if (!starts.length) return [];
+    const done = starts.slice(1, -1).map((s, j) => starts[j + 2].i - s.i).slice(-10).sort((a, b) => a - b);
+    const usual = done.length ? done[done.length >> 1] : n - starts[starts.length - 1].i;
+    // Next / previous block's key: a market that never trades at the weekend skips it.
+    const step = (k, by) => { do k += by; while (!week && !weekend && (k + 3) % 7 > 4); return k; };
+    const blocks = starts.map((s, j) => ({ at: s.i, k: s.k, len: j + 1 < starts.length ? starts[j + 1].i - s.i : Math.max(usual, n - s.i) }));
+    // The bundle can start inside a block; that first one is the usual length, ending where it ends.
+    if (blocks.length > 1 && blocks[0].len < usual) { blocks[0].at -= usual - blocks[0].len; blocks[0].len = usual; }
+    const right = from + Math.max(slots, 0) + usual;
+    for (let b = blocks[blocks.length - 1]; b.at + b.len <= Math.max(right, n) && blocks.length < 4000;) blocks.push(b = { at: b.at + b.len, k: step(b.k, 1), len: usual });
+    while (blocks[0].at > from && blocks.length < 4000) blocks.unshift({ at: blocks[0].at - usual, k: step(blocks[0].k, -1), len: usual });
+    // Shading counts blocks one after the other, from a number tied to the
+    // date of the newest one, so a holiday never puts two shaded blocks side
+    // by side and the colours stay put as the chart pans.
+    const newest = starts[starts.length - 1].k, j0 = blocks.findIndex(b => b.k === newest);
+    const base = week || weekend ? newest : Math.floor((newest + 3) / 7) * 5 + Math.min((newest + 3) % 7, 4);
+    const out = [];
+    blocks.forEach((b, j) => {
+      const d = new Date((week ? b.k * 7 - 3 : b.k) * DAY), ord = base + j - j0;
+      const label = d.toLocaleDateString('en-GB', { ...(week ? {} : { weekday: 'short' }), day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+      out.push({ fi: b.at - from, label, future: b.at > n - 1, par: ((ord % 2) + 2) % 2, ord,
+        year: d.getUTCFullYear(), part: b.k, division: division.code });
+      for (let p = 1; division.parted && p < division.split; p++) {
+        const at = b.at + b.len * p / division.split;
+        out.push({ fi: at - from, future: at > n - 1, fixedOnly: true, partLine: true, year: d.getUTCFullYear(), part: b.k });
+      }
+    });
+    return out;
+  }
+
   function timeGrid(b, tf, { barTimes, getDivision, slots = 0 }) {
     const src = b._src || b, from = b._from || 0;
+    const chosen = getDivision(tf);
+    if (chosen.code === 'DY' || chosen.code === 'WK') return dayWeekGrid(src, from, barTimes(src), slots, chosen);
     // Measure the whole bundle in fractional calendar years. A single year
     // width is used everywhere: holidays and leap years cannot change a gap.
     // Anchor January of the newest year to its bar position; division labels
@@ -61,7 +117,7 @@
     const bt = barTimes(src);
     const first = bt[0], last = bt[n - 1];
     const year = new Date(last).getUTCFullYear();
-    const division = getDivision(tf), parts = division.parts;
+    const division = chosen, parts = division.parts;
     const step = yearBars / parts;
     // A window scrolled back past the oldest bar (negative `from`, app.js
     // reelSlice) needs lines for the years before the data too.
@@ -159,7 +215,7 @@
       line[kind] = true;
       line.label = label;
     };
-    if (tf === '1H' || tf === '2H' || tf === '3H') {
+    if (tf === '15m' || tf === '1H' || tf === '2H' || tf === '3H') {
       // Bold lines one YEAR apart on 1H (and 2H, 3H) (1H was quarters until
       // 2026-11-01; user: "the bolded vertical lines should be 1 year apart").
       for (let y = firstYear; y <= year + ahead(4); y++) {
@@ -178,7 +234,7 @@
     return out;
   }
 
-  const api = Object.freeze({ yearFrame, partLabel, timeGrid });
+  const api = Object.freeze({ dayBlocks, yearFrame, partLabel, timeGrid });
   (root.SwingPulseModules ||= {}).gridGeometry = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

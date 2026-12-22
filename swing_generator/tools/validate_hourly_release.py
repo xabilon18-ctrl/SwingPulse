@@ -109,6 +109,13 @@ assert not any(k in h2 for k in ('sg', 'xm', 'context')), '2H chart carries sign
 stamps2 = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in h2['t'][-60:]]
 gaps2 = sorted((b - a).total_seconds() / 3600 for a, b in zip(stamps2, stamps2[1:]))
 assert gaps2 and gaps2[len(gaps2) // 2] >= 2 - 1e-9, f'2H bars typically under 2h apart: {gaps2[:5]}'
+# 15m (2026-12-22, chart only): most instruments of the chunk, bars on the
+# quarter hour, no signals.
+m15_chunk = read(f'chart/15m/{cid}.json')['data']
+assert len(m15_chunk) >= len(h3_chunk) * 0.8, f'15-minute chart coverage below 80% in chunk {cid}: {len(m15_chunk)} of {len(h3_chunk)}'
+m15 = m15_chunk.get(name) or next(iter(m15_chunk.values()))
+assert m15['t'] and all(t[-2:] in ('00', '15', '30', '45') for t in m15['t']), '15m chart missing or off the quarter hour'
+assert not any(k in m15 for k in ('sg', 'xm', 'context')), '15m chart carries signals; it is a chart only'
 # The hidden 1H chart is still built.
 h1 = read(f'chart/1H/{cid}.json')['data'].get(name)
 assert h1 and h1['t'] and 'context' not in h1, '1H chart missing, or still carrying signal context'

@@ -17,12 +17,15 @@
   // 2003, ...). Its thirds switch, like the quarter's, adds light lines at
   // months 3 and 6 of each block.
   // `label` is the button text.
-  const choices = [{ code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'M9', name: 'Nine months', parts: 4 / 3, label: '9M' }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
+  // DY / WK = a day and a week, 15m only (user, 2026-12-22: "one block is
+  // daily ... divide it into four ... also have a weekly, where we divide by
+  // five"). Their split is ON unless switched off (`split: false` on the row).
+  const choices = [{ code: 'DY', name: 'Day', parts: 365, label: 'Day', split: 4 }, { code: 'WK', name: 'Week', parts: 52, label: 'Week', split: 5 }, { code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'M9', name: 'Nine months', parts: 4 / 3, label: '9M' }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
   // Monthly is divided by administration term, every line equal (user,
   // 2026-10-19: "divided by administration and not by year. All must be
   // equal").
   // Yearly opens on ten-year lines (user, 2026-11-24: "10 and 20 only").
-  const defaults = { '15m': 'M', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
+  const defaults = { '15m': 'DY', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
   // Index groups (user, 2026-12-19: changing an EU index's grid or shading
   // must not touch the other indices): each reads the 'indices' choice until
   // it is set, so nothing moved on the split (fromIndices).
@@ -53,6 +56,7 @@
       // quarter by 3. Create one for daily by 4", then "Each term into 4"):
       // three light lines splitting each four-year term into its years.
       if (row.fourths === true) grids[tf].fourths = true;
+      if (row.split === false) grids[tf].split = false;
     }
     return grids;
   }
@@ -104,31 +108,35 @@
     }
     function thirds(tf, scope = 'other') { return effective(tf, scope)?.thirds === true; }
     function fourths(tf, scope = 'other') { return effective(tf, scope)?.fourths === true; }
+    function split(tf, scope = 'other') { return effective(tf, scope)?.split !== false; }
     function set(tf, code, scope = 'other') {
       if (!valid(code) || !Object.hasOwn(scopes, scope) || !/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf)) return false;
-      const rows = state[scopes[scope]], old = rows[tf], keepThirds = thirds(tf, scope), keepFourths = fourths(tf, scope);
+      const rows = state[scopes[scope]], old = rows[tf], keepThirds = thirds(tf, scope), keepFourths = fourths(tf, scope), keepSplit = split(tf, scope);
       if (old && old.division === code) return true;
       // The split switches survive a division change, so Q and T come back as they were left.
       rows[tf] = { division: code, modifiedAt: Math.max(now(), (old?.modifiedAt || 0) + 1) };
       if (keepThirds) rows[tf].thirds = true;
       if (keepFourths) rows[tf].fourths = true;
+      if (!keepSplit) rows[tf].split = false;
       save(); onChange(); return true;
     }
-    // One switch flag on a grid row: 'thirds' (Q) or 'fourths' (T).
+    // One switch flag on a grid row: 'thirds' (Q), 'fourths' (T) or 'split' (DY, WK).
     function setSplit(key, tf, on, scope = 'other') {
       if (!Object.hasOwn(scopes, scope) || !/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf)) return false;
       on = !!on;
-      const now_ = { thirds: thirds(tf, scope), fourths: fourths(tf, scope) };
+      const now_ = { thirds: thirds(tf, scope), fourths: fourths(tf, scope), split: split(tf, scope) };
       if (now_[key] === on) return true;
       const rows = state[scopes[scope]], old = rows[tf];
       rows[tf] = { division: division(tf, scope).code, modifiedAt: Math.max(now(), (old?.modifiedAt || 0) + 1) };
       const next = { ...now_, [key]: on };
       if (next.thirds) rows[tf].thirds = true;
       if (next.fourths) rows[tf].fourths = true;
+      if (!next.split) rows[tf].split = false;
       save(); onChange(); return true;
     }
     const setThirds = (tf, on, scope) => setSplit('thirds', tf, on, scope);
     const setFourths = (tf, on, scope) => setSplit('fourths', tf, on, scope);
+    const setPartSplit = (tf, on, scope) => setSplit('split', tf, on, scope);
     function mergeRemote(remote) {
       const next = merge(state, remote), changed = JSON.stringify(next) !== JSON.stringify(state);
       if (changed) { state = next; save(); }
@@ -145,7 +153,7 @@
     }
     function restore(value) { state = previewRestore(value); save(); onChange(); }
     reload();
-    return { reload, snapshot, division, thirds, fourths, set, setThirds, setFourths, mergeRemote, pending, restore, previewRestore };
+    return { reload, snapshot, division, thirds, fourths, split, set, setThirds, setFourths, setPartSplit, mergeRemote, pending, restore, previewRestore };
   }
   const api = Object.freeze({ choices, defaults, scopes, fromOther, fromIndices, clean, migrate, merge, create });
   (root.SwingPulseModules ||= {}).chartPreferences = api;

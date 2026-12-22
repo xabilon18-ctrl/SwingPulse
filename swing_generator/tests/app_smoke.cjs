@@ -668,6 +668,7 @@ let debugPage;
   if (!live) await require('./new_listing_checks.cjs')(browser);
   if (!live) await require('./grid_shade_checks.cjs')(browser);
   if (!live) await require('./live_last_bar_checks.cjs')(browser);
+  if (!live) await require('./fifteen_minute_checks.cjs')(browser);
   if (!live) await require('./dollar_index_checks.cjs')(browser);
   if (!live) await require('./back_scroll_checks.cjs')(browser);
   if (!live) await require('./resume_place_checks.cjs')(browser);
