@@ -75,6 +75,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
+| `15m` | none (chart only, 2026-12-22, user asked by name): the run's 5m download in 15-minute bars, 50/250/500, up to two months; on the open chart the bars since the last run come from the cron worker's `/bars` | — | `chart_feed.build_15m`, every hourly run |
 | `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence; **hidden in the app since 2026-12-12** (still computed: `h1_` columns, `h1_fires.json`, its chart is built) | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
 | `2H` | none (chart only again since 2026-12-16; it held the signals 2026-12-12 to 2026-12-16): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | — | `chart_feed.build_2h`, every hourly run |
 | `3H` | B1/S1, **the app's intraday signal timeframe** since 2026-12-16 (`config.SIGNAL_TF_INTRADAY`): alerts, setups, trend read, chart markers; 72-hour signal lifetime. The 1H feed in 3-hour bars counted from each session's open, 50/250/500, a live forming bar. Listed after 2H | `h3_` | `main._compute_3h_state`; chart `chart_feed.build_3h`, every hourly run |
@@ -94,12 +95,13 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   table.
 - Hourly entries are NOT added to the Daily performance ledger.
 - **Removed, and not to be brought back unless the user asks by name:**
-  5m/10m/15m/30m/4H/12H/3D charts and 30m/4H signals. 2H came back as a
+  5m/10m/30m/4H/12H/3D charts and 15m/30m/4H signals. 15m came back as a
+  chart only on 2026-12-22 (user asked by name). 2H came back as a
   chart only on 2026-12-11 (user asked by name; it had been removed on
   2026-11-02 and 2026-11-20) and took 1H's signals on 2026-12-12. 3H was
   added as a chart only on 2026-12-16 and took 2H's signals the same day
   (2H a chart only since). The 5m download
-  stays for `quotes.json` and the currency indices. Their old R2 folders are
+  stays for `quotes.json`, the currency indices and the 15m chart. Their old R2 folders are
   deleted by `publish.prune_retired_chart_folders`.
 - **Finished bars only.** No timeframe is computed on a bar whose session is
   still open: `data_fetcher.drop_unfinished_daily` / `drop_unfinished_1h`
@@ -114,9 +116,10 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   `chart/M|Y/forming.json` every hourly run from the Daily bundles, and
   `app.js reelWithFeedForming` puts them on the M/Y chunks (Yearly keeps its
   own `yearly_bundle` copy when that is newer). On screen, they all follow
-  the live price every 30s (`LIVE_CHART_TFS`: 1H, 2H, 3H, D, M, Y) (user, 2026-11-23: "price feed changes must happen
+  the live price every 30s (`LIVE_CHART_TFS`: 15m, 1H, 2H, 3H, D, M, Y) (user, 2026-11-23: "price feed changes must happen
   on open chart"; `app.js reelDisplayBundle`, `reelLiveLastBar`,
-  `LIVE_CHART_TFS`, 25% band). Do not extend this to another timeframe
+  `LIVE_CHART_TFS`, 25% band). 15m also adds whole new bars between runs
+  (`LIVE_BARS_TFS`, `reelWithLiveBars`; no signal reads them). Do not extend this to another timeframe
   without the user asking.
 
 ## Signals
@@ -138,8 +141,8 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 ## Pipeline and schedule (times UTC as in code; SAST = UTC+2)
 
 - **Hourly data run:** the Cloudflare Cron Worker (`webapp/cron-worker`,
-  crons `5 * * * *` and `35 * * * *`) dispatches `publish.yml` at :05 every
-  hour, 24/7. The :35 run is a backup that dispatches only when no run was
+  crons `25 * * * *` and `55 * * * *`) dispatches `publish.yml` at :25 every
+  hour, 24/7. The :55 run is a backup that dispatches only when no run was
   created in the last 45 minutes or the latest one finished without success.
   `publish.yml` has no cron of its own. It runs `main.py --profile ma500`
   (with `FETCH_MAX_AGE_HOURS=1`), publishes to R2, then runs `health_check.py`
