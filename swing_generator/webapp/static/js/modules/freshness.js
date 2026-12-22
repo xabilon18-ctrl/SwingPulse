@@ -72,7 +72,23 @@
   }
   // Only claim a closed session when its regular hours are known. Quote age
   // alone cannot distinguish a closed exchange from a broken price feed.
-  function session({ assetClass = '', symbol = '' } = {}, now = Date.now()) {
+  // Hours published with the quote (quotes.json `oh`, 2026-12-22): seven
+  // days from Sunday, each a list of [open, close] minutes of the UTC day.
+  // Capital.com's own week, holidays included, for the indices priced there.
+  function publishedSession(days, now) {
+    const t = new Date(now), day = t.getUTCDay(), minute = t.getUTCHours() * 60 + t.getUTCMinutes();
+    if ((days[day] || []).some(([a, b]) => minute >= a && minute < b)) return { known: true, closed: false };
+    for (let d = 0; d < 7; d++) {
+      const starts = (days[(day + d) % 7] || []).map(([a]) => a).filter(a => d > 0 || a > minute).sort((x, y) => x - y);
+      if (starts.length) {
+        const ms = Math.floor(now / 60000) * 60000 + (d * 1440 + starts[0] - minute) * 60000;
+        return { known: true, closed: true, label: opensLabel(ms, now), note: 'Session closed · broker hours this week' };
+      }
+    }
+    return { known: true, closed: true, label: 'Session closed', note: 'Session closed · broker hours this week' };
+  }
+  function session({ assetClass = '', symbol = '', hours: published = null } = {}, now = Date.now()) {
+    if (Array.isArray(published) && published.length === 7) return publishedSession(published, now);
     // Keyed by ticker alone: SOX lives in the US100 group, so its class is Equity.
     const idx = INDEX_SESSIONS[symbol];
     if (idx) {

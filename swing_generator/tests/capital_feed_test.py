@@ -55,7 +55,10 @@ class RedirectTests(unittest.TestCase):
     def test_off_without_secrets(self):
         with patch.dict(os.environ, NO_SECRETS):
             for ticker in CAPITAL_SOURCE:
-                self.assertEqual(data_fetcher.h4_ticker(ticker), ticker)
+                if ticker in data_fetcher.SGX_FRONT:      # CHINA50 falls back to its SGX future
+                    self.assertTrue(data_fetcher.h4_ticker(ticker).endswith('.SI'))
+                else:
+                    self.assertEqual(data_fetcher.h4_ticker(ticker), ticker)
 
     def test_on_with_secrets(self):
         with patch.dict(os.environ, SECRETS):
@@ -75,6 +78,35 @@ class RedirectTests(unittest.TestCase):
         dl.assert_called_once()
         yahoo.assert_not_called()
         self.assertEqual(out['Close'].tolist(), [11.0])
+
+
+class HoursTests(unittest.TestCase):
+    WEEK = {'mon': ['00:00 - 22:00', '22:05 - 00:00'], 'tue': ['00:00 - 22:00', '22:05 - 00:00'],
+            'wed': ['00:00 - 22:00', '22:05 - 00:00'], 'thu': ['00:00 - 18:15'], 'fri': [], 'sat': [],
+            'sun': ['23:00 - 00:00'], 'zone': 'UTC'}     # DE40 as returned on 2026-12-21
+
+    def test_spans_in_utc_minutes_from_sunday(self):
+        spans = capital_feed.session_spans(self.WEEK)
+        self.assertEqual(spans[0], [[1380, 1440]])
+        self.assertEqual(spans[1], [[0, 1320], [1325, 1440]])
+        self.assertEqual(spans[4], [[0, 1095]])
+        self.assertEqual(spans[5], [])
+        self.assertEqual(len(spans), 7)
+
+    def test_other_zones_and_garbage_are_refused(self):
+        self.assertIsNone(capital_feed.session_spans({**self.WEEK, 'zone': 'Europe/Berlin'}))
+        self.assertIsNone(capital_feed.session_spans({'mon': ['nonsense'], 'zone': 'UTC'}))
+        self.assertIsNone(capital_feed.session_spans(None))
+
+
+class China50Tests(unittest.TestCase):
+    def test_capital_replaces_the_sgx_future_only_when_on(self):
+        with patch.dict(os.environ, SECRETS):
+            self.assertEqual(data_fetcher.h4_ticker('2822.HK'), 'CAPITAL:CN50')
+            self.assertEqual(data_fetcher.five_min_fetch_list(['2822.HK']), ['CAPITAL:CN50'])
+        with patch.dict(os.environ, NO_SECRETS):
+            self.assertTrue(data_fetcher.h4_ticker('2822.HK').startswith('CN-'))
+            self.assertEqual(len(data_fetcher.five_min_fetch_list(['2822.HK'])), 3)
 
 
 class SessionTests(unittest.TestCase):

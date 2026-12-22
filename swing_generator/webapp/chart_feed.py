@@ -47,7 +47,7 @@ SCRIPT_DIR  = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
-from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw,   # noqa: E402
+from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M,   # noqa: E402
                           scale_daily, _utc_now)
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
@@ -781,8 +781,19 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
            # Crypto polls its exchange instead ('BINANCE:XRPUSDT'), which the
            # live Worker routes there (exchange_feed, 2026-10-19).
            # A Capital.com index CFD (config.CAPITAL_SOURCE) polls its cash
-           # index on Yahoo: the live Worker has no Capital.com route.
+           # index on Yahoo (the live Worker has no Capital.com route), except
+           # CHINA50, whose ticker is an ETF in HK$: none, so its price moves
+           # with each hourly run.
            'y': exchange_feed.source(ticker) or (ticker if src.startswith('CAPITAL:') else src)}
+    if src.startswith('CAPITAL:') and ticker in DAILY_SCALE_FROM_5M:
+        del out['y']
+    # Capital.com's own hours this week, minutes of the UTC day from Sunday:
+    # the Watchlist's "Opens" label follows them, not the cash exchange's.
+    if src.startswith('CAPITAL:'):
+        import capital_feed
+        hours = capital_feed.opening_hours(src)
+        if hours:
+            out['oh'] = [[list(span) for span in day] for day in hours]
     # The last hour's range (2026-11-03, ladder line alerts): the sync Worker
     # checks the user's alert lines against it after every data run, so a
     # wick through a line between two runs still counts. Finished 5m bars in

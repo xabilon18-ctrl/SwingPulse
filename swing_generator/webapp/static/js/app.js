@@ -1750,7 +1750,8 @@
   function quoteInfo(name) {
     const d = allData.find(row => row.instrument_name === name) || {};
     const q = quotesData && quotesData.q && quotesData.q[name] || {};
-    return { assetClass: d.asset_class || '', symbol: q.yc || q.y || d.ticker || '' };
+    // `oh`: the broker's own hours when the price comes from Capital.com.
+    return { assetClass: d.asset_class || '', symbol: q.yc || q.y || d.ticker || '', hours: q.oh || null };
   }
   // The count of what the list shows, then the quotes' age.
   function wlAsOfLine() {
