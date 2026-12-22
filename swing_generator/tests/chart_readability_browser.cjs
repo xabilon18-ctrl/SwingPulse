@@ -123,10 +123,17 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
     }
     return last;
    };
-   const overlay=[];
-   for(const n of [.6,1,1.7]){
-    await page.locator(`[data-act="ov-maw"][data-v="${n}"]`).click();
-    overlay.push(await ovSettled(overlay[overlay.length-1]));
+   // A line whose data is still downloading arrives after a read has settled
+   // (2026-12-22, live: 10/12/12 lines). Lines are only ever added, so read
+   // the three widths again until every read holds the same lines.
+   let overlay=[];
+   for(let tries=0;tries<4;tries++){
+    const last=overlay[2];overlay=[];
+    for(const n of [.6,1,1.7]){
+     await page.locator(`[data-act="ov-maw"][data-v="${n}"]`).click();
+     overlay.push(await ovSettled(overlay.length?overlay[overlay.length-1]:last));
+    }
+    if(overlay.every(o=>o.length===overlay[0].length))break;
    }
    assert.ok(overlay[0].length>0);
    assert.ok(overlay[0].length===overlay[1].length&&overlay[1].length===overlay[2].length,'the same overlay lines on every read: '+overlay.map(o=>o.length).join('/'));
