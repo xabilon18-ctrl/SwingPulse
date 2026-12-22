@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (04:00 SAST) SG30SGD AND CHINA_NET REMOVED; SING25 (CAPITAL.COM SINGAPORE 25) ADDED. app.js v760,
+Instruments.txt (890 -> 889). User, with 3H screenshots of both: "Remove these two. And add sing25".
+- Removed: #41 ^STI SG30SGD (Straits Times; Capital.com has no STI) and #739 KWEB CHINA_NET (XM Index, 5 -> 4).
+- Added: #898 `CAPITAL:SG25` SING25, Asia Index. The first instrument with no Yahoo listing: its ticker IS the
+  Capital.com source, so `_full_download` sends every feed there, Daily included (DAY bars are stamped 00:00 UTC of
+  their own date; none on weekends; history 14-16 years). `capital_feed.download(period='max')` is 25 years for
+  daily (2 intraday). Name from publish.py OVERRIDES; its quote has no `y` (no Yahoo symbol to poll) and carries `oh`.
+  On the US time grid with the other round-the-clock indices (`ROUND_THE_CLOCK_INDICES`; capital_feed_test counts
+  every `CAPITAL:` ticker in). Without the secrets (local runs, publish-htf, signal preflight) it has no new data and
+  the Weekly/Monthly job falls back to its Daily cache.
+
 2026-12-22 (02:30 SAST) CHINA50 FROM CAPITAL.COM; "OPENS" FOLLOWS THE BROKER'S HOURS; ROUND-THE-CLOCK INDICES SHARE THE US GRID. app.js v759, freshness.js v9.
 User: Capital.com's China 50 should replace CHINA50's source; screenshot at 02:19 SAST showed DAX, EU50EUR, SPAIN35,
 FRA40 and NETH25 "OPENS 10:00" while DE40/EU50 were trading at Capital.com: "Do they still open at 10am".
