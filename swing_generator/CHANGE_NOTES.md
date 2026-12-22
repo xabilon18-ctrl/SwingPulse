@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (04:40 SAST) SING25 GETS ITS QUOTE AND DAILY CHART; ONE CACHE-FILE NAME RULE. After #397 went live, SING25
+had signals but no quote (quotes.json 886 of 887) and no Daily chart. `chart_feed._cache_name` kept its own copy of
+the file-name rule, without ':' -> '_C_', so it looked for 'CAPITAL:SG25.parquet' while data_fetcher wrote
+CAPITAL_C_SG25.parquet. It now returns data_fetcher._cache_path's name (one rule; publish_htf uses it too);
+chart_cache's pickle names map ':' as well. capital_feed_test OwnTickerQuoteTests builds a SING25 quote (fails on the
+old rule). Also app_smoke.cjs waits until the Alerts Filter and 3H | Daily switch both have a box: a null box failed
+the release check on 2026-12-21 (#394) and stopped the production deploy of #397 until a re-run.
+
 2026-12-22 (04:00 SAST) SG30SGD AND CHINA_NET REMOVED; SING25 (CAPITAL.COM SINGAPORE 25) ADDED. app.js v760,
 Instruments.txt (890 -> 889). User, with 3H screenshots of both: "Remove these two. And add sing25".
 - Removed: #41 ^STI SG30SGD (Straits Times; Capital.com has no STI) and #739 KWEB CHINA_NET (XM Index, 5 -> 4).

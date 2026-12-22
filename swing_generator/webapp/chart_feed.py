@@ -47,7 +47,7 @@ SCRIPT_DIR  = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
-from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M,   # noqa: E402
+from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
                           scale_daily, _utc_now)
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
@@ -832,12 +832,10 @@ def build_quotes(cache_dir: str, ticker_map: dict, max_workers: int = 8) -> dict
 
 
 def _cache_name(ticker: str, suffix: str = '') -> str:
-    safe = (ticker
-            .replace('=', '_EQ_')
-            .replace('^', '_IDX_')
-            .replace('.', '_DOT_'))
-    tag = f'_{suffix}' if suffix else ''
-    return f'{safe}{tag}.parquet'
+    """The cache file name data_fetcher writes: one rule, so 'CAPITAL:SG25'
+    (written as CAPITAL_C_SG25.parquet) is found here too (2026-12-22: SING25
+    had signals but no quote, its Daily read a file name with a colon)."""
+    return os.path.basename(_cache_path(ticker, suffix=suffix))
 
 
 def _write_gz(path: str, payload: dict) -> None:
