@@ -416,11 +416,14 @@ let debugPage;
   const alTf = await page.locator('#alertsPane .al-tfsw .on').getAttribute('data-al-tf');
   assert.equal(await page.locator('#alMenuFilter [data-al-sigc]').count(), alTf === 'D' ? 9 : 3, 'Off + the codes of this timeframe');
   // A signal-cluster pick shows its list alone, and counts as a filter.
-  // Any scroll closes an open menu (fdropWire), so a scroll still settling on
-  // a busy machine can shut it before this click: open it again if it did.
-  await page.waitForTimeout(300);
-  if (await page.locator('#alMenuFilter').isHidden()) await page.locator('#alFilterBtn').click();
-  await page.locator('#alMenuFilter [data-al-sigc="B1"]').click();
+  // Any scroll closes an open menu (fdropWire), and the page scrolls smoothly,
+  // so one still settling can shut it before this click (live release check,
+  // 2026-12-22): open it again and retry; the last try must succeed.
+  for (let i = 0; ; i++) {
+    if (await page.locator('#alMenuFilter').isHidden()) await page.locator('#alFilterBtn').click();
+    try { await page.locator('#alMenuFilter [data-al-sigc="B1"]').click({ timeout: i < 4 ? 1500 : 30000 }); break; }
+    catch (err) { if (i >= 4) throw err; }
+  }
   await page.locator('#alertsPane .sc-head').waitFor();
   assert.ok((await page.locator('#alertsPane .sc-head').innerText()).includes('B1 clusters'));
   assert.ok((await page.locator('#alFilterBtn').innerText()).includes('Filter · 1'));
