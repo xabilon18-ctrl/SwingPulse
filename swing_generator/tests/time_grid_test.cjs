@@ -464,8 +464,49 @@ console.log('PASS: equal M/Q/H/Y, removed W, permanent equal 1H years and Daily 
   // The split switch: off is remembered, across a grid change and a clean.
   assert.equal(q.chartPreferences.setPartSplit('15m', false, 'other'), true);
   assert.equal(q.reelTimeGrid(full, '15m').some(l => l.partLine), false);
+  // Each grid has its own switch: the week's is off, the day's and month's stay on.
+  for (const code of ['DY', 'M']) { q.reelSetGridDivision('15m', code); assert.equal(q.chartPreferences.split('15m'), true, code + ' keeps its parts'); }
   q.reelSetGridDivision('15m', 'DY');
-  assert.equal(context().chartPreferences.split('15m'), false);
-  assert.equal(preferences.clean(q.chartPreferences.snapshot()).grids['15m'].split, false);
+  assert.equal(q.reelTimeGrid(full, '15m').some(l => l.partLine), true);
+  q.chartPreferences.setPartSplit('15m', false, 'other');
+  q.reelSetGridDivision('15m', 'WK');
+  assert.equal(context().chartPreferences.split('15m'), false, 'the week is still off, after a reload');
+  q.chartPreferences.setPartSplit('15m', true, 'other');
+  q.reelSetGridDivision('15m', 'DY');
+  assert.equal(q.chartPreferences.split('15m'), false, 'and the day keeps its own');
+  assert.deepEqual([...preferences.clean(q.chartPreferences.snapshot()).grids['15m'].splitsOff], ['DY']);
+  // The first hour's shared switch counts for the grid it was saved with.
+  assert.deepEqual(preferences.clean({ grids: { '15m': { division: 'WK', modifiedAt: 1, split: false } } }).grids['15m'].splitsOff, ['WK']);
 }
 console.log('PASS: 15m day grid in four and week grid in five, SAST, shading alternating');
+
+// Month in four on 15m (user, 2026-12-22), on real SAST months.
+{
+  const q = context();
+  q.timeframe = '15m';
+  q.chartPreferences.setPartSplit('15m', true, 'other');
+  q.reelSetGridDivision('15m', 'M');
+  assert.equal(q.reelGridDivision('15m').split, 4);
+  assert.equal(q.reelGridDivision('1H').code === 'M' && q.reelGridDivision('1H').split, q.reelGridDivision('1H').code === 'M' ? undefined : false, '15m only');
+  for (const [name, start, bars, wk] of [['stock', 870, 26, false], ['crypto', 0, 96, true]]) {
+    const t = [];
+    for (let ms = Date.UTC(2026, 9, 22); ms <= Date.UTC(2026, 11, 22); ms += 864e5) {
+      if (wk || ![0, 6].includes(new Date(ms).getUTCDay())) for (let i = 0; i < bars; i++) t.push(new Date(ms + (start + i * 15) * 6e4).toISOString());
+    }
+    const g = q.reelTimeGrid({ t }, '15m', null, t.length + 900), main = g.filter(l => !l.fixedOnly);
+    const at = m => main.find(l => l.year === 2026 && l.part === m).fi;
+    assert.equal(t[at(10)], wk ? '2026-10-31T22:00:00.000Z' : '2026-11-02T14:30:00.000Z', name);
+    assert.equal(t[at(11)], wk ? '2026-11-30T22:00:00.000Z' : '2026-12-01T14:30:00.000Z', name);
+    const nov = at(11) - at(10);
+    assert.deepEqual(g.filter(l => l.partLine && l.fi > at(10) && l.fi < at(11)).map(l => (l.fi - at(10)) / nov), [0.25, 0.5, 0.75]);
+    main.slice(1).forEach((l, i) => { assert.notEqual(l.par, main[i].par); assert.equal(g.filter(p => p.partLine && p.fi > main[i].fi && p.fi < l.fi).length, 3); });
+    const jan = main.find(l => l.part === 0);
+    assert.ok(jan.future && jan.annual && jan.label === 'Jan 2027');
+    assert.ok(Math.abs((jan.fi - at(11)) / nov - (wk ? 31 / 30 : 23 / 21)) < 0.08, name + ' December length: ' + (jan.fi - at(11)) / nov);
+    const pan = q.reelTimeGrid({ t: t.slice(200, 300), _src: { t }, _from: 200 }, '15m', null, 100).filter(l => !l.fixedOnly);
+    pan.forEach(l => { const m = main.find(x => x.ord === l.ord); if (m) assert.ok(Math.abs(m.fi - 200 - l.fi) < 1e-9); });
+  }
+  q.chartPreferences.setPartSplit('15m', false, 'other');
+  assert.equal(q.reelTimeGrid({ t: ['2026-11-02T14:30:00Z', '2026-12-02T14:30:00Z'] }, '15m').some(l => l.partLine), false);
+}
+console.log('PASS: 15m month grid in four on real months');

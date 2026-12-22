@@ -10,7 +10,10 @@ function grids(value, field) {
     out[tf] = { division: row.division, modifiedAt: row.modifiedAt };
     if (row.thirds === true) out[tf].thirds = true;  // Q (2026-11-02), H, Y or 9M (2026-12-16) grid split into thirds
     if (row.fourths === true) out[tf].fourths = true;  // T grid split into its four years (2026-11-04)
-    if (row.split === false) out[tf].split = false;  // Day / Week grid's parts switched off (2026-12-22)
+    // Day, Week and Month grids whose parts are switched off, each on its own
+    // (2026-12-22). `split: false` was one switch for all, live for an hour.
+    const off = ['DY', 'WK', 'M'].filter(code => (Array.isArray(row.splitsOff) && row.splitsOff.includes(code)) || (row.split === false && row.division === code));
+    if (off.length) out[tf].splitsOff = off;
   }
   return out;
 }

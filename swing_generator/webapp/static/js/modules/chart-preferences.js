@@ -19,7 +19,9 @@
   // `label` is the button text.
   // DY / WK = a day and a week, 15m only (user, 2026-12-22: "one block is
   // daily ... divide it into four ... also have a weekly, where we divide by
-  // five"). Their split is ON unless switched off (`split: false` on the row).
+  // five"). Each grid's split (15m's month too) is ON
+  // unless switched off, on its own switch: the row's `splitsOff` lists the
+  // grids whose parts are hidden.
   const choices = [{ code: 'DY', name: 'Day', parts: 365, label: 'Day', split: 4 }, { code: 'WK', name: 'Week', parts: 52, label: 'Week', split: 5 }, { code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'M9', name: 'Nine months', parts: 4 / 3, label: '9M' }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
   // Monthly is divided by administration term, every line equal (user,
   // 2026-10-19: "divided by administration and not by year. All must be
@@ -39,6 +41,11 @@
   // reads the 'other' choice, so nothing moved on the split.
   const fromOther = new Set(['energy', 'commodities', 'crypto', 'currency']);
   const valid = code => choices.some(c => c.code === code);
+  const SPLIT_GRIDS = ['DY', 'WK', 'M'];
+  // `split: false` was one switch for all, live for an hour on 2026-12-22: it
+  // hides the parts of the grid it was saved with.
+  const splitsOff = row => SPLIT_GRIDS.filter(code => (Array.isArray(row?.splitsOff) && row.splitsOff.includes(code))
+    || (row?.split === false && row.division === code));
   function cleanRows(value) {
     const grids = {};
     for (const [tf, row] of Object.entries(value || {})) {
@@ -56,7 +63,8 @@
       // quarter by 3. Create one for daily by 4", then "Each term into 4"):
       // three light lines splitting each four-year term into its years.
       if (row.fourths === true) grids[tf].fourths = true;
-      if (row.split === false) grids[tf].split = false;
+      const off = splitsOff(row);
+      if (off.length) grids[tf].splitsOff = off;
     }
     return grids;
   }
@@ -108,22 +116,24 @@
     }
     function thirds(tf, scope = 'other') { return effective(tf, scope)?.thirds === true; }
     function fourths(tf, scope = 'other') { return effective(tf, scope)?.fourths === true; }
-    function split(tf, scope = 'other') { return effective(tf, scope)?.split !== false; }
+    // Are the parts of `code` (the grid in use unless named) shown?
+    function split(tf, scope = 'other', code = division(tf, scope).code) { return !splitsOff(effective(tf, scope)).includes(code); }
     function set(tf, code, scope = 'other') {
       if (!valid(code) || !Object.hasOwn(scopes, scope) || !/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf)) return false;
-      const rows = state[scopes[scope]], old = rows[tf], keepThirds = thirds(tf, scope), keepFourths = fourths(tf, scope), keepSplit = split(tf, scope);
+      const rows = state[scopes[scope]], old = rows[tf], keepThirds = thirds(tf, scope), keepFourths = fourths(tf, scope), keepOff = splitsOff(effective(tf, scope));
       if (old && old.division === code) return true;
       // The split switches survive a division change, so Q and T come back as they were left.
       rows[tf] = { division: code, modifiedAt: Math.max(now(), (old?.modifiedAt || 0) + 1) };
       if (keepThirds) rows[tf].thirds = true;
       if (keepFourths) rows[tf].fourths = true;
-      if (!keepSplit) rows[tf].split = false;
+      if (keepOff.length) rows[tf].splitsOff = keepOff;
       save(); onChange(); return true;
     }
-    // One switch flag on a grid row: 'thirds' (Q), 'fourths' (T) or 'split' (DY, WK).
+    // One switch flag on a grid row: 'thirds' (Q), 'fourths' (T) or 'split' (the parts of the DY, WK or M in use).
     function setSplit(key, tf, on, scope = 'other') {
       if (!Object.hasOwn(scopes, scope) || !/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf)) return false;
       on = !!on;
+      const current = division(tf, scope).code, wasOff = splitsOff(effective(tf, scope));
       const now_ = { thirds: thirds(tf, scope), fourths: fourths(tf, scope), split: split(tf, scope) };
       if (now_[key] === on) return true;
       const rows = state[scopes[scope]], old = rows[tf];
@@ -131,7 +141,8 @@
       const next = { ...now_, [key]: on };
       if (next.thirds) rows[tf].thirds = true;
       if (next.fourths) rows[tf].fourths = true;
-      if (!next.split) rows[tf].split = false;
+      const off = SPLIT_GRIDS.filter(code => code === current ? !next.split : wasOff.includes(code));
+      if (off.length) rows[tf].splitsOff = off;
       save(); onChange(); return true;
     }
     const setThirds = (tf, on, scope) => setSplit('thirds', tf, on, scope);

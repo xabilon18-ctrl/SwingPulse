@@ -10582,6 +10582,11 @@
   // time frames"): 2H in twelve, on a currency in eighteen. Daily and Monthly
   // ladders stay off them. Alerts are unchanged (they read the 1H tiers).
   for (const tf of INTRADAY_TFS) if (tf !== '1H') for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
+  // 15m halves each of those (user, 2026-12-22: "everything that's a 12 from
+  // the 3 hour, on the 15, make it a 24. And then for 18 ... times 2"): 24, on
+  // a currency 36. As two tiers, so a crowded chart drops only the halves and
+  // keeps the 3H lines. Alerts are unchanged.
+  for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y['15m'] = [...set.Y['1H'], 2];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency
@@ -11526,7 +11531,11 @@
     if (kind === 'Currency') return 'currency';
     return 'other';
   }
-  function reelGridDivision(tf, scope = 'other') { return chartPreferences.division(tf, scope); }
+  function reelGridDivision(tf, scope = 'other') {
+    const d = chartPreferences.division(tf, scope);
+    // 15m's month is in four, like its day (user, 2026-12-22). 15m only.
+    return tf === '15m' && d.code === 'M' ? { ...d, split: 4 } : d;
+  }
   function reelSetGridDivision(tf, code, scope = 'other') {
     return !!TF_BY_CODE[tf] && chartPreferences.set(tf, code, scope);
   }
@@ -12547,7 +12556,7 @@
     const fourths = timeframe !== 'D' || reelGridDivision(timeframe, scope).code !== 'T' ? ''
       : `<button class="reel-tool reel-grid-switch${fourthsOn ? ' on' : ''}" data-act="time-grid-fourths" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${fourthsOn}">
         <span>Split each term into 4<em>three light lines per term, one a year</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
-    // Day into 4, week into 5 (user, 2026-12-22): on unless switched off.
+    // Day into 4, week into 5, month into 4 (user, 2026-12-22): on unless switched off.
     const div = reelGridDivision(timeframe, scope), partedOn = chartPreferences.split(timeframe, scope);
     const parted = !div.split ? ''
       : `<button class="reel-tool reel-grid-switch${partedOn ? ' on' : ''}" data-act="time-grid-split" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${partedOn}">

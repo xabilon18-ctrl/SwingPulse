@@ -16,9 +16,9 @@ const zlib = require('zlib');
 // Yearly ladder takes the CURRENCY set (user, 2026-11-27: "10% yearly -
 // M/3, D/6, H/12", then 1H by 18 the same day). 2H takes 1H's split in
 // each set (user, 2026-12-12: "The 1h split for 10% yearly should apply
-// across all hourly time frames").
+// across all hourly time frames"); 15m twice that (user, 2026-12-22).
 module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
-  const parts = ccy ? { M: 3, D: 6, '3H': 18, '1H': 18 } : { M: 2, D: 4, '3H': 12, '1H': 12 };
+  const parts = ccy ? { M: 3, D: 6, '3H': 18, '1H': 18, '15m': 36 } : { M: 2, D: 4, '3H': 12, '1H': 12, '15m': 24 };
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
   const errors = [];
@@ -85,11 +85,12 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
     await p.reload({ waitUntil: 'networkidle' });
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   };
-  for (const tf of ['M', 'D', '3H']) {
+  for (const tf of ['M', 'D', '3H', '15m']) {
     await fitTo(tf);
     await openFull(tf);
     const b = await between();
     assert.equal(b.n, parts[tf] - 1, `${tf}: each Yearly 10% gap is split in ${parts[tf]}${ccy ? ' (currency)' : ''}: ` + JSON.stringify(b));
+    if (tf === '15m' && process.env.LADDER_SHOT) await p.screenshot({ path: process.env.LADDER_SHOT + (ccy ? '-ccy' : '') + '.png' });
     await close();
   }
   // A ladder drawn on Yearly now is a Yearly ladder.
@@ -103,6 +104,6 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   assert.ok((got.D || []).some(d => d && d.link === fresh[0].link), 'its copy is on Daily');
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 2H'
-                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 2H; old ones linked once');
+  console.log(ccy ? 'PASS: Yearly ladders on a currency split in 3 on Monthly, 6 on Daily, 18 on 3H, 36 on 15m'
+                  : 'PASS: Yearly ladders split in 2 on Monthly, 4 on Daily, 12 on 3H, 24 on 15m; old ones linked once');
 };
