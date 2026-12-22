@@ -88,6 +88,41 @@ def list_indices(s: capital_feed.Session) -> None:
     print()
 
 
+def compare(s: capital_feed.Session, epic: str, symbol: str) -> str:
+    """How closely a Capital.com epic tracks a Yahoo symbol, hourly."""
+    import yfinance as yf
+    try:
+        cap = capital_feed.frame(s.raw_prices(epic, '1h'), '1h')['Close']
+    except capital_feed.CapitalError as exc:
+        return f'{epic}: {exc}'
+    y = yf.Ticker(symbol).history(period='60d', interval='1h')
+    if y.empty:
+        return f'{symbol}: Yahoo returned nothing'
+    yc = y['Close'].copy()
+    yc.index = yc.index.tz_convert('UTC').floor('h')
+    both = cap.to_frame('c').join(yc[~yc.index.duplicated(keep='last')].rename('y'), how='inner').dropna()
+    if len(both) < 10:
+        return f'{epic} vs {symbol}: only {len(both)} shared hours'
+    ratio = (both['c'] / both['y']).median()
+    corr = both.pct_change().dropna().corr().iloc[0, 1]
+    return (f'{epic} vs {symbol}: {len(both)} shared hours; level ratio {ratio:.4f} '
+            f'(gap {(ratio - 1) * 100:+.2f}%); hourly-return correlation {corr:.3f}')
+
+
+def sgx_front_symbol() -> str:
+    """The SGX FTSE China A50 future CHINA50 reads now: the candidate month
+    with the most volume over the last 5 days."""
+    import yfinance as yf
+    from data_fetcher import sgx_candidates
+    best, vol = None, -1.0
+    for sym in sgx_candidates('CN'):
+        h = yf.Ticker(sym).history(period='5d', interval='1h')
+        v = float(h['Volume'].sum()) if not h.empty else 0.0
+        if v > vol:
+            best, vol = sym, v
+    return best
+
+
 def main() -> int:
     if not capital_feed.configured():
         print('FAIL: CAPITAL_API_KEY / CAPITAL_API_PASSWORD / CAPITAL_IDENTIFIER not all set')
@@ -99,6 +134,25 @@ def main() -> int:
         print(f'FAIL: {exc}')
         return 1
     print(f'Login OK on the {where.upper()} host\n')
+    if '--compare' in sys.argv:
+        front = sgx_front_symbol()
+        print(f'CHINA50 front contract: {front}')
+        for epic, symbol in (('CN50', front), ('SG25', '^STI'), ('HK50', '^HSCE'), ('HK50', '^HSI')):
+            print('  ' + compare(s, epic, symbol))
+        for epic in ('CHINAH', 'HSCEI', 'CN_H', 'CHINA_H', 'HKCH', 'CN50H', 'CA60', 'CAN60', 'TW', 'TWN', 'SG30', 'SGX30'):
+            try:
+                inst = s.market(epic).get('instrument', {})
+                print(f'  epic {epic}: {inst.get("name")} ({inst.get("type")})')
+            except capital_feed.CapitalError as exc:
+                print(f'  epic {epic}: {str(exc).split(" from ")[0]}')
+        for term in ('H-Shares', 'H Shares', 'HSCEI', 'Enterprises', 'China H', 'Canada', 'Taiwan', 'Singapore'):
+            try:
+                hits = s.search(term)
+            except capital_feed.CapitalError as exc:
+                hits, term = [], f'{term} ({exc})'
+            print(f'  search {term!r}: ' + (', '.join(f"{m.get('epic')}={m.get('instrumentName')} [{m.get('instrumentType')}]"
+                                                    for m in hits[:8]) or 'none'))
+        return 0
     if '--list-indices' in sys.argv:
         list_indices(s)
         for term in ('Canada', 'Toronto', 'South Africa', 'Taiwan', 'China H', 'Hang Seng China', 'Singapore',
