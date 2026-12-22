@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (16:10 SAST) THE 11 US SECTOR FUNDS DELETED (889 -> 878). app.js v764, Instruments.txt.
+User: "let's delete these sector indices completely. I don't use them. So delete them from the app and also remove them
+from the list."
+- #887-897 (group Sector Index, added 2026-12-09) are out of Instruments.txt; the numbers are not reused.
+- `DELETED_INSTRUMENTS` in app.js hides them until the next hourly run and `wlPrune` takes them out of every watchlist
+  (Edit list would otherwise show the bare names), with a heading they were alone under. Drawings on them are kept in
+  the saved work. The `sectorIndexGrids` field stays valid in chart-preferences and the sync worker, unused.
+
 2026-12-22 (16:00 SAST) WATCHLIST FILES. saved-work.js v7, style.css v516. User: "You can create this watch list for me."
 A SwingPulseBackup with `listsOnly: true` and only `data.watchlists` loads through Saved work > Choose backup file and
 offers "Add back only: <name>", with no Restore button. It carries no `channels`, so an app before v7 refuses it rather

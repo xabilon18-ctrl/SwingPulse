@@ -71,6 +71,19 @@ module.exports = async function checkWatchlistRecovery(browser) {
   assert.deepEqual(await read('sp-channels'), before, 'drawings untouched');
   await load();
   await p.waitForFunction(() => /already have/.test(document.querySelector('[data-work-message]').textContent));
+  // Deleted instruments leave every list, with the heading they were alone
+  // under; other headings, empty ones too, stay (user, 2026-12-22).
+  await p.evaluate(() => {
+    const w = JSON.parse(localStorage.getItem('sp-watchlists'));
+    w.lists = [{ id: 'd', name: 'D', items: ['TEST', '\u00a7Sectors', 'ENERGY', 'REAL_ESTATE', '\u00a7Mixed', 'TECHNOLOGY', 'GOLD', '\u00a7Empty'] }];
+    localStorage.setItem('sp-watchlists', JSON.stringify(w));
+    localStorage.setItem('swingpulse-wl-ui', JSON.stringify({ list: 'd', mode: 'lists' }));
+  });
+  await p.reload({ waitUntil: 'networkidle' });
+  if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
+  await p.locator('[data-wl-edit]').first().click();
+  assert.deepEqual(await p.locator('#wl2Body .wl2-erow').evaluateAll(r => r.map(x => x.dataset.n)),
+    ['TEST', '\u00a7Mixed', 'GOLD', '\u00a7Empty'], 'deleted instruments are out of the list');
   assert.deepEqual(errors, []);
   await context.close();
   console.log('PASS: a deleted watchlist is added back on its own, and Restore works with a Position drawing');
