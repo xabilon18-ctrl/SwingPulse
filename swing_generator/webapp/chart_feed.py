@@ -785,8 +785,8 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
            # CHINA50, whose ticker is an ETF in HK$: none, so its price moves
            # with each hourly run.
            'y': exchange_feed.source(ticker) or (ticker if src.startswith('CAPITAL:') else src)}
-    if src.startswith('CAPITAL:') and ticker in DAILY_SCALE_FROM_5M:
-        del out['y']
+    if src.startswith('CAPITAL:') and (ticker in DAILY_SCALE_FROM_5M or ticker.startswith('CAPITAL:')):
+        del out['y']     # SING25 (CAPITAL:SG25) has no Yahoo symbol at all
     # Capital.com's own hours this week, minutes of the UTC day from Sunday:
     # the Watchlist's "Opens" label follows them, not the cash exchange's.
     if src.startswith('CAPITAL:'):

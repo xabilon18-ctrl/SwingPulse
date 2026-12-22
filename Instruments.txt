@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (890)
+  GANN SCANNER — FULL INSTRUMENT LIST (889)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -69,7 +69,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 39   | 2822.HK       | CHINA50       | Asia Index    | Index                     | FTSE China A50
 40   | ^HSI          | HANGSENG      | Asia Index    | Index                     | Hang Seng
 741  | ^HSCE         | CHINAH        | Asia Index    | Index                     | Hang Seng China Enterprises
-41   | ^STI          | SG30SGD       | Asia Index    | Index                     | Straits Times
+898  | CAPITAL:SG25  | SING25        | Asia Index    | Index                     | Singapore 25
 
 ═══════════════════════════════════════════════════════════════════════════════
   SEMICONDUCTORS (20)
@@ -1022,14 +1022,13 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 886  | BTDR          | BTDR          | AI Infra      | Technology                | Information Technology Services
 
 ═══════════════════════════════════════════════════════════════════════════════
-  XM THEMATIC INDICES — MT5 CFDs (5)
+  XM THEMATIC INDICES — MT5 CFDs (4)
   (Tracked via closest ETF proxy — display name = XM MT5 symbol)
 ═══════════════════════════════════════════════════════════════════════════════
 735  | AIQ           | AI_INDX       | XM Index      | Technology                | AI Giants Index
 736  | BKCH          | BCHAIN_NFT    | XM Index      | Technology                | Blockchain & NFT Index
 737  | QQQ           | FAANGS_10     | XM Index      | Technology                | FAANGs 10 Index
 738  | DRIV          | EV_INDX       | XM Index      | Technology                | Electric Vehicles Index
-739  | KWEB          | CHINA_NET     | XM Index      | Technology                | China Internet Index
 740  | SPCX          | SPACEX        | Space         | Industrials               | Aerospace & Defense
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -1207,7 +1206,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   US Indices ..............   6
   European Indices ........   8
   Canadian Index ..........   1
-  Asian Indices ...........   7  (CHINAH→^HSCE added 2026-07-12)
+  Asian Indices ...........   7  (CHINAH→^HSCE added 2026-07-12; SG30SGD→SING25, Capital.com SG25, 2026-12-22)
   Africa Index ............   1
   Semiconductors ..........  29
   Tech Stocks .............  23
@@ -1244,8 +1243,8 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
                                  DISCO, LASERTEC, ASMI, NVMI, KLIC, ACMR, UCTT)
   AI Infra ................  18  (VRT, DLR, HPE, CLS, WDC, STX, CIEN, MDB, IRM, PWR + 8 added 2026-12-06:
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
-  XM Index ................   5  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV, CHINA_NET→KWEB)
+  XM Index ................   4  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV; CHINA_NET removed 2026-12-22)
   Sector Index ............  11  (SPDR sector funds XLE…XLRE, named by sector — 2026-12-09)
   ─────────────────────────────
-  TOTAL .................. 890  (load_instruments() count, 2026-12-09)
+  TOTAL .................. 889  (load_instruments() count, 2026-12-22)
 ═══════════════════════════════════════════════════════════════════════════════

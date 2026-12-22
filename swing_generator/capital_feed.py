@@ -225,8 +225,8 @@ def download(source: str, interval: str, start=None, end=None, period: str | Non
 
     end = _utc(end) or datetime.now(timezone.utc)
     start = _utc(start)
-    if period == 'max':
-        start = end - timedelta(days=729)
+    if period == 'max':      # Yahoo's word for the whole history: 25 years daily, 2 intraday
+        start = end - timedelta(days=9131 if interval == '1d' else 729)
     elif period:
         start = end - timedelta(days=int(period.rstrip('d')))
     if start is None:

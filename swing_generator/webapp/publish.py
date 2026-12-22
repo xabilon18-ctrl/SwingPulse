@@ -303,7 +303,8 @@ def build_names():
         '^HSI':   'Hang Seng',
         '^BVSP':  'Bovespa',
         '^STOXX50E': 'Euro Stoxx 50',
-        '2822.HK':   'FTSE China A50',   # CHINA50 — SGX A50 futures at 5m
+        '2822.HK':   'FTSE China A50',   # CHINA50 — Capital.com CN50 intraday
+        'CAPITAL:SG25': 'Singapore 25',  # SING25 — Capital.com only, no Yahoo listing
         # Crypto (strip generic " USD" suffix)
         'BTC-USD':   'Bitcoin',
         'BTC-EUR':   'Bitcoin / Euro',

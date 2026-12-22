@@ -99,6 +99,37 @@ class HoursTests(unittest.TestCase):
         self.assertIsNone(capital_feed.session_spans(None))
 
 
+class Sing25Tests(unittest.TestCase):
+    """SING25's own ticker is CAPITAL:SG25: every feed, Daily included, is Capital.com."""
+    def test_daily_downloads_route_to_capital(self):
+        canned = capital_feed.frame([bar('2026-12-18T00:00:00', 430, 432, 429, 431)], '1d')
+        with patch.object(capital_feed, 'download', return_value=canned) as dl, \
+             patch.object(data_fetcher.yf, 'Ticker') as yahoo:
+            out = data_fetcher._full_download('CAPITAL:SG25', datetime(2012, 1, 1), datetime(2026, 12, 19))
+        yahoo.assert_not_called()
+        self.assertEqual(dl.call_args.args[:2], ('CAPITAL:SG25', '1d'))
+        self.assertEqual(str(out.index[0].date()), '2026-12-18')
+
+    def test_whole_history_is_25_years_daily(self):
+        seen = {}
+
+        class Fake:
+            def download(self, epic, interval, start, end):
+                seen[interval] = (end - start).days
+                return capital_feed.frame([bar('2026-12-18T00:00:00', 1, 2, 0.5, 1.5)], interval)
+        with patch.object(capital_feed, '_session', Fake()):
+            capital_feed.download('CAPITAL:SG25', '1d', period='max')
+            capital_feed.download('CAPITAL:SG25', '1h', period='max')
+        self.assertEqual(seen, {'1d': 9131, '1h': 729})
+
+    def test_listed_and_not_redirected(self):
+        from instruments import load_instruments
+        row = [i for i in load_instruments(include_retired=True) if i['name'] == 'SING25']
+        self.assertEqual([r['ticker'] for r in row], ['CAPITAL:SG25'])
+        with patch.dict(os.environ, SECRETS):
+            self.assertEqual(data_fetcher.h4_ticker('CAPITAL:SG25'), 'CAPITAL:SG25')
+
+
 class China50Tests(unittest.TestCase):
     def test_capital_replaces_the_sgx_future_only_when_on(self):
         with patch.dict(os.environ, SECRETS):
@@ -119,7 +150,8 @@ class GridScopeTests(unittest.TestCase):
         js = (ROOT / 'webapp/static/js/app.js').read_text()
         block = re.search(r'ROUND_THE_CLOCK_INDICES = \[([^\]]*)\]', js).group(1)
         listed = set(re.findall(r"'([^']+)'", block))
-        self.assertEqual(listed, {'NI225', *(names[t] for t in CAPITAL_SOURCE)})
+        own = {n for t, n in names.items() if t.startswith('CAPITAL:')}     # SING25
+        self.assertEqual(listed, {'NI225', *own, *(names[t] for t in CAPITAL_SOURCE)})
 
 
 class SessionTests(unittest.TestCase):
