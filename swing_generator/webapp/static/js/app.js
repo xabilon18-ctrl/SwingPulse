@@ -89,7 +89,14 @@
   // ALSO shows in the Currency Index group, keeping its own (user: "should
   // appear in both"): All markets lists it under both headings, and the Ccy
   // Index class, the Charts class chip and search find it under either.
-  const HIDDEN_INSTRUMENTS = new Set(['USD_IDX']);
+  // DELETED INSTRUMENTS (user, 2026-12-22: "delete these sector indices
+  // completely ... also remove them from the list"). Gone from
+  // Instruments.txt; hidden here until the next hourly run drops them from
+  // the data, and taken out of every watchlist (wlPrune). Their drawings stay
+  // in the saved work, unshown.
+  const DELETED_INSTRUMENTS = ['ENERGY', 'MATERIALS', 'INDUSTRIALS', 'CONS_DISC', 'CONS_STAPLES', 'HEALTHCARE',
+    'FINANCIALS', 'TECHNOLOGY', 'COMM_SERV', 'UTILITIES', 'REAL_ESTATE'];
+  const HIDDEN_INSTRUMENTS = new Set(['USD_IDX', ...DELETED_INSTRUMENTS]);
   const ALSO_IN_GROUP = { USDX: ['Currency Index'] };
   const alsoInGroup = (d, g) => !!(d && (ALSO_IN_GROUP[d.instrument_name] || []).includes(g));
   let summaryData = {};
@@ -1297,13 +1304,33 @@
   // action sheet: chart in the app, details, add to / remove
   // from a list.
   const WL_KEY = 'sp-watchlists';
+  // DIVISIONS (2026-09-24): a list entry beginning with WL_DIV is a heading
+  // inside the list ("European markets"), not an instrument — kept in the same
+  // array so it moves, syncs and orders exactly like one.
+  const WL_DIV = '§';
+  const wlIsDiv = x => typeof x === 'string' && x.startsWith(WL_DIV);
+  // Take deleted instruments out of every list, and a heading with them when
+  // they were all it held. Does not stamp `mod`: every device does the same on
+  // its own, so there is nothing to win.
+  function wlPrune(store) {
+    for (const l of store.lists) {
+      if (!Array.isArray(l.items) || !l.items.some(x => DELETED_INSTRUMENTS.includes(x))) continue;
+      const groups = [[]];
+      l.items.forEach(x => { if (wlIsDiv(x)) groups.push([x]); else groups[groups.length - 1].push(x); });
+      l.items = groups.flatMap(g => {
+        const kept = g.filter(x => !DELETED_INSTRUMENTS.includes(x));
+        return kept.length < g.length && kept.every(wlIsDiv) ? [] : kept;
+      });
+    }
+    return store;
+  }
   let wlStore = (() => {
     try { const v = JSON.parse(localStorage.getItem(sk(WL_KEY)) || 'null');
-          if (v && Array.isArray(v.lists)) return v; } catch (_) {}
+          if (v && Array.isArray(v.lists)) return wlPrune(v); } catch (_) {}
     return { lists: [], mod: 0 };
   })();
   function wlReloadForUser() {
-    try { const v = JSON.parse(localStorage.getItem(sk(WL_KEY)) || 'null'); wlStore = v && Array.isArray(v.lists) ? v : { lists: [], mod: 0 }; }
+    try { const v = JSON.parse(localStorage.getItem(sk(WL_KEY)) || 'null'); wlStore = v && Array.isArray(v.lists) ? wlPrune(v) : { lists: [], mod: 0 }; }
     catch (_) { wlStore = { lists: [], mod: 0 }; }
   }
   // grp/scope/stack/near/nearWithin came over from the Charts tab with its
@@ -1329,11 +1356,6 @@
   const wlScopeOk = sc => wlUi.ttf !== 'D' || !WL_INTRADAY_SCOPES.has(sc);
   if (!wlScopeOk(wlUi.scope)) wlUi.scope = 'all';
 
-  // DIVISIONS (2026-09-24): a list entry beginning with WL_DIV is a heading
-  // inside the list ("European markets"), not an instrument — kept in the same
-  // array so it moves, syncs and orders exactly like one.
-  const WL_DIV = '§';
-  const wlIsDiv = x => typeof x === 'string' && x.startsWith(WL_DIV);
   const wlCount = l => l.items.filter(x => !wlIsDiv(x) && !HIDDEN_INSTRUMENTS.has(x)).length;
 
   function wlSave() {
@@ -1456,7 +1478,7 @@
   function wlMergeRemote(remote) {
     const r = remote && remote.watchlists;
     if (!r || !Array.isArray(r.lists) || !(r.mod > (wlStore.mod || 0))) return;
-    wlStore = r;
+    wlStore = wlPrune(r);
     storeWork(sk(WL_KEY), JSON.stringify(wlStore), 'watchlists');
     if (currentTab === 'watchlist') renderWatchlist();
   }
@@ -4364,7 +4386,7 @@
       throw new Error('Browser storage is full. Your current work was kept; download a backup before freeing space.');
     }
     instChannels = nextChannels; channelMod = nextMods;
-    instrumentNotes = data.notes; notesMod = nextNotesMod; wlStore = nextLists; savedViews = data.views; viewsMod = nextViewsMod;
+    instrumentNotes = data.notes; notesMod = nextNotesMod; wlStore = wlPrune(nextLists); savedViews = data.views; viewsMod = nextViewsMod;
     for (const k of Object.keys(tfOverlay)) delete tfOverlay[k];
     Object.assign(tfOverlay, data.overlay); tfOverlay.syncSnap = ''; ovSave(); ovApplyVars(); chartPreferences.reload();
     drawUndo.clear(); drawRedo.clear(); reel.editing = null; channelSnapAll();
@@ -4383,7 +4405,7 @@
   savedWork = modules.savedWork.create({
     storage: localStorage, key: () => sk('sp-work-backups'), user: () => syncUser,
     capture: captureSavedWork, restore: restoreSavedWork,
-    restoreLists: lists => { wlStore.lists.push(...lists); wlSave(); renderWatchlist(); }, syncStatus: savedWorkStatus,
+    restoreLists: lists => { wlStore.lists.push(...lists); wlPrune(wlStore); wlSave(); renderWatchlist(); }, syncStatus: savedWorkStatus,
     storageGroups: () => ({
       'Saved chart views': [sk(VIEW_STORE), sk(VIEW_MOD_STORE)],
       'Drawings': [sk('sp-channels'), sk('sp-channels-mod')],
@@ -5031,7 +5053,6 @@
     'AI Theme':'Themes','Blockchain':'Themes','Space':'Themes',
     'Quantum':'Themes','Robotics':'Themes','AI Energy':'Themes',
     'AI Semi':'Themes','AI Infra':'Themes','XM Index':'Themes',
-    'Sector Index':'Americas',
   };
 
 
@@ -11490,7 +11511,7 @@
   const GRID_SCOPE_LABELS = { stocks: 'Stocks', indices: 'Indices', energy: 'Energy', commodities: 'Commodities',
     crypto: 'Crypto', currency: 'Currencies', other: 'Other markets',
     usIndices: 'US indices', euIndices: 'EU indices', asiaIndices: 'Asian indices', ccyIndices: 'Currency indices',
-    sectorIndices: 'Sector indices', themeIndices: 'Thematic indices', caIndices: 'Canadian indices', africaIndices: 'African indices' };
+    themeIndices: 'Thematic indices', caIndices: 'Canadian indices', africaIndices: 'African indices' };
   // Oil is its own market, apart from metals and crops (user, 2026-10-21:
   // "Fx, crypto, commodities, stocks and brent as energy"). Rates stay 'other'.
   // Time grid, its splits and the shaded-gap swap per market, with INDICES
@@ -11503,8 +11524,8 @@
   // the EU indices, except the Nikkei, because the Nikkei looks like it moves
   // with the US"). They trade exchange hours; NI225 draws its intraday bars
   // from round-the-clock futures (config.H4_SOURCE NKD=F), as the US indices
-  // do, so it goes with them. 'caIndices', 'asiaIndices' and 'africaIndices'
-  // stay valid store fields, unused.
+  // do, so it goes with them. 'caIndices', 'asiaIndices', 'africaIndices'
+  // and 'sectorIndices' stay valid store fields, unused.
   // So does every index drawn from Capital.com's round-the-clock CFDs
   // (config.CAPITAL_SOURCE; user, 2026-12-22: "make all indices futures
   // adjustable with us indices in terms of time and shades"). The EU group
@@ -11512,7 +11533,7 @@
   // SING25 is Capital.com's Singapore 25 (ticker CAPITAL:SG25, 2026-12-22).
   // tests/capital_feed_test.py checks this list against the config.
   const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'euIndices',
-    'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'euIndices' };
+    'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'euIndices' };
   const ROUND_THE_CLOCK_INDICES = ['NI225', 'DAX', 'EU50EUR', 'UK100', 'FRA40', 'SPAIN35', 'NETH25', 'IT40', 'SW20',
     'HANGSENG', 'AUS200', 'CHINA50', 'SING25'];
   const INDEX_NAME_SCOPES = Object.fromEntries(ROUND_THE_CLOCK_INDICES.map(n => [n, 'usIndices']));

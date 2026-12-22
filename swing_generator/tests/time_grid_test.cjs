@@ -127,7 +127,7 @@ assert.equal(c.reelGridScope({asset_class:'Index',group:'Africa Index',instrumen
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Asia Index',instrument_name:'NI225'}),'usIndices','the Nikkei with the US indices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'US Index',instrument_name:'USDX'}),'ccyIndices');
 assert.equal(c.reelGridScope({asset_class:'Index',group:'Currency Index',instrument_name:'EUR_IDX'}),'ccyIndices');
-assert.equal(c.reelGridScope({asset_class:'Index',group:'Sector Index',instrument_name:'ENERGY'}),'sectorIndices');
+assert.equal(c.reelGridScope({asset_class:'Index',group:'XM Index',instrument_name:'AI_INDX'}),'themeIndices');
 // Per market (user, 2026-10-21: "Fx, crypto, commodities, stocks and brent as
 // energy"): oil never shares a grid or swap with crypto, metals or currencies.
 assert.equal(c.reelGridScope({asset_class:'Commodity',group:'Commodity',industry:'Energy',instrument_name:'BRENT'}),'energy');
