@@ -109,6 +109,19 @@ class China50Tests(unittest.TestCase):
             self.assertEqual(len(data_fetcher.five_min_fetch_list(['2822.HK'])), 3)
 
 
+class GridScopeTests(unittest.TestCase):
+    def test_every_capital_index_shares_the_us_time_grid(self):
+        """app.js ROUND_THE_CLOCK_INDICES = NI225 + every config.CAPITAL_SOURCE index
+        (user, 2026-12-22: round-the-clock indices adjust with the US)."""
+        import re
+        from instruments import load_instruments
+        names = {i['ticker']: i['name'] for i in load_instruments(include_retired=True)}
+        js = (ROOT / 'webapp/static/js/app.js').read_text()
+        block = re.search(r'ROUND_THE_CLOCK_INDICES = \[([^\]]*)\]', js).group(1)
+        listed = set(re.findall(r"'([^']+)'", block))
+        self.assertEqual(listed, {'NI225', *(names[t] for t in CAPITAL_SOURCE)})
+
+
 class SessionTests(unittest.TestCase):
     def test_login_tries_demo_then_live_and_hides_credentials(self):
         s = capital_feed.Session()

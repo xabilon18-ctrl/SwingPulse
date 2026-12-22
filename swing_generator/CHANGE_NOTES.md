@@ -7,7 +7,7 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-22 (02:30 SAST) CHINA50 FROM CAPITAL.COM; "OPENS" FOLLOWS THE BROKER'S HOURS. app.js v759, freshness.js v9.
+2026-12-22 (02:30 SAST) CHINA50 FROM CAPITAL.COM; "OPENS" FOLLOWS THE BROKER'S HOURS; ROUND-THE-CLOCK INDICES SHARE THE US GRID. app.js v759, freshness.js v9.
 User: Capital.com's China 50 should replace CHINA50's source; screenshot at 02:19 SAST showed DAX, EU50EUR, SPAIN35,
 FRA40 and NETH25 "OPENS 10:00" while DE40/EU50 were trading at Capital.com: "Do they still open at 10am".
 - CHINA50: `config.CAPITAL_SOURCE['2822.HK'] = 'CAPITAL:CN50'`, checked before SGX_FRONT in `h4_ticker` (and the SGX
@@ -22,6 +22,11 @@ FRA40 and NETH25 "OPENS 10:00" while DE40/EU50 were trading at Capital.com: "Do 
   of the UTC day from Sunday; quotes.json `oh`. `freshness.session` uses them before INDEX_SESSIONS, so SPAIN35 at
   02:19 SAST reads "Opens 09:00" and the DAX shows its quote age instead of "Opens 10:00". tests/freshness_test.cjs
   (the Christmas-week schedule), tests/capital_feed_test.py (spans, CHINA50 routing).
+- Time grid and shading: every index drawn from Capital.com now shares the US indices' scope, as NI225 (on NKD=F)
+  already did (user: "make all indices futures adjustable with us indices in terms of time and shades").
+  `app.js ROUND_THE_CLOCK_INDICES` = NI225 + DAX, EU50EUR, UK100, FRA40, SPAIN35, NETH25, IT40, SW20, HANGSENG,
+  AUS200, CHINA50 -> 'usIndices'; CAN60, SA40, NQTW, CHINAH, SG30SGD (exchange hours) stay 'euIndices'.
+  capital_feed_test checks the list against config.CAPITAL_SOURCE; time_grid_test.cjs updated.
 
 2026-12-21 (22:00 SAST) EU AND ASIA-PACIFIC INDICES FROM CAPITAL.COM (DORMANT UNTIL THE WORKFLOWS PASS THE SECRETS). User: the EU indices
 "do not run like the US 100"; OANDA does not take South African residents, so a Capital.com DEMO account (FSCA-licensed
