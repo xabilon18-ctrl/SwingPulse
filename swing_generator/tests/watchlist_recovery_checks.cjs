@@ -57,6 +57,20 @@ module.exports = async function checkWatchlistRecovery(browser) {
   assert.equal(await add.isVisible(), false, 'nothing left to add back');
   await panel.locator('[data-work-restore]').click();
   await p.waitForFunction(() => /Restored on this device/.test(document.querySelector('[data-work-message]').textContent));
+  // A watchlist file adds its list and offers no Restore.
+  const file = { format: 'SwingPulseBackup', version: 1, listsOnly: true, data: { watchlists: { lists: [{ id: 'l3', name: 'From file', items: ['\u00a7Tech', 'TEST'] }] } } };
+  const load = () => panel.locator('[data-work-file]').setInputFiles({ name: 'w.json', mimeType: 'application/json', buffer: Buffer.from(process.env.LIST_FILE ? fs.readFileSync(process.env.LIST_FILE) : JSON.stringify(file)) });
+  const before = await read('sp-channels');
+  await load();
+  await add.waitFor({ state: 'visible' });
+  assert.equal(await panel.locator('[data-work-restore]').isVisible(), false, 'no Restore for a watchlist file');
+  if (process.env.RECOVERY_SHOT) await p.screenshot({ path: process.env.RECOVERY_SHOT + '-file.png' });
+  await add.click();
+  await p.waitForFunction(() => /Added back: /.test(document.querySelector('[data-work-message]').textContent));
+  assert.equal((await read('sp-watchlists')).lists.length, 3);
+  assert.deepEqual(await read('sp-channels'), before, 'drawings untouched');
+  await load();
+  await p.waitForFunction(() => /already have/.test(document.querySelector('[data-work-message]').textContent));
   assert.deepEqual(errors, []);
   await context.close();
   console.log('PASS: a deleted watchlist is added back on its own, and Restore works with a Position drawing');

@@ -142,3 +142,13 @@ console.log('PASS: grid migration, user isolation, independent device merges, ol
   assert.equal(backups.missingLists(copies()[1].data.watchlists,work.watchlists).length,0,'after a week it goes like any other');
 }
 console.log('PASS: backups with positions and large stores; deleted watchlist kept and found');
+
+// A watchlist file (2026-12-22) carries lists alone and says so.
+{
+  const file={format:'SwingPulseBackup',version:1,listsOnly:true,data:{watchlists:{lists:[{id:'x',name:'X',items:['\u00a7Metals','GOLD']}]}}};
+  const v=backups.validate(backups.validate(file));
+  assert.equal(v.listsOnly,true);assert.equal(v.data.watchlists.lists[0].items.length,2);assert.deepEqual(v.data.channels,{});
+  assert.throws(()=>backups.validate({...file,listsOnly:undefined}),/missing saved work/,'without the flag it is not a backup');
+  assert.equal(backups.validate({...file,data:{...file.data,channels:{GOLD:{D:[{kind:'hline',p:1}]}}}}).data.channels.GOLD,undefined,'only its lists are read');
+}
+console.log('PASS: watchlist file');

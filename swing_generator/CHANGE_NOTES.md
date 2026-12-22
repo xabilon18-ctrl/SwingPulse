@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (16:00 SAST) WATCHLIST FILES. saved-work.js v7, style.css v516. User: "You can create this watch list for me."
+A SwingPulseBackup with `listsOnly: true` and only `data.watchlists` loads through Saved work > Choose backup file and
+offers "Add back only: <name>", with no Restore button. It carries no `channels`, so an app before v7 refuses it rather
+than restoring an empty store. A list is matched by `id`, so the same file cannot add it twice.
+
 2026-12-22 (15:45 SAST) SAVED WORK: RESTORE WORKS WITH POSITION DRAWINGS AND LARGE STORES; ADD BACK ONLY A WATCHLIST.
 app.js v763, saved-work.js v6, style.css v515. User deleted a watchlist by mistake; Restore stopped with "Could not save a recovery
 copy ... free browser storage" at 84% used.
