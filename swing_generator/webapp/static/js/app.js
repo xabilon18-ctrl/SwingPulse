@@ -1750,7 +1750,8 @@
   function quoteInfo(name) {
     const d = allData.find(row => row.instrument_name === name) || {};
     const q = quotesData && quotesData.q && quotesData.q[name] || {};
-    return { assetClass: d.asset_class || '', symbol: q.yc || q.y || d.ticker || '' };
+    // `oh`: the broker's own hours when the price comes from Capital.com.
+    return { assetClass: d.asset_class || '', symbol: q.yc || q.y || d.ticker || '', hours: q.oh || null };
   }
   // The count of what the list shows, then the quotes' age.
   function wlAsOfLine() {
@@ -11495,9 +11496,16 @@
   // from round-the-clock futures (config.H4_SOURCE NKD=F), as the US indices
   // do, so it goes with them. 'caIndices', 'asiaIndices' and 'africaIndices'
   // stay valid store fields, unused.
+  // So does every index drawn from Capital.com's round-the-clock CFDs
+  // (config.CAPITAL_SOURCE; user, 2026-12-22: "make all indices futures
+  // adjustable with us indices in terms of time and shades"). The EU group
+  // keeps the ones still on exchange hours: CAN60, SA40, NQTW, CHINAH,
+  // SG30SGD. tests/capital_feed_test.py checks this list against the config.
   const INDEX_GROUP_SCOPES = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'euIndices',
     'Sector Index': 'sectorIndices', 'XM Index': 'themeIndices', 'CA Index': 'euIndices', 'Africa Index': 'euIndices' };
-  const INDEX_NAME_SCOPES = { NI225: 'usIndices' };
+  const ROUND_THE_CLOCK_INDICES = ['NI225', 'DAX', 'EU50EUR', 'UK100', 'FRA40', 'SPAIN35', 'NETH25', 'IT40', 'SW20',
+    'HANGSENG', 'AUS200', 'CHINA50'];
+  const INDEX_NAME_SCOPES = Object.fromEntries(ROUND_THE_CLOCK_INDICES.map(n => [n, 'usIndices']));
   function reelGridScope(item) {
     const market = reelMarketScope(item);
     if (market !== 'indices') return market;

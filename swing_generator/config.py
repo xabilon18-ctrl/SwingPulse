@@ -215,9 +215,10 @@ H4_SOURCE = {
 # SW20 07:00-21:00 UTC. Hourly history >= 729 days on all of them, and the
 # level is the cash index's (median hourly gap within 0.03%), so no level
 # reference (FIVE_MIN_LEVEL_REF) is needed.
-# No Capital.com CFD for CAN60, NQTW, CHINAH or SA40; SG25 is a different
-# index from the Straits Times (~1/11 of its level); CHINA50 keeps its SGX
-# future (SGX_FRONT).
+# No Capital.com CFD for CAN60, NQTW, CHINAH or SA40 (searched by name and
+# epic, 2026-12-22); SG25 is a different index from the Straits Times (~1/11
+# of its level, hourly returns 0.958 correlated); HK50 is the Hang Seng, not
+# CHINAH (0.756).
 CAPITAL_SOURCE = {
     '^GDAXI':     'CAPITAL:DE40',    # DAX
     '^STOXX50E':  'CAPITAL:EU50',    # EU50EUR
@@ -229,6 +230,11 @@ CAPITAL_SOURCE = {
     '^SSMI':      'CAPITAL:SW20',    # SW20
     '^HSI':       'CAPITAL:HK50',    # HANGSENG
     '^AXJO':      'CAPITAL:AU200',   # AUS200
+    # CHINA50: the same index (FTSE China A50) as its SGX future, hourly
+    # returns 0.986 correlated, level +1.2% over the Dec 2026 contract; trades
+    # 01:00-08:30 and 09:00-21:00 UTC where the SGX day session on Yahoo
+    # stops at 08:35 (user, 2026-12-22). Replaces SGX_FRONT while on.
+    '2822.HK':    'CAPITAL:CN50',    # CHINA50
 }
 
 # Charted as 24h contracts but with no usable yfinance future — scale the

@@ -19,6 +19,7 @@ Open/High/Low/Close/Volume. Prices are the bid/ask MID.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import threading
@@ -237,3 +238,42 @@ def download(source: str, interval: str, start=None, end=None, period: str | Non
     if df.empty:
         raise CapitalError(f'empty response from {source}')
     return df
+
+
+DAYS = ('sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat')
+
+
+def _minutes(hhmm: str, end: bool = False) -> int:
+    h, m = (int(x) for x in hhmm.strip().split(':'))
+    total = h * 60 + m
+    return 1440 if end and total == 0 else total
+
+
+def session_spans(opening_hours: dict | None) -> list[list[list[int]]] | None:
+    """Capital.com's openingHours ({'mon': ['00:00 - 22:00', '22:05 - 00:00'],
+    ..., 'zone': 'UTC'}) as minutes of the UTC day, Sunday first:
+    [[[1380, 1440]], [[0, 1320], [1325, 1440]], ...]. None if unreadable or
+    not in UTC. It is this week's schedule, so holidays are in it."""
+    if not opening_hours or opening_hours.get('zone') != 'UTC':
+        return None
+    try:
+        return [[[_minutes(a), _minutes(b, end=True)]
+                 for a, b in (span.split('-') for span in opening_hours.get(day) or [])]
+                for day in DAYS]
+    except (ValueError, AttributeError):
+        return None
+
+
+@functools.lru_cache(maxsize=None)
+def opening_hours(source: str) -> tuple | None:
+    """This week's trading hours of 'CAPITAL:DE40' as session_spans (a tuple,
+    to be cacheable), once per run; None if the request fails."""
+    global _session
+    try:
+        with _session_lock:
+            if _session is None:
+                _session = Session()
+        spans = session_spans(_session.market(epic(source)).get('instrument', {}).get('openingHours'))
+    except CapitalError:
+        return None
+    return tuple(tuple(tuple(x) for x in day) for day in spans) if spans else None

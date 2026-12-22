@@ -34,13 +34,18 @@ def h4_ticker(ticker: str) -> str:
     that contract. DAILY is unaffected and still comes from `ticker` — the two
     timeframes are independent. See config.py §"4H bar geometry".
     """
+    # Non-US indices: Capital.com's index CFD, only when its secrets are set
+    # (config.CAPITAL_SOURCE); without them, the cash index (or CHINA50's
+    # SGX future). Checked first: it replaces SGX_FRONT for CHINA50.
+    if _capital(ticker):
+        return CAPITAL_SOURCE[ticker]
     if ticker in SGX_FRONT:
         return sgx_front(SGX_FRONT[ticker])
-    # EU (and Hong Kong) indices: Capital.com's index CFD, only when its
-    # secrets are set (config.CAPITAL_SOURCE); without them, the cash index.
-    if ticker in CAPITAL_SOURCE and capital_feed.configured():
-        return CAPITAL_SOURCE[ticker]
     return H4_SOURCE.get(ticker, ticker)
+
+
+def _capital(ticker: str) -> bool:
+    return ticker in CAPITAL_SOURCE and capital_feed.configured()
 
 
 # ── SGX front-month futures (2026-09-24) ─────────────────────────────────────
@@ -1332,7 +1337,7 @@ def five_min_fetch_list(tickers) -> list[str]:
     plus its level reference."""
     out = []
     for t in tickers:
-        extra = sgx_candidates(SGX_FRONT[t]) if t in SGX_FRONT else []
+        extra = sgx_candidates(SGX_FRONT[t]) if t in SGX_FRONT and not _capital(t) else []
         for x in (h4_ticker(t), FIVE_MIN_LEVEL_REF.get(t), *extra):
             if x and x not in out:
                 out.append(x)

@@ -83,4 +83,26 @@ for (const [tf,word] of [['M','monthly']]) {
     assert.equal(ix('^N225','2026-11-02T07:38:00Z').state,'stale');
   } finally { if(prevTZ===undefined) delete process.env.TZ; else process.env.TZ=prevTZ; }
 }
-console.log('PASS: freshness, cash index sessions, local chart times, day rollover, daylight saving, daily session dates and forex hours');
+// Broker hours published with the quote (quotes.json `oh`, 2026-12-22): the
+// week Capital.com returned for DE40 and SP35 on 2026-12-21 (Christmas week).
+{
+  const prevTZ=process.env.TZ;
+  process.env.TZ='Africa/Johannesburg';
+  try {
+    const DE40=[[[1380,1440]],[[0,1320],[1325,1440]],[[0,1320],[1325,1440]],[[0,1320],[1325,1440]],[[0,1095]],[],[]];
+    const SP35=[[],[[420,1260]],[[420,1260]],[[420,1260]],[[420,780]],[],[]];
+    const at=(hours,iso,{symbol='^GDAXI',age=10}={})=>{const t=Date.parse(iso);return f.quote(t-age*60000,{assetClass:'Index',symbol,hours},t);};
+    // 02:19 SAST Tuesday: the DAX trades at the broker though Xetra opens at 09:00.
+    assert.notEqual(at(DE40,'2026-12-22T00:19:00Z').state,'closed','DE40 is open at 02:19 SAST');
+    assert.equal(at(DE40,'2026-12-22T00:19:00Z',{age:52}).label,'52m delayed');
+    assert.equal(at(SP35,'2026-12-22T00:19:00Z',{symbol:'^IBEX'}).label,'Opens 09:00','SP35 opens 07:00 UTC, not the cash 10:00 SAST');
+    // The 22:00-22:05 UTC break, Thursday's early close, the closed Friday.
+    assert.equal(at(DE40,'2026-12-22T22:02:00Z').label,'Opens 00:05');
+    assert.equal(at(SP35,'2026-12-24T14:00:00Z',{symbol:'^IBEX'}).label,'Opens Mon 09:00');
+    assert.equal(at(DE40,'2026-12-25T12:00:00Z').label,'Opens Mon 01:00','reopens Sunday 23:00 UTC');
+    assert.ok(at(DE40,'2026-12-25T12:00:00Z').detail.includes('broker hours'));
+    // Without published hours the cash session still applies.
+    assert.equal(at(null,'2026-12-22T00:19:00Z').label,'Opens 10:00');
+  } finally { if(prevTZ===undefined) delete process.env.TZ; else process.env.TZ=prevTZ; }
+}
+console.log('PASS: freshness, cash index sessions, broker hours, local chart times, day rollover, daylight saving, daily session dates and forex hours');

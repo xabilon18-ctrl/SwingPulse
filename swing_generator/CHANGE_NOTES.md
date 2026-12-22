@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-22 (02:30 SAST) CHINA50 FROM CAPITAL.COM; "OPENS" FOLLOWS THE BROKER'S HOURS; ROUND-THE-CLOCK INDICES SHARE THE US GRID. app.js v759, freshness.js v9.
+User: Capital.com's China 50 should replace CHINA50's source; screenshot at 02:19 SAST showed DAX, EU50EUR, SPAIN35,
+FRA40 and NETH25 "OPENS 10:00" while DE40/EU50 were trading at Capital.com: "Do they still open at 10am".
+- CHINA50: `config.CAPITAL_SOURCE['2822.HK'] = 'CAPITAL:CN50'`, checked before SGX_FRONT in `h4_ticker` (and the SGX
+  candidates are no longer fetched while it is on). Same index: hourly returns 0.986 correlated with CN-Z26.SI over 301
+  shared hours, level +1.2% over that contract; trades 01:00-08:30 and 09:00-21:00 UTC against the SGX day session's
+  01:00-08:35 on Yahoo. The Daily keeps its 2822.HK history, scaled to CN50's level by `daily_level_scale`. Its quote
+  has no `y` (the ticker is an HK$ ETF), so its Watchlist price moves with each hourly run.
+- Not replaceable (tools/check_capital_feed.py --compare, 2026-12-22): SG25 tracks the STI at 0.958 but at 0.091 of its
+  level (another index); HK50 is the Hang Seng (CHINAH correlation 0.756, level x2.97); no CHINAH, CAN60 or NQTW by any
+  name or epic tried. Those and SA40 stay on Yahoo.
+- `capital_feed.opening_hours` reads each epic's openingHours once a run (this week's, holidays included) as minutes
+  of the UTC day from Sunday; quotes.json `oh`. `freshness.session` uses them before INDEX_SESSIONS, so SPAIN35 at
+  02:19 SAST reads "Opens 09:00" and the DAX shows its quote age instead of "Opens 10:00". tests/freshness_test.cjs
+  (the Christmas-week schedule), tests/capital_feed_test.py (spans, CHINA50 routing).
+- Time grid and shading: every index drawn from Capital.com now shares the US indices' scope, as NI225 (on NKD=F)
+  already did (user: "make all indices futures adjustable with us indices in terms of time and shades").
+  `app.js ROUND_THE_CLOCK_INDICES` = NI225 + DAX, EU50EUR, UK100, FRA40, SPAIN35, NETH25, IT40, SW20, HANGSENG,
+  AUS200, CHINA50 -> 'usIndices'; CAN60, SA40, NQTW, CHINAH, SG30SGD (exchange hours) stay 'euIndices'.
+  capital_feed_test checks the list against config.CAPITAL_SOURCE; time_grid_test.cjs updated.
+
 2026-12-21 (22:00 SAST) EU AND ASIA-PACIFIC INDICES FROM CAPITAL.COM (DORMANT UNTIL THE WORKFLOWS PASS THE SECRETS). User: the EU indices
 "do not run like the US 100"; OANDA does not take South African residents, so a Capital.com DEMO account (FSCA-licensed
 in SA) supplies round-the-clock index CFD prices. Secrets CAPITAL_API_KEY, CAPITAL_API_PASSWORD (the key's own password),
