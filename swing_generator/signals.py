@@ -83,7 +83,11 @@ def add_signals(df: pd.DataFrame, ma_periods=None,
                 refire_pct=None, new_trend_pct=None,
                 touch_tolerance=None,
                 key_levels_df=None,
-                tf='D', asset_class='') -> pd.DataFrame:
+                tf='D', asset_class='', recover_above_all=False) -> pd.DataFrame:
+    # recover_above_all: B2/S2 also on a close beyond ALL the MAs. With the MAs
+    # in trend order every recovery through MA50 is one, and without this the
+    # `above_all` branch takes the bar first, so none fired there (user,
+    # 2026-12-23: "Make B2 and S2 fire in clean trends"). On for workflow_signals.
     _ma_p   = ma_periods or MA_PERIODS
     _ma500  = max(_ma_p)
     _ma_fast   = min(_ma_p)
@@ -233,6 +237,11 @@ def add_signals(df: pd.DataFrame, ma_periods=None,
                 in_downtrend      = False
                 pulled_below_ma_fast = False
                 pushed_above_ma_fast = False
+            elif recover_above_all and in_uptrend and pulled_below_ma_fast and _can_fire('B2'):
+                signal = 'B2'
+                status = f'Pullback recovery — B2: price crossed back above MA{_ma_fast}'
+                last_fired['B2'] = i
+                pulled_below_ma_fast = False
             else:
                 status = 'Uptrend — above all MAs'
 
@@ -250,6 +259,11 @@ def add_signals(df: pd.DataFrame, ma_periods=None,
                 in_downtrend      = True
                 in_uptrend        = False
                 pulled_below_ma_fast = False
+                pushed_above_ma_fast = False
+            elif recover_above_all and in_downtrend and pushed_above_ma_fast and _can_fire('S2'):
+                signal = 'S2'
+                status = f'Rally rejection — S2: price crossed back below MA{_ma_fast}'
+                last_fired['S2'] = i
                 pushed_above_ma_fast = False
             else:
                 status = 'Downtrend — below all MAs'

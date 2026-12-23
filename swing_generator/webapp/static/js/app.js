@@ -6995,14 +6995,15 @@
   //   · which signals: on SIGNAL_TF every signal of the setup engine the Alerts
   //     tab lists (bundle.context.events, B1-B4 and S1-S4), not only the B1/S1
   //     markers (`sg`); Daily's `sg` is that engine's already;
-  //   · B2/S2: only the most recent one of them, with its age ("S2 · 2 days",
-  //     "B2 · 5h"); every other code stays wherever it fired;
+  //   · B2/S2: bunched ones are one label with a count ("B2 ×4", user,
+  //     2026-12-23; only the most recent one was drawn until then); the most
+  //     recent carries its age ("B2 ×4 · 2 days", "S2 · 5h");
   //   · the code alone in BLACK (bold until 2026-12-23, user: "kill the bold for
   //     all labels"; the size stays), just under the candle's low (buy) or over its high (sell): no
   //     triangle, no MA name;
   //   · 3H and Daily alike.
   const SG_TFS = new Set(['D', SIGNAL_TF]);
-  const SG_LATEST_ONLY = new Set(['B2', 'S2']);
+  const SG_GROUPED = new Set(['B2', 'S2']);
   function sgOn() { return tfOverlay.sigLbl === 1; }
   // Swings (user, 2026-12-20: "two switches ... Signals and Swings"): the
   // trend's tops and bottoms, "Top (1st)", "Bottom (2nd)", from the engine's
@@ -7027,7 +7028,7 @@
     const days = Math.floor(hours / 24);
     return `${days} day${days === 1 ? '' : 's'}`;
   }
-  function sgSvg(b, bundle, sc, xOf, unit) {
+  function sgSvg(b, bundle, sc, xOf, unit, maxX = Infinity) {
     if (!SG_TFS.has(timeframe) || !bundle) return '';
     // One list of taken places for every label (user, 2026-12-23: "the
     // congestion of these labels"), filled in this order: the active signal,
@@ -7037,7 +7038,7 @@
     if (!sgOn()) return swings();
     const marks = sgMarks(bundle).filter(([t, code]) => t && (SIG_MA[code] || SG_EXTRA.has(code)));
     let latest = null;   // the most recent B2/S2 (times compare as text: one format per timeframe)
-    for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
+    for (const m of marks) if (SG_GROUPED.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     // The active signal (user, 2026-12-20: "the active signal ... circle it
     // green"): the most recent label of any code, ringed green with no fill.
     let active = null;
@@ -7057,24 +7058,47 @@
     const ringX = ringI == null || b.c[ringI] == null ? null : xOf(ringI);
     for (const m of marks) {
       const [t, code] = m;
-      if (SG_LATEST_ONLY.has(code) && m !== latest) continue;
+      if (SG_GROUPED.has(code)) continue;
       const i = at.get(t);
       if (i == null || b.c[i] == null) continue;
-      const aged = m === latest, ring = m === active, text = aged ? `${code} · ${sgAge(t)}` : code;
+      const aged = false, ring = m === active, text = code;
       const w = text.length * charW, xc = xOf(i);
-      if (!ring && !aged) {
+      if (!ring) {
         if (ringX != null && code === active[1] && Math.abs(xc - ringX) < w * 1.2 + pad) continue;
         if (lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
       }
       lastX[code] = xc;
       shown.push({ t, code, i, aged, ring, text, w, xc });
     }
-    shown.sort((p, q) => q.ring - p.ring || (p.t < q.t ? 1 : p.t > q.t ? -1 : 0));
+    // B2/S2 fire often: the ones bunched together on screen are one label, at the
+    // newest, with how many it stands for ("B2 ×4"; user, 2026-12-23). A new
+    // trend (B1/S1) starts a new bunch, and zooming in splits one up.
+    const flips = marks.filter(m => m[1] === 'B1' || m[1] === 'S1').map(m => m[0]);
+    const near = charW * 5;   // the width of "B2 ×4": closer than this, two would overlap
+    for (const code of SG_GROUPED) {
+      let g = null;
+      const mine = marks.filter(m => m[1] === code).sort((p, q) => (p[0] < q[0] ? 1 : -1));
+      for (const m of mine) {
+        const i = at.get(m[0]);
+        if (i == null || b.c[i] == null) continue;
+        const xc = xOf(i);
+        if (g && g.xc - xc < near && !flips.some(f => f > m[0] && f <= g.t)) { g.n++; continue; }
+        g = { t: m[0], code, i, xc, n: 1, aged: m === latest, ring: m === active, group: true };
+        shown.push(g);
+      }
+    }
+    for (const m of shown) if (m.group) {
+      m.text = m.code + (m.n > 1 ? ` ×${m.n}` : '') + (m.aged ? ` · ${sgAge(m.t)}` : '');
+      m.w = m.code.length * charW + (m.text.length - m.code.length) * fs * 0.52;
+    }
+    // The active signal, then the other codes, then the B2/S2 bunches; newest first.
+    shown.sort((p, q) => q.ring - p.ring || !!p.group - !!q.group || (p.t < q.t ? 1 : p.t > q.t ? -1 : 0));
     const draw = m => {
       const buy = m.code[0] === 'B', cls = buy ? 'buy' : 'sell', p = m.ring ? pad : 0;
       // The aged label starts at its candle and reads to the right, as in the picture.
-      const at0 = m.aged ? [m.xc - fs * 0.6] : [m.xc - m.w / 2, m.xc - m.w, m.xc];
-      const spot = sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH });
+      // One that would run past the right edge moves left to fit.
+      const at0 = (m.aged ? [m.xc - fs * 0.6] : [m.xc - m.w / 2, m.xc - m.w, m.xc]).map(x => Math.min(x, maxX - m.w - p));
+      const spot = sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH, max: m.group && !m.ring && !m.aged ? fs * 5 : Infinity });
       if (!spot) return '';
       const { x0, base } = spot, rh = fs + 2 * p;
       return (m.ring ? `<rect class="sg-ring" x="${(x0 - p).toFixed(1)}" y="${(base - fs * 0.8 - p).toFixed(1)}" width="${(m.w + 2 * p).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>` : '')
@@ -12514,7 +12538,7 @@
     // `win` / `pan` are the window and offset this paint used, so a gesture can
     // start from exactly what is on screen (reelSyncGestureState).
     const fm = fmSvg(b, L, sc, xOf, bw, name, axisUnit);
-    const sgm = sgSvg(b, bundle, sc, xOf, axisUnit);
+    const sgm = sgSvg(b, bundle, sc, xOf, axisUnit, L.x1);
     host._reelCtx = { L, sc, bw, b, name, bundle, plotPx: plotPixelHeight(host, L), win: _winBars, pan: _pan, back: _lead > 0, fm: fm.hits };
     updateChartFreshness(host, bundle, name);
     reelSyncGridTag(host, tg);

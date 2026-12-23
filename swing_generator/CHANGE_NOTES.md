@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (21:15 SAST) B2 AND S2 FIRE IN CLEAN TRENDS; BUNCHED ONES SHARE A LABEL WITH A COUNT. app.js v766. Rule version daily500-4h-v3. User: "Make B2 and S2 fire in clean trends".
+`signals.add_signals(recover_above_all=True)`, passed by `workflow_signals` only (the older 3H `h3_` columns are unchanged):
+the "above all MAs" branch now fires B2 when a pullback below MA50 has just been recovered. Before, none fired with the MAs in
+order (0 of 4,946). Compared on 107 live charts: only B2/S2 changed; B2+S2 per chart per 252 candles 0.5 -> 6.0 on
+Daily, 0.2 -> 3.2 on 3H. Golden: 558 new B2/S2, 6 moved. Labels, user: "if ... you find a
+lot more congested together, just say B2 and then somehow indicate how many times has it fired" (instead of a switch):
+B2/S2 within one label's width (their labels would overlap) of the newest of a bunch are one label there, "B2 ×4"; the latest has its age; B1/S1 between them
+starts a new bunch; zooming in splits it. Until now only the most recent B2/S2 was drawn. `trend_context_feed._recent`
+keeps 60 other events plus 60 B2/S2 in each chart (10 in the all-instrument file). The signal ledger restarts under the new version. Not changed: B3/S3 on a
+candle that closes beyond all MAs. Not re-run: backtest / confidence_map.json (the workflow engine does not read it).
+
 2026-12-23 (21:00 SAST) ONE SIGNAL-RULES FILE: `HOW_I_READ_THE_MARKET.md`. No signal change. User: does the file "for how I
 look at the market ... stand alone?" It did not. Then: the rules now on the app "are the right ones", and rules that are
 not active must go. Written from `workflow_signals.py` and `signals.py`. Deleted: `SIGNAL_RULES.md` and
