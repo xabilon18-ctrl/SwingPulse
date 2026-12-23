@@ -77,6 +77,28 @@ const [s3] = draw(spike, 4);
 const under = [...Array(N).keys()].filter(i => i * 4 >= s3.box[0] && i * 4 <= s3.box[1]).map(i => 1000 - spike.h[i]);
 assert.ok(under.length && Math.min(...under) >= s3.box[3], 'S3 is above every candle under it');
 
+// US100 Daily, 23 Dec 2026: a deep low a few candles before the active B3 pushed
+// its label down to MA500, where a B4 belongs. It stays at its own candle.
+const deep = bundle([[239, 'B3']]);
+for (let i = 215; i < 225; i++) deep.l[i] = -200;
+for (const bw of [0.3, 0.5, 1, 2, 4, 8]) {
+  const [l] = draw(deep, bw);
+  assert.ok(l.ring && l.box[3] - (1000 - 95) < 60, `${bw}: B3 is at its own low, not the older one`);
+}
+// Tops close together: the highest is labelled, never stacked over another's peak.
+const tops = bundle([], [[200, 10, 160], [230, 11, 140], [250, 12, 180]].map(([i, n, price]) => ({ at: day(i), kind: 'top', n, price })));
+for (const [i, h] of [[200, 160], [230, 140], [250, 180]]) tops.h[i] = h;
+for (const bw of [0.3, 0.5, 1, 2, 4, 8]) {
+  got = draw(tops, bw);
+  assert.ok(got.some(l => l.text === 'Top (12th)'), `${bw}: the highest top shows`);
+  for (const l of got) {
+    const [i, h] = { 'Top (10th)': [200, 160], 'Top (11th)': [230, 140], 'Top (12th)': [250, 180] }[l.text];
+    assert.ok(l.box[0] <= i * bw + 1 && l.box[1] >= i * bw - 1, `${bw}: ${l.text} is over its own peak`);
+    assert.ok(1000 - h - l.box[3] < 30, `${bw}: ${l.text} is near its own peak`);
+  }
+}
+assert.equal(draw(tops, 8).length, 3, 'zoomed in, all three tops show');
+
 const swingTexts = draw(crowded, 40).map(l => l.text);
 assert.equal(swingTexts.filter(t => t === 'retest').length, 4, 'zoomed in, every retest shows');
 assert.equal(swingTexts.filter(t => t.startsWith('Top')).length, 4, 'zoomed in, every top shows');

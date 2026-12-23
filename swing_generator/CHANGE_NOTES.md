@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (21:20 SAST) LABELS STAY AT THEIR OWN CANDLE (app.js v767, style.css v518). User, on US100 Daily: the active B3 "is placed
+where B4 should be ... it's me telling me that B4 fired". The label fix of the same day moved a label past every candle
+under its width, so the B3 of 18 Dec went below the 20 Nov low, to MA500. `sgPlace` now keeps a label within a few lines
+of its own candle; where the only near place is on other candles it goes there, on a wider halo. Tops and bottoms never
+stack over another one's peak ("10th, 12th, 11th" sat over the 10th): the highest top / lowest bottom shows first, the
+rest once zoomed in. Checked on 874 charts, Daily and 3H, 0.3 to 10 px a bar: furthest label from its candle 342 px
+before, 59 px after. The B4 touch rule is unchanged (user: "it actually did not touch it. So we can leave it").
+
 2026-12-23 (21:15 SAST) THREE UNUSED FILES DELETED. No code change. User: "Yes, delete those three files": `DOCUMENTATION.md` and
 `webapp/DOCUMENTATION.md` (an old version of the app, with old signal rules) and `EDGE_AUDIT_PHASE3.md` (a finished plan
 from July). All are in git before this commit. Signal rules: `HOW_I_READ_THE_MARKET.md` only.
