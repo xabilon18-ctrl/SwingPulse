@@ -15,8 +15,8 @@ const N = 300;
 const bundle = (sg, swings = [], coming = []) => ({
   t: Array.from({ length: N }, (_, i) => day(i)), c: Array(N).fill(100), h: Array(N).fill(105), l: Array(N).fill(95),
   sg, context: { asOf: day(N - 1), swings, coming } });
-const draw = (b, bw, on = { sigLbl: 1, swLbl: 1 }) => {
-  const svg = make(on)(b, b, { y: p => 1000 - p }, i => i * bw, 1);
+const draw = (b, bw, on = { sigLbl: 1, swLbl: 1 }, maxX = Infinity) => {
+  const svg = make(on)(b, b, { y: p => 1000 - p }, i => i * bw, 1, maxX);
   const num = (s, k) => +new RegExp(` ${k}="([-\\d.]+)"`).exec(s)[1];
   return [...svg.matchAll(/(<rect [^>]*>)?<text ([^>]*)>([^<]*)</g)].map(m => {
     const x = num(' ' + m[2], 'x'), y = num(' ' + m[2], 'y'), fs = +/font-size:([\d.]+)/.exec(m[2])[1];
@@ -42,9 +42,25 @@ assert.deepEqual(got.filter(l => l.ring).map(l => l.x), [239 * 8], 'only the new
 got = draw(bundle([[50, 'S4'], [52, 'S4'], [200, 'B3']]), 4);
 assert.deepEqual(got.map(l => [l.text, l.x]).sort(), [['B3', 800], ['S4', 200]]);
 
+// B2/S2 bunched together are one label with a count, at the newest; the newest
+// of all carries its age. Zoomed in they come apart; a new trend starts a new bunch.
+const plain = l => l.text.replace(/ · .*/, '');
+const b2s = bundle([[100, 'B2'], [106, 'B2'], [112, 'B2'], [200, 'B2'], [206, 'B2'], [220, 'B3']]);
+got = draw(b2s, 2);
+assert.deepEqual(got.map(plain).sort(), ['B2 ×2', 'B2 ×3', 'B3']);
+assert.ok(/^B2 ×2 · /.test(got.find(l => plain(l) === 'B2 ×2').text), 'the newest bunch has its age');
+assert.equal(draw(b2s, 20).filter(l => plain(l) === 'B2').length, 5, 'zoomed in, one label each');
+got = draw(bundle([[100, 'B2'], [103, 'S1'], [106, 'B1'], [109, 'B2'], [111, 'B2']]), 2);
+assert.deepEqual(got.map(plain).filter(t => t.startsWith('B2')).sort(), ['B2', 'B2 ×2'], 'not across a new trend');
+got = draw(bundle([[100, 'B2'], [103, 'B2'], [106, 'B2']]), 2);
+assert.deepEqual(got.map(l => [plain(l), l.ring]), [['B2 ×3', true]], 'the active bunch is ringed once');
+
+got = draw(bundle([[298, 'B2']]), 2, undefined, 610);
+assert.ok(got[0].box[1] <= 610, 'a label at the right edge is not cut off');
+
 // Both switches on, crowded: nothing overlaps at any zoom, and there is one ring.
 const crowded = bundle(
-  [[180, 'B5'], [184, 'S3'], [186, 'B4'], [190, 'B3'], [215, 'B5'], [228, 'B3'], [239, 'B3'], [297, 'B4']],
+  [[180, 'B5'], [184, 'S3'], [186, 'B4'], [190, 'B3'], [195, 'B2'], [201, 'B2'], [207, 'B2'], [215, 'B5'], [228, 'B3'], [239, 'B3'], [297, 'B4']],
   [[170, 1], [176, 1, 1], [181, 2], [185, 2, 1], [210, 3], [214, 3, 1], [230, 4], [236, 4, 1]]
     .map(([i, n, r]) => ({ at: day(i), kind: 'top', n, price: 105, retest: !!r })),
   [{ code: 'S1', level: 95, pending: true, candles: 3 }, { code: 'B4', level: 95, pending: true }]);

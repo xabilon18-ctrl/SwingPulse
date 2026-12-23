@@ -31,6 +31,22 @@ class WorkflowTests(unittest.TestCase):
             signal=add_workflow_signals(f,tf)
             self.assertEqual(signal.primary_signal.iloc[-4:].tolist()[:3],['','','B4'])
             self.assertEqual(signal.established_trend.iloc[-1],'UPTREND')
+    def test_b2_s2_fire_with_the_mas_in_order(self):
+        up=[100+.1*i for i in range(700)]
+        for values,code in ((up,'B2'),([200-v+100 for v in up],'S2')):
+            sign=1 if code=='B2' else -1
+            dip=[values[-1]-sign*6]*3
+            f=self.frame(values+dip+[values[-1]+sign]*8)
+            for tf in ('D','3H'):
+                s=add_workflow_signals(f,tf)
+                last=s.iloc[703]
+                self.assertTrue(sign*(last.ma_50-last.ma_250)>0 and sign*(last.ma_250-last.ma_500)>0)
+                self.assertEqual(s.primary_signal.iloc[700:].tolist(),['','','',code]+['']*7)
+    def test_frequent_b2s_do_not_push_out_older_signals(self):
+        from trend_context_feed import _recent
+        ev=[{'at':i,'code':'B1' if i==0 else 'B2'} for i in range(200)]
+        out=_recent(ev,10)
+        self.assertEqual((out[0]['code'],len(out),out[-1]['at']),('B1',11,199))
     def test_prefix_replay_does_not_read_future_bars(self):
         f=self.frame([100]*500+[110]*12+[90]*10+[110]*10)
         full=add_workflow_signals(f,'4H')

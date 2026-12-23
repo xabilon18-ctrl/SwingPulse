@@ -31,6 +31,14 @@ def _num(value):
     return float(value) if value is not None and math.isfinite(float(value)) else None
 
 
+def _recent(events, often=60):
+    """The last 60 events besides B2/S2, plus the last `often` B2/S2: those fire
+    often since 2026-12-23 and would push the older B1-B5 labels off the chart."""
+    few = [i for i, e in enumerate(events) if e['code'] in ('B2', 'S2')][-often:]
+    rest = [i for i, e in enumerate(events) if e['code'] not in ('B2', 'S2')][-60:]
+    return [events[i] for i in sorted(few + rest)]
+
+
 def frame_context(frame, tf, now=None):
     """Use full, unrounded history; never a projected MA or a forming candle."""
     now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz='UTC')
@@ -108,7 +116,7 @@ def frame_context(frame, tf, now=None):
         # direction may differ from the side of MA500 the close is on.
         return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime(fmt),
                 'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
-                'events': events[-60:], 'swings': swings, 'coming': coming,
+                'events': _recent(events), 'swings': swings, 'coming': coming,
                 'provisional': any(c.get('pending') for c in coming)}
     return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
             'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
@@ -119,7 +127,9 @@ def workflow_context(built):
     """Compact all-instrument context; no per-chart downloads needed for filters."""
     # Swings and coming signals stay in each chart's own bundle: in this
     # all-instrument file they would add about 1 MB for nothing.
-    return {tf: {name: {k: v for k, v in b['context'].items() if k not in ('swings', 'coming')}
+    # B2/S2 the same: the last 10 are plenty for the filters.
+    return {tf: {name: {k: _recent(v, 10) if k == 'events' else v
+                        for k, v in b['context'].items() if k not in ('swings', 'coming')}
                  for name, b in built.get(tf, {}).items() if b.get('context')}
             for tf in ('D', SIGNAL_TF_INTRADAY)}
 

@@ -6,7 +6,7 @@ inside a Daily uptrend, and the mirrored buy is equally eligible.
 import math
 import pandas as pd
 
-RULE_VERSION = 'daily500-4h-v2'
+RULE_VERSION = 'daily500-4h-v3'   # v3 (2026-12-23): B2/S2 also in clean trends
 CODES = {'B1', 'S1', 'B2', 'S2', 'B3', 'S3', 'B4', 'S4'}
 SWING_CODES = {'B5', 'S5'}
 
@@ -51,7 +51,7 @@ def add_workflow_signals(frame, tf='D', extras=None):
     if {'Open', 'High', 'Low'}.issubset(df.columns):
         from signals import add_signals
         legacy = add_signals(df, ma_periods=[50, 250, 500], refire_pct=0.0,
-                             tf=RULE_VERSION + '-' + tf)
+                             tf=RULE_VERSION + '-' + tf, recover_above_all=True)
     window, band = window_for(tf), band_for(tf)
     closes, anchors = df.Close.to_numpy(), df.ma_500.to_numpy()
     ma50 = df.ma_50.to_numpy()

@@ -61,8 +61,10 @@ In an uptrend, with price above MA500, the wick reaches MA250 (within 0.1%) and 
 
 ### B2 / S2: recovery through MA50
 
-In an uptrend, with price above MA500, price closes below MA50 and later closes back above it.
-**See the first point in section 6: the app fires this far less often than that sentence suggests.**
+In an uptrend, with price above MA500, price closes below MA50 and later closes back above it. It fires many times while a
+trend runs, about 6 times a year (B2 and S2 together) on a Daily chart. Read it as "the trend is still healthy", not as an entry. On the
+chart, B2s bunched together share one label with a count: **B2 ×4** means it fired four times in that area. The latest one
+also shows its age.
 
 ### B5 / S5: the trend continues past its last top
 
@@ -74,8 +76,9 @@ In an uptrend, with price above MA500, price closes below MA50 and later closes 
 ### When several could fire
 
 - On one candle B4 comes before B3, and B3 before B2: the deepest wins. B5 is judged separately.
-- B2, B3 and B4 do not fire on a candle that closes above all three MAs, except a B4 from a cancelled S1.
-- The same touch or recovery code does not repeat within 5 candles.
+- B3 and B4 do not fire on a candle that closes above all three MAs, except a B4 from a cancelled S1.
+- The same code does not repeat within 5 candles (a B4 from a cancelled S1 is exempt). A B2 that comes sooner waits, and
+  fires once the 5 candles are up if price is still above MA50.
 - B2, B3 and B4 also need price to have closed above all three MAs at some point since it last closed below all three.
 
 ## 5. What I read by eye (the app does not check these)
@@ -90,12 +93,8 @@ In an uptrend, with price above MA500, price closes below MA50 and later closes 
 
 ## 6. Known limits (as of 2026-12-23)
 
-- **B2 never fires in a clean uptrend.** Because no B2 fires on a candle that closes above all three MAs, and in a clean
-  uptrend a close above MA50 is above all three, the app marks B2 only when MA250 is above price. On 108 Daily
-  charts, 4,946 recoveries through MA50 happened with the MAs in order, and none was marked. S2 mirrors this.
-  Whether that is wanted is the user's decision; not decided yet.
-- **B3 misses the strongest bounces** for the same reason: a candle that touches MA250 and closes above all three MAs
-  gets no B3.
+- **B3 misses the strongest bounces.** A candle that touches MA250 and closes above all three MAs gets no B3 (it is a B2
+  if price had closed below MA50 before it). S3 mirrors this.
 - **These are markers, not proven entries.** In the December 2026 tests, B2, B3 and B4 did not beat a random day in
   similar conditions, and B5's small advantage could not be told from chance. Those tests used slightly
   different definitions from the ones above. The app sets no targets or stops for them.
