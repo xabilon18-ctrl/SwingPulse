@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (21:45 SAST) THE ACTIVE SIGNAL SITS BESIDE THE LAST CANDLE; TAP IT FOR ITS AGE (app.js v768, style.css v519). User, with a
+black dot on US100 Daily: "Not close to where price is actively moving right now, but ... a little bit closer to it. So I
+know where B3 is." The green ring is now in the open space right of the last candle, a little above the price (its own
+candle when that is off screen or there is no room). "make the active signal clickable ... it pops up like this is how
+old the signal is": `sgOpen`; no age is written on the chart any more. B2/S2 never take the ring ("The active signal
+right now is B3", with a B2 one candle newer); a B2 just after it shows once zoomed in ("there shouldn't be B2 there").
+A B2/S2 count ends at any other signal: "B2 ×8" had joined one of 21 Dec to seven of July to September. When signals
+fire is unchanged.
+
 2026-12-23 (21:20 SAST) LABELS STAY AT THEIR OWN CANDLE (app.js v767, style.css v518). User, on US100 Daily: the active B3 "is placed
 where B4 should be ... it's me telling me that B4 fired". The label fix of the same day moved a label past every candle
 under its width, so the B3 of 18 Dec went below the 20 Nov low, to MA500. `sgPlace` now keeps a label within a few lines

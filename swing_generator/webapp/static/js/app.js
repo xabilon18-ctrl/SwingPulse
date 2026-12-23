@@ -6996,8 +6996,8 @@
   //     tab lists (bundle.context.events, B1-B4 and S1-S4), not only the B1/S1
   //     markers (`sg`); Daily's `sg` is that engine's already;
   //   · B2/S2: bunched ones are one label with a count ("B2 ×4", user,
-  //     2026-12-23; only the most recent one was drawn until then); the most
-  //     recent carries its age ("B2 ×4 · 2 days", "S2 · 5h");
+  //     2026-12-23; only the most recent one was drawn until then); no age
+  //     on the chart since 2026-12-23: a tap on the active signal says it;
   //   · the code alone in BLACK (bold until 2026-12-23, user: "kill the bold for
   //     all labels"; the size stays), just under the candle's low (buy) or over its high (sell): no
   //     triangle, no MA name;
@@ -7028,7 +7028,7 @@
     const days = Math.floor(hours / 24);
     return `${days} day${days === 1 ? '' : 's'}`;
   }
-  function sgSvg(b, bundle, sc, xOf, unit, maxX = Infinity) {
+  function sgSvg(b, bundle, sc, xOf, unit, maxX = Infinity, hits = []) {
     if (!SG_TFS.has(timeframe) || !bundle) return '';
     // One list of taken places for every label (user, 2026-12-23: "the
     // congestion of these labels"), filled in this order: the active signal,
@@ -7037,12 +7037,12 @@
     const swings = () => swOn() ? swSvg(b, bundle, sc, xOf, unit, boxes) : '';
     if (!sgOn()) return swings();
     const marks = sgMarks(bundle).filter(([t, code]) => t && (SIG_MA[code] || SG_EXTRA.has(code)));
-    let latest = null;   // the most recent B2/S2 (times compare as text: one format per timeframe)
-    for (const m of marks) if (SG_GROUPED.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     // The active signal (user, 2026-12-20: "the active signal ... circle it
     // green"): the most recent label of any code, ringed green with no fill.
     let active = null;
-    for (const m of marks) if (!active || m[0] > active[0]) active = m;
+    // B2/S2 never take it: they say the trend is healthy, and fire often (user,
+    // 2026-12-23, a B2 three days after a B3: "The active signal right now is B3").
+    for (const m of marks) if (!SG_GROUPED.has(m[1]) && (!active || m[0] > active[0])) active = m;
     const at = new Map();
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
     // Size (user, 2026-12-18: 27px, measured on their picture, was "Too big",
@@ -7059,21 +7059,25 @@
     for (const m of marks) {
       const [t, code] = m;
       if (SG_GROUPED.has(code)) continue;
-      const i = at.get(t);
-      if (i == null || b.c[i] == null) continue;
-      const aged = false, ring = m === active, text = code;
-      const w = text.length * charW, xc = xOf(i);
+      const i = at.get(t), ring = m === active, text = code, w = text.length * charW;
+      if (i == null || b.c[i] == null) {
+        // Fired before the first candle on screen: the ring is still beside the last one.
+        if (ring) shown.push({ t, code, i: null, ring, text, w, xc: 0 });
+        continue;
+      }
+      const xc = xOf(i);
       if (!ring) {
         if (ringX != null && code === active[1] && Math.abs(xc - ringX) < w * 1.2 + pad) continue;
         if (lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
       }
       lastX[code] = xc;
-      shown.push({ t, code, i, aged, ring, text, w, xc });
+      shown.push({ t, code, i, ring, text, w, xc });
     }
     // B2/S2 fire often: the ones bunched together on screen are one label, at the
-    // newest, with how many it stands for ("B2 ×4"; user, 2026-12-23). A new
-    // trend (B1/S1) starts a new bunch, and zooming in splits one up.
-    const flips = marks.filter(m => m[1] === 'B1' || m[1] === 'S1').map(m => m[0]);
+    // newest, with how many it stands for ("B2 ×4"; user, 2026-12-23). Any other
+    // signal in between starts a new bunch: "B2 ×8" on US100 had joined one B2 of
+    // 21 Dec to seven from before the autumn fall. Zooming in splits one up.
+    const others = marks.filter(m => !SG_GROUPED.has(m[1])).map(m => m[0]);
     const near = charW * 5;   // the width of "B2 ×4": closer than this, two would overlap
     for (const code of SG_GROUPED) {
       let g = null;
@@ -7082,31 +7086,50 @@
         const i = at.get(m[0]);
         if (i == null || b.c[i] == null) continue;
         const xc = xOf(i);
-        if (g && g.xc - xc < near && !flips.some(f => f > m[0] && f <= g.t)) { g.n++; continue; }
-        g = { t: m[0], code, i, xc, n: 1, aged: m === latest, ring: m === active, group: true };
+        if (g && g.xc - xc < near && !others.some(f => f > m[0] && f <= g.from)) { g.n++; g.from = m[0]; continue; }
+        g = { t: m[0], from: m[0], code, i, xc, n: 1, group: true };
+        // One just after the active signal waits until the chart is zoomed in
+        // (user, 2026-12-23: "there shouldn't be B2 there").
+        if (ringX != null && m[0] > active[0] && xc - ringX < near) g.skip = true;
         shown.push(g);
       }
     }
     for (const m of shown) if (m.group) {
-      m.text = m.code + (m.n > 1 ? ` ×${m.n}` : '') + (m.aged ? ` · ${sgAge(m.t)}` : '');
+      m.text = m.code + (m.n > 1 ? ` ×${m.n}` : '');
       m.w = m.code.length * charW + (m.text.length - m.code.length) * fs * 0.52;
     }
     // The active signal, then the other codes, then the B2/S2 bunches; newest first.
     shown.sort((p, q) => q.ring - p.ring || !!p.group - !!q.group || (p.t < q.t ? 1 : p.t > q.t ? -1 : 0));
+    // The active signal sits in the open space just right of the last candle, a
+    // little above the price (user, 2026-12-23, a dot on US100 Daily: "Not close
+    // to where price is actively moving right now, but ... a little bit closer to
+    // it. So I know where B3 is"). A tap on it says how old it is (sgOpen). With
+    // that candle off screen, or no room beside it, it is at its own candle.
+    const asOf = bundle.context && at.get(String(bundle.context.asOf));
+    let last = -1;
+    if (asOf != null) for (let i = asOf; i < b.c.length; i++) if (b.c[i] != null) last = i;
+    const beside = m => {
+      if (last < 0) return null;
+      const x0 = xOf(last) + 10 / unit + pad, base = sc.y(b.c[last]) - 16 / unit + fs * 0.3;
+      if (x0 + m.w + pad > maxX) return null;
+      const box = { x0: x0 - pad, x1: x0 + m.w + pad, y0: base - fs * 0.8 - pad, y1: base + fs * 0.2 + pad };
+      boxes.push(box);
+      return { x0, base };
+    };
     const draw = m => {
       const buy = m.code[0] === 'B', cls = buy ? 'buy' : 'sell', p = m.ring ? pad : 0;
-      // The aged label starts at its candle and reads to the right, as in the picture.
-      // One that would run past the right edge moves left to fit.
-      const at0 = (m.aged ? [m.xc - fs * 0.6, m.xc + p + 1 / unit] : [m.xc - m.w / 2, m.xc - m.w - p - 1 / unit, m.xc + p + 1 / unit]).map(x => Math.min(x, maxX - m.w - p));
-      const spot = sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH, max: lineH * 2.5, over: m.ring || m.aged || !m.group });
+      // A label that would run past the right edge moves left to fit.
+      const at0 = [m.xc - m.w / 2, m.xc - m.w - p - 1 / unit, m.xc + p + 1 / unit].map(x => Math.min(x, maxX - m.w - p));
+      const spot = (m.ring && beside(m)) || (m.i == null ? null : sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH, max: lineH * 2.5, over: m.ring || !m.group }));
       if (!spot) return '';
       const { x0, base } = spot, rh = fs + 2 * p;
+      if (m.ring) hits.push({ code: m.code, at: m.t, x0: x0 - p, x1: x0 + m.w + p, y0: base - fs * 0.8 - p, y1: base + fs * 0.2 + p });
       return (m.ring ? `<rect class="sg-ring" x="${(x0 - p).toFixed(1)}" y="${(base - fs * 0.8 - p).toFixed(1)}" width="${(m.w + 2 * p).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>` : '')
-        + `<text class="sg-lbl ${cls}${m.aged ? ' aged' : ''}" x="${(m.aged ? x0 : x0 + m.w / 2).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${m.aged ? 'start' : 'middle'}" style="font-size:${fs.toFixed(1)}px">${escText(m.text)}</text>`;
+        + `<text class="sg-lbl ${cls}" x="${(x0 + m.w / 2).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(m.text)}</text>`;
     };
     let out = shown.length && shown[0].ring ? draw(shown.shift()) : '';
     const coming = sgComingSvg(b, bundle, sc, xOf, unit, boxes);
-    for (const m of shown) out += draw(m);
+    for (const m of shown) if (!m.skip) out += draw(m);
     return swings() + (out ? `<g class="sg-g">${out}</g>` : '') + coming;
   }
   // Does the box `r` touch a label already placed?
@@ -7254,6 +7277,36 @@
     }
     return { svg: `<g class="fm-g">${band}${out}</g>`, hits };
   }
+  // How old the active signal is: a tap on its ring opens this, any other touch
+  // closes it (user, 2026-12-23: "It shouldn't obstruct my charts ... when I tap
+  // on it, it pops up like this is how old the signal is").
+  function sgHitAt(host, ctx, ev) {
+    const pt = reelSvgPoint(host, ev);
+    if (!pt || !ctx.sg) return null;
+    const m = 10 / pt.pxPerUnit;
+    return ctx.sg.find(h => pt.x >= h.x0 - m && pt.x <= h.x1 + m && pt.y >= h.y0 - m && pt.y <= h.y1 + m) || null;
+  }
+  function sgClose() { document.querySelectorAll('.sg-pop').forEach(p => p.remove()); }
+  function sgOpen(host, hit) {
+    const svg = host.querySelector('svg.reel-svg'), box = host.parentElement, ctx = host._reelCtx;
+    if (!svg || !box || !ctx) return;
+    sgClose();
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    const age = sgAge(hit.at), day = new Date(reelParseTs(hit.at)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const crossed = hit.code === 'B1' || hit.code === 'S1';   // its label is on the candle that crossed MA500
+    const pop = document.createElement('div');
+    pop.className = 'sg-pop';
+    pop.setAttribute('role', 'status');
+    pop.innerHTML = `<b>${escText(hit.code)}</b> · ${escText(age.replace(/h$/, ' hours').replace(/^1 hours$/, '1 hour'))} old<em>${crossed ? 'Crossed MA500' : 'Fired'} ${escText(day)}</em>`;
+    box.appendChild(pop);
+    const r = svg.getBoundingClientRect(), q = box.getBoundingClientRect(), k = r.width / ctx.L.W;
+    // From the ring to the right: over the empty side, not the candles.
+    const left = r.left - q.left + hit.x0 * k, top = r.top - q.top + hit.y0 * k - pop.offsetHeight - 6;
+    pop.style.left = Math.max(6, Math.min(left, q.width - pop.offsetWidth - 6)) + 'px';
+    pop.style.top = Math.max(6, top) + 'px';
+  }
+  document.addEventListener('pointerdown', sgClose, { capture: true, passive: true });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') sgClose(); });
   function fmHitAt(host, ctx, ev) {
     const pt = reelSvgPoint(host, ev);
     if (!pt || !ctx.fm || !ctx.fm.length) return null;
@@ -12551,8 +12604,8 @@
     // `win` / `pan` are the window and offset this paint used, so a gesture can
     // start from exactly what is on screen (reelSyncGestureState).
     const fm = fmSvg(b, L, sc, xOf, bw, name, axisUnit);
-    const sgm = sgSvg(b, bundle, sc, xOf, axisUnit, L.x1);
-    host._reelCtx = { L, sc, bw, b, name, bundle, plotPx: plotPixelHeight(host, L), win: _winBars, pan: _pan, back: _lead > 0, fm: fm.hits };
+    const sgHits = [], sgm = sgSvg(b, bundle, sc, xOf, axisUnit, L.x1, sgHits);
+    host._reelCtx = { L, sc, bw, b, name, bundle, plotPx: plotPixelHeight(host, L), win: _winBars, pan: _pan, back: _lead > 0, fm: fm.hits, sg: sgHits };
     updateChartFreshness(host, bundle, name);
     reelSyncGridTag(host, tg);
 
@@ -14915,7 +14968,11 @@
       const isTap = ev.type === 'pointerup' && mode === null
         && Math.hypot(ev.clientX - sx, ev.clientY - sy) <= TAP_SLOP_PX && Date.now() - downAt <= TAP_MAX_MS;
       const fmHit = isTap && c && reel.editing !== c.name ? fmHitAt(host, c, ev) : null;
-      if (fmHit || (isTap && c && !wasTap && fmSel.name === c.name)) {
+      const sgTap = isTap && c && reel.editing !== c.name ? sgHitAt(host, c, ev) : null;
+      if (sgTap) {
+        sgOpen(host, sgTap);
+        reel.lastGestureAt = Date.now();   // the click that follows must not open the instrument
+      } else if (fmHit || (isTap && c && !wasTap && fmSel.name === c.name)) {
         // The click that follows must not open the instrument.
         if (fmHit) fmOpen(host, fmHit); else fmClose();
         reel.lastGestureAt = Date.now();
