@@ -40,7 +40,7 @@ around <date>", the reaction after it, "second top around <date>", and so on
 (first bottom, rally, second bottom... in a downtrend). Lead with the
 structure and the date; a price may follow, but never describe a turn by its
 price alone. The terms (top, reaction, the 3% same-top band, provisional S1)
-are defined in `research/signal_decisions_2026-12.md`.
+are defined in `HOW_I_READ_THE_MARKET.md`.
 
 **Change history lives in `CHANGE_NOTES.md`**, newest first: the dated feature
 notes that used to open this file, and the per-version notes for app.js and
@@ -124,11 +124,13 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 ## Signals
 
-- **B1/S1** trend reversal: price crosses above/below all MAs from a
-  non-trending state (anchor-gated); re-fires near MA500 within `refire_pct`.
-- **B2/S2** pullback recovery through MA50 · **B3/S3** wick at MA250 ·
-  **B4/S4** wick at MA500, close confirmed.
-- Full rules: `SIGNAL_RULES.md`.
+- **One rules file: `HOW_I_READ_THE_MARKET.md`** (user, 2026-12-23): the rules as
+  the app runs them, in plain words. A signal change updates it in the same PR
+  and deletes the old wording; do not start a second rules file.
+- **B1/S1** trend change: a close past MA500 that stands for 20 Daily / 16
+  intraday candles · **B2/S2** recovery through MA50 · **B3/S3** wick at MA250 ·
+  **B4/S4** hold at MA500 · **B5/S5** close past the last top/bottom (chart only).
+  Engine: `workflow_signals.py`, with B2-B4 from `signals.py`.
 - `signal_confidence` (high/standard/low) is the backtest expectancy of that
   code × timeframe × asset class from `confidence_map.json`, written by
   `python3 backtest.py --since 2016-01-01`, then shifted ±1 by
