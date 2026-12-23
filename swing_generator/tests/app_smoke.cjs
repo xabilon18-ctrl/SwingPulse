@@ -378,6 +378,7 @@ let debugPage;
     await page.screenshot({ path: 'readability-review-results/full-chart-see-through.png', fullPage: false });
   }
   await require('./drawing_toolbar_checks.cjs')(page);
+  await require('./horizontal_line_checks.cjs')(page);
   await require('./saved_work_checks.cjs')(page);
   await page.evaluate(tf => window.SP.setTimeframe(tf), '3H');
   await page.screenshot({ path: 'hourly-chart-mobile.png', fullPage: false });

@@ -130,10 +130,11 @@
       }
     }
     // Line style: dotted or dashed — channels (user, 2026-09-27) and ladders
-    // (user, 2026-11-06: dashed starts on Thin). New ones start dashed
+    // (user, 2026-11-06: dashed starts on Thin), and the Horizontal line
+    // (user, 2026-12-23), which starts dotted. New channels and ladders start dashed
     // (user, 2026-11-17).
     const dashSvg = dash => `<svg width="26" height="10" viewBox="0 0 26 10"><line x1="2" y1="5" x2="24" y2="5" stroke="currentColor" stroke-width="3" stroke-linecap="butt" stroke-dasharray="${dash ? '7 4' : '2 2.5'}"/></svg>`;
-    const lineStyle = d.kind !== 'channel' && d.kind !== 'ladder' ? '' : `<span class="reel-dash-seg" role="group" aria-label="Line style">`
+    const lineStyle = d.kind !== 'channel' && d.kind !== 'ladder' && d.kind !== 'hline' ? '' : `<span class="reel-dash-seg" role="group" aria-label="Line style">`
       + `<button class="reel-tool reel-dash-btn${d.dash ? '' : ' on'}" data-act="draw-dash" data-v="0" data-name="${name}" aria-pressed="${!d.dash}" aria-label="Dotted lines" title="Dotted">${dashSvg(false)}</button>`
       + `<button class="reel-tool reel-dash-btn${d.dash ? ' on' : ''}" data-act="draw-dash" data-v="1" data-name="${name}" aria-pressed="${!!d.dash}" aria-label="Dashed lines" title="Dashed">${dashSvg(true)}</button>`
       + `</span>`
