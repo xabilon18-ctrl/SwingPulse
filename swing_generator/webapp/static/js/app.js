@@ -6997,8 +6997,8 @@
   //     markers (`sg`); Daily's `sg` is that engine's already;
   //   · B2/S2: only the most recent one of them, with its age ("S2 · 2 days",
   //     "B2 · 5h"); every other code stays wherever it fired;
-  //   · the code alone in bold BLACK (user, later that day: "use the black
-  //     bold"), just under the candle's low (buy) or over its high (sell): no
+  //   · the code alone in BLACK (bold until 2026-12-23, user: "kill the bold for
+  //     all labels"; the size stays), just under the candle's low (buy) or over its high (sell): no
   //     triangle, no MA name;
   //   · 3H and Daily alike.
   const SG_TFS = new Set(['D', SIGNAL_TF]);
@@ -7029,11 +7029,13 @@
   }
   function sgSvg(b, bundle, sc, xOf, unit) {
     if (!SG_TFS.has(timeframe) || !bundle) return '';
-    const sw = swOn() ? swSvg(b, bundle, sc, xOf, unit) : '';
-    if (!sgOn()) return sw;
+    // One list of taken places for every label (user, 2026-12-23: "the
+    // congestion of these labels"), filled in this order: the active signal,
+    // the coming ones, the other signals newest first, then the swings.
+    const boxes = [];
+    const swings = () => swOn() ? swSvg(b, bundle, sc, xOf, unit, boxes) : '';
+    if (!sgOn()) return swings();
     const marks = sgMarks(bundle).filter(([t, code]) => t && (SIG_MA[code] || SG_EXTRA.has(code)));
-    const coming = sgComingSvg(b, bundle, sc, xOf, unit);
-    if (!marks.length) return sw + coming;
     let latest = null;   // the most recent B2/S2 (times compare as text: one format per timeframe)
     for (const m of marks) if (SG_LATEST_ONLY.has(m[1]) && (!latest || m[0] > latest[0])) latest = m;
     // The active signal (user, 2026-12-20: "the active signal ... circle it
@@ -7047,72 +7049,114 @@
     // needs to be black"): the 12px the app already had.
     const gap = 4 / unit, fs = 12 / unit, lineH = fs * 1.15, charW = fs * 0.62;
     // Not in the way (same request): a run of one code on neighbouring bars is
-    // ONE label, at its first bar; a label that would cover another moves one
-    // line further from the candles (up for a sell, down for a buy).
-    const lastX = {}, boxes = [];
-    let out = '';
+    // ONE label, at its first bar. The run that ends in the active signal is
+    // the exception: its one label is the ringed one, and the earlier ones
+    // beside it are left out (user, 2026-12-23: "I need just one to be circled").
+    const pad = fs * 0.35, lastX = {}, shown = [];
+    const ringI = active ? at.get(active[0]) : null;
+    const ringX = ringI == null || b.c[ringI] == null ? null : xOf(ringI);
     for (const m of marks) {
       const [t, code] = m;
       if (SG_LATEST_ONLY.has(code) && m !== latest) continue;
       const i = at.get(t);
       if (i == null || b.c[i] == null) continue;
-      const aged = m === latest, text = aged ? `${code} · ${sgAge(t)}` : code;
+      const aged = m === latest, ring = m === active, text = aged ? `${code} · ${sgAge(t)}` : code;
       const w = text.length * charW, xc = xOf(i);
-      const ring = m === active;
-      if (!aged && !ring && lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
-      lastX[code] = xc;
-      const buy = code[0] === 'B', cls = buy ? 'buy' : 'sell';
-      // The aged label starts at its candle and reads to the right, as in the picture.
-      const x0 = aged ? xc - fs * 0.6 : xc - w / 2;
-      let base = buy ? sc.y(b.l[i] ?? b.c[i]) + gap + fs * 0.8 : sc.y(b.h[i] ?? b.c[i]) - gap;
-      const hit = y => boxes.some(r => x0 < r.x1 && x0 + w > r.x0 && y - fs * 0.8 < r.y1 && y + fs * 0.2 > r.y0);
-      for (let k = 0; k < 4 && hit(base); k++) base += buy ? lineH : -lineH;
-      const pad = ring ? fs * 0.35 : 0;
-      boxes.push({ x0: x0 - pad, x1: x0 + w + pad, y0: base - fs * 0.8 - pad, y1: base + fs * 0.2 + pad });
-      if (ring) {
-        const rh = fs + 2 * pad;
-        out += `<rect class="sg-ring" x="${(x0 - pad).toFixed(1)}" y="${(base - fs * 0.8 - pad).toFixed(1)}" width="${(w + 2 * pad).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>`;
+      if (!ring && !aged) {
+        if (ringX != null && code === active[1] && Math.abs(xc - ringX) < w * 1.2 + pad) continue;
+        if (lastX[code] != null && Math.abs(xc - lastX[code]) < w * 1.2) continue;
       }
-      out += `<text class="sg-lbl ${cls}${aged ? ' aged' : ''}" x="${(aged ? x0 : xc).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${aged ? 'start' : 'middle'}" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
+      lastX[code] = xc;
+      shown.push({ t, code, i, aged, ring, text, w, xc });
     }
-    return sw + (out ? `<g class="sg-g">${out}</g>` : '') + coming;
+    shown.sort((p, q) => q.ring - p.ring || (p.t < q.t ? 1 : p.t > q.t ? -1 : 0));
+    const draw = m => {
+      const buy = m.code[0] === 'B', cls = buy ? 'buy' : 'sell', p = m.ring ? pad : 0;
+      // The aged label starts at its candle and reads to the right, as in the picture.
+      const at0 = m.aged ? [m.xc - fs * 0.6] : [m.xc - m.w / 2, m.xc - m.w, m.xc];
+      const spot = sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH });
+      if (!spot) return '';
+      const { x0, base } = spot, rh = fs + 2 * p;
+      return (m.ring ? `<rect class="sg-ring" x="${(x0 - p).toFixed(1)}" y="${(base - fs * 0.8 - p).toFixed(1)}" width="${(m.w + 2 * p).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>` : '')
+        + `<text class="sg-lbl ${cls}${m.aged ? ' aged' : ''}" x="${(m.aged ? x0 : x0 + m.w / 2).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="${m.aged ? 'start' : 'middle'}" style="font-size:${fs.toFixed(1)}px">${escText(m.text)}</text>`;
+    };
+    let out = shown.length && shown[0].ring ? draw(shown.shift()) : '';
+    const coming = sgComingSvg(b, bundle, sc, xOf, unit, boxes);
+    for (const m of shown) out += draw(m);
+    return swings() + (out ? `<g class="sg-g">${out}</g>` : '') + coming;
+  }
+  // Does the box `r` touch a label already placed?
+  function sgHit(boxes, r) {
+    return boxes.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
+  }
+  // Where a label goes: clear of the candles above or below its whole width (a
+  // candle through a thin "S3" reads as "S8") and of the labels already
+  // placed. Of the starts in `at0` (centred on its candle first, then to its
+  // left, then to its right) the one that ends nearest its candle wins, centred
+  // when it is about as near. null when nothing within `max` is free: the
+  // label shows once the chart is zoomed in.
+  function sgPlace(b, sc, xOf, boxes, { up, i, at0, w, fs, gap, pad = 0, line, max = Infinity }) {
+    const step = xOf(1) - xOf(0), n = b.c.length, edge = k => sc.y((up ? b.h[k] : b.l[k]) ?? b.c[k]);
+    const own = edge(i);
+    let best = null;
+    at0.forEach((x0, rank) => {
+      const from = Math.max(0, Math.floor((x0 - pad - xOf(0)) / step)), to = Math.min(n - 1, Math.ceil((x0 + w + pad - xOf(0)) / step));
+      let y = own;
+      for (let k = from; k <= to; k++) if (b.c[k] != null) y = up ? Math.min(y, edge(k)) : Math.max(y, edge(k));
+      let base = up ? y - gap - pad : y + gap + pad + fs * 0.8;
+      const box = () => ({ x0: x0 - pad, x1: x0 + w + pad, y0: base - fs * 0.8 - pad, y1: base + fs * 0.2 + pad });
+      for (let k = 0; k < 8 && sgHit(boxes, box()); k++) base += up ? -line : line;
+      if (sgHit(boxes, box())) return;
+      const away = Math.abs(base - own), cost = away + (rank ? line : 0);
+      if (away <= max && (!best || cost < best.cost)) best = { x0, base, cost, box: box() };
+    });
+    if (best) boxes.push(best.box);
+    return best;
   }
   // Coming signals (user, 2026-12-20: "the one that's coming up, circle it
   // orange", grey letters): from context.coming, at their trigger level just
   // right of the last candle, only when that candle is on screen.
-  function sgComingSvg(b, bundle, sc, xOf, unit) {
+  function sgComingSvg(b, bundle, sc, xOf, unit, boxes) {
     const ctx = bundle.context || {}, coming = Array.isArray(ctx.coming) ? ctx.coming : [];
     if (!coming.length || !ctx.asOf) return '';
     let last = -1;
     for (let i = 0; i < b.t.length; i++) if (String(b.t[i]) === String(ctx.asOf)) last = i;
     if (last < 0) return '';
     const fs = 11 / unit, charW = fs * 0.62, pad = fs * 0.35, rh = fs + 2 * pad;
-    const x0 = xOf(last) + 8 / unit;
     let out = '';
     for (const c of coming) {
       if (!c || !c.code || !isFinite(+c.level)) continue;
       const y = sc.y(+c.level), w = c.code.length * charW;
+      // Beside, never on, a ring already there (a provisional cross puts two at one level).
+      let x0 = xOf(last) + 8 / unit;
+      const box = () => ({ x0: x0 - pad, x1: x0 + w + pad, y0: y - rh / 2, y1: y + rh / 2 });
+      for (let k = 0; k < 50 && sgHit(boxes, box()); k++) x0 += 4 / unit;
+      boxes.push(box());
       const tip = c.pending ? `${c.code}: provisional, ${c.candles != null ? c.candles + ' candles to confirm' : 'to confirm'}` : `${c.code} at ${formatPrice(+c.level)}`;
       out += `<g class="sg-coming"><title>${escText(tip)}</title><rect class="sg-coming-ring" x="${(x0 - pad).toFixed(1)}" y="${(y - rh / 2).toFixed(1)}" width="${(w + 2 * pad).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>`
         + `<text class="sg-coming-lbl" x="${x0.toFixed(1)}" y="${(y + fs * 0.36).toFixed(1)}" style="font-size:${fs.toFixed(1)}px">${escText(c.code)}</text></g>`;
     }
     return out;
   }
-  function swSvg(b, bundle, sc, xOf, unit) {
+  function swSvg(b, bundle, sc, xOf, unit, boxes) {
     const swings = bundle.context && Array.isArray(bundle.context.swings) ? bundle.context.swings : [];
     if (!swings.length) return '';
     const at = new Map();
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
     const fs = 10 / unit, gap = 4 / unit;
     let out = '';
-    for (const s of swings) {
+    // Newest first, counted turns before retests. One with no free place within
+    // three lines of its candle shows once zoomed in.
+    const order = swings.slice().sort((p, q) => !!p.retest - !!q.retest || (String(p.at) < String(q.at) ? 1 : -1));
+    for (const s of order) {
       const i = at.get(String(s.at));
       if (i == null || b.c[i] == null) continue;
       const top = s.kind === 'top';
       const text = s.retest ? 'retest' : `${top ? 'Top' : 'Bottom'} (${SG_ORD(s.n)})`;
-      // One line further out than the signal labels, which sit next to the candle.
-      const y = top ? sc.y(b.h[i] ?? b.c[i]) - gap - fs * 1.3 : sc.y(b.l[i] ?? b.c[i]) + gap + fs * 2.1;
-      out += `<text class="sw-lbl" x="${xOf(i).toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
+      const w = text.length * fs * 0.6, xc = xOf(i);
+      const spot = sgPlace(b, sc, xOf, boxes, { up: top, i, at0: [xc - w / 2, xc - w, xc], w, fs, gap, line: fs * 1.2, max: fs * 3.6 });
+      if (!spot) continue;
+      out += `<text class="sw-lbl" x="${(spot.x0 + w / 2).toFixed(1)}" y="${spot.base.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
     }
     return out ? `<g class="sw-g">${out}</g>` : '';
   }

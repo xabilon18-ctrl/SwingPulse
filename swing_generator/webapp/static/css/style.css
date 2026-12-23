@@ -2875,9 +2875,10 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 .tf-switch .tf-seg { border: 0; border-radius: 0; margin: 0; padding: 4px 10px; font-size: .72rem; font-weight: 700; background: transparent; color: var(--text-secondary); }
 .tf-switch .tf-seg.on { background: var(--accent); color: #fff; }
 /* Signal markers on the chart (app.js sgSvg), off until switched on */
-/* Signal labels (2026-12-18): the code alone, bold, with a thin halo so it reads
+/* Signal labels (2026-12-18): the code alone, not bold (user, 2026-12-23: "kill the
+   bold for all labels"; size unchanged), with a thin halo so it reads
    over candles without hiding them; no triangle. */
-.sg-lbl { font-weight: 800; letter-spacing: .01em; paint-order: stroke; stroke: var(--bg-card, #fff); stroke-opacity: .75;
+.sg-lbl { font-weight: 400; letter-spacing: .01em; paint-order: stroke; stroke: #fff; stroke-opacity: .75;
   stroke-width: 2px; stroke-linejoin: round; pointer-events: none; }
 /* Black for buys and sells alike (user, 2026-12-18, as in their picture). */
 .sg-lbl.buy, .sg-lbl.sell { fill: #111; }
@@ -2885,9 +2886,10 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 .sg-ring { fill: none; stroke: #1a9b4b; pointer-events: none; }
 /* Coming signals (user, 2026-12-20): light grey letters, ringed orange, no fill. */
 .sg-coming-ring { fill: none; stroke: #e8770e; }
-.sg-coming-lbl { font-weight: 800; fill: #a3a3a3; pointer-events: none; }
+.sg-coming-lbl { font-weight: 400; fill: #a3a3a3; paint-order: stroke; stroke: #fff; stroke-width: 3px;
+  stroke-linejoin: round; pointer-events: none; }
 /* Swings: the trend's tops and bottoms, small and dark grey. */
-.sw-lbl { font-weight: 600; fill: #3d3d3d; paint-order: stroke; stroke: var(--bg-card, #fff); stroke-opacity: .75;
+.sw-lbl { font-weight: 400; fill: #3d3d3d; paint-order: stroke; stroke: #fff; stroke-opacity: .75;
   stroke-width: 2px; stroke-linejoin: round; pointer-events: none; }
 /* MA under the signal code in narrow badges (app.js sigStack) */
 .trs-sig-badge .sig-ma, .notif-sig .sig-ma { display: block; font-size: .5rem; font-weight: 600; opacity: .8; letter-spacing: 0; }
