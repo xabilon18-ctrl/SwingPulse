@@ -7097,8 +7097,8 @@
       const buy = m.code[0] === 'B', cls = buy ? 'buy' : 'sell', p = m.ring ? pad : 0;
       // The aged label starts at its candle and reads to the right, as in the picture.
       // One that would run past the right edge moves left to fit.
-      const at0 = (m.aged ? [m.xc - fs * 0.6] : [m.xc - m.w / 2, m.xc - m.w, m.xc]).map(x => Math.min(x, maxX - m.w - p));
-      const spot = sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH, max: m.group && !m.ring && !m.aged ? fs * 5 : Infinity });
+      const at0 = (m.aged ? [m.xc - fs * 0.6, m.xc + p + 1 / unit] : [m.xc - m.w / 2, m.xc - m.w - p - 1 / unit, m.xc + p + 1 / unit]).map(x => Math.min(x, maxX - m.w - p));
+      const spot = sgPlace(b, sc, xOf, boxes, { up: !buy, i: m.i, at0, w: m.w, fs, gap, pad: p, line: lineH, max: lineH * 2.5, over: m.ring || m.aged || !m.group });
       if (!spot) return '';
       const { x0, base } = spot, rh = fs + 2 * p;
       return (m.ring ? `<rect class="sg-ring" x="${(x0 - p).toFixed(1)}" y="${(base - fs * 0.8 - p).toFixed(1)}" width="${(m.w + 2 * p).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>` : '')
@@ -7113,27 +7113,39 @@
   function sgHit(boxes, r) {
     return boxes.some(q => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0);
   }
-  // Where a label goes: clear of the candles above or below its whole width (a
-  // candle through a thin "S3" reads as "S8") and of the labels already
-  // placed. Of the starts in `at0` (centred on its candle first, then to its
-  // left, then to its right) the one that ends nearest its candle wins, centred
-  // when it is about as near. null when nothing within `max` is free: the
-  // label shows once the chart is zoomed in.
-  function sgPlace(b, sc, xOf, boxes, { up, i, at0, w, fs, gap, pad = 0, line, max = Infinity }) {
+  // Where a label goes: at its own candle's low (or high), clear of the other
+  // candles over its width and of the labels already placed. `at0` lists the
+  // starts to try, centred first; the one that ends nearest its candle wins,
+  // centred when it is about as near. Never further than `max`: a B3 pushed
+  // below an older, deeper low sat at MA500, where a B4 belongs (user,
+  // 2026-12-23). With nothing free that near, `over` puts it at its own candle
+  // on top of the others (its halo keeps it readable); without, it is left out
+  // until the chart is zoomed in. A swing label never stacks on another swing's:
+  // that put "Top (10th)" above "Top (12th)", over the wrong peak.
+  function sgPlace(b, sc, xOf, boxes, { up, i, at0, w, fs, gap, pad = 0, line, max, over = false, swing = false }) {
     const step = xOf(1) - xOf(0), n = b.c.length, edge = k => sc.y((up ? b.h[k] : b.l[k]) ?? b.c[k]);
-    const own = edge(i);
-    let best = null;
-    at0.forEach((x0, rank) => {
-      const from = Math.max(0, Math.floor((x0 - pad - xOf(0)) / step)), to = Math.min(n - 1, Math.ceil((x0 + w + pad - xOf(0)) / step));
-      let y = own;
-      for (let k = from; k <= to; k++) if (b.c[k] != null) y = up ? Math.min(y, edge(k)) : Math.max(y, edge(k));
-      let base = up ? y - gap - pad : y + gap + pad + fs * 0.8;
-      const box = () => ({ x0: x0 - pad, x1: x0 + w + pad, y0: base - fs * 0.8 - pad, y1: base + fs * 0.2 + pad });
-      for (let k = 0; k < 8 && sgHit(boxes, box()); k++) base += up ? -line : line;
-      if (sgHit(boxes, box())) return;
-      const away = Math.abs(base - own), cost = away + (rank ? line : 0);
-      if (away <= max && (!best || cost < best.cost)) best = { x0, base, cost, box: box() };
-    });
+    const own = edge(i), start = y => (up ? y - gap - pad : y + gap + pad + fs * 0.8), home = start(own);
+    const pick = (clear, limit) => {
+      let best = null;
+      at0.forEach((x0, rank) => {
+        let y = own;
+        if (clear) {
+          const from = Math.max(0, Math.ceil((x0 - pad - xOf(0)) / step)), to = Math.min(n - 1, Math.floor((x0 + w + pad - xOf(0)) / step));
+          for (let k = from; k <= to; k++) if (b.c[k] != null) y = up ? Math.min(y, edge(k)) : Math.max(y, edge(k));
+        }
+        let base = start(y);
+        const box = () => ({ x0: x0 - pad, x1: x0 + w + pad, y0: base - fs * 0.8 - pad, y1: base + fs * 0.2 + pad, swing });
+        for (let k = 0; k < 8 && sgHit(boxes, box()); k++) {
+          if (swing && sgHit(boxes.filter(q => q.swing), box())) return;
+          base += up ? -line : line;
+        }
+        if (sgHit(boxes, box())) return;
+        const away = Math.abs(base - home), cost = away + (rank ? line * 0.5 : 0);
+        if (away <= limit && (!best || cost < best.cost)) best = { x0, base, cost, box: box() };
+      });
+      return best;
+    };
+    const best = pick(true, max) || (over ? pick(false, line * 4) : null);
     if (best) boxes.push(best.box);
     return best;
   }
@@ -7169,16 +7181,17 @@
     for (let i = 0; i < b.t.length; i++) if (b.t[i] != null) at.set(String(b.t[i]), i);
     const fs = 10 / unit, gap = 4 / unit;
     let out = '';
-    // Newest first, counted turns before retests. One with no free place within
-    // three lines of its candle shows once zoomed in.
-    const order = swings.slice().sort((p, q) => !!p.retest - !!q.retest || (String(p.at) < String(q.at) ? 1 : -1));
+    // The counted turns before the retests, the highest top (lowest bottom)
+    // first. One with no free place by its own candle shows once zoomed in.
+    const order = swings.slice().sort((p, q) => !!p.retest - !!q.retest || (p.kind === 'top' ? q.price - p.price : p.price - q.price)
+      || (String(p.at) < String(q.at) ? 1 : -1));
     for (const s of order) {
       const i = at.get(String(s.at));
       if (i == null || b.c[i] == null) continue;
       const top = s.kind === 'top';
       const text = s.retest ? 'retest' : `${top ? 'Top' : 'Bottom'} (${SG_ORD(s.n)})`;
       const w = text.length * fs * 0.6, xc = xOf(i);
-      const spot = sgPlace(b, sc, xOf, boxes, { up: top, i, at0: [xc - w / 2, xc - w, xc], w, fs, gap, line: fs * 1.2, max: fs * 3.6 });
+      const spot = sgPlace(b, sc, xOf, boxes, { up: top, i, at0: [xc - w / 2, xc - w, xc], w, fs, gap, line: fs * 1.2, max: fs * 2.5, swing: true });
       if (!spot) continue;
       out += `<text class="sw-lbl" x="${(spot.x0 + w / 2).toFixed(1)}" y="${spot.base.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(text)}</text>`;
     }
