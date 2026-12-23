@@ -113,12 +113,38 @@ module.exports = async function checkChartTimeLine(page0) {
   assert.match(h2.text, /^\d{1,2} [A-Z][a-z]{2,3} \d{4} · \d{2}:\d{2} SAST$/, '2H reads day, month, year and hour: ' + h2.text);
   await page.evaluate(() => window.SP.setTimeframe('D'));
 
-  // Survives a reload; tap 2 -> back to the magnifier.
+  // Survives a reload; tap 2 -> the dashed cross, tap 3 -> back to the magnifier.
   await page.reload({ waitUntil: 'networkidle' });
   if (await page.locator('.up-skip').isVisible().catch(() => false)) await page.locator('.up-skip').click();
   await openChart(page, '');
   await page.locator('#chartFull .reel-chart svg.reel-svg').waitFor();
   assert.match(await sw.getAttribute('aria-label'), /shows the time line/, 'the choice survives a reload');
+  await sw.click();
+  assert.match(await sw.getAttribute('aria-label'), /shows the price and time cross/);
+  // Price and time (user, 2026-12-23): the level line is at the finger, and the
+  // price on the scale is the one the chart has there.
+  x = await aimX();
+  await hold(x, y);
+  await page.locator('#chartFull .reel-tline-price').waitFor({ timeout: 2000 });
+  const readCross = () => page.evaluate(() => {
+    const h = document.querySelector('#chartFull .reel-chart'), c = h._reelCtx, q = k => h.querySelector('.reel-tline-' + k);
+    const s = h.querySelector('svg.reel-svg').getBoundingClientRect(), l = q('level').getBoundingClientRect(), p = q('price').getBoundingClientRect();
+    return { y: l.y + l.height / 2, tagY: p.y + p.height / 2, tagL: p.left, tagR: p.right, plotR: s.x + c.L.x1 / c.L.W * s.width, right: s.right,
+      text: q('price').textContent, date: q('date').textContent, at: c.sc.inv((l.y + l.height / 2 - s.y) / s.height * c.L.H),
+      fill: ['bar', 'level'].map(k => getComputedStyle(q(k)).backgroundImage) };
+  });
+  const cr = await readCross();
+  if (process.env.TL_SHOTS) await page.screenshot({ path: `${process.env.TL_SHOTS}/cross.png` });
+  assert.ok(Math.abs(cr.y - y) < 2 && Math.abs(cr.tagY - y) < 2, 'the level line and its price are at the finger: ' + JSON.stringify({ cr, y }));
+  assert.ok(cr.tagR <= cr.right + 1 && cr.tagL > cr.plotR - 12, 'the price is on the price scale: ' + JSON.stringify(cr));
+  const shown = +cr.text.replace(/[^0-9.]/g, '');
+  assert.ok(Math.abs(shown - cr.at) <= Math.max(1, Math.abs(cr.at) * 0.01), 'the price is the one at the finger: ' + JSON.stringify(cr));
+  assert.ok(cr.date, 'the date shows too');
+  assert.ok(cr.fill.every(f => /repeating-linear-gradient/.test(f)), 'both lines are dashed');
+  await page.mouse.move(x, y - 60, { steps: 3 });
+  assert.notEqual((await readCross()).text, cr.text, 'the price follows the finger');
+  await page.mouse.up();
+  assert.equal(await page.locator('#chartFull .reel-tline').count(), 0, 'gone on release');
   await sw.click();
   assert.match(await sw.getAttribute('aria-label'), /shows the magnifier/);
   x = await aimX();
@@ -129,5 +155,5 @@ module.exports = async function checkChartTimeLine(page0) {
   await page.evaluate(tf => window.SP.setTimeframe(tf), tf0);
   await page.waitForFunction(tf => document.body.dataset.tf === tf, tf0);
   await page.close();
-  console.log('PASS: the corner switch flips the long press between magnifier and time line; the line reads the bar date');
+  console.log('PASS: the corner switch flips the long press between magnifier, time line and dashed cross; the cross reads price and date');
 };

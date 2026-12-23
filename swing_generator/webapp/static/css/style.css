@@ -4813,6 +4813,10 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 /* Channel line style (2026-09-27): dashed instead of the default dots. */
 .reel-draw .reel-ch-edge.is-dash, .reel-draw.is-sel .reel-ch-edge.is-dash { stroke-dasharray: 18 11; stroke-linecap: butt; }
 .reel-draw .reel-ch-mid.is-dash { stroke-dasharray: 10 10; stroke-linecap: butt; }
+/* The Horizontal line's price, on the price axis (app.js reelHLineSvg). */
+.reel-lvl-tag rect { fill: #fff; stroke: var(--reel-ch-color, #14140f); stroke-width: 2.5; }
+.reel-lvl-tag .reel-axis { fill: #111; stroke: none; font-weight: 400; }
+.reel-draw[data-stroke="3"][data-stroke-kind="hline"] .reel-ch-edge.is-dash { stroke-dasharray: 28 14; }
 .reel-dash-seg { display: inline-flex; margin-left: 4px; border: 1px solid rgba(0,0,0,.18); border-radius: 9px; overflow: hidden; }
 .reel-dash-btn { padding: 6px 7px !important; color: #555; border-radius: 0 !important; }
 .reel-dash-btn.on { background: rgba(0,0,0,.14); color: #000; }
@@ -5998,16 +6002,28 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M12.6 12.6 L17.5 17.5' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='8.5' cy='8.5' r='5.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M12.6 12.6 L17.5 17.5' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-#chartFull .reel-press-mode.is-time .reel-press-ico { background: #111; box-shadow: none; }
+#chartFull .reel-press-mode:is(.is-time, .is-cross) .reel-press-ico { background: #111; box-shadow: none; }
 #chartFull .reel-press-mode.is-time .reel-press-ico::before {
   background: #fff;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M10 5.5 V10 L13 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7.5' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M10 5.5 V10 L13 12' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
 }
+#chartFull .reel-press-mode.is-cross .reel-press-ico::before {
+  background: #fff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5 V18.5 M1.5 10 H18.5' fill='none' stroke='white' stroke-width='2' stroke-dasharray='3.8 2.8'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5 V18.5 M1.5 10 H18.5' fill='none' stroke='white' stroke-width='2' stroke-dasharray='3.8 2.8'/%3E%3C/svg%3E") center/contain no-repeat;
+}
 /* The time line: from the top of the plot to the date row, the date in a pill
    on the date row. Placed in px by reelTimeLineMove. */
 .reel-tline { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 9; pointer-events: none; }
-.reel-tline-bar { position: absolute; left: -0.75px; top: 0; width: 1.5px; background: rgba(17,17,17,.8); will-change: transform; }
+/* Thin, dashed, black (user, 2026-12-23: "It shouldn't be a solid line"). */
+.reel-tline-bar { position: absolute; left: -0.5px; top: 0; width: 1px; background: repeating-linear-gradient(to bottom, #111 0 6px, transparent 6px 10px); will-change: transform; }
+.reel-tline-level { position: absolute; left: 0; top: -0.5px; height: 1px; background: repeating-linear-gradient(to right, #111 0 6px, transparent 6px 10px); will-change: transform; }
+.reel-tline-price {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
+  padding: 3px 5px; border-radius: 5px; background: #111; color: #fff;
+  font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums;
+}
 .reel-tline-date {
   position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform;
   padding: 4px 9px; border-radius: 6px; background: #111; color: #fff;

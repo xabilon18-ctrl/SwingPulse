@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (22:35 SAST) HORIZONTAL LINE: PRICE, DOTTED / DASHED; DASHED CROSS ON LONG PRESS (app.js v769, style.css v520,
+drawing-toolbar.js v24). User: "put price on it on the side ... when I move it around", "make it dotted, and dashed. With all
+the sizes". The Horizontal drawing's price was drawn but cut off with the plot; it is now a box on the price scale
+(`hlineAxisTagsSvg`) that follows the drag. Its Style tab has Dotted / Dashed next to Thin / Medium / Thick; it starts dotted.
+The corner button's time line is a thin dashed black line ("It shouldn't be a solid line"), and a third press gives "a
+dashed cross ... it shows me price and time" (`pressMode` 'cross'): magnifier, time line, cross, magnifier.
+
 2026-12-23 (21:55 SAST) RULES FILE: THE TWO SETS OF MAs HAVE NAMES. Wording only. User: MA50, MA250 and MA500, "that move with
 price", are "called trend moving averages"; the weekly and monthly ones drawn over the chart are the overlay moving
 averages, whose rules are still to be written with the user.

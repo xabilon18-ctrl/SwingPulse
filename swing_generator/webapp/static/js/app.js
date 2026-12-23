@@ -10579,8 +10579,8 @@
     return out;
   }
 
-  // Horizontal price line — one price, spanning the panel. The label sits in
-  // the gutter with the axis ticks, because that is where a level is read.
+  // Horizontal price line — one price, spanning the panel. Its price is on the
+  // price scale (hlineAxisTagsSvg).
   function reelHLineSvg(d, b, L, sc, bw, editing, idx, isActive) {
     const y = sc.y(d.p);
     const panelH = L.py1 - L.py0;
@@ -10588,12 +10588,29 @@
       const above = y < L.py0;
       return `<text x="${L.x1 - 6}" y="${above ? L.py0 + 34 : L.py1 - 24}" class="reel-clip-tag" text-anchor="end">level ${above ? '↑' : '↓'} off-scale</text>`;
     }
-    const line = `<line x1="${L.x0}" y1="${y.toFixed(1)}" x2="${L.x1}" y2="${y.toFixed(1)}" class="reel-ch reel-ch-edge${d.bold ? ' is-bold' : ''}"/>`
+    const line = `<line x1="${L.x0}" y1="${y.toFixed(1)}" x2="${L.x1}" y2="${y.toFixed(1)}" class="reel-ch reel-ch-edge${d.bold ? ' is-bold' : ''}${d.dash ? ' is-dash' : ''}"/>`
                + reelHitLine(L.x0, y, L.x1, y, idx);
-    const tag  = `<text x="${L.gut}" y="${(y + 6).toFixed(1)}" class="reel-axis reel-ch-lvl">${reelFmtLevel(d.p, b)}</text>`;
     const handles = (editing)
       ? reelHandle(L, L.x0 + (L.x1 - L.x0) * 0.5, y, 'p', idx, isActive) : '';
-    return line + tag + handles;
+    return line + handles;
+  }
+
+  // Each Horizontal line's price, on the price scale in a box edged in the
+  // line's colour; it follows the line as it is dragged (user, 2026-12-23: "put
+  // price on it on the side ... when I move it around"). Drawn outside the plot's
+  // clip, which hid the price it had. Beside the live price tag, not under it.
+  function hlineAxisTagsSvg(name, L, sc, last) {
+    const lastY = last == null ? NaN : sc.y(last), sel = activeChannel(name);
+    const tag = d => {
+      const y = sc.y(d.p);
+      if (!Number.isFinite(y) || y < L.py0 || y > L.py1) return '';
+      const ty = Math.abs(y - lastY) < 33 ? lastY + (y > lastY ? 33 : -33) : y;
+      return `<g class="reel-lvl-tag" style="--reel-ch-color:${drawColor(d)}" pointer-events="none"><rect x="${L.x1 + 3}" y="${(ty - 15).toFixed(1)}" width="${L.W - L.x1 - 6}" height="30" rx="4"/>`
+        + `<text x="${L.W - 8}" y="${(ty + 8).toFixed(1)}" class="reel-axis reel-axis-last">${reelFmtLevel(d.p)}</text></g>`;
+    };
+    // The selected line's last, on top of one close by.
+    return channelsFor(name).filter(d => d && d.kind === 'hline' && drawShownOn(d, timeframe))
+      .sort((p, q) => (p === sel) - (q === sel)).map(tag).join('');
   }
 
   // A vertical line on one bar (user, 2026-09-19). Stored as a DATE, so it
@@ -12667,7 +12684,7 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}${sgm}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc)}${lastTag}${liveMark}${clipTag}${dates}
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${fm.svg}${sgm}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
     </svg>${posHiddenTagHtml(name, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
@@ -14436,22 +14453,27 @@
   // drawing; snap back to the newest bar), so the switch is a button in the
   // corner where the price scale meets the date row: a tap flips what the long
   // press shows. Full screen only, like the magnifier; kept on this device.
-  const PRESS_MODE_KEY = 'sp-press-mode';
+  // The third tap is a dashed cross with the price and the time (user,
+  // 2026-12-23: "At the third press button that gives me a cross. A dashed
+  // cross. Like it shows me price and time"); a fourth is the magnifier again.
+  const PRESS_MODE_KEY = 'sp-press-mode', PRESS_MODES = ['loupe', 'time', 'cross'];
   let pressMode = 'loupe';
-  try { if (localStorage.getItem(PRESS_MODE_KEY) === 'time') pressMode = 'time'; } catch (_) { /* preference */ }
+  try { const m = localStorage.getItem(PRESS_MODE_KEY); if (PRESS_MODES.includes(m)) pressMode = m; } catch (_) { /* preference */ }
   function pressModeSet(m) {
-    pressMode = m === 'time' ? 'time' : 'loupe';
+    pressMode = PRESS_MODES.includes(m) ? m : 'loupe';
     try { localStorage.setItem(PRESS_MODE_KEY, pressMode); } catch (_) { /* preference */ }
     document.querySelectorAll('.reel-press-mode').forEach(pressModeBtnSync);
   }
   // The icons are CSS masks (style.css), not <svg>: the chart host holds one
   // SVG, the chart, and checks find it as `.reel-chart svg`.
   const PRESS_ICON = '<span class="reel-press-ico" aria-hidden="true"></span>';
-  const pressModeLabel = () => (pressMode === 'time'
-    ? 'Long press shows the time line. Tap for the magnifier'
-    : 'Long press shows the magnifier. Tap for the time line');
+  const pressModeLabel = () => ({
+    time: 'Long press shows the time line. Tap for the price and time cross',
+    cross: 'Long press shows the price and time cross. Tap for the magnifier',
+  }[pressMode] || 'Long press shows the magnifier. Tap for the time line');
   function pressModeBtnSync(b) {
     b.classList.toggle('is-time', pressMode === 'time');
+    b.classList.toggle('is-cross', pressMode === 'cross');
     b.setAttribute('aria-label', pressModeLabel());
     b.title = pressModeLabel();
   }
@@ -14459,8 +14481,8 @@
   // drew them). Hidden outside full screen by CSS, where there is no long press.
   function reelPressModeBtnHtml(L) {
     const st = `top:calc(${(L.dateY / L.H * 100).toFixed(2)}% - 30px);width:${(((L.W - L.x1) / L.W) * 100).toFixed(2)}%`;
-    const time = pressMode === 'time';
-    return `<button type="button" class="reel-act reel-press-mode${time ? ' is-time' : ''}" data-act="press-mode" style="${st}" aria-label="${pressModeLabel()}" title="${pressModeLabel()}">${PRESS_ICON}</button>`;
+    const on = pressMode === 'loupe' ? '' : ` is-${pressMode}`;
+    return `<button type="button" class="reel-act reel-press-mode${on}" data-act="press-mode" style="${st}" aria-label="${pressModeLabel()}" title="${pressModeLabel()}">${PRESS_ICON}</button>`;
   }
   // The date under the time line: always the month and year. Daily adds the
   // weekday and day; 1H, 2H and 3H the day and the hour, in SAST (the user's zone;
@@ -14481,8 +14503,10 @@
   function reelTimeLineEnd(host) { host.querySelectorAll(':scope > .reel-tline').forEach(l => l.remove()); }
   // A vertical line through the bar under the finger, from the top of the plot
   // to the date row, and that bar's date in a pill on the date row. It snaps to
-  // bar centres and follows the finger sideways until release.
-  function reelTimeLineMove(host, cx) {
+  // bar centres and follows the finger sideways until release. The cross is the
+  // same line with a level one through the finger (`cy`) and its price on the
+  // price scale.
+  function reelTimeLineMove(host, cx, cy = null) {
     const svg = host.querySelector('svg.reel-svg'), ctx = host._reelCtx;
     if (!svg || !ctx || !ctx.b || !(ctx.bw > 0)) return;
     const hr = host.getBoundingClientRect(), sr = svg.getBoundingClientRect();
@@ -14503,12 +14527,13 @@
       el = document.createElement('div');
       el.className = 'reel-tline';
       el.setAttribute('aria-hidden', 'true');
-      el.innerHTML = '<div class="reel-tline-bar"></div><div class="reel-tline-date"></div>';
+      el.innerHTML = '<div class="reel-tline-bar"></div><div class="reel-tline-date"></div>'
+        + (cy == null ? '' : '<div class="reel-tline-level"></div><div class="reel-tline-price"></div>');
       host.appendChild(el);
     }
     const x = sr.left - hr.left + xOf(i) * kx;
     const top = sr.top - hr.top + L.py0 * ky, dateMid = sr.top - hr.top + (L.dateY - 4) * ky;
-    const bar = el.firstChild, pill = el.lastChild;
+    const bar = el.querySelector('.reel-tline-bar'), pill = el.querySelector('.reel-tline-date');
     bar.style.transform = `translate(${x.toFixed(1)}px, ${top.toFixed(1)}px)`;
     bar.style.height = Math.max(0, dateMid - top).toFixed(1) + 'px';
     pill.textContent = text;
@@ -14518,6 +14543,16 @@
     const px = Math.max(2, Math.min(plotR - pw - 2, x - pw / 2));
     pill.style.transform = `translate(${px.toFixed(1)}px, ${(dateMid - pill.offsetHeight / 2).toFixed(1)}px)`;
     el.dataset.bar = String(i);
+    const level = el.querySelector('.reel-tline-level');
+    if (!level || cy == null) return;
+    const yv = Math.max(L.py0, Math.min(L.py1, (cy - sr.top) / ky)), y = sr.top - hr.top + yv * ky, price = ctx.sc.inv(yv);
+    const left = sr.left - hr.left + L.x0 * kx, tag = el.querySelector('.reel-tline-price');
+    level.style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    level.style.width = Math.max(0, plotR - left).toFixed(1) + 'px';
+    tag.textContent = isFinite(price) ? reelFmtPrice(price) : '';
+    tag.style.display = tag.textContent ? '' : 'none';
+    // On the price scale, against its right edge.
+    tag.style.transform = `translate(${(sr.right - hr.left - tag.offsetWidth - 1).toFixed(1)}px, ${(y - tag.offsetHeight / 2).toFixed(1)}px)`;
   }
 
   function reelWireChart(host) {
@@ -14537,9 +14572,9 @@
     const pts = new Map();
     let pinch = null;        // spreads + windows captured when the 2nd finger landed
     let holdTimer = 0;       // long press -> magnifier (reelLoupeMove) or time line (reelTimeLineMove)
-    let pressKind = 'loupe'; // which of the two this press opened (pressMode when it opened)
+    let pressKind = 'loupe'; // which of the three this press opened (pressMode when it opened)
     const holdCancel = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0; } };
-    const pressMove = (x, y) => (pressKind === 'time' ? reelTimeLineMove(host, x) : reelLoupeMove(host, x, y));
+    const pressMove = (x, y) => (pressKind === 'loupe' ? reelLoupeMove(host, x, y) : reelTimeLineMove(host, x, pressKind === 'cross' ? y : null));
 
     // Coalesce redraws to one per frame. rAF is the right scheduler while the
     // page is visible, but a backgrounded or hidden tab never runs it — and a
@@ -15720,7 +15755,7 @@
       if (btn.dataset.act === 'chart-share')   { shareChartImage(name, chHost); return true; }
       if (btn.dataset.act === 'pos-toggle')    { posSetHidden(!posHidden); posRepaintAll(); return true; }
       if (btn.dataset.act === 'pos-show')      { posSetHidden(false); posRepaintAll(); return true; }
-      if (btn.dataset.act === 'press-mode')    { pressModeSet(pressMode === 'time' ? 'loupe' : 'time'); return true; }
+      if (btn.dataset.act === 'press-mode')    { pressModeSet(PRESS_MODES[(PRESS_MODES.indexOf(pressMode) + 1) % PRESS_MODES.length]); return true; }
       if (btn.dataset.act === 'chart-view-save') { reelViewToggle(name, chHost); return true; }
       // Anything that CHANGES this chart's drawings commits its seeds first —
       // the two channels a chart opens with are not in the store until then, so
@@ -15920,7 +15955,7 @@
       }
       if (btn.dataset.act === 'draw-dash') {
         const d = activeChannel(name);
-        if (d && (d.kind === 'channel' || d.kind === 'ladder')) {
+        if (d && (d.kind === 'channel' || d.kind === 'ladder' || d.kind === 'hline')) {
           // A ladder switched to dashed starts on Thin (user, 2026-11-06:
           // "dash lines as an option for the percentage line with thin med
           // and thick. With thin being default"); Medium / Thick from there.
