@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (21:15 SAST) THREE UNUSED FILES DELETED. No code change. User: "Yes, delete those three files": `DOCUMENTATION.md` and
+`webapp/DOCUMENTATION.md` (an old version of the app, with old signal rules) and `EDGE_AUDIT_PHASE3.md` (a finished plan
+from July). All are in git before this commit. Signal rules: `HOW_I_READ_THE_MARKET.md` only.
+
 2026-12-23 (21:15 SAST) B2 AND S2 FIRE IN CLEAN TRENDS; BUNCHED ONES SHARE A LABEL WITH A COUNT. app.js v766. Rule version daily500-4h-v3. User: "Make B2 and S2 fire in clean trends".
 `signals.add_signals(recover_above_all=True)`, passed by `workflow_signals` only (the older 3H `h3_` columns are unchanged):
 the "above all MAs" branch now fires B2 when a pullback below MA50 has just been recovered. Before, none fired with the MAs in

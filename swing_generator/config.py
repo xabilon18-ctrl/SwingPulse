@@ -651,7 +651,7 @@ def _all_tf_signal_columns(p, ma_periods):
 # Each rule nudges signal_confidence one tier (high > standard > low) when its
 # condition holds at fire. Deltas stack; the result is clamped at the ends.
 # Provenance = measured edge in R vs the signal's blind baseline + trade count n
-# from the 120k-trade context backtest (edge_audit.py / EDGE_AUDIT_PHASE3.md).
+# from the 120k-trade context backtest (edge_audit.py).
 # R1 (4H counter-to-daily-trend) was REJECTED in 3a: after the look-ahead fix its
 # edge attenuated (B2 -0.061 robust, B3/B4 directional) below the ship bar.
 CONTEXT_RULES = [
