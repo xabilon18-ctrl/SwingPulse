@@ -459,6 +459,7 @@ let debugPage;
   await require('./chart_loupe_checks.cjs')(page, live);
   if (!live) await require('./chart_time_line_checks.cjs')(page);
   if (!live) await require('./chart_view_mark_checks.cjs')(page);
+  if (!live) require('./signal_labels_test.cjs');
   if (!live) await require('./position_checks.cjs')(page);
   if (!live) await require('./search_all_checks.cjs')(page);
   if (!live) await require('./ladder_zoomed_in_checks.cjs')(page);

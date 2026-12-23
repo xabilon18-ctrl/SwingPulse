@@ -1,0 +1,69 @@
+// Signal and swing labels on the chart (user, 2026-12-23: "I need just one to be
+// circled"; "the congestion of these labels"). Runs app.js's own label code.
+const fs = require('fs');
+const path = require('path');
+const assert = require('node:assert/strict');
+const src = fs.readFileSync(path.join(__dirname, '../webapp/static/js/app.js'), 'utf8');
+const a = src.indexOf('const SG_TFS = new Set'), z = src.indexOf('const FM_TFS = new Set');
+assert.ok(a > 0 && z > a, 'the label code is where this test looks for it');
+const make = tfOverlay => new Function('tfOverlay', `
+  const SIGNAL_TF = '3H', timeframe = 'D', escText = s => s, formatPrice = String, reelParseTs = t => Date.parse(t);
+  const SIG_MA = { B1: 1, B2: 1, B3: 1, B4: 1, S1: 1, S2: 1, S3: 1, S4: 1 };
+  ${src.slice(a, z)}; return sgSvg;`)(tfOverlay);
+const day = i => new Date(Date.UTC(2026, 0, 1) + i * 864e5).toISOString().slice(0, 10);
+const N = 300;
+const bundle = (sg, swings = [], coming = []) => ({
+  t: Array.from({ length: N }, (_, i) => day(i)), c: Array(N).fill(100), h: Array(N).fill(105), l: Array(N).fill(95),
+  sg, context: { asOf: day(N - 1), swings, coming } });
+const draw = (b, bw, on = { sigLbl: 1, swLbl: 1 }) => {
+  const svg = make(on)(b, b, { y: p => 1000 - p }, i => i * bw, 1);
+  const num = (s, k) => +new RegExp(` ${k}="([-\\d.]+)"`).exec(s)[1];
+  return [...svg.matchAll(/(<rect [^>]*>)?<text ([^>]*)>([^<]*)</g)].map(m => {
+    const x = num(' ' + m[2], 'x'), y = num(' ' + m[2], 'y'), fs = +/font-size:([\d.]+)/.exec(m[2])[1];
+    const w = m[3].length * fs * 0.58, x0 = /anchor="middle"/.test(m[2]) ? x - w / 2 : x;
+    return { text: m[3], x, ring: /sg-ring/.test(m[1] || ''), coming: /sg-coming-lbl/.test(m[2]),
+      box: m[1] ? [num(m[1], 'x'), num(m[1], 'x') + num(m[1], 'width'), num(m[1], 'y'), num(m[1], 'y') + num(m[1], 'height')]
+        : [x0, x0 + w, y - fs * 0.75, y + fs * 0.2] };
+  });
+};
+const apart = (ls, what) => ls.forEach((p, i) => ls.slice(i + 1).forEach(q => assert.ok(
+  p.box[0] >= q.box[1] || p.box[1] <= q.box[0] || p.box[2] >= q.box[3] || p.box[3] <= q.box[2],
+  `${what}: ${p.text} and ${q.text} overlap`)));
+
+// US100 Daily, 23 Dec 2026: three B3s close together. Zoomed out, only the newest, ringed.
+const b3 = bundle([[200, 'B3'], [228, 'B3'], [239, 'B3']]);
+let got = draw(b3, 0.5);
+assert.deepEqual(got.map(l => [l.text, l.ring, l.x]), [['B3', true, 119.5]], 'one B3, the newest, ringed');
+// Zoomed in, the earlier ones are back, without a ring.
+got = draw(b3, 8);
+assert.equal(got.length, 3);
+assert.deepEqual(got.filter(l => l.ring).map(l => l.x), [239 * 8], 'only the newest is ringed');
+// An older run away from the active signal is still one label at its first bar.
+got = draw(bundle([[50, 'S4'], [52, 'S4'], [200, 'B3']]), 4);
+assert.deepEqual(got.map(l => [l.text, l.x]).sort(), [['B3', 800], ['S4', 200]]);
+
+// Both switches on, crowded: nothing overlaps at any zoom, and there is one ring.
+const crowded = bundle(
+  [[180, 'B5'], [184, 'S3'], [186, 'B4'], [190, 'B3'], [215, 'B5'], [228, 'B3'], [239, 'B3'], [297, 'B4']],
+  [[170, 1], [176, 1, 1], [181, 2], [185, 2, 1], [210, 3], [214, 3, 1], [230, 4], [236, 4, 1]]
+    .map(([i, n, r]) => ({ at: day(i), kind: 'top', n, price: 105, retest: !!r })),
+  [{ code: 'S1', level: 95, pending: true, candles: 3 }, { code: 'B4', level: 95, pending: true }]);
+for (const bw of [0.3, 0.5, 1, 2, 4, 8, 16]) {
+  got = draw(crowded, bw);
+  apart(got, `${bw} px a bar`);
+  assert.equal(got.filter(l => l.ring).length, 1, `${bw}: one ring`);
+  assert.equal(got.filter(l => l.coming).length, 2, `${bw}: both coming signals`);
+}
+// A candle never runs through a label: a spike beside a signal pushes it past.
+const spike = bundle([[150, 'S3']]);
+spike.h[152] = 160;
+const [s3] = draw(spike, 4);
+const under = [...Array(N).keys()].filter(i => i * 4 >= s3.box[0] && i * 4 <= s3.box[1]).map(i => 1000 - spike.h[i]);
+assert.ok(under.length && Math.min(...under) >= s3.box[3], 'S3 is above every candle under it');
+
+const swingTexts = draw(crowded, 40).map(l => l.text);
+assert.equal(swingTexts.filter(t => t === 'retest').length, 4, 'zoomed in, every retest shows');
+assert.equal(swingTexts.filter(t => t.startsWith('Top')).length, 4, 'zoomed in, every top shows');
+apart(draw(crowded, 1, { swLbl: 1 }), 'swings alone');
+assert.deepEqual(draw(crowded, 4, {}), [], 'both switches off: nothing');
+console.log('signal labels: OK');

@@ -7,6 +7,22 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (20:45 SAST) SIGNAL AND SWING LABELS: ONE RINGED LABEL, NOTHING ON TOP OF ANYTHING, NO BOLD. app.js v765,
+style.css v517. User, with a US100 Daily screenshot (Signals and Swings both on): "I need just one to be circled", "the
+signals and the other labels, they are on top of each other", "kill the bold for all labels", "The size is correct".
+- The extra label: the ringed label skipped the "a run of one code is one label" rule, so the run's first label was drawn
+  beside it (US100 B3 of 9 Nov next to the ringed B3 of 18 Dec). The active signal's run now keeps only the ringed one.
+  Runs further back are still one label at their first bar; zoomed in, every signal shows.
+- `sgPlace`: signals, coming signals and swings share one list of taken places, filled in that order (active first, then
+  newest first). A label sits clear of the candles over its whole width, centred on its candle or just to its left or right,
+  whichever is nearest. A swing label with no free place within three lines shows once zoomed in. Two coming signals at
+  one level (a provisional cross) sit side by side.
+- Weight 400 for `sg-lbl`, `sg-coming-lbl` and `sw-lbl`. Their halo was `--bg-card`, near black in the dark theme on a
+  chart that is always light, which made them look bolder still: white now.
+- Measured on the live bundles (Daily and 3H, 874 charts each, 0.5 to 5 px a bar): charts with overlapping labels at
+  0.5 px went from 843 (Daily) and 862 (3H) to 0.
+- Check: tests/signal_labels_test.cjs, run from app_smoke.cjs.
+
 2026-12-22 (16:10 SAST) THE 11 US SECTOR FUNDS DELETED (889 -> 878). app.js v764, Instruments.txt.
 User: "let's delete these sector indices completely. I don't use them. So delete them from the app and also remove them
 from the list."
