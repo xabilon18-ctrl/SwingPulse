@@ -19,7 +19,7 @@ while one is on, and it ends only at its 2-signal or at a 3 ATR / 10% exit.
 
 DECISION (user, 2026-12-15, "Copper is S1 since 11 Dec"): every MA500 cross is a change in
 trend, so the opposite cross ends the signal. That is the row "any close past MA500" in
-section 1, and it needs no separate exit. See research/signal_decisions_2026-12.md.
+section 1, and it needs no separate exit.
 
 Run:  python3 research/b1_exit_study.py DATA_DIR [--download] [--one-state]
       (--download fetches the 13 instruments with yfinance into DATA_DIR first)

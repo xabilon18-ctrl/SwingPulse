@@ -103,7 +103,7 @@ Push BOTH remotes. `origin` pushes normally; `prod` needs the credential overrid
 `git -c credential.helper= -c credential.helper='!gh auth git-credential' push prod main`.
 End commit messages with the project's `Co-Authored-By: Claude <model> <noreply@anthropic.com>` trailer.
 
-Also update: `SIGNAL_RULES.md` (new "Context confidence modifiers" section — rules are
+Also update: `SIGNAL_RULES.md` (deleted 2026-12-23) (new "Context confidence modifiers" section — rules are
 the source of truth in this project), CLAUDE.md current-versions block, and the
 `pending_work.md` memory resume point (mark phase 3a shipped, list 3b deferred items).
 

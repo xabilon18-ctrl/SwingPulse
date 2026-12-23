@@ -10,7 +10,7 @@ RULE_VERSION = 'daily500-4h-v2'
 CODES = {'B1', 'S1', 'B2', 'S2', 'B3', 'S3', 'B4', 'S4'}
 SWING_CODES = {'B5', 'S5'}
 
-# The 20 Dec 2026 rules (research/signal_decisions_2026-12.md rules 22-37;
+# The 20 Dec 2026 rules (in plain words: HOW_I_READ_THE_MARKET.md;
 # user, 2026-12-21: "use your defaults"):
 #   * a close past MA500 against the trend is PROVISIONAL. It becomes B1/S1
 #     when no CANCEL_CLOSES closes in a row come back within WINDOW candles;
