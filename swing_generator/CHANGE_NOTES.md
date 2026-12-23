@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (21:55 SAST) RULES FILE: THE TWO SETS OF MAs HAVE NAMES. Wording only. User: MA50, MA250 and MA500, "that move with
+price", are "called trend moving averages"; the weekly and monthly ones drawn over the chart are the overlay moving
+averages, whose rules are still to be written with the user.
+
 2026-12-23 (21:45 SAST) THE ACTIVE SIGNAL SITS BESIDE THE LAST CANDLE; TAP IT FOR ITS AGE (app.js v768, style.css v519). User, with a
 black dot on US100 Daily: "Not close to where price is actively moving right now, but ... a little bit closer to it. So I
 know where B3 is." The green ring is now in the open space right of the last candle, a little above the price (its own
