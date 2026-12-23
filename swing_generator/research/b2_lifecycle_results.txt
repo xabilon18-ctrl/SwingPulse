@@ -15,7 +15,7 @@ FINDINGS
 DECISION (user, 2026-12-15): B2 is a "trend still healthy" marker, not a trade. It ends at a B3,
 a B4, a close below MA250 or S1; no target and no time limit; it fires again at the next
 recovery above MA50 while the trend lasts. S2 mirrors. Closest tested row: stop MA250 | target
-none. See research/signal_decisions_2026-12.md rule 7.
+none. See the December 2026 decisions file, deleted 2026-12-23, in git rule 7.
 
 CAVEATS: closes only; random days overlap each other (every 5th day); instruments overlap;
 Yahoo data, not the app's feed.

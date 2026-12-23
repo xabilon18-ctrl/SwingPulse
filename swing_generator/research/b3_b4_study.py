@@ -1,6 +1,6 @@
 """B3/B4 (S3/S4) check against random days (2026-12-15). Results: research/b3_b4_results.txt.
 
-Rules as decided (research/signal_decisions_2026-12.md rules 8-13), read as follows where the
+Rules as decided (the December 2026 decisions file, deleted 2026-12-23, in git rules 8-13), read as follows where the
 decision leaves a detail open (marked *):
   Trend   = the side of the last MA500 cross. MAs in trend order at the touch (50 > 250 > 500).
   Touch*  = the candle's low is within 0.25 x ATR(14) of the MA, above or below it, and the

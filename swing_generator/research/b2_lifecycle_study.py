@@ -1,6 +1,6 @@
 """B2/S2 target-and-stop study (2026-12-15). Results: research/b2_lifecycle_results.txt.
 
-Rules as decided (research/signal_decisions_2026-12.md): the trend is the side of the last
+Rules as decided (the December 2026 decisions file, deleted 2026-12-23, in git): the trend is the side of the last
 MA500 cross. B2 (uptrend): a close below MA50, then a close back above MA50 that is also above
 MA500 and is not itself an MA500 cross. 5-candle gap between B2s, as in the engine. S2 mirrors.
 Entry = the B2 close. Everything is judged on closes. Every B2 also ends after 60 candles
@@ -21,7 +21,7 @@ depend on those two choices.
 
 DECISION (user, 2026-12-15): B2 ends at a B3, a B4, a close below MA250 or S1; no target and
 no time limit; it can fire again while the trend lasts (closest row: stop MA250 | target none).
-See research/signal_decisions_2026-12.md rule 7.
+See the December 2026 decisions file, deleted 2026-12-23, in git rule 7.
 
 Run:  python3 research/b2_lifecycle_study.py DATA_DIR   (DATA_DIR as for b1_exit_study.py)
 """

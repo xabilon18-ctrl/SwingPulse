@@ -1,6 +1,6 @@
 """Provisional S1/B1 and B5/S5 check (2026-12-20). Results: research/trend_b5_results.txt.
 
-Rules as decided on 20 Dec 2026 (research/signal_decisions_2026-12.md rules 22-34), read as
+Rules as decided on 20 Dec 2026 (the December 2026 decisions file, deleted 2026-12-23, in git rules 22-34), read as
 follows where the decision leaves a detail open (marked *):
 
 Section 1, trend change at MA500 (rules 32-33):

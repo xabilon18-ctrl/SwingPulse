@@ -99,7 +99,7 @@ KNOWN_DEAD = {
     'potential_turning_point_flag': 'UI removed 2026-07-09; kept for payload compatibility',
     'h4_watch_flag': 'as above (4H)',
     'h4_potential_turning_point_flag': 'as above (4H)',
-    'h4_confidence_context': 'CONTEXT_RULES are daily-only by design — see SIGNAL_RULES.md 4a',
+    'h4_confidence_context': 'CONTEXT_RULES are daily-only by design — see config.CONTEXT_RULES',
 }
 
 # Columns the front end is not expected to read. Anything else that ships

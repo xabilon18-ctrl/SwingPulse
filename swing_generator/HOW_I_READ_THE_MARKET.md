@@ -1,0 +1,105 @@
+# How I read the market
+
+This file stands alone, and it is the only signal-rules file. It holds the rules **as the app runs them now** (user,
+2026-12-23: the rules now on the app "are the right ones"; rules that are not active "must actually not be here").
+When a rule in the app changes, change it here in the same PR and delete the old wording.
+
+Every rule is written for an uptrend (buy side, B). The downtrend (sell side, S) is the exact mirror.
+
+## 1. What I look at
+
+- **Price together with three moving averages (MAs) of the close: MA50, MA250 and MA500.** Never price alone.
+- **Daily is the main trend.** The **3H** chart is read by the same rules on its own MA50, MA250 and MA500, and its
+  direction can differ from Daily: a 3H downtrend can be a small move inside a Daily uptrend.
+- **Finished candles only.** A signal needs a close, not a price passing through during the candle.
+- The weekly and monthly MAs drawn over the Daily chart (W50, W250, W500, M50, M250) are context. No signal uses them.
+
+## 2. The order I read a chart in
+
+1. **Which trend?** Which side of MA500 is price on, and did the last cross stand? (B1 or S1, with its date.)
+2. **First top**, with its date.
+3. **The reaction** after it: how deep (MA50, MA250 or MA500) and how long.
+4. **Continuation**: did price close above that top? (B5)
+5. **Second top**, reaction, third top, and so on.
+
+In a downtrend: first bottom, rally, second bottom, and so on. Tell the story by structure and date first; a price
+may follow. The number of tops does **not** end a trend. Only MA500 does.
+
+## 3. The words
+
+| Word | Meaning |
+|---|---|
+| **Top** | The highest wick reached while closes are above MA50. It counts once two closes in a row land below MA50. |
+| **Bottom** | The mirror: the lowest wick while closes are below MA50, counted after two closes in a row above it. |
+| **Retest** | A new high within 3% (Daily) or 1% (3H) of the last top, when B5 has not broken that top. It is the same top (a double or triple top), not a new number. The higher wick becomes the level. |
+| **Reaction** | The move against the trend after a top. In a downtrend it is a rally. |
+| **Provisional** | Price has closed past MA500 but the cross has not stood long enough yet. |
+| **Active signal** | The most recent signal on the chart, circled green. |
+| **Coming signal** | One that has not fired yet, in grey circled orange, at the price that would trigger it. |
+
+## 4. The signals
+
+### B1 / S1: the trend has changed
+
+- A close above MA500 in a downtrend starts a **provisional** B1. The trend has not changed yet.
+- It becomes a **B1** if it stands for **20 candles on Daily** or **16 candles on 3H**. Then the trend is up.
+- **Cancelled** by **two closes in a row** back below MA500 inside that window. The downtrend never ended, and the
+  second close is an **S4**.
+- Price does not have to come back and touch MA500 for the change to count.
+- The label sits on the candle that crossed, but it is only known 20 (or 16) candles later. When looking back, do not
+  read it as a signal that could have been traded on the crossing candle.
+
+### B4 / S4: the trend held at MA500
+
+A B4 fires in an uptrend in either of two ways:
+- the wick reaches MA500 (within 0.1%) and the candle closes above it; or
+- a provisional S1 is cancelled by two closes in a row back above MA500.
+
+### B3 / S3: a bounce at MA250
+
+In an uptrend, with price above MA500, the wick reaches MA250 (within 0.1%) and the candle closes above MA250.
+
+### B2 / S2: recovery through MA50
+
+In an uptrend, with price above MA500, price closes below MA50 and later closes back above it.
+**See the first point in section 6: the app fires this far less often than that sentence suggests.**
+
+### B5 / S5: the trend continues past its last top
+
+- A close above the last top.
+- **Cancelled** by a close back below that top. It can fire again.
+- **Over** at a close below MA50.
+- On the chart only, not in Alerts or the Watchlist table.
+
+### When several could fire
+
+- On one candle B4 comes before B3, and B3 before B2: the deepest wins. B5 is judged separately.
+- B2, B3 and B4 do not fire on a candle that closes above all three MAs, except a B4 from a cancelled S1.
+- The same touch or recovery code does not repeat within 5 candles.
+- B2, B3 and B4 also need price to have closed above all three MAs at some point since it last closed below all three.
+
+## 5. What I read by eye (the app does not check these)
+
+- **Shapes at the MAs.** Uptrend: a **V** (one sharp point) or **W** (double bottom) where price dips to or through an
+  MA and snaps back. Downtrend: an inverted V or an **M** (double top). A fast drop and fast recovery leaves a needle.
+- **Flags**: a sideways range drifting against the trend is a pause, not a change.
+- **Length of reactions.** Whether they are getting shorter or longer matters, as well as how deep they go.
+- **MA order.** MA50 above MA250 above MA500, all rising, is a clean uptrend. Mixed order means less clarity.
+- **Presidential terms.** Whether an instrument tends to run part of a term up and part down. Few terms of data exist,
+  so this is context only.
+
+## 6. Known limits (as of 2026-12-23)
+
+- **B2 never fires in a clean uptrend.** Because no B2 fires on a candle that closes above all three MAs, and in a clean
+  uptrend a close above MA50 is above all three, the app marks B2 only when MA250 is above price. On 108 Daily
+  charts, 4,946 recoveries through MA50 happened with the MAs in order, and none was marked. S2 mirrors this.
+  Whether that is wanted is the user's decision; not decided yet.
+- **B3 misses the strongest bounces** for the same reason: a candle that touches MA250 and closes above all three MAs
+  gets no B3.
+- **These are markers, not proven entries.** In the December 2026 tests, B2, B3 and B4 did not beat a random day in
+  similar conditions, and B5's small advantage could not be told from chance. Those tests used slightly
+  different definitions from the ones above. The app sets no targets or stops for them.
+- **B1 and S1 are known late.** In the tests most of the move after an MA500 cross came in the first 10 days, before the
+  cross is confirmed.
+- **The 3H columns in the Watchlist table** still use an older rule (B1 / S1 when price closes past all three MAs). The 3H
+  chart labels and the Alerts list use the rules above.

@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-23 (21:00 SAST) ONE SIGNAL-RULES FILE: `HOW_I_READ_THE_MARKET.md`. No signal change. User: does the file "for how I
+look at the market ... stand alone?" It did not. Then: the rules now on the app "are the right ones", and rules that are
+not active must go. Written from `workflow_signals.py` and `signals.py`. Deleted: `SIGNAL_RULES.md` and
+`research/signal_decisions_2026-12.md` (superseded rules beside current ones); both are in git before this commit.
+Found while writing: `signals.add_signals` tests `above_all` before B2/B3/B4, so B2 never fires with the MAs in order (0 of
+4,946 Daily MA50 recoveries on 108 charts), and a B3 candle that closes above all three MAs is not marked (S side mirrors).
+Not changed: the user's decision.
+
 2026-12-23 (20:45 SAST) SIGNAL AND SWING LABELS: ONE RINGED LABEL, NOTHING ON TOP OF ANYTHING, NO BOLD. app.js v765,
 style.css v517. User, with a US100 Daily screenshot (Signals and Swings both on): "I need just one to be circled", "the
 signals and the other labels, they are on top of each other", "kill the bold for all labels", "The size is correct".
