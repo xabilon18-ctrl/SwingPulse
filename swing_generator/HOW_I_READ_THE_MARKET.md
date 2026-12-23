@@ -34,7 +34,7 @@ may follow. The number of tops does **not** end a trend. Only MA500 does.
 | **Retest** | A new high within 3% (Daily) or 1% (3H) of the last top, when B5 has not broken that top. It is the same top (a double or triple top), not a new number. The higher wick becomes the level. |
 | **Reaction** | The move against the trend after a top. In a downtrend it is a rally. |
 | **Provisional** | Price has closed past MA500 but the cross has not stood long enough yet. |
-| **Active signal** | The most recent signal on the chart, circled green. |
+| **Active signal** | The most recent B1, B3, B4 or B5 (or S), circled green just right of the last candle. A tap on it shows how old it is. B2 and S2 never take the circle. |
 | **Coming signal** | One that has not fired yet, in grey circled orange, at the price that would trigger it. |
 
 ## 4. The signals
@@ -63,8 +63,8 @@ In an uptrend, with price above MA500, the wick reaches MA250 (within 0.1%) and 
 
 In an uptrend, with price above MA500, price closes below MA50 and later closes back above it. It fires many times while a
 trend runs, about 6 times a year (B2 and S2 together) on a Daily chart. Read it as "the trend is still healthy", not as an entry. On the
-chart, B2s bunched together share one label with a count: **B2 ×4** means it fired four times in that area. The latest one
-also shows its age.
+chart, B2s bunched together share one label with a count: **B2 ×4** means it fired four times in that area. Any other
+signal in between starts a new count, and a B2 just after the active signal shows once zoomed in.
 
 ### B5 / S5: the trend continues past its last top
 

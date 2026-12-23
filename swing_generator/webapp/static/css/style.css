@@ -2884,6 +2884,10 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 .sg-lbl.buy, .sg-lbl.sell { fill: #111; }
 /* The active (most recent) signal, ringed green with no fill (user, 2026-12-20). */
 .sg-ring { fill: none; stroke: #1a9b4b; pointer-events: none; }
+/* Tap on the active signal: how old it is (app.js sgOpen). */
+.sg-pop { position: absolute; z-index: 30; padding: 6px 10px; background: #fcfcfb; color: #252a30; border: 1px solid #dde1e5;
+  border-radius: 10px; box-shadow: 0 4px 14px rgba(24,32,42,.16); font-size: .84rem; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.sg-pop em { display: block; font-style: normal; color: #626a74; font-size: .76rem; }
 /* Coming signals (user, 2026-12-20): light grey letters, ringed orange, no fill. */
 .sg-coming-ring { fill: none; stroke: #e8770e; }
 .sg-coming-lbl { font-weight: 400; fill: #a3a3a3; paint-order: stroke; stroke: #fff; stroke-width: 3px;
