@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (later still, SAST) CHART HEADER, FOOTER, PRICE SCALE AND CHART MENU, PHONE (app.js v773, style.css v524). User: "look
+at the header and the footer", the prices leave "a bit of space on the right ... push it to the wall", the chart menu is "a
+little bit too long ... I don't have the close button there". Shown as pictures, then approved ("Yeah, looks good").
+- Header and footer: the Watchlist's white glass in place of the grey shine; still no backdrop blur. The header gains the badge
+  and a round close, and is a grid (`.cf-main-row` / `.cf-sub` are `display: contents` on phones). No control was removed.
+- Price scale: labels are right-aligned at `L.W - 8`, and the phone chart runs to the right edge.
+- Chart menu (`.reel-grid-menu`): opens above the footer below 720px, switches as tiles, options under their switch, no scrolling
+  at 393x852; `.reel-grid-x` closes it at every width. The captions under the switches are hidden on phones only.
+
 2026-12-25 (later, SAST) ALERTS, MARKET AND THE INSTRUMENT MENU IN THE WATCHLIST'S LOOK; STEADY TOP BAR; LIVE PRICE
 DOT (app.js v772, style.css v523). User: "Keep this top bar stable when scrolling", "give the alert tab the same look and
 feel", "give this menu a complimentary look", "And the last tab as well". Shown, then approved.

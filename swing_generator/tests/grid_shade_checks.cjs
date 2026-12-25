@@ -108,7 +108,11 @@ module.exports = async browser => {
     assert.notEqual(main[i], main[i - 1], `neighbouring gaps alternate: ${main.join(' | ')}`);
   const whites = main.filter(c => c === white), shaded = main.filter(c => c !== white);
   assert.ok(whites.length && shaded.length, `both white and shaded gaps: ${main.join(' | ')}`);
-  assert.equal(new Set(shaded).size, 1, `every shaded gap is the same colour: ${shaded.join(' | ')}`);
+  // Same rect, fill and opacity can still rasterise one level of 255 apart when
+  // a gap's edge moves by a fraction of a pixel (2026-12-25); any real tint is more.
+  const rgb = shaded.map(c => c.split(',').map(Number));
+  assert.ok([0, 1, 2].every(ch => Math.max(...rgb.map(c => c[ch])) - Math.min(...rgb.map(c => c[ch])) <= 1),
+    `every shaded gap is the same colour: ${shaded.join(' | ')}`);
   assert.equal(geo.bg, 'rgb(255, 255, 255)', 'the chart itself is white');
   assert.deepEqual(errors, []);
   await context.close();
