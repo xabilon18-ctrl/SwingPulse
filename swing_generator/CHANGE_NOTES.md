@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (fix, SAST) THE ROWS UNDER THE TOP BAR WERE HIDDEN ON THE IPHONE (app.js v775, style.css v526). User: "the menu ... is
+hiding underneath". `--reel-top` was measured by a ResizeObserver on the content box, which does not fire when only the padding
+(the notch inset) changes; an inset that arrives after the page opens left it at 57px under a 104px bar. On phones the rows and
+the page now use `--top-h` (57px + `env(safe-area-inset-top)`), and the observer watches the border box. `app_smoke` changes the
+inset on an open page and checks all three rows.
+
 2026-12-25 (last, SAST) NOTHING PINNED SHAKES, AND THE TOP BAR'S TEXT AND DOTS (app.js v774, style.css v525). User: the row with
 "all markets, my watch list and the search button" and the Alerts and Market rows "shake" when scrolling; the date and name
 "complementary to the text that's on the list, but not as big"; the two dots at the back of the date, "on top of each other";
