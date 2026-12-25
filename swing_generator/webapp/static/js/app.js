@@ -2285,8 +2285,8 @@
     const x = document.getElementById('wl2SearchClear'); if (x) x.hidden = !open && !wlUi.q;
     if (open) document.getElementById('wl2Search')?.focus();
   }
-  // THE CHART LAST OPEN (user, 2026-12-25, with another app's list: "I was
-  // thinking along these lines"): name, live price, today's change and its
+  // THE INSTRUMENT LAST PICKED (user, 2026-12-25: "should be for last selected
+  // instrument"): a row tapped or a chart opened. Its name, live price, today's change and its
   // latest day of 15-minute closes. A tap opens the chart, the arrow the sheet.
   let wlMiniFor = '', wlMiniCloses = null;
   function wlMiniSync() {
@@ -2311,7 +2311,7 @@
     }
     const dir = !x || !x.ch ? '' : x.ch > 0 ? 'up' : 'down';
     box.innerHTML = `<button type="button" class="lg-mini-main" data-wl-mini="chart" aria-label="Open the ${escText(wlWorking)} chart">${wlBadge(wlWorking, d.asset_class)}
-      <span class="lg-mini-t"><b>${escText(wlWorking)}</b> · ${x ? wlFmtPrice(x.p) : '—'}<span class="wl2-chg ${dir}">${x && x.ch != null ? wlFmtPct(x.pct) + ' today' : 'Last chart open'}</span></span>${wlSpark(wlMiniCloses, dir)}</button>
+      <span class="lg-mini-t"><b>${escText(wlWorking)}</b> · ${x ? wlFmtPrice(x.p) : '—'}<span class="wl2-chg ${dir}">${x && x.ch != null ? wlFmtPct(x.pct) + ' today' : 'Last selected'}</span></span>${wlSpark(wlMiniCloses, dir)}</button>
       <button type="button" class="lg-mini-up" data-wl-mini="sheet" aria-label="${escText(wlWorking)} details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>`;
   }
   function wlSpark(c, dir) {
@@ -2560,6 +2560,8 @@
   // without closing the sheet.
   function wlOpenSheet(name) {
     wlCloseSheet();
+    // Picking an instrument puts it on the floating bar, chart opened or not.
+    noteWorkingChart(name); wlMiniSync();
     const lists = wlStore.lists;
     const x = wlQuote(name), row = allData.find(d => d.instrument_name === name);
     const marks = wlTradeMarks(name), total = marks.reduce((a, m) => a + m.n, 0);

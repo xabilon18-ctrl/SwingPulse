@@ -129,5 +129,16 @@ class WorkflowTests(unittest.TestCase):
                     validate(d,require_ledger=strict)
             Path(d,'ledger_summary.json').write_text(json.dumps({'rule_version':RULE_VERSION}))
             validate(d)
+            # NGAS, 24 Dec 2026: the 20th candle confirmed the B1 and itself
+            # closed back below MA500. Valid on that candle only.
+            def daily(at):
+                body=json.loads(json.dumps(files['trend_channels.json']))
+                body['workflow']['D']['X']={'close':3.125,'mas':{'500':3.379},'direction':'UPTREND','asOf':'2026-12-24',
+                    'provisional':False,'events':[{'at':at,'code':'B1','price':3.125}]}
+                Path(d,'trend_channels.json').write_bytes(gzip.compress(json.dumps(body).encode()))
+            daily('2026-12-24'); validate(d)
+            daily('2026-12-23')
+            with self.assertRaises(AssertionError):
+                validate(d)
 
 if __name__=='__main__':unittest.main()

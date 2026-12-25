@@ -610,7 +610,7 @@ let debugPage;
     assert.ok(await page.locator('.wl2-head .fsearch').evaluate(e => e.offsetWidth > e.parentElement.offsetWidth * .7), 'the search has most of its row');
     await page.locator('#wl2SearchClear').click();
     assert.ok(await page.locator('#wl2Lists').isVisible(), 'the lists come back');
-    // The chart last open floats over the tab bar, clear of it, and opens again from there.
+    // The instrument last picked floats over the tab bar, clear of it, and opens again from there.
     const mini = page.locator('#wl2Mini');
     assert.match(await mini.innerText(), /TEST/);
     assert.ok(await mini.evaluate(e => e.getBoundingClientRect().bottom <= document.getElementById('bottomNav').getBoundingClientRect().top), 'it does not cover the tab bar');
@@ -685,7 +685,9 @@ let debugPage;
     await page.locator('#chartFull footer').first().waitFor();
     assert.equal(await page.locator('[data-act="tv"], a[href*="tradingview"]').count(), 0, 'no TradingView button on the chart');
     await page.locator('#chartFull [data-act="chart-full-close"]').click();
+    const picked = await page.locator('#wl2Body .wl2-row').first().getAttribute('data-wl-row');
     await page.locator('#wl2Body .wl2-row').first().click();
+    assert.ok((await page.locator('#wl2Mini').textContent()).includes(picked), 'the floating bar takes the row just tapped');
     assert.doesNotMatch(await page.locator('.wl2-sheet').innerText(), /tradingview/i, 'no TradingView in the instrument sheet');
     await page.locator('.wl2-sheet [data-wl-act="details"]').click();
     await page.waitForTimeout(300);
