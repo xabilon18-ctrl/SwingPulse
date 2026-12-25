@@ -675,7 +675,8 @@ let debugPage;
     assert.equal(await badge.isHidden(), true, 'a tap on its chip takes the filter off');
     await wlRow.locator('[data-wl-list="all"]').click();
     // The search floats over the list as it scrolls.
-    assert.equal(await page.locator('.wl2-head').evaluate(e => getComputedStyle(e).position), 'sticky');
+    // Fixed to the screen on a phone, like the tab bar: `sticky` shook on the iPhone (user, 2026-12-25).
+    assert.equal(await page.locator('.wl2-head').evaluate(e => getComputedStyle(e).position), page.viewportSize().width < 720 ? 'fixed' : 'sticky');
     assert.notEqual(await page.locator('#pane-watchlist').evaluate(e => getComputedStyle(e).overflowX), 'hidden', 'nothing stops it sticking');
     assert.equal(await onList(), 'all', 'the list pick survives the other views');
     assert.equal(errors.length, 0, errors.join('\n'));

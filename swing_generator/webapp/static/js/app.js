@@ -1783,7 +1783,7 @@
   // ARE LIVE PRICES COMING IN: one small dot after the time in the date box,
   // green while they are, amber when a check fails (user, 2026-12-25: "a small
   // detail in what we already have now"; a second line there was refused).
-  // The dot before the date is the hourly data's. A tap on the box has the time.
+  // The hourly data's dot sits right above it. A tap on the box has both times.
   function livePriceDot(ok) {
     wlLiveUnavailable = !ok;
     document.getElementById('dateBadge').dataset.live = ok ? 'ok' : 'late';

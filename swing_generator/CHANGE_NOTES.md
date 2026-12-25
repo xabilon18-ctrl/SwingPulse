@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (last, SAST) NOTHING PINNED SHAKES, AND THE TOP BAR'S TEXT AND DOTS (app.js v774, style.css v525). User: the row with
+"all markets, my watch list and the search button" and the Alerts and Market rows "shake" when scrolling; the date and name
+"complementary to the text that's on the list, but not as big"; the two dots at the back of the date, "on top of each other";
+the MA500 tag black. Approved from a picture.
+- Below 720px `.topbar-stack`, `#wl2Head` and `.al-top` are `position: fixed`, like the tab bar, not `sticky`; `body` and the
+  panes keep their space by padding (`--reel-top`, `--bar-h`). The three panes fade in without a transform, which would carry a
+  fixed row along. The shake was not reproduced here (no iPhone; Chromium showed no movement before or after): the cause is
+  inferred, so ask the user whether it is gone.
+- `.date-badge` and the name: the list's font, 15px / 500. The date stays black when data is overdue; its dot says so.
+- Dots after the date: hourly data on top (`::before`), live prices under it (`::after`).
+
 2026-12-25 (later still, SAST) CHART HEADER, FOOTER, PRICE SCALE AND CHART MENU, PHONE (app.js v773, style.css v524). User: "look
 at the header and the footer", the prices leave "a bit of space on the right ... push it to the wall", the chart menu is "a
 little bit too long ... I don't have the close button there". Shown as pictures, then approved ("Yeah, looks good").
