@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (font, SAST) ONE FONT EVERYWHERE (style.css v527). User: "it'll make sense for the San Francisco thing to go live".
+The system font (San Francisco on Apple devices) replaces Space Grotesk in its last places: the Market card headings, the
+initial beside the name, the alerts pop-up's title and the wordmark. The Google Fonts links are gone from index.html, so the
+app no longer downloads a font.
+
 2026-12-25 (fix, SAST) THE ROWS UNDER THE TOP BAR WERE HIDDEN ON THE IPHONE (app.js v775, style.css v526). User: "the menu ... is
 hiding underneath". `--reel-top` was measured by a ResizeObserver on the content box, which does not fire when only the padding
 (the notch inset) changes; an inset that arrives after the page opens left it at 57px under a 104px bar. On phones the rows and

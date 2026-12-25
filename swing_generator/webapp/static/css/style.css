@@ -2581,7 +2581,6 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   border: none;
   padding: 4px 6px;
   color: var(--text-primary);
-  font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: .82rem;
   font-weight: 700;
   letter-spacing: .03em;
@@ -2618,7 +2617,6 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   border-bottom: 1px solid var(--border);
 }
 .notif-popup-title {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: .82rem;
   font-weight: 700;
   letter-spacing: .04em;
@@ -3160,14 +3158,6 @@ body[data-profile="ma200"] #heatmapCard {
 }
 
 /* ── FACELIFT round 2 (v156): display type, ambiance, hero polish ─────── */
-
-/* Display face for numerals & headers */
-.logo-text,
-.card-header h3,
-.date-badge,
-#gaugeScoreText {
-  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-}
 
 /* Ambient depth: faint gold halo top, indigo wash bottom — barely there */
 body {
@@ -6252,7 +6242,7 @@ button, [role="button"] { touch-action: manipulation; }
   flex: none; display: grid; place-items: center;
   width: 32px; height: 32px; border-radius: 50%;
   background: #3a3a3c;
-  color: #fff; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 15px; font-weight: 700;
+  color: #fff; font-family: inherit; font-size: 15px; font-weight: 700;
   box-shadow: 0 1px 3px rgba(0,0,0,.18);
 }
 .um-chip .sync-name {
