@@ -1780,17 +1780,20 @@
   let wlLiveAt = 0, wlLiveUnavailable = false;
   // The Charts tab polls the same feed for the charts in view, so the price
   // beside each chart's name stays current (2026-11-23, chartPaintLive).
+  // ARE LIVE PRICES COMING IN: one small dot after the time in the date box,
+  // green while they are, amber when a check fails (user, 2026-12-25: "a small
+  // detail in what we already have now"; a second line there was refused).
+  // The dot before the date is the hourly data's. A tap on the box has the time.
+  function livePriceDot(ok) {
+    wlLiveUnavailable = !ok;
+    document.getElementById('dateBadge').dataset.live = ok ? 'ok' : 'late';
+  }
   const livePrices = modules.livePrices.create({
     url: WL_LIVE_URL, getQuotes: () => quotesData,
     getVisibleNames: () => currentTab === 'charts' ? chartVisibleNames() : currentTab === 'scanner' ? alVisibleNames() : wlVisibleNames(),
     isActive: () => ['watchlist', 'charts', 'scanner'].includes(currentTab) && !document.hidden,
-    // When the prices were last checked, as a small second line in the date
-    // box (user, 2026-12-25: "a small detail in what we already have now").
-    // The date above it is the hourly chart and signal data.
-    onUpdate: (names, at) => { wlLiveAt = at; wlLiveUnavailable = false;
-      document.getElementById('dateBadge').dataset.live = 'Prices ' + new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-      livePaint(names); quotesWake(false); },
-    onUnavailable: names => { wlLiveUnavailable = true; livePaint(names); quotesWake(false); },
+    onUpdate: (names, at) => { wlLiveAt = at; livePriceDot(true); livePaint(names); quotesWake(false); },
+    onUnavailable: names => { livePriceDot(false); livePaint(names); quotesWake(false); },
   });
   // NO OLD PRICE ON OPENING (user, 2026-12-03: "When app opens it shows old
   // price before it updates"). Opening the app showed the run's price (up to
@@ -2576,12 +2579,15 @@
     const html = () => {
       const inLists = lists.filter(l => l.items.includes(name));
       const sum = inLists.length ? inLists.map(l => l.name).join(', ') : 'Not in a list';
+      // This price's own time, in words; the rows only have the dot.
+      const quoteAge = q => { const f = freshness.quote(q.t, quoteInfo(name));
+        return `<span class="wl2-tag quote-${f.state}">${escText((f.state === 'closed' ? f.label + ' · ' : '') + f.detail.split(' · ').slice(0, 2).join(' · '))}</span>`; };
       const ico = d => `<svg class="wl2-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
       return `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
       <div class="wl2-sheet-hd wl2-sheet-id">${wlBadge(name, row && row.asset_class)}
         <div class="wl2-sheet-nm"><span><b>${escText(name)}</b>${wlTrendMark(row)}</span><span class="wl2-sheet-full">${escText(namesData[name] || '')}</span></div>
         <button type="button" class="lg-round wl2-x" data-wl-act="close" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      ${x ? `<div class="wl2-sheet-px"><b>${wlFmtPrice(x.p)}</b><span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlChgText(x)}</span>${wlAgeTag(x, name)}</div>` : ''}
+      ${x ? `<div class="wl2-sheet-px"><b>${wlFmtPrice(x.p)}</b><span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlChgText(x)}</span>${quoteAge(x)}</div>` : ''}
       ${row ? `<div class="wl2-sheet-ctx">${trendContextHtml(row, 'D', true)}${clusterBadgeHtml(row)}</div>` : ''}
       <button class="wl2-act wl2-go" data-wl-act="chart">Open chart</button>
       <div class="wl2-acts">
@@ -4404,7 +4410,8 @@
     const stamp = freshness.timestamp(summaryData.fetched_at);
     const date = stamp == null ? null : new Date(stamp);
     const fullTime = date ? date.toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }) : '';
-    const detail = data.label + (data.state === 'stale' ? ' · Update overdue' : '') + (fullTime ? '\nLast successful update: ' + fullTime : '');
+    const detail = data.label + (data.state === 'stale' ? ' · Update overdue' : '') + (fullTime ? '\nLast successful update: ' + fullTime : '')
+      + (wlLiveUnavailable ? '\nLive prices unavailable · retrying every 30s' : wlLiveAt ? '\nLive prices checked: ' + freshness.time(wlLiveAt) : '');
     if (line) { line.textContent = detail; line.dataset.state = data.state; }
     const badge = document.getElementById('dateBadge');
     if (badge) {

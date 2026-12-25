@@ -7,14 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-25 (later, SAST) ALERTS, MARKET AND THE INSTRUMENT MENU IN THE WATCHLIST'S LOOK; STEADY TOP BAR; TIME OF THE LAST PRICE
-CHECK (app.js v772, style.css v523). User: "Keep this top bar stable when scrolling", "give the alert tab the same look and
+2026-12-25 (later, SAST) ALERTS, MARKET AND THE INSTRUMENT MENU IN THE WATCHLIST'S LOOK; STEADY TOP BAR; LIVE PRICE
+DOT (app.js v772, style.css v523). User: "Keep this top bar stable when scrolling", "give the alert tab the same look and
 feel", "give this menu a complimentary look", "And the last tab as well". Shown, then approved.
 - Top bar: the pull-to-update strip opened above `#wl2Head` and pushed it down about 78px. It now opens after it. Watchlist and
   Alerts use `overscroll-behavior-y: none`; the list tabs snap into view only when the list changes.
-- Live prices: coloured digits were shown and refused ("I don't want it to be all up in my face ... a small detail in what we
-  already have"). Instead `#dateBadge[data-live]` carries a grey second line, "Prices 06:27": when `/live` last answered, not
-  the age of each price. The line above it is still the hourly data. The gold flash on Watchlist prices is gone too.
+- Live prices: coloured digits were refused ("I don't want it to be all up in my face"), then a grey "Prices 06:27" line under
+  the date. Now one small dot after the time (`livePriceDot`): green while `/live` answers, amber when a check fails. Tapping the
+  box gives the time of the last check; the instrument menu gives that price's own time. The gold flash on prices is gone.
 - Alerts: 3H | Daily tabs, a round Filter with its count, one-tap chips, flat rows (`alRowHtml`: badge, name, main trend, price
   now, move since). Live prices poll here too (`alPaintLive`). 3H setup levels fold under "Levels". List-name tags are gone.
 - Instrument menu (`wlOpenSheet`): price first, Open chart as the main button, the rest grouped, a round close.

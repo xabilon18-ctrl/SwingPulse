@@ -6708,9 +6708,9 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 .al-lv summary { width: fit-content; padding: 4px 0; font-size: .78rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
 .al-lv[open] summary { margin-bottom: 4px; }
 
-/* The date box's second line: when live prices were last checked */
-.date-badge[data-live] { position: relative; padding-bottom: 13px; }
-.date-badge[data-live]::after { content: attr(data-live); position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 10px; font-weight: 500; line-height: 1.2; letter-spacing: 0; color: var(--text-muted); }
+/* The date box's last dot: live prices coming in, or not (livePriceDot) */
+.date-badge[data-live]::after { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--buy); }
+.date-badge[data-live="late"]::after { background: #f59e0b; }
 /* MARKET, the same page: one section at a time on a phone, flat rows */
 .mk-tabs { display: flex; gap: 7px; margin: 0 -16px; padding: 2px 16px; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; }
 .mk-tabs::-webkit-scrollbar { display: none; }
