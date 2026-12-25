@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (footer menus, SAST) THE FOOTER'S MENUS, THE CROSS ABOVE THE FINGER, NO CHANNEL ARROWS (app.js v776, style.css v528,
+drawing-toolbar.js v25). Shown as pictures, then "Yes, remove the channel arrows and put everything live".
+- Timeframe menu and auto-play menu: the Chart options panel, on phones the full width above the footer. The timeframes are one
+  row with their own close button. User: "it needs to be complementary ... with the nice play button there".
+- Auto-play speed: a slider, slow to fast, that snaps to the four `CHART_AUTO_SPEEDS` (stored as before).
+- The long-press cross stands `REEL_CROSS_GAP` (80px) above the finger and reads the price at the cross, not at the finger:
+  "the cross must be not on my finger. It should be up". The magnifier's centre is 190px up; 80 still reaches low prices.
+- Channel direction arrows (2026-12-01) and their switch are removed. A saved `arrow: true` is left on the channel, unused.
+
 2026-12-25 (font, SAST) ONE FONT EVERYWHERE (style.css v527). User: "it'll make sense for the San Francisco thing to go live".
 The system font (San Francisco on Apple devices) replaces Space Grotesk in its last places: the Market card headings, the
 initial beside the name, the alerts pop-up's title and the wordmark. The Google Fonts links are gone from index.html, so the

@@ -553,7 +553,7 @@
   const DRAW_MUTATING_ACTS = new Set([
     'channel-add', 'view-mark', 'draw-ext', 'draw-lock', 'draw-dup', 'draw-bold', 'draw-labels', 'draw-alert', 'draw-glow', 'draw-glow-color', 'draw-stack',
     'draw-delete', 'draw-color', 'draw-undo', 'draw-redo', 'draw-link', 'draw-tfs',
-    'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'draw-arrow', 'chart-weight',
+    'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'chart-weight',
     'pos-flip', 'pos-add', 'pos-rm', 'pos-size',
   ]);
 
@@ -11473,76 +11473,6 @@
       + rimLine(top + rim) + rimLine(bot - rim) + `</g>`;
   }
 
-  // ── Direction arrows (user, 2026-12-01: "add arrow in the channel for
-  // direction that can be switched on and off", then a EURAUD screenshot
-  // with one hand-drawn arrow in each half of a falling channel, ahead of
-  // price: "along these line but make the arrows complimentary nice", then
-  // "Arrows too long", then "put multiple and a shade to make them less
-  // visible") ───────────────────────────────────────────────────────────────
-  // `arrow: true` on the channel; off stores no field. Short arrows down the
-  // middle of each half of the band, repeated along ALL of it that is on
-  // screen (over the price history too: the user's second sketch drew them
-  // there) and staggered between the two halves, pointing forward in time so
-  // they read the slope: up-right on a rising channel, down-right on a
-  // falling one. Spaced 4.5 lengths apart in each half, the halves offset. Styled in CSS: a thin open chevron, 3.5 wide, no halo
-  // (user, 2026-12-03/04: white, "remove the thickness"; the halo read as
-  // thickness). One colour everywhere, with or without a fill: the
-  // channel's line colour (user, 2026-12-04: "Has to be the same with or
-  // without background"; white vanished on the white chart and on a faint
-  // fill). Fills are capped at 50%, so the dark line shows on every fill.
-  // Painted in the under-layer with the band, so the candles and MAs stay on
-  // top. A band too thin to hold two lanes takes one, on the midline. While
-  // the channel is being edited they keep above the drawing panel, as the
-  // handles do.
-  const CH_ARROW_LEN = 110;
-  function reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing, xAnchor) {
-    if (!ch.arrow) return '';
-    const k = Math.sqrt(1 + slope * slope), ux = 1 / k, uy = slope / k;
-    const across = Math.abs(dDn - dUp) / k;              // band width, perpendicular
-    const ph = L.py1 - L.py0, yLo = L.py0 + ph * 0.06, yHi = L.py1 - ph * (editing ? 0.4 : 0.12);
-    // Where the line at offset `off` is on screen, between xFrom and xTo.
-    const span = (off, xFrom, xTo) => {
-      let lo = Math.max(xFrom, L.x0) + 20, hi = Math.min(xTo, L.x1) - 20;
-      if (Math.abs(slope) > 1e-9) {
-        const xa = (yLo - off - yAtX(0)) / slope, xb = (yHi - off - yAtX(0)) / slope;
-        lo = Math.max(lo, Math.min(xa, xb)); hi = Math.min(hi, Math.max(xa, xb));
-      } else if (yAtX(0) + off < yLo || yAtX(0) + off > yHi) return null;
-      return hi - lo > 40 ? [lo, hi] : null;
-    };
-    const two = across >= 90;
-    const offs = two ? [dUp + (dDn - dUp) * 0.25, dUp + (dDn - dUp) * 0.75] : [(dUp + dDn) / 2];
-    const lane = two ? across / 2 : across;
-    const len = CH_ARROW_LEN, head = Math.min(22, lane * 0.4);
-    if (!(head > 8)) return '';
-    const halfX = len / 2 * ux;                          // half an arrow, in x
-    // Well spaced (user: "my arrows are not next to each other and also have
-    // space in between"): 4.5 lengths apart along each half, the second half
-    // offset by half that, so no two arrows sit side by side.
-    const stepS = len * 4.5;                             // along the channel, per lane
-    const lanes = offs.map(o => span(o, XA, XB));
-    const f = v => v.toFixed(1);
-    let path = '';
-    offs.forEach((o, li) => {
-      const r = lanes[li];
-      if (!r || r[1] - r[0] < 2 * halfX) return;
-      // Lanes share one grid measured ALONG the channel (s = x*k + y*uy: a
-      // point on the upper lane sits further along a falling channel than the
-      // lower-lane point straight below it), the second half half a step on,
-      // so the arrows alternate between the halves. Pinned to the channel's
-      // first anchor, so a pan carries the arrows with it.
-      const s0 = (Number.isFinite(xAnchor) ? xAnchor : 0) * k + li * stepS / 2 - o * uy;
-      const toX = sv => sv / k;                       // along-position -> x on this lane
-      let sAt = Math.ceil(((r[0] + halfX) * k - s0) / stepS) * stepS + s0;
-      for (let n = 0, c = toX(sAt); c + halfX <= r[1] && n < 12; sAt += stepS, c = toX(sAt), n++) {
-        const cy = yAtX(c) + o;
-        const tx = c + halfX, ty = cy + uy * len / 2, sx = c - halfX, sy = cy - uy * len / 2;
-        const bx = tx - ux * head, by = ty - uy * head, w = head * 0.72;
-        path += `M${f(sx)} ${f(sy)}L${f(tx)} ${f(ty)}M${f(bx - uy * w)} ${f(by + ux * w)}L${f(tx)} ${f(ty)}L${f(bx + uy * w)} ${f(by - ux * w)}`;
-      }
-    });
-    return path ? `<g class="reel-ch-arrow" aria-label="Channel direction"><path class="reel-ch-arrow-ink" d="${path}"/></g>` : '';
-  }
-
   function reelChannelSvg(ch, b, L, sc, bw, editing, idx, isActive) {
     if (!ch) return '';
     const i1 = reelBarIndexForDate(b, ch.t1);
@@ -11711,10 +11641,7 @@
       }
     }
 
-    // Arrows go under the price with the band (into the under-layer).
-    let arrows = reelChannelArrow(ch, L, XA, XB, yAtX, dUp, dDn, slope, editing, x1);
-    if (arrows && reelUnderSink) { reelUnderSink.push(arrows); arrows = ''; }
-    return band + divs + arrows
+    return band + divs
       + seg(dUp,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)
       + seg(dDn,  'reel-ch reel-ch-edge' + (ch.dash ? ' is-dash' : '') + chW)
       + seg(dMid, 'reel-ch reel-ch-mid' + (ch.dash ? ' is-dash' : '') + chW)
@@ -12944,10 +12871,11 @@
     const menu = document.createElement('div');
     menu.className = 'reel-tf-menu';
     menu.setAttribute('role', 'menu');
-    menu.innerHTML = tabTfs('charts').map(code => {
+    menu.innerHTML = `<div class="reel-grid-hd"><b>Timeframe</b><button type="button" class="reel-grid-x reel-tf-x" aria-label="Close timeframe menu">✕</button></div>`
+      + '<div class="reel-tf-row">' + tabTfs('charts').map(code => {
       const on = code === timeframe;
       return `<button class="reel-tf-opt${on ? ' on' : ''}" role="menuitemradio" aria-checked="${on}" data-act="tf-set" data-tf="${code}" data-name="${escText(name)}">${escText(TF_BY_CODE[code].label)}</button>`;
-    }).join('') + `<div class="reel-ov-panel">${reelOvMenuHtml()}</div>`;
+    }).join('') + `</div><div class="reel-ov-panel">${reelOvMenuHtml()}</div>`;
     // Sliders move the layer's opacity live (CSS variables, no repaint); the
     // release saves, and repaints only when a drawings layer crosses 0 — at 0
     // this chart's own drawings leave the SVG so they cannot catch a tap.
@@ -12979,7 +12907,7 @@
   // toggle, or the menu would close and immediately reopen.
   document.addEventListener('click', e => {
     if (!document.querySelector('.reel-tf-menu')) return;
-    if (e.target.closest('.reel-tf-menu, .reel-tf-tag')) return;
+    if (e.target.closest('.reel-tf-menu, .reel-tf-tag') && !e.target.closest('.reel-tf-x')) return;
     reelTfMenuClose();
   }, true);
 
@@ -13419,15 +13347,6 @@
   function chartAutoAct(btn) {
     const act = btn.dataset.act;
     if (act === 'chart-auto-menu') { chartAuto.menu = !chartAuto.menu; chartAutoSync(); return; }
-    if (act === 'chart-auto-speed') {
-      const v = +btn.dataset.ms;
-      if (!CHART_AUTO_SPEEDS.includes(v)) return;
-      chartAuto.ms = v;
-      try { localStorage.setItem(CHART_AUTO_KEY, String(v)); } catch (_) {}
-      chartAutoSync();
-      chartAutoSchedule();
-      return;
-    }
     if (act === 'chart-auto-stop') { chartAutoStop(); return; }
     if (act === 'chart-auto-play') {
       if (chartAuto.on && !chartAuto.paused) { chartAuto.paused = true; chartAutoClear(); chartAutoSync(); return; }
@@ -13444,26 +13363,44 @@
       chartAutoSchedule();
     }
   }
+  // The slider: the seconds follow the finger, the speed is kept on release.
+  document.addEventListener('input', e => {
+    if (!e.target.matches('[data-auto-speed]')) return;
+    const ms = CHART_AUTO_SPEEDS[CHART_AUTO_SPEEDS.length - 1 - +e.target.value];
+    if (!ms) return;
+    const txt = `${ms / 1000} seconds per chart`;
+    e.target.setAttribute('aria-valuetext', txt);
+    e.target.closest('.cf-auto-menu').querySelector('.cf-auto-sec').textContent = txt;
+  });
+  document.addEventListener('change', e => {
+    if (!e.target.matches('[data-auto-speed]')) return;
+    const ms = CHART_AUTO_SPEEDS[CHART_AUTO_SPEEDS.length - 1 - +e.target.value];
+    if (!ms) return;
+    chartAuto.ms = ms;
+    try { localStorage.setItem(CHART_AUTO_KEY, String(ms)); } catch (_) {}
+    chartFullEl()?.querySelector('.cf-pos')?.style.setProperty('--cf-auto-ms', ms + 'ms');
+    chartAutoSchedule();
+  });
   function chartAutoMenuHtml() {
     const { i, n } = chartAutoPos();
     const left = i < 0 ? 0 : Math.max(0, n - 1 - i);
     const playing = chartAuto.on && !chartAuto.paused, paused = chartAuto.on && chartAuto.paused;
-    const label = playing ? '❚❚ Pause' : paused ? '▶ Continue' : '▶ Play';
+    const label = playing ? 'Pause' : paused ? 'Continue' : 'Play';
     const at = paused && chartAutoLeftAt();
     const atI = at ? (reel.list || []).findIndex(d => d.instrument_name === at) : -1;
     const note = playing ? `Playing · ${left} to go`
       : paused && at && at !== chartFullName ? `Paused at ${at} (${atI + 1}/${n})`
       : paused ? `Paused · ${left} to go`
       : left ? `Plays the next ${left} chart${left === 1 ? '' : 's'} of this list` : 'Plays this list from 1';
-    const speeds = CHART_AUTO_SPEEDS.map(ms => {
-      const on = ms === chartAuto.ms;
-      return `<button class="cf-auto-speed${on ? ' on' : ''}" data-act="chart-auto-speed" data-ms="${ms}" role="menuitemradio" aria-checked="${on}">${ms / 1000}s</button>`;
-    }).join('');
+    // The speed is a slider like a volume control, slow on the left, fast on the
+    // right, that snaps to the four speeds (user, 2026-12-25).
+    const at0 = CHART_AUTO_SPEEDS.length - 1 - CHART_AUTO_SPEEDS.indexOf(chartAuto.ms);
     return `<div class="cf-auto-menu" role="menu" aria-label="Auto-play">`
-      + `<div class="cf-auto-note">${escText(note)}</div>`
-      + `<button class="cf-auto-play${playing ? ' on' : ''}" data-act="chart-auto-play" role="menuitem">${label}</button>`
-      + `<div class="cf-auto-speeds" role="group" aria-label="Seconds per chart">${speeds}</div>`
-      + (chartAuto.on ? `<button class="cf-auto-stop" data-act="chart-auto-stop" role="menuitem">Stop</button>` : '')
+      + `<div class="cf-auto-top"><button class="cf-auto-play${playing ? ' on' : ''}" data-act="chart-auto-play" role="menuitem" aria-label="${label}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${playing ? '<rect x="5.5" y="4" width="4.5" height="16" rx="1.4"/><rect x="14" y="4" width="4.5" height="16" rx="1.4"/>' : '<path d="M7 4.6v14.8c0 .9 1 1.4 1.7.9l11-7.4c.6-.4.6-1.4 0-1.8l-11-7.4C8 3.2 7 3.7 7 4.6z"/>'}</svg></button>`
+      + `<div class="cf-auto-txt"><b>${label}</b><div class="cf-auto-note">${escText(note)}</div></div>`
+      + (chartAuto.on ? `<button class="cf-auto-stop" data-act="chart-auto-stop" role="menuitem">Stop</button>` : '') + '</div>'
+      + `<div class="cf-auto-speed"><span>Slow</span><div class="cf-auto-track"><i>${'<u></u>'.repeat(CHART_AUTO_SPEEDS.length)}</i><input type="range" min="0" max="${CHART_AUTO_SPEEDS.length - 1}" step="1" value="${at0}" data-auto-speed aria-label="Speed" aria-valuetext="${chartAuto.ms / 1000} seconds per chart"></div><span>Fast</span></div>`
+      + `<div class="cf-auto-sec">${chartAuto.ms / 1000} seconds per chart</div>`
       + `</div>`;
   }
   // Puts the counter's state and the menu on the screen as they are now.
@@ -14557,6 +14494,9 @@
   // The icons are CSS masks (style.css), not <svg>: the chart host holds one
   // SVG, the chart, and checks find it as `.reel-chart svg`.
   const PRESS_ICON = '<span class="reel-press-ico" aria-hidden="true"></span>';
+  // The cross stands clear above the finger, as the magnifier does, and reads
+  // the point it stands on (user, 2026-12-25: "must be not on my finger").
+  const REEL_CROSS_GAP = 80;
   const pressModeLabel = () => ({
     time: 'Long press shows the time line. Tap for the price and time cross',
     cross: 'Long press shows the price and time cross. Tap for the magnifier',
@@ -14594,8 +14534,8 @@
   // A vertical line through the bar under the finger, from the top of the plot
   // to the date row, and that bar's date in a pill on the date row. It snaps to
   // bar centres and follows the finger sideways until release. The cross is the
-  // same line with a level one through the finger (`cy`) and its price on the
-  // price scale.
+  // same line with a level one REEL_CROSS_GAP above the finger (`cy`) and its
+  // price on the price scale.
   function reelTimeLineMove(host, cx, cy = null) {
     const svg = host.querySelector('svg.reel-svg'), ctx = host._reelCtx;
     if (!svg || !ctx || !ctx.b || !(ctx.bw > 0)) return;
@@ -14635,7 +14575,7 @@
     el.dataset.bar = String(i);
     const level = el.querySelector('.reel-tline-level');
     if (!level || cy == null) return;
-    const yv = Math.max(L.py0, Math.min(L.py1, (cy - sr.top) / ky)), y = sr.top - hr.top + yv * ky, price = ctx.sc.inv(yv);
+    const yv = Math.max(L.py0, Math.min(L.py1, (cy - REEL_CROSS_GAP - sr.top) / ky)), y = sr.top - hr.top + yv * ky, price = ctx.sc.inv(yv);
     const left = sr.left - hr.left + L.x0 * kx, tag = el.querySelector('.reel-tline-price');
     level.style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px)`;
     level.style.width = Math.max(0, plotR - left).toFixed(1) + 'px';
@@ -16066,17 +16006,6 @@
         const d = activeChannel(name);
         if (d && d.kind === 'channel') {
           if (d.div) delete d.div; else d.div = true;
-          channelSave();
-          if (chHost) reelRepaint(chHost);
-          reelSyncChannelButtons();
-        }
-        return true;
-      }
-      // Channel direction arrow: on stores `arrow`, off stores no field.
-      if (btn.dataset.act === 'draw-arrow') {
-        const d = activeChannel(name);
-        if (d && d.kind === 'channel') {
-          if (d.arrow) delete d.arrow; else d.arrow = true;
           channelSave();
           if (chHost) reelRepaint(chHost);
           reelSyncChannelButtons();

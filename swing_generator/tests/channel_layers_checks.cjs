@@ -12,11 +12,8 @@ const zlib = require('zlib');
 //     side movable adjustable": the move square sits exactly halfway between
 //     the two end dots, even when they are close together, and each end dot
 //     still takes its own touch.
-//  3. "add arrow in the channel for direction that can be switched on and
-//     off", then one in each half, shorter, "multiple and a shade": the Arrow
-//     switch stores `arrow: true` (off stores nothing) and draws short thin
-//     arrows (2026-12-04, no halo, one colour with or without a fill) along both halves of the band, under
-//     the price, pointing forward.
+//  3. No direction arrows and no switch for them (user, 2026-12-25: "I need
+//     them gone"), also on a channel saved with `arrow: true` before.
 module.exports = async function checkChannelLayers(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
@@ -31,7 +28,7 @@ module.exports = async function checkChannelLayers(page) {
   });
   // TEST's Daily bars end 2026-11-30 and trade 84 to 131. The two ends are a
   // few bars apart, so the square would have stepped aside before.
-  const ch = { kind: 'channel', t1: '2026-09-01', p1: 110, t2: '2026-11-24', p2: 112, up: 22, dn: -22,
+  const ch = { kind: 'channel', t1: '2026-09-01', p1: 110, t2: '2026-11-24', p2: 112, up: 22, dn: -22, arrow: true,
     fillOn: true, fillColor: '#3b82f6', fillA: 40, dash: true, strokeWeight: 1 };
   await p.addInitScript(s => {
     if (sessionStorage.getItem('seeded')) return;
@@ -82,61 +79,11 @@ module.exports = async function checkChannelLayers(page) {
   const after = await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0]);
   assert.ok(after.p2 > before.p2 && after.t1 === before.t1 && after.p1 === before.p1, 'the end dot drags its end: ' + JSON.stringify({ before, after }));
 
-  // 3. Arrow switch.
-  const toolbar = p.locator('#chartFull .reel-toolbar');
-  if (await toolbar.evaluate(el => el.classList.contains('is-collapsed'))) await toolbar.locator('.reel-draw-fold').click();
-  const styleTab = toolbar.locator('[data-act="draw-tab"][data-tab="style"]');
-  if (await styleTab.count() && await styleTab.getAttribute('aria-selected') !== 'true') await styleTab.click();
-  const sw = toolbar.locator('[data-act="draw-arrow"]');
-  assert.equal(await p.locator('#chartFull .reel-ch-arrow').count(), 0, 'no arrow by default');
-  assert.equal(await sw.getAttribute('aria-checked'), 'false', 'the Arrow switch starts off');
-  await sw.click();
-  await p.waitForSelector('#chartFull .reel-ch-arrow');
-  const arrow = await p.evaluate(() => {
-    const host = document.querySelector('#chartFull .reel-chart'), ctx = host._reelCtx;
-    const d = document.querySelector('#chartFull .reel-ch-arrow-ink').getAttribute('d');
-    const shafts = [...d.matchAll(/M([\d.-]+) ([\d.-]+)L([\d.-]+) ([\d.-]+)(?=M)/g)].map(m => m.slice(1).map(Number));
-    const lastX = ctx.L.x0 + (ctx.b.c.length - 1) * ctx.bw + ctx.bw / 2;
-    const g = document.querySelector('#chartFull .reel-ch-arrow'), bar = document.querySelector('#chartFull path[stroke="var(--reel-bar)"]');
-    return { shafts, lastX, under: !!g.closest('.reel-draw-under'), beforeBars: !!(bar && (g.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING)), halo: !!document.querySelector('#chartFull .reel-ch-arrow-halo'),
-      ink: getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke,
-      saved: JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].arrow, checked: document.querySelector('#chartFull [data-act="draw-arrow"]').getAttribute('aria-checked') };
-  });
-  assert.equal(arrow.saved, true, 'Arrow on is saved on the channel');
-  assert.equal(arrow.checked, 'true', 'the switch shows on');
-  assert.ok(arrow.shafts.length >= 2, 'several arrows, across both halves of the band: ' + JSON.stringify(arrow));
-  // Thin, no halo, the channel's dark line colour, not white (user,
-  // 2026-12-04: "The thickness on the arrows was not removed", "The white it
-  // the white background is not visible").
-  assert.ok(!arrow.halo && arrow.ink !== 'rgb(255, 255, 255)', 'a thin dark line with no halo: ' + JSON.stringify(arrow));
-  // The same colour with a strong fill, a faint one and none (user,
-  // 2026-12-04: "Has to be the same with or without background").
-  // The Background switch and its Strength slider are on the Fill tab.
-  const inkNow = () => p.evaluate(() => getComputedStyle(document.querySelector('#chartFull .reel-ch-arrow-ink')).stroke);
-  const fillOn = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].fillOn);
-  const fillSw = toolbar.locator('[data-act="draw-fill-toggle"]');
-  await toolbar.locator('[data-act="draw-tab"][data-tab="fill"]').click();
-  const strength = toolbar.locator('input[data-act="draw-fill-a"]');
-  await strength.fill('50');
-  assert.equal(await inkNow(), arrow.ink, 'a strong fill keeps the same arrow colour');
-  await strength.fill('5');
-  assert.equal(await inkNow(), arrow.ink, 'a faint fill keeps the same arrow colour');
-  await strength.fill('40');
-  const wasOn = await fillOn();
-  await fillSw.click();
-  await p.waitForFunction(on => !!JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].fillOn !== !!on, wasOn);
-  await p.waitForFunction(() => document.querySelector('#chartFull .reel-ch-arrow'));
-  assert.equal(await inkNow(), arrow.ink, 'with the fill switched the other way the arrow colour is the same');
-  await fillSw.click();
-  await p.waitForFunction(on => !!JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0].fillOn === !!on, wasOn);
-  await toolbar.locator('[data-act="draw-tab"][data-tab="style"]').click();
-  assert.ok(arrow.shafts.every(([x1, y1, x2, y2]) => x2 > x1 && y2 < y1), 'a rising channel\'s arrows point up and forward in time: ' + JSON.stringify(arrow));
-  assert.ok(arrow.under && arrow.beforeBars, 'the arrows are painted under the candles, in the under-layer: ' + JSON.stringify(arrow));
-  await toolbar.locator('[data-act="draw-arrow"]').click();
-  await p.waitForFunction(() => !document.querySelector('#chartFull .reel-ch-arrow'));
-  assert.ok(!('arrow' in await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST.D[0])), 'Arrow off stores no field');
+  // 3. The test channel is saved with `arrow: true`; nothing is drawn for it.
+  assert.equal(await p.locator('#chartFull [class*="reel-ch-arrow"]').count(), 0, 'no direction arrows');
+  assert.equal(await p.locator('[data-act="draw-arrow"]').count(), 0, 'no switch for them');
 
   assert.deepEqual(errors, [], 'no page errors');
   await context.close();
-  console.log('PASS: channel band under the price, square halfway between grabbable ends, direction arrow switch');
+  console.log('PASS: channel band under the price, square halfway between grabbable ends, no direction arrows');
 };
