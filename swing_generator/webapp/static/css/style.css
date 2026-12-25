@@ -6878,3 +6878,32 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
   .reel-grid-menu .reel-grid-switch, .reel-grid-menu .reel-grid-switch.on { gap: 6px; min-height: 46px; margin: 0; padding: 4px 9px 4px 12px !important; border-radius: 16px; font-size: 13px; line-height: 1.2; font-weight: 500; background: rgba(20,20,40,.045); }
   .reel-grid-menu .reel-grid-switch.on .reel-ov-knob { background: #1c1c1e; }
 }
+
+/* TOP BAR TEXT, in the instrument list's lettering, a size smaller (user,
+   2026-12-25: "complementary to the text that's on the list, but not as big").
+   Two dots after the date, one above the other (user, same day): the hourly
+   prices on top, the live ones (10 to 15 minutes) under them. */
+.date-badge, .um-chip .sync-name { font-family: inherit; font-size: 15px; font-weight: 500; letter-spacing: normal; }
+.date-badge { position: relative; min-height: 40px; padding: 0 24px 0 12px; border: 1px solid rgba(var(--wash-rgb),.08); border-radius: 999px; background: rgba(var(--wash-rgb),.05); }
+.header-freshness[data-state="stale"] .date-badge { color: inherit; }   /* its dot says so */
+.date-badge::before, .date-badge[data-live]::after { position: absolute; right: 11px; top: calc(50% - 3px); width: 6px; height: 6px; }
+.date-badge[data-live]::before { top: calc(50% - 8px); }
+.date-badge[data-live]::after { top: calc(50% + 2px); }
+.um-chip[data-count]::after { left: 16px; }   /* clear of the name */
+.profile-badge { background: #000; }
+[data-theme="dark"] .profile-badge { box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
+@media (max-width: 360px) { .date-badge { padding: 0 20px 0 8px; } .date-badge, .um-chip .sync-name { font-size: 13px; } }
+
+/* NOTHING PINNED MAY SHAKE ON THE PHONE (user, 2026-12-25: the lists row and
+   the Alerts and Market rows "shake" while scrolling). They were `sticky`,
+   worked out again on every scroll frame, inside panes that clip. Fixed to the
+   screen instead, like the tab bar, with their space kept by padding. */
+@media (max-width: 719px) {
+  :root { --reel-top: calc(57px + env(safe-area-inset-top, 0px)); --bar-h: 58px; }
+  body { padding-top: var(--reel-top); }
+  .topbar-stack { position: fixed; left: 0; right: 0; }
+  :is(#pane-watchlist, #pane-scanner, #pane-dashboard) { padding-top: calc(var(--bar-h) - 16px); animation-name: paneFade; }
+  #pane-watchlist .wl2-head, .al-top { position: fixed; left: 0; right: 0; height: var(--bar-h); margin: 0; }
+}
+/* No movement in the fade: a transform here would carry the fixed row with it */
+@keyframes paneFade { from { opacity: 0; } to { opacity: 1; } }
