@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (Draw and Save, SAST) THE DRAW AND SAVE MENUS IN THE SAME LOOK (app.js v777, style.css v529). User: "it's the draw menu.
+And then also the save"; from the pictures: "Everything should go live".
+- Phone chart only (`#chartFull:not(.desktop-chart)`): one white panel, round buttons, the open tab black, what is chosen yellow.
+  Same buttons and settings as before. The iPad and desktop chart keep theirs.
+- The Save strip ("View saved", copy to the market) is the same panel with its close button beside the title.
+- Fixed: with the Save strip open, Draw opened under it and the strip covered the tools. Opening Draw or the timeframe menu
+  now closes the strip (`viewCopyHide`).
+
 2026-12-25 (footer menus, SAST) THE FOOTER'S MENUS, THE CROSS ABOVE THE FINGER, NO CHANNEL ARROWS (app.js v776, style.css v528,
 drawing-toolbar.js v25). Shown as pictures, then "Yes, remove the channel arrows and put everything live".
 - Timeframe menu and auto-play menu: the Chart options panel, on phones the full width above the footer. The timeframes are one

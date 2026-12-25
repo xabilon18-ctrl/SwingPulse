@@ -9113,7 +9113,7 @@
     const close = '<button type="button" class="reel-copy-x" data-copy="close" aria-label="Close">✕</button>';
     const btn = (act, label, aria) => `<button type="button" class="reel-copy-btn" data-copy="${act}"${aria ? ` aria-label="${escText(aria)}"` : ''}>${label}</button>`;
     if (stage === 'offer') {
-      el.innerHTML = `<span class="reel-copy-msg">Saved</span>${btn('choose', `Copy to other ${escText(group)} charts ›`)}${close}`;
+      el.innerHTML = `<span class="reel-copy-msg">View saved</span>${btn('choose', `Copy to other ${escText(group)} charts ›`)}${close}`;
     } else if (stage === 'choose') {
       const targets = viewCopyTargets(name, scope);
       const fresh = targets.filter(nm => !savedViews[viewKey(nm, tf)]).length;
@@ -12863,6 +12863,7 @@
   }
 
   function reelTfMenuToggle(tag) {
+    viewCopyHide();
     const foot = tag.closest('.reel-foot');
     const open = foot && foot.querySelector('.reel-tf-menu');
     reelTfMenuClose();
@@ -15810,7 +15811,7 @@
         if (reel.editing === name) channelToggleEdit(name, chHost);
         return true;
       }
-      if (btn.dataset.act === 'channel')       { channelToggleEdit(name, chHost); return true; }
+      if (btn.dataset.act === 'channel')       { viewCopyHide(); channelToggleEdit(name, chHost); return true; }
       if (btn.dataset.act === 'channel-add')   { channelAdd(name, chHost, btn.dataset.kind, btn.dataset.dir); return true; }
       if (/^pos-(flip|add|rm|size)$/.test(btn.dataset.act)) {
         const d = activeChannel(name);

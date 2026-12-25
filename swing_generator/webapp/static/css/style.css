@@ -6923,3 +6923,49 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 #chartFull:not(.desktop-chart) .cf-auto-menu { --wash-rgb: 20,20,40; }
 #chartFull:not(.desktop-chart) .cf-auto-play { color: #fff; background: #1c1c1e; }
 #chartFull:not(.desktop-chart) .reel-ov-maw-btn { border: 0 !important; }
+
+/* DRAW AND SAVE, the same panel (user, 2026-12-25: "it's the draw menu. And then also the save") */
+#chartFull:not(.desktop-chart) .reel-toolbar.reel-draw-compact, #chartFull:not(.desktop-chart) .reel-copy-strip { color: #14140f; border: 0; border-radius: 26px; background: #fff; box-shadow: 0 0 0 .5px rgba(40,40,60,.18), 0 12px 40px -8px rgba(20,20,40,.4); }
+#chartFull:not(.desktop-chart) .reel-toolbar.reel-draw-compact { padding: 12px; gap: 10px; }
+#chartFull:not(.desktop-chart) .reel-toolbar.reel-draw-compact.is-collapsed { border-radius: 999px; padding: 7px; }
+#chartFull:not(.desktop-chart) .reel-draw-body, #chartFull:not(.desktop-chart) .reel-draw-compact .reel-props { gap: 10px; }
+#chartFull:not(.desktop-chart) .reel-draw-strip { gap: 5px; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tool:not(.reel-swatch):not(.reel-grid-switch):not(.reel-draw-current):not(.reel-draw-lock.on) { border: 0; border-radius: 999px; background: rgba(20,20,40,.06); box-shadow: none; }
+#chartFull:not(.desktop-chart) .reel-draw-strip .reel-tool:not(.reel-draw-current):not(.reel-draw-done) { width: 38px; min-width: 38px; height: 38px; border-radius: 50%; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-draw-strip .reel-tool.reel-draw-done { height: 38px; padding: 0 16px; font-size: 14px; font-weight: 600; color: #fff; background: #1c1c1e !important; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-draw-current { font-size: 15px; font-weight: 600; }
+/* What is chosen is yellow, as in Chart options */
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tool.on:not(.reel-swatch):not(.reel-grid-switch):not(.reel-draw-lock):not(.reel-draw-current), #chartFull:not(.desktop-chart) .reel-draw-compact .reel-tools-row .reel-tool.is-selected { color: #14140f; background: linear-gradient(180deg, #fdd366, #f9b81c) !important; box-shadow: none; }
+/* Tabs: one soft track, the open one raised */
+#chartFull:not(.desktop-chart) .reel-draw-tabs { gap: 8px; border: 0; overflow: visible; }
+#chartFull:not(.desktop-chart) .reel-draw-tab { flex: 1; min-width: 0; height: 36px; margin: 0; padding: 0 4px; border: 0; border-radius: 999px; font-size: 14px; font-weight: 600; color: #52525b; }
+#chartFull:not(.desktop-chart) .reel-draw-tab.on { color: #fff; background: #1c1c1e; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tool.reel-draw-add { width: 38px; min-width: 38px; height: 38px; margin: 0 0 0 auto; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-props-main { gap: 6px; padding: 0; border: 0; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-props-main .reel-tool:not(.reel-swatch):not(.reel-grid-switch) { height: 38px; font-weight: 600; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tab-show .reel-draw-tfs { width: 100%; flex-wrap: nowrap; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tab-show .reel-tool { flex: 1; font-size: 14px; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tools-row.reel-tools-grid { gap: 6px; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tools-row.reel-tools-grid .reel-tool[data-act="channel-add"] { gap: 5px; padding: 10px 0 9px; border-radius: 16px; background: rgba(20,20,40,.045); }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tools-row.reel-tools-grid .reel-tool span { font-size: 12px; font-weight: 500; color: #14140f; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-fill-switch:not(.reel-div-switch) { height: 44px; padding: 0 12px !important; border-radius: 16px; background: rgba(20,20,40,.045); }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-fill-switch span { font-size: 14px; font-weight: 500; }
+/* Save: its title and close button, then the choice under them */
+#chartFull:not(.desktop-chart) .reel-copy-strip { left: 0; right: 0; bottom: calc(100% + 10px); transform: none; width: auto; max-width: none; padding: 12px; gap: 8px; }
+#chartFull:not(.desktop-chart) .reel-copy-msg { flex: 1; order: -2; padding-left: 4px; font-size: 16px; font-weight: 700; }
+#chartFull:not(.desktop-chart) .reel-copy-x { order: -1; width: 32px; height: 32px; min-height: 32px; border-radius: 50%; color: #52525b; background: rgba(20,20,40,.06); }
+#chartFull:not(.desktop-chart) .reel-copy-strip::before { content: ""; flex: 0 0 100%; height: 0; order: 0; margin-top: -8px; }
+#chartFull:not(.desktop-chart) .reel-copy-btn { flex: 1; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px; font-size: 14px; color: #14140f; background: rgba(20,20,40,.06); order: 1; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tools-row.reel-tools-grid .reel-tool[data-act="channel-add"]:not(.reel-swatch):not(.reel-grid-switch):not(.reel-draw-current) { border-radius: 16px; background: #f4f4f6; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-dash-seg { gap: 0; padding: 0; border: 0; border-radius: 999px; overflow: hidden; background: rgba(20,20,40,.06); }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-dash-seg .reel-tool:not(.on) { background: none !important; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-dash-seg .reel-tool { padding: 0 9px; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-tab-style { flex-wrap: wrap; row-gap: 8px; }
+#chartFull:not(.desktop-chart) .reel-draw-compact .reel-div-switch { width: 100%; height: 40px; padding: 0 12px !important; }
+@media (max-width: 360px) {
+  #chartFull:not(.desktop-chart) .reel-draw-strip .reel-tool:not(.reel-draw-current):not(.reel-draw-done) { width: 32px; min-width: 32px; height: 32px; }
+  #chartFull:not(.desktop-chart) .reel-draw-compact .reel-draw-strip .reel-tool.reel-draw-done { height: 34px; padding: 0 9px; flex-shrink: 0; }
+  #chartFull:not(.desktop-chart) .reel-draw-strip { gap: 3px; }
+  #chartFull:not(.desktop-chart) .reel-draw-tabs { gap: 2px; }
+  #chartFull:not(.desktop-chart) .reel-draw-tab { flex: 1 0 auto; padding: 0 7px; font-size: 13px; }
+}

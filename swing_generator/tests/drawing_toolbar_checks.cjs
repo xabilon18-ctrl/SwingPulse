@@ -95,7 +95,8 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     if (screenshots) await page.screenshot({path:`${screenshots}/drawing-tools-grid.png`});
     const palettes=await toolbar.locator('[data-act="channel-add"]').evaluateAll(buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor));
     assert.equal(new Set(palettes).size,1,'Palette uses one neutral button colour');
-    assert.ok(palettes.every(c=>c==='rgb(241, 243, 245)'),'Drawing tool palette is monochrome: '+palettes);
+    // #f4f4f6 since the menus became one white panel (2026-12-25).
+    assert.ok(palettes.every(c=>c==='rgb(244, 244, 246)'),'Drawing tool palette is monochrome: '+palettes);
     await toolbar.locator('[data-act="draw-add"]').click();
     assert.ok(!(await toolbar.locator('[data-draw-tools]').isVisible())&&await toolbar.locator('[role="tabpanel"]').count()===1,'"+" again puts the settings back');
     await tab('fill');
@@ -121,6 +122,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     await page.setViewportSize({width:320,height:740});
     await toolbar.locator('.reel-draw-fold').click();
     assert.ok(await toolbar.evaluate(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth),'Panel fits narrow phone');
+    assert.deepEqual(await toolbar.locator('.reel-draw-done, .reel-draw-tab').evaluateAll(bs=>bs.filter(b=>b.scrollWidth>b.clientWidth).map(b=>b.textContent)),[],'No label is cut on a narrow phone');
     // Show on: choose the timeframes the selected drawing appears on.
     await tab('show');
     const tfBtns=toolbar.locator('[data-act="draw-tfs"]');
