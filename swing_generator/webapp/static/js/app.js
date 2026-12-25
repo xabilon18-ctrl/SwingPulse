@@ -6984,11 +6984,12 @@
   // Overlay MA thickness (user, 2026-09-27: "make the daily MAs in the overlay
   // thicker"), per overlay timeframe. A width multiplier on its ribbon.
   // 2026-09-30 (user: "remove thicker and replace with lighter"): Light /
-  // Normal / Thick. A saved Thicker (2.5) reads as Thick.
-  const OV_MA_WIDTHS = [[0.6, 'Thin'], [1, 'Medium'], [1.7, 'Thick']];
+  // Normal / Thick. 2026-12-25 (user: "Let the current thin be the thickest,
+  // and then you need to create a new thin and new medium"): the old Thin (0.6)
+  // is Thick. A saved wider one (1, 1.7) reads as Thick too, the default.
+  const OV_MA_WIDTHS = [[0.32, 'Thin'], [0.45, 'Medium'], [0.6, 'Thick']];
   function ovMaW(tf) {
     const w = (tfOverlay.maW || {})[tf];
-    if (w > 1.7) return 1.7;
     return OV_MA_WIDTHS.some(([v]) => v === w) ? w : 0.6;
   }
   // PROJECTED MAs (user, 2026-09-30: "a button that can add predicted MAs that
@@ -7814,8 +7815,7 @@
     };
 
     const dW = 4.2 * ovMaW('D');
-    // Light scales the Weekly and Monthly down too — the 10px floor keeps
-    // Weekly clear of Daily at Normal and Thick only.
+    // The width scales the Weekly and Monthly down from the 10px floor too.
     const wW = Math.max(10, dW * 1.8) * Math.min(1, ovMaW('D'));
 
     // Projected lines (see ovProj). Future instants are placed at the chart's

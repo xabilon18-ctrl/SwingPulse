@@ -129,7 +129,7 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    let overlay=[];
    for(let tries=0;tries<4;tries++){
     const last=overlay[2];overlay=[];
-    for(const n of [.6,1,1.7]){
+    for(const n of [.32,.45,.6]){
      await page.locator(`[data-act="ov-maw"][data-v="${n}"]`).click();
      overlay.push(await ovSettled(overlay.length?overlay[overlay.length-1]:last));
     }
@@ -150,7 +150,7 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    const settled=async()=>{let prev='';for(let i=0;i<50;i++){const cur=JSON.stringify(await projByFamily());
     if(cur!=='{}'&&cur===prev)return JSON.parse(cur);prev=cur;await page.waitForTimeout(100);}return JSON.parse(prev||'{}');};
    const projection=[];
-   for(const n of [.6,1,1.7]){
+   for(const n of [.32,.45,.6]){
     await page.locator(`[data-act="ov-pjw"][data-v="${n}"]`).click();
     projection.push(await settled());
    }

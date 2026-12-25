@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (overlay widths, SAST) THE OVERLAY'S OLD THIN IS NOW THICK (app.js v778). User: "Let the current thin be the
+thickest, and then you need to create a new thin and new medium overlay", then "the thin ... shouldn't be too thin".
+- `OV_MA_WIDTHS`: Thin 0.32, Medium 0.45, Thick 0.6 (were 0.6 / 1 / 1.7). Weekly and Monthly lines are 5.1 / 7.2 / 9.6 wide.
+- 0.6 stays the default and what a saved wider choice (1, 1.7) reads as, so a chart on the old Thin looks the same and its
+  menu says Thick. The projected MAs share the three widths.
+
 2026-12-25 (Draw and Save, SAST) THE DRAW AND SAVE MENUS IN THE SAME LOOK (app.js v777, style.css v529). User: "it's the draw menu.
 And then also the save"; from the pictures: "Everything should go live".
 - Phone chart only (`#chartFull:not(.desktop-chart)`): one white panel, round buttons, the open tab black, what is chosen yellow.
