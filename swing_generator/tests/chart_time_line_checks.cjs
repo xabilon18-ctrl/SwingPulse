@@ -121,7 +121,7 @@ module.exports = async function checkChartTimeLine(page0) {
   assert.match(await sw.getAttribute('aria-label'), /shows the time line/, 'the choice survives a reload');
   await sw.click();
   assert.match(await sw.getAttribute('aria-label'), /shows the price and time cross/);
-  // Price and time (user, 2026-12-23): the level line is at the finger, and the
+  // Price and time (user, 2026-12-23): the level line is 80px above the finger (2026-12-25), and the
   // price on the scale is the one the chart has there.
   x = await aimX();
   await hold(x, y);
@@ -135,10 +135,10 @@ module.exports = async function checkChartTimeLine(page0) {
   });
   const cr = await readCross();
   if (process.env.TL_SHOTS) await page.screenshot({ path: `${process.env.TL_SHOTS}/cross.png` });
-  assert.ok(Math.abs(cr.y - y) < 2 && Math.abs(cr.tagY - y) < 2, 'the level line and its price are at the finger: ' + JSON.stringify({ cr, y }));
+  assert.ok(Math.abs(cr.y - (y - 80)) < 2 && Math.abs(cr.tagY - (y - 80)) < 2, 'the level line and its price are above the finger: ' + JSON.stringify({ cr, y }));
   assert.ok(cr.tagR <= cr.right + 1 && cr.tagL > cr.plotR - 12, 'the price is on the price scale: ' + JSON.stringify(cr));
   const shown = +cr.text.replace(/[^0-9.]/g, '');
-  assert.ok(Math.abs(shown - cr.at) <= Math.max(1, Math.abs(cr.at) * 0.01), 'the price is the one at the finger: ' + JSON.stringify(cr));
+  assert.ok(Math.abs(shown - cr.at) <= Math.max(1, Math.abs(cr.at) * 0.01), 'the price is the one at the cross: ' + JSON.stringify(cr));
   assert.ok(cr.date, 'the date shows too');
   assert.ok(cr.fill.every(f => /repeating-linear-gradient/.test(f)), 'both lines are dashed');
   await page.mouse.move(x, y - 60, { steps: 3 });

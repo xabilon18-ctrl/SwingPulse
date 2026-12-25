@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
 
 // Chart auto-play (user, 2026-11-17): the ‹ n/N › counter in full screen opens
-// a menu with Play / Pause / Continue and four speeds. Playing steps through
+// a menu with Play / Pause / Continue and a speed slider. Playing steps through
 // the selected list; a touch on the chart pauses it and closes the menu, and
 // the menu then offers Continue. Leaving full screen ends it.
 const fs = require('node:fs');
@@ -59,13 +59,18 @@ async function checkChartAutoplay(page0, live = false) {
   await counter.click();
   const menu = full.locator('.cf-auto-menu');
   await menu.waitFor();
-  assert.equal(await menu.locator('[data-act="chart-auto-speed"]').count(), 4, 'four speeds');
-  assert.match(await menu.locator('[data-act="chart-auto-play"]').innerText(), /Play/);
-  await menu.locator('[data-act="chart-auto-speed"][data-ms="3000"]').click();
+  // The speed is a slider with four stops, slow to fast (2026-12-25).
+  const speed = menu.locator('[data-auto-speed]');
+  for (const [v, ms] of [['0', 20000], ['1', 10000], ['2', 5000], ['3', 3000]]) {
+    await speed.fill(v);
+    assert.equal(await menu.locator('.cf-auto-sec').innerText(), `${ms / 1000} seconds per chart`);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sp-chart-auto-ms')), String(ms), 'stop ' + v);
+  }
+  assert.match(await menu.locator('[data-act="chart-auto-play"]').getAttribute('aria-label'), /Play/);
   assert.equal(await page.evaluate(() => localStorage.getItem('sp-chart-auto-ms')), '3000', 'the speed is remembered');
   await menu.locator('[data-act="chart-auto-play"]').click();
   assert.ok(await counter.evaluate(e => e.classList.contains('is-playing')), 'the counter shows it is playing');
-  assert.match(await full.locator('.cf-auto-menu [data-act="chart-auto-play"]').innerText(), /Pause/);
+  assert.match(await full.locator('.cf-auto-menu [data-act="chart-auto-play"]').getAttribute('aria-label'), /Pause/);
   await page.waitForFunction(s => document.querySelector('#chartFull .cf-pos')?.textContent.trim() !== s, start, { timeout: 6000 });
   assert.equal(await at(), `${(i0 % n) + 1}/${n}`, 'it moved on one chart by itself');
   assert.ok(await full.locator('.cf-auto-menu').isVisible(), 'the menu stays open while it plays');
@@ -88,7 +93,7 @@ async function checkChartAutoplay(page0, live = false) {
   assert.notEqual(await at(), held, 'browsed to another chart');
   assert.ok(await counter.evaluate(e => e.classList.contains('is-paused')), 'still paused while browsing');
   await menuOpen();
-  assert.match(await play().innerText(), /Continue/);
+  assert.match(await play().getAttribute('aria-label'), /Continue/);
   assert.match(await full.locator('.cf-auto-menu .cf-auto-note').innerText(), new RegExp('Paused at .*\\(' + held.replace('/', '\\/') + '\\)'), 'the menu names where it left off');
   await play().click();
   assert.equal(await at(), held, 'Continue goes back to where it left off');
@@ -103,7 +108,7 @@ async function checkChartAutoplay(page0, live = false) {
   await page.locator('#chartFull .reel-chart').waitFor();
   assert.ok(await counter.evaluate(e => e.classList.contains('is-paused')), 'reopened: still paused');
   await menuOpen();
-  assert.match(await play().innerText(), /Continue/, 'reopened: the menu offers Continue');
+  assert.match(await play().getAttribute('aria-label'), /Continue/, 'reopened: the menu offers Continue');
   await play().click();
   assert.equal(await at(), held2, 'reopened: Continue goes back to where it left off');
 
@@ -122,11 +127,11 @@ async function checkChartAutoplay(page0, live = false) {
   for (let k = (cur - (n - 1) + n) % n; k > 0; k--) await step(-1);
   assert.equal(await at(), `${n - 1}/${n}`, 'stepped to the chart before the last');
   await menuOpen();
-  assert.match(await play().innerText(), /Play/);
+  assert.match(await play().getAttribute('aria-label'), /Play/);
   await play().click();
   await page.waitForFunction(m => document.querySelector('#chartFull .cf-pos')?.textContent.trim() === m, `${n}/${n}`, { timeout: 8000 });
   await page.waitForFunction(() => !document.querySelector('#chartFull .cf-pos.is-playing'), null, { timeout: 2000 });
-  assert.match(await play().innerText(), /Play/, 'ended on the last chart');
+  assert.match(await play().getAttribute('aria-label'), /Play/, 'ended on the last chart');
   // Play on the last chart starts again from 1.
   await play().click();
   assert.equal(await at(), `1/${n}`, 'Play on the last chart starts from 1');

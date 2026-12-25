@@ -82,15 +82,19 @@ let debugPage;
     await page.setViewportSize({ width: 393, height: 852 });
     for (const tab of ['watchlist', 'scanner', 'dashboard']) {
       await page.evaluate(t => window.SP.navigateToTab(t), tab);
-      const row = page.locator(tab === 'watchlist' ? '#wl2Head' : `#pane-${tab} .al-top`);
-      await row.waitFor();
+      const sel = tab === 'watchlist' ? '#wl2Head' : `#pane-${tab} .al-top`;
+      await page.locator(sel).waitFor();
       for (const v of [0, 47]) {
         await inset(v);
         await page.waitForTimeout(100);
-        const barEnd = await page.locator('.topbar-stack').evaluate(e => e.getBoundingClientRect().bottom);
-        assert.ok(barEnd >= 57 + v - 1, `the bar clears the notch (${v}): ${barEnd}`);
-        const rowTop = await row.evaluate(e => e.getBoundingClientRect().top);
-        assert.ok(Math.abs(rowTop - barEnd) <= 1, `${tab}: the row starts where the bar ends (notch ${v}): ${rowTop} / ${barEnd}`);
+        // Both in one step: Alerts redraws its row when data lands, and a row
+        // taken out of the page between two reads measures 0 (live, 2026-12-25).
+        const at = await page.evaluate(q => ['.topbar-stack', q].map(k => {
+          const b = document.querySelector(k).getBoundingClientRect();
+          return { top: b.top, bottom: b.bottom };
+        }), sel);
+        assert.ok(at[0].bottom >= 57 + v - 1, `the bar clears the notch (${v}): ${at[0].bottom}`);
+        assert.ok(Math.abs(at[1].top - at[0].bottom) <= 1, `${tab}: the row starts where the bar ends (notch ${v}): ${at[1].top} / ${at[0].bottom}`);
       }
     }
     await inset(0);

@@ -2581,7 +2581,6 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   border: none;
   padding: 4px 6px;
   color: var(--text-primary);
-  font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: .82rem;
   font-weight: 700;
   letter-spacing: .03em;
@@ -2618,7 +2617,6 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   border-bottom: 1px solid var(--border);
 }
 .notif-popup-title {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: .82rem;
   font-weight: 700;
   letter-spacing: .04em;
@@ -3160,14 +3158,6 @@ body[data-profile="ma200"] #heatmapCard {
 }
 
 /* ── FACELIFT round 2 (v156): display type, ambiance, hero polish ─────── */
-
-/* Display face for numerals & headers */
-.logo-text,
-.card-header h3,
-.date-badge,
-#gaugeScoreText {
-  font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-}
 
 /* Ambient depth: faint gold halo top, indigo wash bottom — barely there */
 body {
@@ -5916,23 +5906,27 @@ html:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { overscro
 }
 .cf-auto-menu {
   position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 7;
-  display: flex; flex-direction: column; gap: 6px; width: 220px; max-width: calc(100vw - 24px);
+  display: flex; flex-direction: column; gap: 6px; width: 280px; max-width: calc(100vw - 24px);
   box-sizing: border-box; padding: 8px;
   background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px;
   box-shadow: 0 6px 22px rgba(0,0,0,.35);
 }
 #chartFull.desktop-chart .cf-auto-menu { right: auto; left: 0; }
-.cf-auto-note { font-size: .74rem; color: var(--text-muted); padding: 2px 4px; }
-.cf-auto-play, .cf-auto-stop, .cf-auto-speed {
-  appearance: none; font-family: inherit; cursor: pointer; border-radius: 8px;
-  border: 1px solid var(--border); background: transparent; color: var(--text-primary);
-}
-.cf-auto-play { padding: 11px 12px; font-size: .95rem; font-weight: 800; color: var(--accent); }
-.cf-auto-play.on { background: var(--bg-hover); }
-.cf-auto-speeds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.cf-auto-speed { padding: 8px 0; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.cf-auto-speed.on { color: var(--accent); background: var(--bg-hover); border-color: var(--accent); }
-.cf-auto-stop { padding: 8px 12px; font-size: .82rem; font-weight: 600; color: var(--text-secondary); }
+.cf-auto-top { display: flex; align-items: center; gap: 12px; }
+.cf-auto-play { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: #1c1c1e; cursor: pointer; }
+.cf-auto-play:active { transform: scale(.94); }
+[data-theme="dark"] .cf-auto-play { color: #14140f; background: #f4f4f5; }
+.cf-auto-txt { flex: 1; min-width: 0; }
+.cf-auto-txt b { font-size: 16px; font-weight: 600; }
+.cf-auto-note { font-size: 13px; color: var(--text-muted); }
+.cf-auto-stop { flex: none; height: 34px; padding: 0 15px; border: 0; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 600; color: inherit; background: rgba(var(--wash-rgb),.07); cursor: pointer; }
+.cf-auto-speed { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-muted); }
+.cf-auto-sec { margin-top: -6px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Four stops on the rail, under the middle of the 26px knob at each stop */
+.cf-auto-track { position: relative; flex: 1; height: 40px; }
+.cf-auto-track i { position: absolute; inset: 18px 8px; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; border-radius: 2px; background: rgba(var(--wash-rgb),.14); }
+.cf-auto-track u { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--wash-rgb),.4); }
+.cf-auto-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; -webkit-appearance: none; appearance: none; touch-action: none; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .cf-pos.is-playing::after { animation: none; transform: none; } }
 
 /* ── Magnifier on long press (user, 2026-11-17; 280px at 1.8x since 2026-11-25, was 140 then 190 at 2.2x, then 240) ──
@@ -6219,13 +6213,6 @@ button, [role="button"] { touch-action: manipulation; }
 /* Glass on a coloured channel (2026-11-28; app.js reelChannelGlass): the
    gloss and streaks are gradients on the shape, the rim is these lines. */
 .reel-glass { pointer-events: none; }
-/* Channel direction arrows (user, 2026-12-01): short, repeated in both halves of the band ahead of price, faint. */
-.reel-ch-arrow { pointer-events: none; }
-.reel-ch-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-/* A thin line, no halo, in the channel's line colour, the same with or without a fill (user, 2026-12-03/04:
-   "remove the thickness"; the dark halo read as thickness; white was invisible on the white chart and on a
-   faint fill; "Has to be the same with or without background"). Fills are capped at 50%, so it shows on all. */
-.reel-ch-arrow-ink { stroke: var(--reel-ch-color, #14140f); stroke-opacity: .7; stroke-width: 3.5; }
 .reel-draw-under { pointer-events: none; }
 .reel-glass-rim { fill: none; stroke: #fff; stroke-opacity: .85; stroke-width: 2; stroke-linecap: butt; }
 
@@ -6252,7 +6239,7 @@ button, [role="button"] { touch-action: manipulation; }
   flex: none; display: grid; place-items: center;
   width: 32px; height: 32px; border-radius: 50%;
   background: #3a3a3c;
-  color: #fff; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 15px; font-weight: 700;
+  color: #fff; font-family: inherit; font-size: 15px; font-weight: 700;
   box-shadow: 0 1px 3px rgba(0,0,0,.18);
 }
 .um-chip .sync-name {
@@ -6910,3 +6897,29 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 }
 /* No movement in the fade: a transform here would carry the fixed row with it */
 @keyframes paneFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* THE FOOTER'S MENUS, the same panel as Chart options (user, 2026-12-25) */
+.reel-tf-row { display: flex; flex-direction: column; }
+.cf-auto-track input::-webkit-slider-runnable-track { height: 40px; background: none; border: 0; }
+.cf-auto-track input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: 7px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(20,20,40,.2), 0 2px 8px rgba(20,20,40,.32); }
+#chartFull:not(.desktop-chart) :is(.reel-tf-menu, .cf-auto-menu) { left: 0; right: 0; bottom: calc(100% + 10px); width: auto; min-width: 0; max-width: none; box-sizing: border-box; padding: 10px 12px 12px; border: 0; border-radius: 26px; color: #14140f; text-shadow: none; background: #fff; box-shadow: 0 0 0 .5px rgba(40,40,60,.18), 0 12px 40px -8px rgba(20,20,40,.4); }
+#chartFull:not(.desktop-chart) .cf-auto-menu { gap: 10px; padding: 14px 16px; }
+#chartFull:not(.desktop-chart) .reel-tf-menu { display: block; max-height: min(62vh, 500px); overflow-y: auto; overscroll-behavior: contain; padding-top: 0; }
+#chartFull:not(.desktop-chart) .reel-tf-menu .reel-grid-hd { position: sticky; top: 0; z-index: 1; margin: 0 -12px; padding: 10px 12px 6px 14px; background: #fff; }
+#chartFull:not(.desktop-chart) .reel-tf-row { flex-direction: row; gap: 5px; margin-bottom: 6px; }
+#chartFull:not(.desktop-chart) .reel-tf-menu :is(.reel-tf-row .reel-tf-opt, .reel-ov-maw-btn, .reel-ov-set) { flex: 1; min-width: 0; min-height: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; text-align: center; font-size: 13.5px; font-weight: 600; color: #14140f; background: rgba(20,20,40,.06); }
+#chartFull:not(.desktop-chart) .reel-tf-row .reel-tf-opt { min-height: 40px; height: 40px; }
+#chartFull:not(.desktop-chart) .reel-tf-menu :is(.reel-tf-row .reel-tf-opt, .reel-ov-maw-btn, .reel-ov-set).on { color: #14140f; background: linear-gradient(180deg, #fdd366, #f9b81c); }
+#chartFull:not(.desktop-chart) :is(.reel-ov-maw-btns, .reel-ov-sets) { display: flex; gap: 5px; }
+#chartFull:not(.desktop-chart) .reel-ov-sep { display: none; }
+#chartFull:not(.desktop-chart) .reel-ov-block { padding: 3px 2px; }
+#chartFull:not(.desktop-chart) .reel-ov-row { grid-template-columns: 76px 1fr 42px; min-height: 36px; font-size: 13px; color: #52525b; }
+#chartFull:not(.desktop-chart) .reel-ov-row.reel-ov-maw { grid-template-columns: 76px 1fr; }
+#chartFull:not(.desktop-chart) .reel-ov-title { margin: 8px 0 2px; font-size: 15px; font-weight: 600; color: #14140f; }
+#chartFull:not(.desktop-chart) .reel-ov-title span { font-size: 13px; font-weight: 400; }
+#chartFull:not(.desktop-chart) .reel-ov-htf { min-height: 48px; padding: 5px 12px !important; border-radius: 16px; font-size: 14px; font-weight: 500; color: #14140f; background: rgba(20,20,40,.045); }
+#chartFull:not(.desktop-chart) .reel-ov-htf.on .reel-ov-knob { background: #1c1c1e; }
+/* The chart's panels are white in both themes */
+#chartFull:not(.desktop-chart) .cf-auto-menu { --wash-rgb: 20,20,40; }
+#chartFull:not(.desktop-chart) .cf-auto-play { color: #fff; background: #1c1c1e; }
+#chartFull:not(.desktop-chart) .reel-ov-maw-btn { border: 0 !important; }
