@@ -446,6 +446,8 @@ let debugPage;
   }
   await page.locator('.nav-tab[data-tab="watchlist"]').click();
   assert.equal(await page.locator('[data-wl-ttf="30m"]').count(), 0);
+  // The search row holds no timeframe buttons (2026-12-25).
+  assert.equal(await page.locator('.wl2-head [data-wl-ttf]').count(), 0);
   assert.equal(errors.length, 0, errors.join('\n'));
   if (!live) await require('./chart_framing_checks.cjs')(page);
   if (!live) await require('./ladder_alert_labels_checks.cjs')(page);
@@ -594,59 +596,81 @@ let debugPage;
     assert.equal(await onList(), 'a', 'a short nudge does not switch');
     // Sorting keeps the sections (2026-10-28): a list's divisions and All
     // markets' groups stay as headings; only the rows inside are reordered.
-    await page.evaluate(() => document.querySelector('[data-wl-sort="up"]').click());
+    await page.evaluate(() => document.querySelector('[data-wl-smart="gain"]').click());
     assert.deepEqual(await page.locator('#wl2Body .wl2-udiv .wl2-gname').evaluateAll(es => es.map(e => e.textContent)), ['Tech names'], 'the division stays when sorted');
     await page.locator('#wl2Lists [data-wl-list="all"]').click();
     assert.ok(await page.locator('#wl2Body .wl2-group').count() >= 1, 'All markets keeps its group headings when sorted');
-    await page.evaluate(() => document.querySelector('[data-wl-sort="group"]').click());
-    // One row, five views (2026-10-29): the dropdown before the lists swaps
-    // the row for a filter's choices; Sort sits beside the search.
-    const wlRow = page.locator('#wl2Lists');
-    assert.equal(await page.locator('#wl2Drops').count(), 0, 'the old dropdown row is gone');
-    assert.ok(await page.locator('.wl2-head #wl2DdSort').isVisible(), 'Sort sits beside the search');
-    await page.locator('#wl2DdMode').click();
-    await page.locator('#wl2MenuMode [data-wl-mode="cls"]').click();
-    assert.equal(await page.locator('#wl2DdMode .wl2-mode-lbl').innerText(), 'Class');
+    await page.evaluate(() => document.querySelector('[data-wl-smart="gain"]').click());
+    // One glass filter button beside the search (2026-12-25): its menu holds
+    // the sort and every filter; the lists are tabs.
+    // The search is a round button that opens into the row, and closes when cleared.
+    assert.equal(await page.locator('#wl2Search').isVisible(), false);
+    await page.locator('#wl2FindBtn').click();
+    assert.ok(await page.locator('#wl2Search').evaluate(e => e === document.activeElement), 'the search opens ready to type');
+    assert.ok(await page.locator('.wl2-head .fsearch').evaluate(e => e.offsetWidth > e.parentElement.offsetWidth * .7), 'the search has most of its row');
+    await page.locator('#wl2SearchClear').click();
+    assert.ok(await page.locator('#wl2Lists').isVisible(), 'the lists come back');
+    // The chart last open floats over the tab bar, clear of it, and opens again from there.
+    const mini = page.locator('#wl2Mini');
+    assert.match(await mini.innerText(), /TEST/);
+    assert.ok(await mini.evaluate(e => e.getBoundingClientRect().bottom <= document.getElementById('bottomNav').getBoundingClientRect().top), 'it does not cover the tab bar');
+    await mini.locator('[data-wl-mini="chart"]').click();
+    await page.locator('#chartFull.open[data-name="TEST"]').waitFor();
+    await page.locator('#chartFull [data-act="chart-full-close"]').click();
+    const wlRow = page.locator('#wl2Lists'), picks = page.locator('#wl2FilterBody'), badge = page.locator('#wl2FilterN');
+    const wlMode = async m => {
+      if (await page.locator('#wl2MenuFilter').isHidden()) await page.locator('#wl2DdFilter').click();
+      await page.locator(`#wl2MenuFilter [data-wl-mode="${m}"]`).click();
+    };
+    const done = () => page.locator('#wl2MenuFilter [data-wl-done]').click();
+    assert.equal(await page.locator('#wl2Drops, #wl2DdMode, #wl2DdSort').count(), 0, 'the old dropdowns are gone');
+    assert.ok(await page.locator('.wl2-head #wl2DdFilter').isVisible(), 'the filter button sits beside the lists');
+    await wlMode('cls');
     // Each chip carries its count (2026-11-04), and the Class groups that
     // came over from Charts follow the classes.
-    assert.deepEqual(await wlRow.locator('[data-wl-cls]').allInnerTexts(), ['All 1', 'Indices 0', 'Stocks 1', 'Forex 0', 'Ccy Index 0', 'Commodities 0', 'Crypto 0']);
-    assert.deepEqual(await wlRow.locator('[data-wl-grp]').allInnerTexts(), ['US100 0', 'US500 0', 'Banks 0', 'Energy 0', 'Power 0', 'Tech 1', 'Semis 0', 'AI 0']);
-    await swipe(-120);
-    assert.equal(await wlRow.locator('.wl2-pill.on').getAttribute('data-wl-cls'), 'Index', 'the swipe steps what the row holds');
-    assert.equal(await page.locator('#wl2DdMode .wl2-mode-n').innerText(), '1', 'the dropdown counts the filters set');
-    await page.locator('#wl2DdMode').click();
-    assert.match(await page.locator('#wl2MenuMode [data-wl-mode="cls"]').innerText(), /Indices/, 'the menu names a set filter');
-    await page.locator('#wl2MenuMode [data-wl-mode="sector"]').click();
-    await wlRow.locator('[data-wl-sector]:not([data-wl-sector=""])').first().click();
-    assert.ok(await wlRow.locator('.wl2-sub[data-wl-industry]').count() >= 1, 'a picked sector opens its industries in the row');
-    assert.ok(await wlRow.evaluate(r => { const on = r.querySelector('[data-wl-step].on'); return on.offsetLeft >= r.scrollLeft; }), 'the picked sector is not cut off on the left');
+    assert.deepEqual((await picks.locator('[data-wl-cls]').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')), ['All 1', 'Indices 0', 'Stocks 1', 'Forex 0', 'Ccy Index 0', 'Commodities 0', 'Crypto 0']);
+    assert.deepEqual((await picks.locator('[data-wl-grp]').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')), ['US100 0', 'US500 0', 'Banks 0', 'Energy 0', 'Power 0', 'Tech 1', 'Semis 0', 'AI 0']);
+    await picks.locator('[data-wl-cls="Index"]').click();
+    assert.ok(await page.locator('#wl2MenuFilter').isVisible(), 'a pick keeps the menu open');
+    assert.equal(await page.locator('[data-wl-done]').innerText(), 'Show 0', 'the menu says how many are left');
+    assert.equal(await badge.innerText(), '1', 'the button counts the filters set');
+    await wlMode('sector');
+    assert.match(await page.locator('#wl2MenuFilter [data-wl-mode="cls"]').getAttribute('class'), /\bset\b/, 'the menu marks a part that is set');
+    await picks.locator('[data-wl-sector]:not([data-wl-sector=""])').first().click();
+    assert.ok(await picks.locator('.wl2-sub[data-wl-industry]').count() >= 1, 'a picked sector opens its industries');
     await page.locator('#wl2Clear').click();
-    // A filter view with one of the reader's lists open says so in the row,
-    // and an empty result offers all markets (2026-10-29).
-    await page.locator('#wl2DdMode').click();
-    await page.locator('#wl2MenuMode [data-wl-mode="lists"]').click();
+    assert.equal(await badge.isHidden(), true, 'Reset clears every filter');
+    await done();
+    assert.ok(await page.locator('#wl2MenuFilter').isHidden(), 'Show closes the menu');
+    // Smart filters: one tap on, one tap off, and a filter set in the menu
+    // shows as a chip of its own that a tap removes.
+    const smart = page.locator('#wl2Smart');
+    await smart.locator('[data-wl-smart="gain"]').click();
+    assert.equal(await smart.locator('.lg-chip').first().getAttribute('data-wl-smart'), 'gain', 'the one that is on comes first');
+    await smart.locator('[data-wl-smart="gain"]').click();
+    assert.equal(await smart.locator('.on').count(), 0);
     await wlRow.locator('[data-wl-list="a"]').click();
-    await page.locator('#wl2DdMode').click();
-    await page.locator('#wl2MenuMode [data-wl-mode="cls"]').click();
-    assert.match(await page.locator('#wl2InList').innerText(), /Mine/);
-    await wlRow.locator('[data-wl-cls="Crypto"]').click();
+    await wlMode('cls');
+    await picks.locator('[data-wl-cls="Crypto"]').click();
+    await done();
+    assert.match(await smart.locator('[data-wl-unset="cls"]').innerText(), /Crypto/, 'the set filter is on screen');
+    // An empty result offers all markets (2026-10-29).
     assert.match(await page.locator('#wl2Body .wl2-empty').innerText(), /Nothing in Mine matches/);
     await page.locator('#wl2Body .wl2-empty-btn').click();
-    assert.equal(await page.locator('#wl2InList').isHidden(), true, 'Search all markets leaves the list');
-    assert.equal(await wlRow.locator('.wl2-pill.on').getAttribute('data-wl-cls'), 'Crypto', 'Search all markets keeps the filter');
-    // Filters belong to the list (2026-10-30): opening another list switches
-    // them off, here through the list's own chip.
-    await page.locator('#wl2DdMode').click();
-    await page.locator('#wl2MenuMode [data-wl-mode="lists"]').click();
+    assert.equal(await onList(), 'all', 'Search all markets leaves the list');
+    assert.equal(await smart.locator('[data-wl-unset="cls"]').count(), 1, 'Search all markets keeps the filter');
+    // Filters belong to the list (2026-10-30): opening another list switches them off.
     await wlRow.locator('[data-wl-list="a"]').click();
-    assert.equal(await page.locator('#wl2DdMode .wl2-mode-n').isHidden(), true, 'another list starts with no filter');
-    await page.locator('#wl2DdMode').click();
-    await page.locator('#wl2MenuMode [data-wl-mode="cls"]').click();
-    await wlRow.locator('[data-wl-cls="Equity"]').click();
-    await page.locator('#wl2InList').click();
-    assert.equal(await page.locator('#wl2DdMode .wl2-mode-n').isHidden(), true, 'back to All markets: the filter went off');
-    await page.locator('#wl2DdMode').click();
-    await page.locator('#wl2MenuMode [data-wl-mode="lists"]').click();
+    assert.equal(await badge.isHidden(), true, 'another list starts with no filter');
+    await wlMode('cls');
+    await picks.locator('[data-wl-cls="Crypto"]').click();
+    await done();
+    await smart.locator('[data-wl-unset="cls"]').click();
+    assert.equal(await badge.isHidden(), true, 'a tap on its chip takes the filter off');
+    await wlRow.locator('[data-wl-list="all"]').click();
+    // The search floats over the list as it scrolls.
+    assert.equal(await page.locator('.wl2-head').evaluate(e => getComputedStyle(e).position), 'sticky');
+    assert.notEqual(await page.locator('#pane-watchlist').evaluate(e => getComputedStyle(e).overflowX), 'hidden', 'nothing stops it sticking');
     assert.equal(await onList(), 'all', 'the list pick survives the other views');
     assert.equal(errors.length, 0, errors.join('\n'));
   }

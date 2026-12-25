@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/style.css?v=520">
+  <link rel="stylesheet" href="/static/css/style.css?v=521">
   <script>window.__BUILD_ID__ = '__BUILDSTAMP__';</script>
 </head>
 <body data-profile="__APP_PROFILE__">
@@ -168,50 +168,35 @@
 
     <!-- ========== TRENDS TAB ========== -->
     <!-- ===== WATCHLIST (2026-09-24, replaced Trends in the nav) ===== -->
-    <!-- Filters (2026-10-29, user: "remove class, sector, trend, clusters and
-         put them in a dropdown menu with all markets"): search with Sort and
-         reset beside it, then ONE row: a dropdown that picks what the row
-         holds (the lists, or one filter's choices), scrolling sideways. The
-         menus live in #wl2Menus at body level. -->
+    <!-- Rebuilt 2026-12-25: the lists as tabs with search and filters beside
+         them, the smart filters under them, flat rows, and the chart last open
+         floating over the tab bar. The filter menu lives in #wl2Menus at body level. -->
     <section class="tab-pane active" id="pane-watchlist">
-      <div class="wl2-head">
+      <div class="wl2-head" id="wl2Head">
+        <div class="wl2-lists" id="wl2Lists"></div>
         <div class="search-wrap fsearch">
           <svg class="fsearch-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="text" id="wl2Search" class="search-input" placeholder="Search instruments…" autocomplete="off">
           <button class="fsearch-clear" id="wl2SearchClear" type="button" aria-label="Clear search" hidden>×</button>
         </div>
-        <!-- DAILY | 2H (2026-12-14): which timeframe the signal filters read (app.js wlUi.ttf). -->
-        <div class="tf-switch" id="wl2TfSwitch" role="group" aria-label="Signals timeframe"></div>
-        <button class="fdrop-btn wl2-sortbtn" type="button" id="wl2DdSort" data-fdrop="wl2MenuSort" aria-haspopup="menu" aria-expanded="false" aria-label="Sort"><svg class="wl2-sort-ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg><span class="fdrop-lbl">Sort</span><span class="fdrop-val"></span></button>
-        <!-- MY TRADES (2026-11-30): instruments with a Buy or Sell chart marker. -->
-        <button class="wl2-trades" id="wl2Trades" type="button" aria-pressed="false" hidden>Trades</button>
-        <button class="fdrop-reset" id="wl2Clear" type="button" aria-label="Reset filters" title="Reset filters" hidden><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+        <!-- Phone: the search is a round button that opens into the whole row (app.js wlFind). -->
+        <button class="lg-round" type="button" id="wl2FindBtn" aria-label="Search instruments"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20.5" y1="20.5" x2="16.2" y2="16.2"/></svg></button>
+        <!-- Every filter and the sort, one part at a time (app.js wlRenderFilterMenu). -->
+        <button class="fdrop-btn lg-round lg-filter" type="button" id="wl2DdFilter" data-fdrop="wl2MenuFilter" aria-haspopup="dialog" aria-expanded="false" aria-label="Filters and sort"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span class="lg-badge" id="wl2FilterN" hidden></span></button>
       </div>
-      <!-- FOLD-AWAY FILTERS (user, 2026-11-28: "a hideaway thing ... push it up
-           to hide and then push it down to show"; the search stays). Tap the
-           handle, or drag it up / down. Open on a new device; the device
-           remembers (app.js wlFold). -->
-      <div class="wl2-fold" id="wl2Fold" data-open="1">
-        <div class="wl2-fold-in">
-          <div class="wl2-fold-card">
-            <div class="wl2-active" id="wl2Active" hidden></div>
-            <div class="wl2-bar2">
-              <button class="fdrop-btn wl2-mode" type="button" id="wl2DdMode" data-fdrop="wl2MenuMode" aria-haspopup="menu" aria-expanded="false"><span class="wl2-mode-lbl">Lists</span><span class="wl2-mode-n" hidden></span><svg class="fdrop-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-              <button class="wl2-pill wl2-inlist" type="button" id="wl2InList" data-wl-list="all" hidden></button>
-              <button class="wl2-pill wl2-editbtn" type="button" id="wl2EditBtn" data-wl-edit hidden>✎ Edit</button>
-              <div class="wl2-lists" id="wl2Lists"></div>
-            </div>
-            <div class="wl2-asof" id="wl2AsOf"></div>
-          </div>
-        </div>
+      <!-- Smart filters, scrolling sideways (app.js wlSmartHtml). Edit is for the list that is open. -->
+      <div class="lg-row">
+        <button class="lg-chip lg-edit" type="button" id="wl2EditBtn" data-wl-edit hidden>✎</button>
+        <div class="lg-smart" id="wl2Smart" role="group" aria-label="Smart filters"></div>
       </div>
+      <!-- Shown only when the quote feed is down; the normal status is in the filter menu. -->
+      <div class="lg-warn" id="wl2Warn" role="status" hidden></div>
+      <div class="wl2-active" id="wl2Active" hidden></div>
       <!-- BACK TO THE TOP (2026-11-30): shown once the list is scrolled down. -->
       <button class="wl2-top" id="wl2Top" type="button" aria-label="Back to the top" title="Back to the top"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
-      <button class="wl2-grab" id="wl2Grab" type="button" aria-controls="wl2Fold" aria-expanded="true" aria-label="Hide filters">
-        <span class="wl2-grab-bar" aria-hidden="true"></span>
-        <span class="wl2-grab-sum" id="wl2GrabSum"></span>
-      </button>
       <div id="wl2Body" class="wl2-body"></div>
+      <!-- The chart last open, floating over the tab bar (app.js wlMiniSync). -->
+      <div class="lg-mini" id="wl2Mini" hidden></div>
     </section>
 
     <section class="tab-pane" id="pane-trends">
@@ -342,13 +327,11 @@
      each one under its button. data-fdrop-autoclose: one pick and it closes.
      Menus with several sections stay open until a tap outside. -->
   <div class="fdrop-layer" id="wl2Menus">
-    <!-- What the row under the search holds; each shows its value when set. -->
-    <div class="fdrop-menu" id="wl2MenuMode" role="menu" hidden data-fdrop-autoclose>
-      <div class="fdrop-sec"><div class="fdrop-hd">Show in the row</div><div class="fdrop-opts" id="wl2ModeOpts"></div></div>
-    </div>
-    <div class="fdrop-menu" id="wl2MenuSort" role="menu" hidden data-fdrop-autoclose>
-      <div class="fdrop-sec"><div class="fdrop-opts" id="wl2SortOpts"></div></div>
-      <div class="fdrop-sec" id="wl2MoveOpts" hidden></div>
+    <div class="fdrop-menu lg-menu" id="wl2MenuFilter" role="dialog" aria-label="Filters and sort" hidden>
+      <div class="lg-tabs" id="wl2ModeOpts"></div>
+      <div class="lg-opts" id="wl2FilterBody"></div>
+      <div class="lg-foot"><button type="button" class="lg-reset" id="wl2Clear">Reset</button><button type="button" class="lg-done" data-wl-done></button></div>
+      <div class="lg-asof" id="wl2AsOf"></div>
     </div>
     <!-- Alerts Filter (2026-12-18): every Alerts filter in one menu, filled by
          app.js alMenuHtml(); stays open until a tap outside. -->
@@ -413,7 +396,7 @@
   <script src="/static/js/modules/grid-geometry.js?v=28"></script>
   <script src="/static/js/modules/saved-work.js?v=7"></script>
   <script src="/static/js/modules/fund-moves.js?v=1"></script>
-  <script src="/static/js/app.js?v=769"></script>
+  <script src="/static/js/app.js?v=770"></script>
 </body>
 </html>
 

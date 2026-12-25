@@ -1335,7 +1335,7 @@
   }
   // grp/scope/stack/near/nearWithin came over from the Charts tab with its
   // filters (2026-11-04): Class groups, Signals, MA order and Near MA.
-  const wlUi = { cluster: 'all', list: 'all', cls: 'all', grp: '', sector: '', industry: '', q: '', sort: 'group', trend: 'all', ttf: 'D', mode: 'lists',
+  const wlUi = { cluster: 'all', list: 'all', cls: 'all', grp: '', sector: '', industry: '', q: '', sort: 'group', trend: 'all', ttf: 'D', mode: 'scope',
                  scope: 'all', stack: 'all', near: 'all', nearWithin: 0.5 };
   let wlEdit = false;   // list edit mode — never persisted
   // MOVE SEVERAL AT ONCE (user, 2026-11-30: "select multiple instruments and
@@ -1346,8 +1346,9 @@
   // In memory only; cleared when Edit list closes.
   const wlSel = new Set();
   try { Object.assign(wlUi, JSON.parse(localStorage.getItem('swingpulse-wl-ui') || '{}')); } catch (_) {}
-  // DAILY | SIGNAL_TF SWITCH (user, 2026-12-14: "Watchlist too, and drop the
-  // All view"; 3H since 2026-12-16): which timeframe the signal filters read.
+  // DAILY | SIGNAL_TF (user, 2026-12-14; 3H since 2026-12-16): which timeframe
+  // the signal filters read. Its two chips start the row's Signals view; they
+  // left the search row on 2026-12-25 (user: "messing up my search bar").
   // The intraday-only filters are offered in that mode only. A saved 2H (the
   // signal timeframe 2026-12-12 to 2026-12-16) opens on SIGNAL_TF.
   if (wlUi.ttf === '30m' || wlUi.ttf === '1H' || wlUi.ttf === '2H') wlUi.ttf = SIGNAL_TF;
@@ -1555,8 +1556,39 @@
   // (All markets and the reader's own) or one filter's choices, scrolling
   // sideways. A filter set in another view still applies, so the menu names
   // each one's value and the dropdown counts how many are set.
-  const WL_MODES = [['lists', 'Lists'], ['cls', 'Class'], ['sector', 'Sector'], ['trend', 'Trend'], ['scope', 'Signals'], ['cluster', 'MA']];
-  if (!WL_MODES.some(([k]) => k === wlUi.mode)) wlUi.mode = 'lists';
+  const WL_MODES = [['sort', 'Sort'], ['scope', 'Signals'], ['trend', 'Trend'], ['cls', 'Class'], ['sector', 'Sector'], ['cluster', 'MA']];
+  if (!WL_MODES.some(([k]) => k === wlUi.mode)) wlUi.mode = 'scope';
+  // What clears each part, for the row's removable chips.
+  const WL_UNSET = { sort: { sort: 'group', move: '1d' }, scope: { scope: 'all' }, trend: { trend: 'all', relation: 'all' }, cls: { cls: 'all', grp: '' },
+                     sector: { sector: '', industry: '' }, cluster: { cluster: 'all', stack: 'all', near: 'all' } };
+  // SMART FILTERS (user, 2026-12-25): the questions asked most, one tap each.
+  // [id, label, what it sets, the part of the menu it belongs to]
+  const WL_SMART = [['today', 'New today', { scope: 'today', ttf: 'D' }, 'scope'],
+    ['sig3', `${SIGNAL_TF} B1 / S1`, { scope: 'm15sig', ttf: SIGNAL_TF }, 'scope'],
+    ['near', 'Near an MA', { near: 'any' }, 'cluster'], ['fresh', 'MAs just flipped', { stack: 'fresh' }, 'cluster'],
+    ['up', '▲ Uptrend', { trend: 'UPTREND' }, 'trend'], ['down', '▼ Downtrend', { trend: 'DOWNTREND' }, 'trend'],
+    ['gain', 'Top gainers', { sort: 'up' }, 'sort'], ['lose', 'Top losers', { sort: 'down' }, 'sort']];
+  const wlSmartOn = p => Object.entries(p).every(([k, v]) => wlUi[k] === v);
+  // The ones that are on come first. A chip that would show nothing is left
+  // out. A filter set in the menu that no smart chip stands for gets its own
+  // chip with an ✕, so nothing narrows the list out of sight.
+  function wlSmartHtml() {
+    const vals = { ...wlModeValues(), sort: wlSortValue().join('') };
+    const on = [], off = [], covered = new Set();
+    const nTrades = wlTradeCount(), tradesOn = wlTradesOn();
+    if (tradesOn) covered.add('scope');
+    if (nTrades || tradesOn) (tradesOn ? on : off).push(`<button type="button" class="lg-chip${tradesOn ? ' on' : ''}" id="wl2Trades" aria-pressed="${tradesOn}">My trades <b>${nTrades}</b></button>`);
+    WL_SMART.forEach(([id, label, patch, part]) => {
+      const is = wlSmartOn(patch), c = part === 'sort' ? null : wlCountWith(patch);
+      if (!is && c === 0) return;
+      const setInPart = Object.entries(WL_UNSET[part]).filter(([k, v]) => k !== 'move' && (wlUi[k] || v) !== v).length;
+      if (is && setInPart === 1 && !(part === 'sort' && (wlUi.move || '1d') !== '1d')) covered.add(part);
+      else if (is) return;   // the menu holds more than this chip says: its own chip below
+      (is ? on : off).push(`<button type="button" class="lg-chip${is ? ' on' : ''}" data-wl-smart="${id}" aria-pressed="${is}">${label}${c == null ? '' : ` <b>${c}</b>`}</button>`);
+    });
+    WL_MODES.forEach(([k]) => { if (vals[k] && !covered.has(k)) on.push(`<button type="button" class="lg-chip on" data-wl-unset="${k}" aria-label="Remove ${escText(vals[k])}">${escText(vals[k])} <i aria-hidden="true">✕</i></button>`); });
+    return on.concat(off).join('');
+  }
 
   // What each view's filter is set to ('' when it is not), for the menu.
   function wlModeValues() {
@@ -1577,7 +1609,8 @@
       cls: cls.join(' · '),
       sector: sectorDropValue(wlUi.sector, wlUi.industry).join(''),
       trend: trend.join(' · '),
-      scope: wlUi.scope && wlUi.scope !== 'all' ? WL_SCOPE_SHORT[wlUi.scope] || wlUi.scope : '',
+      // The timeframe is named where the filter reads one and does not say so.
+      scope: wlUi.scope && wlUi.scope !== 'all' ? (['today', 'signal', 'buy', 'sell'].includes(wlUi.scope) ? (wlUi.ttf === 'D' ? 'Daily ' : `${SIGNAL_TF} `) : '') + (WL_SCOPE_SHORT[wlUi.scope] || wlUi.scope) : '',
       cluster: ma.join(' · '),
     };
   }
@@ -1591,13 +1624,17 @@
   function wlRowHtml(lists) {
     const pill = (on, attrs, label, extra = '') => `<button class="wl2-pill${extra}${on ? ' on' : ''}" ${attrs}>${label}</button>`;
     const sep = t => `<span class="wl2-sep">${t}</span>`;
-    return wlRowChips(pill, sep, wlUi.mode === 'lists' ? lists : null);
+    return wlRowChips(pill, sep, lists);
   }
   function wlRowChips(pill, sep, lists) {
     // COUNTS ON EVERY CHIP (user, 2026-11-04: "a number next to it to show how
     // many instruments are in a list"): how many the list in view would show
     // with that chip picked and every other filter as it is.
     const n = patch => { const c = wlCountWith(patch); return c == null ? '' : ` <span class="wl2-n">${c}</span>`; };
+    if (lists) return wlListChips(lists);
+    if (wlUi.mode === 'sort')
+      return WL_SORTS.map(([k, l]) => pill(wlUi.sort === k, `data-wl-sort="${k}"`, l)).join('')
+        + (wlUi.sort === 'up' || wlUi.sort === 'down' ? sep('Move over') + MOVE_SORT_PERIODS.map(([k, l]) => pill((wlUi.move || '1d') === k, `data-wl-move="${k}"`, l, ' wl2-sub')).join('') : '');
     if (wlUi.mode === 'cls')
       return WL_CLASSES.map(([k, l]) => pill(wlUi.cls === k && (k !== 'all' || !wlUi.grp), `data-wl-cls="${k}" data-wl-step`,
           l + n(k === 'all' ? { cls: 'all', grp: '' } : { cls: k }))).join('')
@@ -1614,7 +1651,8 @@
       return sep('Daily') + WL_TRENDS.map(([k, l]) => pill(wlUi.trend === k, `data-wl-trend="${k}" data-wl-step`, l + n({ trend: k }))).join('')
         + sep(SIGNAL_TF) + WL_RELATIONS.map(([k, l]) => pill((wlUi.relation || 'all') === k, `data-wl-relation="${k}"`, ({ all: 'Any', aligned: 'Aligned', minor: 'Minor against' }[k] || l) + n({ relation: k }))).join('');
     if (wlUi.mode === 'scope')
-      return WL_SCOPES.filter(([k]) => wlScopeOk(k)).map(([k, l]) => pill((wlUi.scope || 'all') === k, `data-wl-scope="${k}" data-wl-step`, l + n({ scope: k }))).join('');
+      return [['D', 'Daily'], [SIGNAL_TF, SIGNAL_TF]].map(([k, l]) => pill(wlUi.ttf === k, `data-wl-ttf="${k}" aria-pressed="${wlUi.ttf === k}"`, l, ' wl2-sub')).join('')
+        + sep('Show') + WL_SCOPES.filter(([k]) => wlScopeOk(k)).map(([k, l]) => pill((wlUi.scope || 'all') === k, `data-wl-scope="${k}" data-wl-step`, l + n({ scope: k }))).join('');
     if (wlUi.mode === 'cluster')
       return sep('Clusters') + `<span class="wl2-cscope" data-cluster-scope="watchlist">`
         + CLUSTER_OPTIONS.map(([k, l]) => pill(wlUi.cluster === k, `data-cluster-mode="${k}" data-wl-step`, (k === 'all' ? 'Any' : l) + n({ cluster: k }))).join('')
@@ -1623,7 +1661,9 @@
         + sep('Order D') + WL_STACKS.map(([k, l]) => pill((wlUi.stack || 'all') === k, `data-wl-stack="${k}"`, l + n({ stack: k }))).join('')
         + sep('Near MA') + WL_NEARS.map(([k, l]) => pill((wlUi.near || 'all') === k, `data-wl-near="${k}"`, l + n({ near: k }))).join('')
         + sep('Within') + [[0.5, '½ day'], [1, '1 day']].map(([v, l]) => pill(+wlUi.nearWithin === v, `data-wl-within="${v}"`, l)).join('');
-    if (!lists) return '';
+    return '';
+  }
+  function wlListChips(lists) {
     return [`<button class="wl2-pill${wlUi.list === 'all' ? ' on' : ''}" data-wl-list="all" data-wl-step>All markets <span class="wl2-n">${wlAllCount()}</span></button>`]
       .concat(lists.map(l => `<button class="wl2-pill${wlUi.list === l.id ? ' on' : ''}" data-wl-list="${escText(l.id)}" data-wl-step>${escText(l.name)} <span class="wl2-n">${wlCount(l)}</span></button>`))
       // Edit / Done are not in this row any more (user, 2026-12-03: "way
@@ -1631,7 +1671,22 @@
       // (#wl2EditBtn) and at the end of the list, Done in the bottom bar.
       .concat([`<button class="wl2-pill wl2-new" data-wl-new>+ New list</button>`]).join('');
   }
-  let wlRowShownMode = null;
+  // The filter menu under the glass button: a tab per part, its choices, Reset
+  // and a button that says how many instruments are left.
+  function wlRenderFilterMenu() {
+    const box = document.getElementById('wl2FilterBody');
+    if (!box) return;
+    const vals = { ...wlModeValues(), sort: wlSortValue().join('') };
+    const c = wlStore.lists.find(l => l.id === wlUi.list);
+    wlCountBase = { cur: c, rows: wlBaseRows(c) };
+    box.innerHTML = wlRowHtml(null);
+    const left = wlCountWith({});
+    wlCountBase = null;
+    document.getElementById('wl2ModeOpts').innerHTML = WL_MODES.map(([k, l]) =>
+      `<button type="button" class="lg-tab${wlUi.mode === k ? ' on' : ''}${vals[k] ? ' set' : ''}" data-wl-mode="${k}" aria-pressed="${wlUi.mode === k}">${l}</button>`).join('');
+    document.querySelector('#wl2MenuFilter [data-wl-done]').textContent = left == null ? 'Show' : `Show ${left}`;
+    document.getElementById('wl2Clear').disabled = !WL_MODES.some(([k]) => vals[k]);
+  }
 
   // ── FILTER DROPDOWNS (2026-10-18; user: "neat drop down designs that fit
   // and complement" — a bottom sheet tried first felt clumsy) ─────────────
@@ -1656,25 +1711,10 @@
     if (!menu) return;
     fdropClose();
     menu.hidden = false;
+    if (menu.id === 'wl2MenuFilter') wlRenderFilterMenu();
     btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
     fdropPlace(btn, menu);
     menu.scrollTop = 0;
-  }
-  // values: { buttonId: [labels] }. A set button shows its value in place of
-  // its name ("▲ Up"), so the values must read on their own; "+1" when a
-  // menu holds two choices.
-  function fdropSync(values, resetId) {
-    let any = false;
-    Object.entries(values).forEach(([id, vals]) => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      const val = btn.querySelector('.fdrop-val');
-      if (val) val.textContent = vals.length ? vals[0] + (vals.length > 1 ? ' +' + (vals.length - 1) : '') : '';
-      btn.classList.toggle('on', vals.length > 0);
-      if (vals.length) any = true;
-    });
-    const rst = document.getElementById(resetId);
-    if (rst) rst.hidden = !any;
   }
   (function fdropWire() {
     document.addEventListener('click', e => {
@@ -1696,6 +1736,9 @@
     document.addEventListener('scroll', e => {
       const t = e.target;
       if (t.closest && t.closest('.fdrop-menu')) return;
+      // The Watchlist's filter button stays put (sticky), and each pick redraws the list under it.
+      if (document.querySelector('#wl2MenuFilter:not([hidden])')) return;
+      if (t.id === 'wl2Smart' || t.id === 'wl2Lists') return;
       const btn = t.classList && t.classList.contains('fdrop-row') && t.querySelector('.fdrop-btn.open');
       const menu = btn && document.getElementById(btn.dataset.fdrop);
       if (menu) fdropPlace(btn, menu); else fdropClose();
@@ -1811,7 +1854,7 @@
         pe.classList.remove('flash'); void pe.offsetWidth; pe.classList.add('flash');
       }
       if (ce) {
-        ce.textContent = x.ch != null ? wlFmtPct(x.pct) : '';
+        ce.textContent = wlChgText(x);
         ce.className = 'wl2-chg' + (x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '');
       }
       if (te) te.innerHTML = wlAgeTag(x, n);
@@ -1819,7 +1862,7 @@
       if (me) me.outerHTML = wlMoveTag(allData.find(d => d.instrument_name === n), wlUi.move);
     }));
     const a = document.getElementById('wl2AsOf');
-    if (a) { a.textContent = wlAsOfLine(); wlFoldSummary(); }
+    if (a) { a.textContent = wlAsOfLine(); wlHeadSync(); }
     refreshFreshnessLabels();
   }
 
@@ -2205,7 +2248,7 @@
       rows = keyed.map(([d]) => d);
       ranked = true;
     }
-    // Signal scopes read the timeframe on the Daily | SIGNAL_TF switch.
+    // Signal scopes read the timeframe picked in the Signals view (wlUi.ttf).
     if (['today', 'signal', 'buy', 'sell', 'watch'].includes(scope)) rows = withTf(sigTf, () => {
       switch (scope) {
         case 'today':  return rows.filter(firedOnLatestBar);
@@ -2227,68 +2270,78 @@
   }
   function wlAllCount() { return new Set(allData.map(d => d.instrument_name)).size; }
 
-  // ── Fold-away filters (user, 2026-11-28: "a hideaway thing ... push it up
-  // to hide and then push it down to show"). The search row always stays; the
-  // Active line, the view dropdown with its chips and the count line fold
-  // under a handle. Tap the handle, or drag it up to hide and down to show.
-  // Folded, the handle names what is showing ("Forex · 57 instruments") so a
-  // hidden filter is never a surprise. Open on a new device; remembered.
-  const WL_FOLD_KEY = 'sp-wl-filters-open';
-  function wlFoldIsOpen() {
-    try { return localStorage.getItem(WL_FOLD_KEY) !== '0'; } catch (_) { return true; }
+  // The feed line appears only when prices are not coming in.
+  function wlHeadSync() {
+    wlMiniSync();
+    document.getElementById('wl2Head')?.classList.toggle('finding', wlFinding || !!wlUi.q);
+    const warn = document.getElementById('wl2Warn');
+    if (warn) { warn.hidden = !wlLiveUnavailable; warn.textContent = wlLiveUnavailable ? 'Live prices unavailable · retrying every 30s' : ''; }
   }
-  function wlFoldSet(open, remember = true) {
-    const fold = document.getElementById('wl2Fold'), grab = document.getElementById('wl2Grab');
-    if (!fold || !grab) return;
-    fold.dataset.open = open ? '1' : '0';
-    fold.toggleAttribute('inert', !open);
-    grab.setAttribute('aria-expanded', open ? 'true' : 'false');
-    grab.setAttribute('aria-label', open ? 'Hide filters' : 'Show filters');
-    grab.classList.toggle('folded', !open);
-    if (remember) { try { localStorage.setItem(WL_FOLD_KEY, open ? '1' : '0'); } catch (_) {} }
-    wlFoldSummary();
+  // On a phone the search is a round button; it opens into the whole row and
+  // closes again when it is left empty.
+  let wlFinding = false;
+  function wlFind(open) {
+    wlFinding = open; wlHeadSync();
+    const x = document.getElementById('wl2SearchClear'); if (x) x.hidden = !open && !wlUi.q;
+    if (open) document.getElementById('wl2Search')?.focus();
   }
-  function wlFoldSummary() {
-    const sum = document.getElementById('wl2GrabSum');
-    if (!sum) return;
-    const on = document.querySelector('#wl2Lists .wl2-pill.on:not(.wl2-sub)');
-    const sub = document.querySelector('#wl2Lists .wl2-pill.wl2-sub.on');
-    const label = el => el ? [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() : '';
-    const pick = [label(on), label(sub)].filter(Boolean).join(' › ');
-    const nSet = document.querySelector('#wl2DdMode .wl2-mode-n');
-    const extra = nSet && !nSet.hidden ? Number(nSet.textContent) : 0;
-    const count = (document.getElementById('wl2AsOf')?.textContent || '').split('·')[0].trim();
-    sum.innerHTML = [pick && `<b>${escText(pick)}</b>`, count && escText(count),
-      extra > 1 ? `${extra} filters` : ''].filter(Boolean).join('<i aria-hidden="true">·</i>');
+  // THE CHART LAST OPEN (user, 2026-12-25, with another app's list: "I was
+  // thinking along these lines"): name, live price, today's change and its
+  // latest day of 15-minute closes. A tap opens the chart, the arrow the sheet.
+  let wlMiniFor = '', wlMiniCloses = null;
+  function wlMiniSync() {
+    const box = document.getElementById('wl2Mini');
+    if (!box) return;
+    const d = wlWorking && allData.find(x => x.instrument_name === wlWorking), x = d && wlQuote(wlWorking);
+    box.hidden = !d || wlEdit || wlFinding || !!wlUi.q;
+    document.getElementById('pane-watchlist').classList.toggle('has-mini', !box.hidden);
+    if (box.hidden) return;
+    if (wlMiniFor !== wlWorking) {
+      const name = wlMiniFor = wlWorking; wlMiniCloses = null;
+      reelLoadChunk(name, '15m').then(c => {
+        if (name !== wlMiniFor) return;
+        const b = c && c[name];
+        if (b && Array.isArray(b.c) && Array.isArray(b.t) && b.t.length) {
+          const day = String(b.t[b.t.length - 1]).slice(0, 10);
+          const from = Math.min(b.t.findIndex(t => String(t).slice(0, 10) === day), b.t.length - 12);
+          wlMiniCloses = b.c.slice(Math.max(0, from)).filter(Number.isFinite);
+        }
+        wlMiniSync();
+      }).catch(err => reportFailure('mini chart', err));
+    }
+    const dir = !x || !x.ch ? '' : x.ch > 0 ? 'up' : 'down';
+    box.innerHTML = `<button type="button" class="lg-mini-main" data-wl-mini="chart" aria-label="Open the ${escText(wlWorking)} chart">${wlBadge(wlWorking, d.asset_class)}
+      <span class="lg-mini-t"><b>${escText(wlWorking)}</b> · ${x ? wlFmtPrice(x.p) : '—'}<span class="wl2-chg ${dir}">${x && x.ch != null ? wlFmtPct(x.pct) + ' today' : 'Last chart open'}</span></span>${wlSpark(wlMiniCloses, dir)}</button>
+      <button type="button" class="lg-mini-up" data-wl-mini="sheet" aria-label="${escText(wlWorking)} details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>`;
   }
-  (function wlFoldInit() {
-    const grab = document.getElementById('wl2Grab');
-    if (!grab) return;
-    wlFoldSet(wlFoldIsOpen(), false);
-    // Drag: a pull of 18px or more up hides, down shows. A shorter move is a tap.
-    let y0 = null, moved = false;
-    grab.addEventListener('pointerdown', e => {
-      y0 = e.clientY; moved = false;
-      try { grab.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    grab.addEventListener('pointermove', e => {
-      if (y0 === null) return;
-      const dy = e.clientY - y0;
-      grab.style.setProperty('--pull', `${Math.max(-14, Math.min(14, dy / 2))}px`);
-      if (Math.abs(dy) < 18) return;
-      const open = document.getElementById('wl2Fold')?.dataset.open === '1';
-      if (dy < 0 && open) wlFoldSet(false);
-      else if (dy > 0 && !open) wlFoldSet(true);
-      moved = true; y0 = e.clientY;
-    });
-    const end = () => { y0 = null; grab.style.removeProperty('--pull'); };
-    grab.addEventListener('pointerup', end);
-    grab.addEventListener('pointercancel', end);
-    grab.addEventListener('click', () => {
-      if (moved) { moved = false; return; }
-      wlFoldSet(document.getElementById('wl2Fold')?.dataset.open !== '1');
-    });
-  })();
+  function wlSpark(c, dir) {
+    if (!c || c.length < 2) return '<span class="lg-spark"></span>';
+    const lo = Math.min(...c), span = Math.max(...c) - lo || 1, W = 100, HT = 30;
+    const pt = c.map((v, i) => `${(i / (c.length - 1) * W).toFixed(1)},${(HT - 2 - (v - lo) / span * (HT - 4)).toFixed(1)}`);
+    return `<svg class="lg-spark ${dir}" viewBox="0 0 ${W} ${HT}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${HT} ${pt.join(' ')} ${W},${HT}"/><polyline points="${pt.join(' ')}"/></svg>`;
+  }
+  // Today's change in price and in percent, as on the rows.
+  // The price's own number of decimals, so the two line up.
+  const wlChgText = x => {
+    if (!x || x.ch == null) return '';
+    const dp = (String(wlFmtPrice(x.p)).split('.')[1] || '').length;
+    return `${x.ch > 0 ? '+' : x.ch < 0 ? '−' : ''}${Math.abs(x.ch).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}  ${wlFmtPct(x.pct)}`;
+  };
+  // Counting eight filters over every instrument is slow, and a search does
+  // not change them: the chips are rebuilt only when something they read has.
+  let wlSmartKey = null, wlSmartRows = null, wlSmartIdx = null;
+  function wlSmartSync(cur) {
+    const box = document.getElementById('wl2Smart');
+    if (!box) return;
+    const key = JSON.stringify([{ ...wlUi, q: '', mode: '' }, wlTradesOn(), wlTradeCount(), cur && cur.items, clusterWidth, summaryData.fetched_at]);
+    if (key === wlSmartKey && wlSmartRows === allData && wlSmartIdx === wlChartIndex()) return;
+    wlSmartKey = key; wlSmartRows = allData; wlSmartIdx = wlChartIndex();
+    wlCountBase = { cur, rows: wlBaseRows(cur) };
+    const was = box.querySelectorAll('.on').length;
+    box.innerHTML = wlSmartHtml();
+    if (box.querySelectorAll('.on').length > was) box.scrollLeft = 0;
+    wlCountBase = null;
+  }
 
   function renderWatchlist() {
     const body = document.getElementById('wl2Body');
@@ -2300,83 +2353,30 @@
     const lists = wlStore.lists;
     if (wlUi.list !== 'all' && !lists.some(l => l.id === wlUi.list)) wlSetList('all');
     const rowEl = document.getElementById('wl2Lists');
-    { const c = lists.find(l => l.id === wlUi.list); wlCountBase = { cur: c, rows: wlBaseRows(c) }; }
-    rowEl.innerHTML = wlRowHtml(lists);
-    wlCountBase = null;
-    // A filter view searches the list that is open. When that is one of the
-    // reader's lists, a chip beside the dropdown says so and a tap goes back
-    // to All markets (2026-10-29: Sector read "Nothing matches" with "Mine"
-    // open and nothing on screen saying so).
-    const inList = document.getElementById('wl2InList');
     const curList = lists.find(l => l.id === wlUi.list);
-    if (inList) {
-      inList.hidden = wlUi.mode === 'lists' || !curList || !!wlQuery();
-      inList.innerHTML = curList ? `${escText(curList.name)} <b aria-hidden="true">✕</b>` : '';
-      inList.title = curList ? `Searching ${curList.name} only. Tap to search all markets` : '';
-    }
-    // EDIT WITHOUT SCROLLING SIDEWAYS (2026-12-03): a fixed button beside
-    // the dropdown, for the list that is open.
+    rowEl.innerHTML = wlRowHtml(lists);
+    wlSmartSync(curList);
+    // Edit for the list that is open, at the start of the smart filters.
     const editBtn = document.getElementById('wl2EditBtn');
     if (editBtn) {
-      editBtn.hidden = wlUi.mode !== 'lists' || !curList || !!wlQuery();
+      editBtn.hidden = !curList || !!wlQuery();
       editBtn.classList.toggle('on', wlEdit);
-      editBtn.textContent = wlEdit ? 'Done' : '✎ Edit';
+      editBtn.textContent = wlEdit ? 'Done' : '✎';
       editBtn.setAttribute('aria-label', wlEdit ? 'Done editing' : `Edit ${curList ? curList.name : 'list'}`);
     }
-    rowEl.dataset.mode = wlUi.mode;
-    // The current pick is scrolled into view only when it is not wholly in
-    // view (a new view starts from the left, so "In <list>" shows when it
-    // can). A pick wider than the row ("Basic Materials 34" on a phone) lines
-    // up with the row's left edge, never past it. No page scroll either way.
-    const on = rowEl.querySelector('[data-wl-step].on');
-    if (wlRowShownMode !== wlUi.mode) { wlRowShownMode = wlUi.mode; rowEl.scrollLeft = 0; }
-    if (on && (on.offsetLeft < rowEl.scrollLeft || on.offsetLeft + on.offsetWidth > rowEl.scrollLeft + rowEl.clientWidth)) {
-      rowEl.scrollLeft = Math.max(0, on.offsetWidth >= rowEl.clientWidth ? on.offsetLeft - 4 : on.offsetLeft + on.offsetWidth - rowEl.clientWidth + 4);
-    }
+    // The list in view is brought on screen when it is not; no page scroll.
+    const tab = rowEl.querySelector('[data-wl-step].on');
+    if (tab && (tab.offsetLeft < rowEl.scrollLeft || tab.offsetLeft + tab.offsetWidth > rowEl.scrollLeft + rowEl.clientWidth - 26))
+      rowEl.scrollLeft = Math.max(0, tab.offsetLeft - 16);
     const vals = wlModeValues();
-    const modeOpts = document.getElementById('wl2ModeOpts');
-    if (modeOpts) modeOpts.innerHTML = WL_MODES.map(([k, l]) =>
-      `<button class="fdrop-opt${wlUi.mode === k ? ' on' : ''}" data-wl-mode="${k}">${l}${vals[k] ? `<i${k !== 'lists' ? ' class="set"' : ''}>${escText(vals[k])}</i>` : ''}</button>`).join('');
-    const modeBtn = document.getElementById('wl2DdMode');
-    const nSet = WL_MODES.filter(([k]) => k !== 'lists' && vals[k]).length;
-    if (modeBtn) {
-      modeBtn.querySelector('.wl2-mode-lbl').textContent = WL_MODES.find(([k]) => k === wlUi.mode)[1];
-      const badge = modeBtn.querySelector('.wl2-mode-n');
-      badge.hidden = !nSet; badge.textContent = nSet || '';
-      modeBtn.title = nSet ? `${nSet} filter${nSet > 1 ? 's' : ''} set` : '';
-    }
-    // Sort and the menus' options (#wl2Menus).
-    const opts = (id, attr, cur, choices) => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = choices.map(([k, l]) =>
-        `<button class="wl2-chip${cur === k ? ' on' : ''}" data-wl-${attr}="${k}">${l}</button>`).join('');
-    };
-    opts('wl2SortOpts', 'sort', wlUi.sort, WL_SORTS);
-    // The period row shows once a gainers/losers sort is picked.
-    const movePer = document.getElementById('wl2MoveOpts');
-    if (movePer) {
-      movePer.hidden = wlUi.sort !== 'up' && wlUi.sort !== 'down';
-      movePer.innerHTML = `<div class="fdrop-hd">Move over</div><div class="fdrop-opts">${MOVE_SORT_PERIODS.map(([k, l]) =>
-        `<button class="wl2-chip${(wlUi.move || '1d') === k ? ' on' : ''}" data-wl-move="${k}">${l}</button>`).join('')}</div>`;
-    }
-    fdropSync({ wl2DdSort: wlSortValue() }, null);
-    const tfSw = document.getElementById('wl2TfSwitch');
-    if (tfSw) tfSw.innerHTML = [['D', 'Daily'], [SIGNAL_TF, SIGNAL_TF]].map(([k, l]) =>
-      `<button type="button" class="tf-seg${wlUi.ttf === k ? ' on' : ''}" data-wl-ttf="${k}" aria-pressed="${wlUi.ttf === k}">${l}</button>`).join('');
-    const reset = document.getElementById('wl2Clear');
-    if (reset) reset.hidden = !nSet && !wlSortValue().length;
+    const nSet = WL_MODES.filter(([k]) => k !== 'sort' && vals[k]).length + wlSortValue().length;
+    const badge = document.getElementById('wl2FilterN');
+    if (badge) { badge.hidden = !nSet; badge.textContent = nSet || ''; }
+    document.getElementById('wl2DdFilter')?.classList.toggle('on', nSet > 0);
+    if (document.querySelector('#wl2MenuFilter:not([hidden])')) wlRenderFilterMenu();
     const search = document.getElementById('wl2Search'); if (search && search.value !== wlUi.q) search.value = wlUi.q;
-    const searchClear = document.getElementById('wl2SearchClear'); if (searchClear) searchClear.hidden = !wlUi.q;
-    const tradesBtn = document.getElementById('wl2Trades');
-    if (tradesBtn) {
-      const nTrades = wlTradeCount(), on = wlTradesOn();
-      tradesBtn.hidden = !nTrades && !on;
-      tradesBtn.classList.toggle('on', on);
-      tradesBtn.setAttribute('aria-pressed', String(on));
-      tradesBtn.innerHTML = `Trades <span class="wl2-n">${nTrades}</span>`;
-      tradesBtn.title = on ? 'Back to the list you had' : 'Show every instrument with a Buy or Sell marker';
-    }
-    wlFoldSummary();
+    const searchClear = document.getElementById('wl2SearchClear'); if (searchClear) searchClear.hidden = !wlUi.q && !wlFinding;
+    wlHeadSync();
 
     // EDIT MODE (2026-09-24, "an option to rearrange my watchlists"): the
     // list in its own order, each row with move up / move down / remove, and
@@ -2476,15 +2476,18 @@
     });
     rows = sections.flatMap(sec => sec.rows);   // the screen's order, for the Charts reel
 
+    // The main trend as an arrow after the name; the words and the MA cluster are in the sheet.
+    const wlTrendMark = d => { const m = SPTrendContext.context(d, channelTrend).main;
+      return m === 'UPTREND' ? '<i class="wl2-tr up" title="Main trend up">▲</i>' : m === 'DOWNTREND' ? '<i class="wl2-tr down" title="Main trend down">▼</i>' : ''; };
     const rowHtml = d => {
       const n = d.instrument_name, x = wlQuote(n);
       const dir = !x || x.ch == null ? '' : x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '';
       const side = wlTradeSide(n), working = n === wlWorking;
       return `<button class="wl2-row${working ? ' wl2-working' : ''}${side ? ' wl2-trade-' + side : ''}" data-wl-row="${escText(n)}"${working ? ' aria-current="true"' : ''}>
         ${wlBadge(n, d.asset_class)}
-        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span>${trendContextHtml(d, '1H', true)}${clusterBadgeHtml(d)}</span>
+        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${wlTrendMark(d)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span></span>
         <span class="wl2-px"><span class="wl2-price">${x ? wlFmtPrice(x.p) : '—'}</span>
-          <span class="wl2-chg${dir}">${x && x.ch != null ? wlFmtPct(x.pct) : ''}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>
+          <span class="wl2-chg${dir}">${wlChgText(x)}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>
       </button>`;
     };
     let html = '';
@@ -2502,21 +2505,23 @@
       // no heading.
       // A heading folds its rows (wlDivFolded); rows before a list's first
       // division have none, so they always show.
+      const panel = list => `<div class="wl2-panel">${list.map(rowHtml).join('')}</div>`;
       sections.forEach(sec => {
-        if (sec.title === null) { html += sec.rows.map(rowHtml).join(''); return; }
+        if (sec.title === null) { html += panel(sec.rows); return; }
         const key = `${wlUi.list}|${sec.title}`;
         const folded = !q && wlDivFolded.has(key);
         html += `<button type="button" class="wl2-group${view ? ' wl2-udiv' : ''}${folded ? ' folded' : ''}" data-wl-divfold="${escText(key)}" aria-expanded="${!folded}">`
               + `<span class="wl2-gname">${escText(sec.title)}</span>`
               + `${folded ? `<span class="wl2-gn">${sec.rows.length}</span>` : ''}<span class="wl2-chev" aria-hidden="true">▾</span></button>`;
-        if (!folded) html += sec.rows.map(rowHtml).join('');
+        if (!folded) html += panel(sec.rows);
       });
     }
     // At the end of a list, Edit is here too: no trip back to the top.
-    if (view && wlUi.mode === 'lists') html += `<button type="button" class="wl2-endedit" data-wl-edit>✎ Edit ${escText(view.name)}</button>`;
+    if (view) html += `<button type="button" class="wl2-endedit" data-wl-edit>✎ Edit ${escText(view.name)}</button>`;
     body.innerHTML = html;
     wlShown = [...new Set(rows.map(d => d.instrument_name))];
     if (asOf) asOf.textContent = wlAsOfLine();
+    wlHeadSync();
     if (livePrices.running) { clearTimeout(wlScrollT); wlScrollT = setTimeout(wlPollLive, 300); }
   }
 
@@ -2556,7 +2561,7 @@
   function wlOpenSheet(name) {
     wlCloseSheet();
     const lists = wlStore.lists;
-    const x = wlQuote(name);
+    const x = wlQuote(name), row = allData.find(d => d.instrument_name === name);
     const marks = wlTradeMarks(name), total = marks.reduce((a, m) => a + m.n, 0);
     let listsOpen = false;
     const el = document.createElement('div');
@@ -2566,7 +2571,7 @@
       const sum = inLists.length ? 'In ' + inLists.map(l => l.name).join(', ') : 'Not in a list';
       return `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
       <div class="wl2-sheet-hd"><b>${escText(name)}</b> <span>${escText(namesData[name] || '')}</span>
-        ${x ? `<div class="wl2-sheet-px">${wlFmtPrice(x.p)} <span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlFmtPct(x.pct)}</span></div>` : ''}</div>
+        ${x ? `<div class="wl2-sheet-px">${wlFmtPrice(x.p)} <span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlFmtPct(x.pct)}</span> <span class="wl2-sheet-tag">${wlAgeTag(x, name)}</span></div>` : ''}${row ? `<div class="wl2-sheet-ctx">${trendContextHtml(row, 'D', true)}${clusterBadgeHtml(row)}</div>` : ''}</div>
       <button class="wl2-act" data-wl-act="chart">Open chart in app</button>
       <button class="wl2-act" data-wl-act="details">Details &amp; signal</button>
       ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">Delete Buy / Sell trade${total === 1 ? '' : 's'}<small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
@@ -2878,6 +2883,45 @@
     raf = requestAnimationFrame(tick);
   }
 
+  // Filter picks, from the row's chips and from the menu alike.
+  function wlFilterTap(t) {
+      const sm = t.closest('[data-wl-smart]');
+      if (sm) {
+        const [, , patch, part] = WL_SMART.find(([id]) => id === sm.dataset.wlSmart);
+        const was = wlSmartOn(patch);
+        Object.keys(patch).forEach(k => { wlUi[k] = was && k in WL_UNSET[part] ? WL_UNSET[part][k] : patch[k]; });
+        wlSaveUi(); renderWatchlist(); return true;
+      }
+      const un = t.closest('[data-wl-unset]');
+      if (un) { Object.assign(wlUi, WL_UNSET[un.dataset.wlUnset]); wlSaveUi(); renderWatchlist(); return true; }
+      const cp = t.closest('[data-wl-cls]');
+      if (cp) { wlUi.cls = cp.dataset.wlCls; if (wlUi.cls === 'all') wlUi.grp = ''; wlSaveUi(); renderWatchlist(); return true; }
+      // A group narrows within the class; tapping the picked one clears it.
+      const gp = t.closest('[data-wl-grp]');
+      if (gp) { wlUi.grp = gp.dataset.wlGrp === wlUi.grp ? '' : gp.dataset.wlGrp; wlSaveUi(); renderWatchlist(); return true; }
+      const scp = t.closest('[data-wl-scope]');
+      if (scp) { wlUi.scope = scp.dataset.wlScope; wlSaveUi(); renderWatchlist(); return true; }
+      const stp = t.closest('[data-wl-stack]');
+      if (stp) { wlUi.stack = stp.dataset.wlStack; wlSaveUi(); renderWatchlist(); return true; }
+      const nrp = t.closest('[data-wl-near]');
+      if (nrp) { wlUi.near = nrp.dataset.wlNear; wlSaveUi(); renderWatchlist(); return true; }
+      const wip = t.closest('[data-wl-within]');
+      if (wip) { wlUi.nearWithin = +wip.dataset.wlWithin; wlSaveUi(); renderWatchlist(); return true; }
+      // Tapping the picked sector again closes it back to All.
+      const sec = t.closest('[data-wl-sector]');
+      if (sec) { const v = sec.dataset.wlSector; wlUi.sector = v === wlUi.sector ? '' : v; wlUi.industry = ''; wlSaveUi(); renderWatchlist(); return true; }
+      const ind = t.closest('[data-wl-industry]');
+      if (ind) { wlUi.industry = ind.dataset.wlIndustry; wlSaveUi(); renderWatchlist(); return true; }
+      const tp = t.closest('[data-wl-trend]');
+      if (tp) { wlUi.trend = tp.dataset.wlTrend; wlSaveUi(); renderWatchlist(); return true; }
+      const rp = t.closest('[data-wl-relation]');
+      if (rp) { wlUi.relation = rp.dataset.wlRelation; wlSaveUi(); renderWatchlist(); return true; }
+      const ttp = t.closest('[data-wl-ttf]');
+      if (ttp) { wlUi.ttf = ttp.dataset.wlTtf === SIGNAL_TF ? SIGNAL_TF : 'D'; if (!wlScopeOk(wlUi.scope)) wlUi.scope = 'all'; wlSaveUi(); renderWatchlist(); return true; }
+      if (t.closest('#wl2Clear')) { Object.assign(wlUi, WL_FILTER_DEFAULTS); wlSaveUi(); renderWatchlist(); return true; }
+      return false;
+  }
+
   // Wiring (delegated, once).
   (function wlWire() {
     const pane = document.getElementById('pane-watchlist');
@@ -2903,32 +2947,11 @@
       if (t.closest('[data-act-panel]')) { actPanelOpen = !actPanelOpen; return renderActiveStrip(); }
       const lp = t.closest('[data-wl-list]');
       if (lp) { wlSetList(lp.dataset.wlList, lp.hasAttribute('data-wl-keep')); return renderWatchlist(); }
-      const cp = t.closest('[data-wl-cls]');
-      if (cp) { wlUi.cls = cp.dataset.wlCls; if (wlUi.cls === 'all') wlUi.grp = ''; wlSaveUi(); return renderWatchlist(); }
-      // A group narrows within the class; tapping the picked one clears it.
-      const gp = t.closest('[data-wl-grp]');
-      if (gp) { wlUi.grp = gp.dataset.wlGrp === wlUi.grp ? '' : gp.dataset.wlGrp; wlSaveUi(); return renderWatchlist(); }
-      const scp = t.closest('[data-wl-scope]');
-      if (scp) { wlUi.scope = scp.dataset.wlScope; wlSaveUi(); return renderWatchlist(); }
-      const stp = t.closest('[data-wl-stack]');
-      if (stp) { wlUi.stack = stp.dataset.wlStack; wlSaveUi(); return renderWatchlist(); }
-      const nrp = t.closest('[data-wl-near]');
-      if (nrp) { wlUi.near = nrp.dataset.wlNear; wlSaveUi(); return renderWatchlist(); }
-      const wip = t.closest('[data-wl-within]');
-      if (wip) { wlUi.nearWithin = +wip.dataset.wlWithin; wlSaveUi(); return renderWatchlist(); }
-      // Tapping the picked sector again closes it back to All.
-      const sec = t.closest('[data-wl-sector]');
-      if (sec) { const v = sec.dataset.wlSector; wlUi.sector = v === wlUi.sector ? '' : v; wlUi.industry = ''; wlSaveUi(); return renderWatchlist(); }
-      const ind = t.closest('[data-wl-industry]');
-      if (ind) { wlUi.industry = ind.dataset.wlIndustry; wlSaveUi(); return renderWatchlist(); }
-      const tp = t.closest('[data-wl-trend]');
-      if (tp) { wlUi.trend = tp.dataset.wlTrend; wlSaveUi(); return renderWatchlist(); }
-      const rp = t.closest('[data-wl-relation]');
-      if (rp) { wlUi.relation = rp.dataset.wlRelation; wlSaveUi(); return renderWatchlist(); }
-      const ttp = t.closest('[data-wl-ttf]');
-      if (ttp) { wlUi.ttf = ttp.dataset.wlTtf === SIGNAL_TF ? SIGNAL_TF : 'D'; if (!wlScopeOk(wlUi.scope)) wlUi.scope = 'all'; wlSaveUi(); return renderWatchlist(); }
-      if (t.closest('#wl2Clear')) { Object.assign(wlUi, WL_FILTER_DEFAULTS); wlSaveUi(); return renderWatchlist(); }
-      if (t.closest('#wl2SearchClear')) { wlUi.q = ''; wlSaveUi(); return renderWatchlist(); }
+      if (wlFilterTap(t)) return;
+      if (t.closest('#wl2FindBtn')) return wlFind(true);
+      if (t.closest('#wl2SearchClear')) { wlUi.q = ''; wlFinding = false; wlSaveUi(); return renderWatchlist(); }
+      const mini = t.closest('[data-wl-mini]');
+      if (mini) return mini.dataset.wlMini === 'sheet' ? wlOpenSheet(wlWorking) : openChartFor(wlWorking);
       if (t.closest('#wl2Trades')) return wlToggleTrades();
       if (t.closest('#wl2Top')) {
         try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (_) { document.scrollingElement.scrollTop = 0; }
@@ -2988,12 +3011,15 @@
       }
     });
     const s = document.getElementById('wl2Search');
+    if (s) s.addEventListener('blur', () => { if (!wlUi.q && wlFinding) setTimeout(() => wlFind(false), 150); });
     if (s) s.addEventListener('input', () => { wlUi.q = s.value; wlSaveUi(); renderWatchlist(); });
     // The dropdown menus sit outside the pane (body level), so they have their
     // own listener. MA cluster chips in the row go through the shared cluster handler.
     const menus = document.getElementById('wl2Menus');
     if (menus) menus.addEventListener('click', e => {
       const t = e.target;
+      if (t.closest('[data-wl-done]')) return fdropClose();
+      if (wlFilterTap(t)) return;
       const md = t.closest('[data-wl-mode]');
       if (md) { wlUi.mode = md.dataset.wlMode; wlEdit = false; wlSaveUi(); return renderWatchlist(); }
       const sp = t.closest('[data-wl-sort]');

@@ -7,6 +7,28 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (SAST) WATCHLIST REBUILT: LIST TABS, SMART FILTERS, FLAT ROWS, FLOATING GLASS BARS (app.js v770, style.css v521).
+User, with a screenshot of the search box squeezed to a few letters: "The time frames buttons must go", Sort and Trades
+"are too wide"; "Rebuild this with the latest Liquid Glass designs using smart filters"; then, sending another app's
+watchlist, "I was thinking along these lines". Third version shown; approved ("Yes, put version 3 live").
+- Head (`#wl2Head`, sticky): the lists as tabs (`#wl2Lists`, always the lists, so the sideways swipe steps lists only), then two
+  round buttons. On a phone `#wl2FindBtn` opens the search over the row (`wlFind`, `.finding`); emptied, it closes. From
+  720px the search stays open. `#pane-watchlist` is `overflow-x: clip`: hidden stops the head sticking.
+- Gone: `#wl2TfSwitch`, `#wl2DdSort`, `#wl2DdMode`, `#wl2InList`, their menus, `fdropSync`, and the fold handle (`#wl2Fold`, `#wl2Grab`).
+- Smart filters (`WL_SMART`, `wlSmartHtml`, `#wl2Smart`): one tap on, one off, with counts, cached by `wlSmartSync` so typing does
+  not recount. One that matches nothing is left out. A filter set in the menu gets a chip with an ✕ (`WL_UNSET`). "My trades"
+  is the old Trades button (`#wl2Trades`). ✎ before them edits the open list.
+- Filter menu (`#wl2MenuFilter`, `wlRenderFilterMenu`, picks through `wlFilterTap`): Sort, Signals, Trend, Class, Sector, MA.
+  Daily / 3H (`wlUi.ttf`, read only by the signal filters) is at the top of Signals. The quote status line is at its foot.
+- Rows: today's change in price and percent (`wlChgText`, the price's decimals). Main trend is ▲ / ▼; the quote state is a dot
+  (grey closed, amber late or unknown, none current). The trend's words, the MA cluster and the quote's words are in the
+  row's sheet. The working row's tint is gone: the floating bar says which chart was last open.
+- Floating bar (`#wl2Mini`, `wlMiniSync`): the chart last open, its price, change and latest day of 15m closes. Tap opens the
+  chart, the arrow its sheet. Hidden while editing or searching.
+- Phone tab bar: an inset glass capsule on every tab, the selected tab grey (it was gold). The blur sits on a `::before`
+  behind the text: text inside a blurred layer went soft in Safari ("It's blurry", 2026-12-06). Not yet seen on a real
+  iPhone; if text blurs or scrolling lags, make `--lg-clear` solid and drop the backdrop-filter.
+
 2026-12-23 (22:35 SAST) HORIZONTAL LINE: PRICE, DOTTED / DASHED; DASHED CROSS ON LONG PRESS (app.js v769, style.css v520,
 drawing-toolbar.js v24). User: "put price on it on the side ... when I move it around", "make it dotted, and dashed. With all
 the sizes". The Horizontal drawing's price was drawn but cut off with the plot; it is now a box on the price scale
