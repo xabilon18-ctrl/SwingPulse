@@ -346,7 +346,13 @@ let debugPage;
   await page.locator('.reel-grid-menu [data-part="flip"]').click();
   await page.waitForFunction(before => [...document.querySelectorAll('#chartFull .reel-band-g rect')].map(r => r.getAttribute('x')).join(',') === before, unswapped);
   await page.locator('.reel-grid-menu [data-act="grid-set"][data-part="on"]').click();
-  await page.locator('#chartFull [data-act="grid-menu"]').click();
+  // The menu shows everything at once and has its own close button (2026-12-25).
+  assert.ok(await page.locator('.reel-grid-menu').evaluate(m => m.scrollHeight <= m.clientHeight + 1), 'the chart menu needs no scrolling');
+  await page.locator('.reel-grid-x').click();
+  assert.equal(await page.locator('.reel-grid-menu').count(), 0, 'its close button closes it');
+  // The price scale sits against the right edge.
+  const scaleGap = await page.locator('#chartFull .reel-price-tick').evaluateAll(ts => innerWidth - Math.max(...ts.map(t => t.getBoundingClientRect().right)));
+  assert.ok(scaleGap >= 0 && scaleGap <= 6, 'prices are at the right edge: ' + scaleGap);
   // Header and footer over the chart (user, 2026-11-05): on the phone the
   // chart fills the screen under them, each is one floating panel of
   // see-through glass (2026-11-14; no band 2026-11-10 to 2026-11-14): a faint

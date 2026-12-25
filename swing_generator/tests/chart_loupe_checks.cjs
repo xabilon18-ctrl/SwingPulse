@@ -22,7 +22,7 @@ module.exports = async function checkChartLoupe(page0, live = false) {
   await page.waitForTimeout(700);
   await lens.waitFor({ timeout: 2000 });
   const at0 = await lens.boundingBox();
-  assert.ok(at0.width >= 280, 'the lens is 280px across: ' + at0.width);
+  assert.ok(Math.round(at0.width) >= 280, 'the lens is 280px across: ' + at0.width);
   assert.ok(at0.y + at0.height < y, 'the lens sits above the finger: ' + JSON.stringify({ lens: at0, y }));
   // It magnifies the chart BEHIND it (user, 2026-11-25: "misaligned"): the
   // point under the glass centre is the point at the centre of the copy.

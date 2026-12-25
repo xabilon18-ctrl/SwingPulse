@@ -11924,7 +11924,7 @@
     return `<g class="reel-vol">`
       + `<path d="${seg.join('')}" fill="none" stroke="var(--reel-bar)" stroke-opacity="${REEL_VOL_BAR_OPACITY}" stroke-width="${wid}"/>`
       + `<line x1="${L.x0}" y1="${ya}" x2="${L.x1}" y2="${ya}" stroke="var(--reel-bar)" stroke-width="2.4" stroke-dasharray="12 8"/>`
-      + `<text x="${L.gut}" y="${(+ya + 6).toFixed(1)}" class="reel-axis reel-vol-lbl">${fmtVol(avg)}</text>`
+      + `<text x="${L.W - 8}" y="${(+ya + 6).toFixed(1)}" text-anchor="end" class="reel-axis reel-vol-lbl">${fmtVol(avg)}</text>`
       + `</g>`;
   }
 
@@ -12268,7 +12268,7 @@
     // 100 and 110 stand out from 105, so the scale reads at a glance.
     const _major = modules.chartReadability.majorStep(sc.lo, sc.hi, _want);
     const grid = modules.chartReadability.axisLabels(sc.lo, sc.hi, _want, reelFmtPrice, sc.y, axisUnit, b.c[n - 1]).map(v =>
-      `<text x="${L.gut}" y="${(sc.y(v) + 6).toFixed(1)}" class="reel-axis reel-price-tick${modules.chartReadability.isMajor(v, _major) ? ' major' : ''}">${reelFmtPrice(v)}</text>`
+      `<text x="${L.W - 8}" y="${(sc.y(v) + 6).toFixed(1)}" text-anchor="end" class="reel-axis reel-price-tick${modules.chartReadability.isMajor(v, _major) ? ' major' : ''}">${reelFmtPrice(v)}</text>`
     ).join('');
 
     // ── MA ribbon ──
@@ -12865,6 +12865,8 @@
       <button class="reel-tool reel-grid-switch${fo ? ' on' : ''}" data-act="fm-set" role="menuitemcheckbox" aria-checked="${fo}">
         <span>Big-fund moves (13F)<em>green bought · red sold · tap a marker · US stocks and indices</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     }
+    // Its own close button (user, 2026-12-25: "I don't have the close button there").
+    h = `<div class="reel-grid-hd"><b>Chart options</b><button type="button" class="reel-grid-x" data-act="grid-close" aria-label="Close chart options">✕</button></div>` + h;
     return h + `<div class="reel-grid-note">${TF_BY_CODE[timeframe].label} only — each timeframe keeps its own; the swap is kept per market</div>`;
   }
   function reelGridMenuClose() {
@@ -12923,7 +12925,7 @@
   window.addEventListener('scroll', () => { if (document.querySelector('.reel-grid-menu')) reelGridMenuClose(); }, { passive: true });
   document.addEventListener('click', e => {
     if (!document.querySelector('.reel-grid-menu')) return;
-    if (e.target.closest('.reel-grid-menu, .reel-grid-btn')) return;
+    if (e.target.closest('.reel-grid-menu, .reel-grid-btn') && !e.target.closest('.reel-grid-x')) return;
     reelGridMenuClose();
   }, true);
 
@@ -13621,6 +13623,7 @@
       + `<button class="cf-step" data-act="chart-full-step" data-dir="1" aria-label="Next chart">›</button>`;
     return `
       <header class="cf-head">
+        ${wlBadge(name, item.asset_class)}
         <div class="cf-main-row">
         <div class="cf-title">
           <span class="reel-name" title="${escText(name)}">${escText(name)}</span>
