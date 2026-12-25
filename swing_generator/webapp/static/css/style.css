@@ -255,7 +255,7 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 }
 .logo-icon {
   width: 32px; height: 32px;
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background: #3a3a3c;   /* dark grey, was gold (user, 2026-12-25) */
   border-radius: 9px;
   position: relative;
   overflow: visible;
@@ -265,7 +265,7 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   content: '';
   position: absolute;
   inset: 4px;
-  background: var(--bg-surface);
+  background: #fff;
   border-radius: 4px;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolyline points='2,14 7,8 11,12 18,5' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E") center/80% no-repeat;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpolyline points='2,14 7,8 11,12 18,5' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E") center/80% no-repeat;
@@ -4520,12 +4520,11 @@ button.wl2-group { display: flex; align-items: center; gap: 8px; width: 100%; ba
 
 /* Watchlist divisions (2026-09-24) */
 .wl2-ediv { background: rgba(var(--wash-rgb),.03); }
-.wl2-divname { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); padding-left: 4px; }
-/* The user's own divisions take the gold accent, as they already do in edit
-   mode (.wl2-divname), with a faint gold rule under them (user, 2026-11-17:
-   "make these to have a complimenting color"). Group headings of the
+.wl2-divname { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); padding-left: 4px; }
+/* The user's own divisions are black, white in dark mode (user, 2026-12-25:
+   "the divisions names black"; gold before). Group headings of the
    All-markets view stay muted grey. */
-.wl2-udiv { color: var(--accent); border-bottom-color: var(--accent-glow); }
+.wl2-udiv { color: var(--text-primary); }
 
 /* ── Drawing tools as colourful toys (2026-09-24, user) ─────────────────────
    Each tool its own bright colour, rounded, with a chunky raised edge that
@@ -6263,9 +6262,9 @@ button, [role="button"] { touch-action: manipulation; }
 .um-avatar {
   flex: none; display: grid; place-items: center;
   width: 32px; height: 32px; border-radius: 50%;
-  background: linear-gradient(140deg, #fcd34d, #f59e0b 55%, #d97706);
-  color: #2a1a02; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 15px; font-weight: 700;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 2px 8px rgba(245,158,11,.3);
+  background: #3a3a3c;
+  color: #fff; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 15px; font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0,0,0,.18);
 }
 .um-chip .sync-name {
   display: block; width: auto; height: auto; max-width: 96px; padding: 0;

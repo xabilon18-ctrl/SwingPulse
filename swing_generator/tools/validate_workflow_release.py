@@ -44,7 +44,13 @@ def validate(directory, require_ledger=True):
         # 20 Dec 2026 rules: while a cross is provisional the trend holds, so
         # either side of MA500 is valid then; otherwise they must agree.
         if price is not None and anchor is not None and abs(price-anchor)>max(1,abs(anchor))*1e-12:
-            if context.get('provisional'):
+            # The candle that completes the window may itself close back across
+            # MA500: one close back does not cancel (CANCEL_CLOSES is two), so
+            # the B1/S1 stands and price is on the other side on that candle
+            # (NGAS, 24 Dec 2026: the check stopped the whole hourly update).
+            flipped = 'B1' if context['direction'] == 'UPTREND' else 'S1'
+            confirmed_now = any(e['code'] == flipped and e['at'] == context['asOf'] for e in context.get('events', []))
+            if context.get('provisional') or confirmed_now:
                 assert context['direction'] in ('UPTREND', 'DOWNTREND'), f'Daily direction missing: {name}'
             else:
                 assert context['direction'] == ('UPTREND' if price>anchor else 'DOWNTREND'), f'Daily MA500 mismatch: {name}'

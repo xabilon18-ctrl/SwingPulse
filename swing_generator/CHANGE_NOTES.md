@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-25 (later, SAST) HOURLY UPDATE STOPPED BY NGAS; FLOATING BAR FOLLOWS THE LAST PICK; GREY ICONS, BLACK DIVISIONS (app.js
+v771, style.css v522). User, on the live Watchlist: "should be for last selected instrument not just gold", "Check why update
+failed", "make the orange icon dark grey", "the divisions names black".
+- Update: the 02:25 SAST run built everything, then `validate_workflow_release.py` refused it: "Daily MA500 mismatch: NGAS". The
+  20th candle after NGAS crossed MA500 confirmed its B1 and itself closed back below (3.125, MA500 3.379). One close back does
+  not cancel, so the B1 stands by the rules; the check now allows it on the confirming candle only. Signal rules unchanged.
+- Floating bar: `wlOpenSheet` calls `noteWorkingChart`, so a tapped row takes the bar. It followed opened charts only.
+- `.logo-icon` and `.um-avatar` are dark grey (#3a3a3c) with white marks. `.wl2-udiv` / `.wl2-divname` use `--text-primary`.
+
 2026-12-25 (SAST) WATCHLIST REBUILT: LIST TABS, SMART FILTERS, FLAT ROWS, FLOATING GLASS BARS (app.js v770, style.css v521).
 User, with a screenshot of the search box squeezed to a few letters: "The time frames buttons must go", Sort and Trades
 "are too wide"; "Rebuild this with the latest Liquid Glass designs using smart filters"; then, sending another app's
