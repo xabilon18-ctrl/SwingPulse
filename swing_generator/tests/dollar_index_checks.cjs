@@ -45,21 +45,22 @@ module.exports = async browser => {
   // A list that holds USD_IDX counts and shows only what is on the board.
   assert.match(await page.locator('#wl2Lists [data-wl-list="fx"]').innerText(), /FX\s*2/);
   // The Ccy Index class shows USDX once; so does a list holding it.
-  await page.locator('#wl2DdMode').click();
-  await page.locator('#wl2MenuMode [data-wl-mode="cls"]').click();
-  await page.locator('#wl2Lists [data-wl-cls="CcyIndex"]').click();
+  await page.locator('#wl2DdFilter').click();
+  await page.locator('#wl2MenuFilter [data-wl-mode="cls"]').click();
+  await page.locator('#wl2FilterBody [data-wl-cls="CcyIndex"]').click();
   assert.deepEqual(await rows(), ['USDX']);
-  await page.evaluate(() => document.querySelector('#wl2Menus [data-wl-mode="lists"]').click());
+  await page.locator('#wl2MenuFilter [data-wl-done]').click();
   await page.locator('#wl2Lists [data-wl-list="fx"]').click();
-  await page.locator('#wl2DdMode').click();
-  await page.locator('#wl2MenuMode [data-wl-mode="cls"]').click();
+  await page.locator('#wl2DdFilter').click();
+  await page.locator('#wl2MenuFilter [data-wl-mode="cls"]').click();
   // Another list switches the filters off (2026-10-30); set it again there.
-  assert.equal(await page.locator('#wl2Lists [data-wl-cls="all"]').getAttribute('class'), 'wl2-pill on', 'a new list starts unfiltered');
-  await page.locator('#wl2Lists [data-wl-cls="CcyIndex"]').click();
+  assert.equal(await page.locator('#wl2FilterBody [data-wl-cls="all"]').getAttribute('class'), 'wl2-pill on', 'a new list starts unfiltered');
+  await page.locator('#wl2FilterBody [data-wl-cls="CcyIndex"]').click();
   assert.deepEqual(await rows(), ['USDX'], 'Ccy Index inside a list finds USDX');
-  await page.locator('#wl2InList').click();
+  await page.locator('#wl2MenuFilter [data-wl-done]').click();
   // Search cannot find it either.
-  await page.locator('#wl2Lists [data-wl-cls="all"]').click();
+  await page.locator('#wl2Lists [data-wl-list="all"]').click();
+  if (await page.locator('#wl2FindBtn').isVisible()) await page.locator('#wl2FindBtn').click();
   await page.locator('#wl2Search').fill('USD_IDX');
   assert.equal(await page.locator('#wl2Body .wl2-row').count(), 0, 'search does not find USD_IDX');
   assert.equal(errors.length, 0, errors.join('\n'));

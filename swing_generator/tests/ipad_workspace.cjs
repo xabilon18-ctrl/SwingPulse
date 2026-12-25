@@ -36,6 +36,7 @@ async function open(browser, {ua, touch, width, height}) {
   await page.locator('.up-skip').waitFor({timeout: 60000});
   await page.locator('.up-skip').click();
   // The chart opens from the Watchlist (no Charts tab since 2026-11-27).
+  if (await page.locator('#wl2FindBtn').isVisible()) await page.locator('#wl2FindBtn').click();
   await page.locator('#wl2Search').fill('TEST');
   await page.locator('#wl2Body .wl2-row[data-wl-row="TEST"]').click();
   await page.locator('.wl2-sheet [data-wl-act="chart"]').click();

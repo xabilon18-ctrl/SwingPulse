@@ -5261,22 +5261,13 @@ html:has(#pane-watchlist.active) { overscroll-behavior-y: contain; }
 /* Charts (2026-10-30): the same head line and row as the Watchlist. */
 .reel-head2 { display: flex; align-items: center; gap: 6px; }
 .reel-head2 .fsearch { flex: 1; }
-.wl2-sortbtn { flex: none; height: 38px; padding: 0 11px; gap: 5px; border-radius: 11px; }
 .wl2-sort-ic { flex: none; opacity: .75; }
 .wl2-bar2 { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
-.wl2-mode { flex: none; height: 32px; gap: 5px; }
-.wl2-mode-n { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: #0a0a0f;
-  font-size: .66rem; font-weight: 800; line-height: 16px; text-align: center; }
-.wl2-mode-n[hidden] { display: none; }
 :is(#pane-watchlist, #pane-charts) .wl2-bar2 .wl2-lists { position: relative; flex: 1; min-width: 0; margin: 0; padding: 6px 4px 8px; }
 .wl2-sep { flex: none; align-self: center; width: auto; margin: 0; background: none; padding: 0 2px 0 8px; font-size: .62rem; font-weight: 700; letter-spacing: .06em;
   text-transform: uppercase; color: var(--text-muted); }
 .wl2-sep:first-child { padding-left: 2px; }
 .wl2-cscope { display: contents; }
-:is(#pane-watchlist, #pane-charts) .wl2-pill.wl2-inlist { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
-  border: 1px solid var(--border); border-radius: 9px; color: var(--text-secondary); font-size: .8rem; }
-:is(#pane-watchlist, #pane-charts) .wl2-pill.wl2-inlist[hidden] { display: none; }
-:is(#pane-watchlist, #pane-charts) .wl2-pill.wl2-inlist b { font-size: .68rem; opacity: .7; }
 #pane-watchlist .wl2-empty .wl2-empty-btn { margin-top: 12px; border: 1px solid rgba(251,191,36,.45); background: var(--accent-glow);
   color: var(--accent); font-weight: 700; }
 /* A picked sector's industries follow it in the row, smaller and outlined. */
@@ -6376,7 +6367,7 @@ button, [role="button"] { touch-action: manipulation; }
    soft card that folds under a grab handle. Folded, the handle shows what is
    on ("Forex · 57 instruments").
    ═══════════════════════════════════════════════════════════════════════════ */
-#pane-watchlist .wl2-head { gap: 8px; margin-bottom: 0; }
+#pane-watchlist .wl2-head { gap: 6px; margin-bottom: 0; }
 #pane-watchlist .wl2-head .fsearch {
   height: 44px; padding: 0 14px; border-radius: 14px;
   background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.07);
@@ -6387,83 +6378,13 @@ button, [role="button"] { touch-action: manipulation; }
   border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow);
 }
 #pane-watchlist .wl2-head .fsearch-ic { width: 17px; height: 17px; }
-#pane-watchlist .wl2-sortbtn {
-  height: 44px; padding: 0 14px; border-radius: 14px;
-  background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.07);
-  color: var(--text-primary); font-size: .86rem; box-shadow: 0 1px 2px rgba(0,0,0,.04);
-}
-#pane-watchlist .wl2-sortbtn.on { background: var(--accent-glow); border-color: rgba(251,191,36,.4); color: var(--accent); }
 #pane-watchlist .wl2-head .fdrop-reset {
   width: 36px; height: 36px; background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.07);
 }
 
-.wl2-fold {
-  display: grid; grid-template-rows: 1fr; opacity: 1;
-  transition: grid-template-rows .3s cubic-bezier(.3,.7,.2,1), opacity .22s ease;
-}
-.wl2-fold[data-open="0"] { grid-template-rows: 0fr; opacity: 0; }
-.wl2-fold-in { min-height: 0; overflow: hidden; }
-.wl2-fold-card {
-  margin-top: 10px; padding: 10px 12px 9px; border-radius: 18px;
-  background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.06);
-  box-shadow: 0 1px 2px rgba(0,0,0,.03);
-}
-.wl2-fold-card .wl2-active { margin: 0 0 4px; }
-.wl2-fold-card .wl2-bar2 { margin: 0; gap: 6px; }
-.wl2-fold-card .wl2-mode {
-  height: 34px; padding: 0 10px 0 12px; border-radius: 11px;
-  background: var(--bg-elevated); color: var(--text-primary); font-size: .82rem;
-}
-#pane-watchlist .wl2-fold-card .wl2-asof {
-  margin: 4px 0 0; padding-top: 8px;
-  border-top: 1px solid rgba(var(--wash-rgb),.06);
-  font-size: .7rem; color: var(--text-muted);
-}
-
-.wl2-grab {
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  width: 100%; margin: 0 0 6px; padding: 8px 0 6px;
-  background: none; border: 0; font: inherit; color: var(--text-muted);
-  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.wl2-grab:active { cursor: grabbing; }
-.wl2-grab:focus-visible { outline: none; }
-.wl2-grab:focus-visible .wl2-grab-bar { background: var(--accent); }
-.wl2-grab-bar {
-  width: 38px; height: 5px; border-radius: 3px;
-  background: rgba(var(--wash-rgb),.16);
-  transform: translateY(var(--pull, 0px));
-  transition: transform .2s, width .2s, background .2s;
-}
-.wl2-grab:hover .wl2-grab-bar { width: 48px; background: rgba(var(--wash-rgb),.26); }
-.wl2-grab-sum { display: none; }
-.wl2-grab.folded .wl2-grab-sum {
-  display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
-  padding: 6px 12px 6px 14px; border-radius: 999px;
-  background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.07);
-  box-shadow: 0 1px 2px rgba(0,0,0,.04);
-  font-size: .76rem; font-weight: 600; white-space: nowrap; overflow: hidden;
-  transform: translateY(var(--pull, 0px)); transition: transform .2s;
-}
-.wl2-grab.folded .wl2-grab-sum:empty::before { content: 'Filters'; }
-.wl2-grab-sum b { color: var(--text-primary); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.wl2-grab-sum i { font-style: normal; opacity: .45; }
-.wl2-grab.folded .wl2-grab-sum::after {
-  content: ''; flex: none; width: 6px; height: 6px; margin: -3px 0 0 2px;
-  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-  transform: rotate(45deg); opacity: .6;
-}
-[data-theme="dark"] :is(#pane-watchlist .wl2-head .fsearch, #pane-watchlist .wl2-sortbtn, #pane-watchlist .wl2-head .fdrop-reset, .wl2-fold-card, .wl2-grab.folded .wl2-grab-sum) {
-  background: #121211; border-color: rgba(255,255,255,.07);
-}
-[data-theme="dark"] .wl2-fold-card .wl2-mode { background: #1f1f1d; }
 @media (prefers-reduced-motion: reduce) {
-  .wl2-fold, .um-menu, .um-switch::after, .wl2-grab-bar { transition: none; }
+  .um-menu, .um-switch::after { transition: none; }
 }
-/* On the card the selected pill's glow is kept inside the row's padding, so the
-   sideways scroller does not cut it into a box. */
-#pane-watchlist .wl2-fold-card .wl2-pill.on { box-shadow: 0 2px 7px rgba(245,158,11,.32); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    WATCHLIST: WORKING CHART, TRADES, BACK TO TOP (user, 2026-11-30)
@@ -6477,15 +6398,6 @@ button, [role="button"] { touch-action: manipulation; }
   letter-spacing: .04em; text-transform: uppercase; color: #fff; vertical-align: 2px; }
 .wl2-trade.buy { background: var(--buy); }
 .wl2-trade.sell { background: var(--sell); }
-#pane-watchlist .wl2-trades {
-  flex: none; height: 44px; padding: 0 12px; border-radius: 14px; cursor: pointer;
-  background: var(--bg-surface); border: 1px solid rgba(var(--wash-rgb),.07);
-  color: var(--text-primary); font: inherit; font-size: .86rem; font-weight: 600; white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(0,0,0,.04);
-}
-#pane-watchlist .wl2-trades .wl2-n { margin-left: 2px; }
-#pane-watchlist .wl2-trades.on { background: var(--accent-glow); border-color: rgba(251,191,36,.4); color: var(--accent); }
-#pane-watchlist .wl2-trades[hidden] { display: none; }
 /* Back to the top: bottom right, above the tab bar, once scrolled down. */
 .wl2-top {
   position: fixed; right: 16px; z-index: 90;
@@ -6648,3 +6560,159 @@ button, [role="button"] { touch-action: manipulation; }
 .reel-copy-btn { padding: 4px 10px; font-weight: 600; }
 .reel-copy-btn:hover, .reel-copy-x:hover { background: var(--bg-hover); }
 .reel-copy-x { width: 32px; padding: 0; color: var(--text-muted); border-color: transparent; background: transparent; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LIQUID GLASS WATCHLIST (user, 2026-12-25: "Rebuild this with the latest
+   Liquid Glass designs using smart filters", "give [the list] a nice Liquid
+   Glass lift"). Two rows on top: the search and the filter button, which float;
+   then the list in view and the smart filters. Below, one raised glass panel
+   per group with hairlines inside it. The light is painted; NO backdrop-filter:
+   Safari draws it as its own layer and softens the text ("It's blurry",
+   2026-12-06).
+   ═══════════════════════════════════════════════════════════════════════════ */
+#pane-watchlist, .lg-menu {
+  --lg-body: linear-gradient(180deg, #fff, rgba(255,255,255,.78));
+  --lg-rim: inset 0 1.5px 1px #fff, inset 0 -1px 1px rgba(60,60,80,.09), 0 0 0 .5px rgba(40,40,60,.14);
+  --lg-lift: 0 1px 2px rgba(30,30,50,.05), 0 10px 26px -10px rgba(30,30,50,.2);
+  --lg-hi: rgba(255,255,255,.95);
+}
+[data-theme="dark"] :is(#pane-watchlist, .lg-menu) {
+  --lg-body: linear-gradient(180deg, #232325, #161617);
+  --lg-rim: inset 0 1px .5px rgba(255,255,255,.3), inset 0 -1px 1px rgba(255,255,255,.05), 0 0 0 .5px rgba(255,255,255,.11);
+  --lg-lift: 0 10px 26px -10px #000;
+  --lg-hi: rgba(255,255,255,.22);
+}
+#pane-watchlist { overflow-x: clip; margin-inline: -12px; padding-inline: 12px; }   /* .tab-pane's hidden would stop the search sticking and cut the shadows */
+
+/* One flat page, white like the rows; glass only on what floats
+   (user 2026-12-25, with another app's list: "I was thinking along these lines"). */
+body:has(#pane-watchlist.active) { --lg-page: var(--bg-surface); background: var(--lg-page); }
+[data-theme="dark"] body:has(#pane-watchlist.active) { --lg-page: #000; }
+
+/* The lists as tabs, then search and filters */
+#pane-watchlist .wl2-head { position: sticky; top: var(--reel-top, 57px); z-index: 30; gap: 8px; margin: -16px -16px 0; padding: 10px 16px 8px; background: var(--lg-page, var(--bg-base)); }
+#pane-watchlist .wl2-head .wl2-lists { position: relative; flex: 1; min-width: 0; margin: 0 0 0 -16px; padding: 2px 14px 2px 16px; gap: 7px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+#pane-watchlist .wl2-head .wl2-pill { flex: none; min-height: 38px; padding: 0 15px; font-size: .92rem; font-weight: 600; color: var(--text-secondary); box-shadow: inset 0 0 0 1px rgba(var(--wash-rgb),.1); }
+#pane-watchlist .wl2-head .wl2-pill.on { background: #1c1c1e; color: #fff; font-weight: 600; box-shadow: none; }
+[data-theme="dark"] #pane-watchlist .wl2-head .wl2-pill.on { background: #f4f4f5; color: #14140f; }
+#pane-watchlist .wl2-head .wl2-pill.on .wl2-n { color: inherit; opacity: .65; }
+#pane-watchlist .wl2-head .wl2-new { color: var(--accent); align-self: auto; margin: 0; }
+#pane-watchlist .lg-round { flex: none; display: grid; place-items: center; position: relative; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  color: var(--text-primary); background: var(--lg-body); box-shadow: var(--lg-rim), 0 3px 10px -3px rgba(0,0,0,.16); }
+#pane-watchlist .lg-filter.on { color: var(--accent); }
+.lg-badge { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #fbbf24; color: #14140f;
+  font-size: .68rem; font-weight: 800; line-height: 19px; text-align: center; }
+.lg-badge[hidden] { display: none; }
+#pane-watchlist .wl2-head .fsearch { display: none; flex: 1; height: 42px; padding: 0 7px 0 14px; border: 0; border-radius: 999px; background: var(--lg-body); box-shadow: var(--lg-rim), 0 3px 10px -3px rgba(0,0,0,.16); }
+#pane-watchlist .wl2-head .fsearch:focus-within { box-shadow: var(--lg-rim), 0 0 0 3px var(--accent-glow); }
+#pane-watchlist .wl2-head .fsearch-clear { width: 28px; height: 28px; line-height: 28px; font-size: 17px; background: rgba(var(--wash-rgb),.1); }
+#pane-watchlist .wl2-head.finding .fsearch { display: flex; }
+#pane-watchlist .wl2-head.finding :is(.wl2-lists, #wl2FindBtn) { display: none; }
+@media (min-width: 720px) {
+  #pane-watchlist .wl2-head .fsearch { display: flex; flex: 0 0 280px; }
+  #pane-watchlist .wl2-head #wl2FindBtn { display: none; }
+  #pane-watchlist .wl2-head.finding .wl2-lists { display: flex; }
+}
+
+/* Smart filters: quieter than the lists */
+.lg-row { display: flex; align-items: center; gap: 7px; margin: 2px -16px 0 0; }
+.lg-smart { flex: 1; min-width: 0; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 2px 14px 4px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+.lg-smart::-webkit-scrollbar { display: none; }
+.lg-chip { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .8rem; font-weight: 550; white-space: nowrap; color: var(--text-secondary); background: rgba(var(--wash-rgb),.05); -webkit-tap-highlight-color: transparent; }
+.lg-chip b { font-size: .74rem; font-weight: 650; opacity: .7; }
+.lg-chip i { font-style: normal; font-size: .7rem; opacity: .75; }
+.lg-chip.on { color: var(--accent); background: var(--accent-glow); }
+.lg-chip[hidden] { display: none; }
+.lg-chip:active, .lg-tab:active { transform: scale(.96); }
+.lg-warn { margin: 6px 0 0; font-size: .72rem; color: var(--sell); }
+.lg-warn[hidden] { display: none; }
+#pane-watchlist .wl2-active { margin: 6px 0 0; }
+
+/* The list: flat, two lines a row */
+.wl2-body:not(.wl2-editing) button.wl2-group { border: 0; padding: 14px 0 4px; min-height: 40px; }
+.wl2-body:not(.wl2-editing) .wl2-chev { opacity: .5; font-size: .75rem; }
+.wl2-panel .wl2-row { gap: 13px; padding: 10px 0; border-bottom: 1px solid rgba(var(--wash-rgb),.1); }
+.wl2-panel .wl2-badge { width: 40px; height: 40px; }
+/* A trade's colour runs down the screen's edge, clear of the badge. */
+.wl2-panel .wl2-row { position: relative; }
+.wl2-panel .wl2-row:is(.wl2-trade-buy, .wl2-trade-sell) { box-shadow: none; }
+.wl2-panel .wl2-row:is(.wl2-trade-buy, .wl2-trade-sell)::before { content: ''; position: absolute; left: -12px; top: 12px; bottom: 12px; width: 4px; border-radius: 4px; background: var(--buy); }
+.wl2-panel .wl2-row.wl2-trade-sell::before { background: var(--sell); }
+.wl2-panel .wl2-row.wl2-working { background: none; }   /* the floating bar says which chart was last open */
+.wl2-panel .wl2-names { gap: 1px; }
+.wl2-panel .wl2-sym { font-size: 1.1rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl2-panel .wl2-full { font-size: .92rem; }
+.wl2-panel .wl2-price { font-size: 1.1rem; font-weight: 500; }
+.wl2-panel .wl2-chg { font-size: .92rem; white-space: pre; }
+[data-theme="dark"] .wl2-panel .wl2-full { color: var(--text-secondary); }
+.wl2-tr { margin-left: 6px; font-style: normal; font-size: .62rem; vertical-align: 2px; }
+.wl2-tr.up { color: var(--buy); } .wl2-tr.down { color: var(--sell); }
+/* The quote's state is a dot: grey closed, amber late or missing, none when it
+   is current. The words stay for screen readers and in the sheet. */
+.wl2-panel .wl2-tag { display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; overflow: hidden; font-size: 0; vertical-align: 3px; background: currentColor; }
+.wl2-panel .wl2-tag.quote-recent { display: none; }
+.wl2-panel .wl2-tag:is(.quote-stale, .quote-delayed, .quote-unknown) { color: #f59e0b; }
+.wl2-panel .wl2-tag.quote-closed { color: #b4b4ba; }
+.wl2-sheet-ctx { margin-top: 6px; }
+.wl2-sheet-ctx :is(.sp-trend-context.compact, .sp-trend-context b, .sp-trend-context > span, .sp-cluster-badge) { font-size: 12.5px; }
+
+/* The chart last open, and the tab bar: clear glass over the list. The blur is
+   on a layer behind the text (::before), so Safari keeps the letters sharp. */
+.lg-mini, .bottom-nav { --lg-clear: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.66)); --lg-edge: inset 0 1.5px 1px #fff, inset 0 -1px 1px rgba(60,60,80,.12), 0 0 0 .5px rgba(40,40,60,.2), 0 8px 26px -6px rgba(20,20,40,.28); }
+[data-theme="dark"] :is(.lg-mini, .bottom-nav) { --lg-clear: linear-gradient(180deg, rgba(66,66,72,.74), rgba(30,30,34,.7)); --lg-edge: inset 0 1px .5px rgba(255,255,255,.38), inset 0 -1px 1px rgba(255,255,255,.08), 0 0 0 .5px rgba(255,255,255,.16), 0 8px 26px -6px #000; }
+.lg-mini::before, .bottom-nav::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--lg-clear);
+  -webkit-backdrop-filter: blur(9px) saturate(1.8); backdrop-filter: blur(9px) saturate(1.8); }
+@media (max-width: 767px) {
+  :root { --nav-gap: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)); }
+  :is([data-theme="light"], [data-theme="dark"]) nav.bottom-nav, nav.bottom-nav { left: 16px; right: 16px; bottom: var(--nav-gap); height: 62px; padding: 0 4px; border: 0; border-radius: 31px;
+    background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--lg-edge); }
+  .bottom-nav .nav-tab { margin: 4px 0; border-radius: 27px; gap: 2px; color: var(--text-primary); }
+  .bottom-nav .nav-tab.active, [data-theme="light"] .bottom-nav .nav-tab.active { color: var(--text-primary); background: rgba(var(--wash-rgb),.1); box-shadow: none; }
+  .bottom-nav .nav-tab.active svg { transform: none; filter: none; }
+  .bottom-nav .nav-tab.active .nav-tab-label { font-weight: 700; }
+  .bottom-nav .nav-tab:not(.active) :is(svg, .nav-tab-label), [data-theme="light"] .bottom-nav .nav-tab:not(.active) :is(svg, .nav-tab-label) { opacity: .75; }
+  .content { padding-bottom: calc(92px + var(--nav-gap)); }
+  #pane-watchlist.has-mini .wl2-body { padding-bottom: 62px; }
+  #pane-watchlist.has-mini .wl2-top { bottom: calc(var(--nav-gap) + 134px); }
+}
+.lg-mini { position: fixed; z-index: 90; left: 16px; right: 16px; bottom: calc(var(--nav-gap, 10px) + 70px); height: 54px; display: flex; align-items: center; padding: 0 7px 0 6px; border-radius: 27px; box-shadow: var(--lg-edge); }
+.lg-mini[hidden] { display: none; }
+@media (min-width: 768px) { .lg-mini { left: auto; right: 24px; bottom: 20px; width: 380px; } }
+.lg-mini-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 100%; padding: 0; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.lg-mini .wl2-badge { width: 40px; height: 40px; }
+.lg-mini-t { flex: none; font-size: .88rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.lg-mini-t b { font-weight: 600; }
+.lg-mini-t .wl2-chg { display: block; font-weight: 550; }
+.lg-spark { flex: 1; min-width: 0; height: 32px; margin: 0 10px 0 4px; }
+.lg-spark polyline { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.lg-spark polygon { fill: currentColor; opacity: .12; }
+.lg-spark.up { color: var(--buy); } .lg-spark.down { color: var(--sell); }
+.lg-mini-up { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(var(--wash-rgb),.1); color: var(--text-primary); cursor: pointer; }
+
+/* The menus */
+.fdrop-menu.lg-menu { width: min(370px, calc(100vw - 20px)); padding: 12px; border: 0; border-radius: 28px; transform-origin: top right;
+  background: rgb(252,252,253); box-shadow: inset 0 1.5px 1px #fff, 0 0 0 .5px rgba(40,40,60,.16), 0 22px 60px rgba(20,20,40,.28); }
+[data-theme="dark"] .fdrop-menu.lg-menu { background: rgb(34,34,37); box-shadow: inset 0 1px .5px rgba(255,255,255,.3), 0 0 0 .5px rgba(255,255,255,.14), 0 22px 60px rgba(0,0,0,.8); }
+.lg-tabs { display: flex; padding: 3px; border-radius: 999px; background: rgba(var(--wash-rgb),.07); }
+.lg-tab { position: relative; flex: 1 1 auto; min-height: 36px; padding: 0 5px; border: 0; border-radius: 999px; background: none; color: var(--text-secondary); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.lg-tab.on { background: var(--bg-surface); color: var(--text-primary); box-shadow: inset 0 1px .5px var(--lg-hi), 0 1px 5px rgba(0,0,0,.16); }
+[data-theme="dark"] .lg-tab.on { background: #55555b; }
+.lg-tab.set::after { content: ''; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.lg-opts { display: flex; flex-wrap: wrap; gap: 7px; padding: 14px 2px; }
+.lg-opts .wl2-cscope { display: contents; }
+.lg-opts .wl2-sep { flex: 0 0 100%; padding: 6px 4px 0; text-align: left; font-size: .68rem; }
+.lg-opts .wl2-pill { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; margin: 0; min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; font: inherit; font-size: .82rem; font-weight: 600; color: var(--text-primary);
+  background: rgba(var(--wash-rgb),.06); box-shadow: inset 0 1px .5px var(--lg-hi); cursor: pointer; }
+.lg-opts .wl2-pill .wl2-n { color: var(--text-muted); font-size: .74rem; }
+.lg-opts .wl2-pill.on { background: linear-gradient(180deg, #fdd366, #f9b81c); color: #14140f; box-shadow: inset 0 1px 1px rgba(255,255,255,.7); }
+.lg-opts .wl2-pill.on .wl2-n { color: inherit; opacity: .7; }
+.lg-foot { position: sticky; bottom: 0; display: flex; gap: 8px; }
+.lg-foot button { flex: 1; min-height: 44px; border: 0; border-radius: 999px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.lg-reset { background: var(--bg-hover); color: var(--text-primary); }
+.lg-reset:disabled { color: var(--text-muted); cursor: default; }
+.lg-done { background: var(--text-primary); color: var(--bg-surface); }
+.lg-asof { padding: 10px 6px 0; font-size: .7rem; color: var(--text-muted); text-align: center; }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) { .lg-mini::before, .bottom-nav::before { background: var(--bg-surface); } }

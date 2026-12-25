@@ -8,7 +8,10 @@ const assert = require('node:assert/strict');
 
 module.exports = async page => {
   const tab = t => page.locator(`.nav-tab[data-tab="${t}"]`).click();
-  const mode = async m => { await page.locator('#wl2DdMode').click(); await page.locator(`#wl2MenuMode [data-wl-mode="${m}"]`).click(); };
+  const mode = async m => { if (await page.locator('#wl2MenuFilter').isHidden()) await page.locator('#wl2DdFilter').click();
+    await page.locator(`#wl2MenuFilter [data-wl-mode="${m}"]`).click(); };
+  const done = () => page.locator('#wl2MenuFilter [data-wl-done]').click();
+  const picks = page.locator('#wl2FilterBody');
   const wlRow = page.locator('#wl2Lists');
   const full = page.locator('#chartFull');
   // Open the first row's chart from the Watchlist, the way a reader does.
@@ -32,23 +35,25 @@ module.exports = async page => {
   // The filters that were only on Charts are on the Watchlist now, counted.
   assert.match(await wlRow.locator('[data-wl-list="all"]').innerText(), /All markets\s*1/, 'All markets is counted');
   await mode('scope');
-  assert.equal(await page.locator('#wl2DdMode .wl2-mode-lbl').innerText(), 'Signals');
-  assert.ok(await wlRow.locator('[data-wl-scope="views"]').count() === 1 && await wlRow.locator('[data-wl-scope="dxafter"]').count() === 1);
-  assert.match(await wlRow.locator('[data-wl-scope="all"]').innerText(), /Everything\s*1/);
+  // Daily / 3H live in this view since 2026-12-25; Daily hides the 3H-only filters.
+  await picks.locator('[data-wl-ttf="D"]').click();
+  assert.equal(await picks.locator('[data-wl-scope="dxafter"]').count(), 0, 'Daily has no 3H-only filter');
+  await picks.locator('[data-wl-ttf="3H"]').click();
+  assert.ok(await picks.locator('[data-wl-scope="views"]').count() === 1 && await picks.locator('[data-wl-scope="dxafter"]').count() === 1);
+  assert.match(await picks.locator('[data-wl-scope="all"]').innerText(), /Everything\s*1/);
   await mode('cluster');
-  assert.equal(await page.locator('#wl2DdMode .wl2-mode-lbl').innerText(), 'MA');
-  assert.ok(await wlRow.locator('[data-cluster-mode]').count() >= 2, 'clusters stay in MA');
-  assert.ok(await wlRow.locator('[data-wl-stack]').count() >= 2 && await wlRow.locator('[data-wl-near]').count() >= 2, 'MA order and Near MA came over');
-  await page.locator('#wl2DdSort').click();
-  assert.ok(await page.locator('#wl2SortOpts [data-wl-sort="signal"]').count() === 1 && await page.locator('#wl2SortOpts [data-wl-sort="recent"]').count() === 1,
+  assert.ok(await picks.locator('[data-cluster-mode]').count() >= 2, 'clusters stay in MA');
+  assert.ok(await picks.locator('[data-wl-stack]').count() >= 2 && await picks.locator('[data-wl-near]').count() >= 2, 'MA order and Near MA came over');
+  await mode('sort');
+  assert.ok(await picks.locator('[data-wl-sort="signal"]').count() === 1 && await page.locator('#wl2FilterBody [data-wl-sort="recent"]').count() === 1,
     'the Charts sorts came over');
-  await page.locator('#wl2DdSort').click();
 
   // A chart opened from a filtered Watchlist: full screen, stepping through
   // what the Watchlist shows; closing lands back on it, filters kept.
   await mode('cls');
-  await wlRow.locator('[data-wl-cls="Equity"]').click();
-  await wlRow.locator('[data-wl-grp="tech"]').click();
+  await picks.locator('[data-wl-cls="Equity"]').click();
+  await picks.locator('[data-wl-grp="tech"]').click();
+  await done();
   assert.match(await page.locator('#wl2AsOf').innerText(), /^1 instrument/, 'the list says how many it shows');
   await openFromRow();
   assert.equal(await full.getAttribute('data-name'), 'TEST');
@@ -57,11 +62,10 @@ module.exports = async page => {
   await closeChart();
   assert.equal(await page.locator('.nav-tab.active').getAttribute('data-tab'), 'watchlist', 'closing lands on the Watchlist');
   assert.equal(await full.evaluate(e => e.classList.contains('open')), false, 'and the chart is closed');
-  assert.deepEqual(await wlRow.locator('.wl2-pill.on').allInnerTexts(), ['Stocks 1', 'Tech 1'], 'the Watchlist kept its filters');
-  await wlRow.locator('[data-wl-cls="all"]').click();
+  assert.deepEqual((await page.locator('#wl2Smart .lg-chip.on').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')), ['Stocks · Tech ✕'], 'the Watchlist kept its filters');
+  await page.locator('#wl2Smart [data-wl-unset="cls"]').click();
 
   // A list: opening a chart from it, then closing, lands on that list.
-  await mode('lists');
   await wlRow.locator('[data-wl-list="a"]').click();
   await openFromRow();
   assert.equal((await full.locator('.cf-pos').innerText()).trim(), '1/1', 'the chart steps through the list');
