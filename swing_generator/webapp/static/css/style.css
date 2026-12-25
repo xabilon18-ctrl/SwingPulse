@@ -6899,11 +6899,14 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
    worked out again on every scroll frame, inside panes that clip. Fixed to the
    screen instead, like the tab bar, with their space kept by padding. */
 @media (max-width: 719px) {
-  :root { --reel-top: calc(57px + env(safe-area-inset-top, 0px)); --bar-h: 58px; }
-  body { padding-top: var(--reel-top); }
+  /* The bar's height (56 + its line + the notch) comes from CSS, not from a
+     measurement: the iPhone can report the notch after the page opens, and a
+     measured 57px left the rows hidden under the bar (user, 2026-12-25). */
+  :root { --top-h: calc(57px + env(safe-area-inset-top, 0px)); --bar-h: 58px; }
+  body { padding-top: var(--top-h); }
   .topbar-stack { position: fixed; left: 0; right: 0; }
   :is(#pane-watchlist, #pane-scanner, #pane-dashboard) { padding-top: calc(var(--bar-h) - 16px); animation-name: paneFade; }
-  #pane-watchlist .wl2-head, .al-top { position: fixed; left: 0; right: 0; height: var(--bar-h); margin: 0; }
+  #pane-watchlist .wl2-head, .al-top { position: fixed; top: var(--top-h); left: 0; right: 0; height: var(--bar-h); margin: 0; }
 }
 /* No movement in the fade: a transform here would carry the fixed row with it */
 @keyframes paneFade { from { opacity: 0; } to { opacity: 1; } }

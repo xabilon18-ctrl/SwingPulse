@@ -74,6 +74,29 @@ let debugPage;
     return { backdrop: s.backdropFilter || s.webkitBackdropFilter || 'none', bg: s.backgroundColor }; });
   assert.equal(bar.backdrop, 'none', 'top bar has no backdrop blur: ' + JSON.stringify(bar));
   assert.match(bar.bg, /^rgb\(/, 'top bar is solid, not see-through: ' + JSON.stringify(bar));
+  // The rows pinned under the bar follow it when the iPhone reports its notch
+  // after the page has opened (2026-12-25: they were hidden under the bar).
+  {
+    const was = page.viewportSize(), cdp = await page.context().newCDPSession(page);
+    const inset = v => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: v, topMax: v } });
+    await page.setViewportSize({ width: 393, height: 852 });
+    for (const tab of ['watchlist', 'scanner', 'dashboard']) {
+      await page.evaluate(t => window.SP.navigateToTab(t), tab);
+      const row = page.locator(tab === 'watchlist' ? '#wl2Head' : `#pane-${tab} .al-top`);
+      await row.waitFor();
+      for (const v of [0, 47]) {
+        await inset(v);
+        await page.waitForTimeout(100);
+        const barEnd = await page.locator('.topbar-stack').evaluate(e => e.getBoundingClientRect().bottom);
+        assert.ok(barEnd >= 57 + v - 1, `the bar clears the notch (${v}): ${barEnd}`);
+        const rowTop = await row.evaluate(e => e.getBoundingClientRect().top);
+        assert.ok(Math.abs(rowTop - barEnd) <= 1, `${tab}: the row starts where the bar ends (notch ${v}): ${rowTop} / ${barEnd}`);
+      }
+    }
+    await inset(0);
+    await cdp.detach();
+    await page.setViewportSize(was);
+  }
   await page.evaluate(() => window.SP.navigateToTab('charts'));
   assert.equal(await page.locator('[data-tf="30m"]').count(), 0, 'Removed timeframe has no global or chart control');
   // A saved 30m opens on the signal timeframe: 3H since 2026-12-16 (2H from

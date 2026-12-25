@@ -15242,7 +15242,7 @@
     if (h > 0) document.documentElement.style.setProperty('--reel-top', h + 'px');
   }
   const topbarStack = document.querySelector('.topbar-stack');
-  if (topbarStack && typeof ResizeObserver !== 'undefined') new ResizeObserver(reelSyncTop).observe(topbarStack);
+  if (topbarStack && typeof ResizeObserver !== 'undefined') new ResizeObserver(reelSyncTop).observe(topbarStack, { box: 'border-box' });   // the notch is padding
 
   function buildReel() {
     reelSyncTop();
