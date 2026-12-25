@@ -66,6 +66,9 @@ module.exports = async browser => {
   // Market, scrolled down: the tab and the scroll come back.
   await page.locator('.nav-tab[data-tab="dashboard"]').click();
   await page.locator('#marketToday *').first().waitFor();
+  // One section at a time on a phone (2026-12-25), the chosen one remembered.
+  await page.locator('[data-mk-sec="range"]').click();
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#pane-dashboard .card')].filter(c => c.offsetHeight).map(c => c.id)), ['mkRanges'], 'only the chosen Market section shows');
   const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
   const y = Math.min(400, Math.floor(room / 2));
   await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
@@ -73,6 +76,7 @@ module.exports = async browser => {
   await skip();
   await settled();
   assert.equal(await activeTab(), 'dashboard', 'reopens on the Market tab');
+  assert.equal(await page.locator('#mkTabs .on').innerText(), '10-day range', 'on the section last read');
   if (y > 0) {
     const now = await page.evaluate(() => window.scrollY);
     assert.ok(Math.abs(now - y) <= 2, `back at the same scroll (${now} vs ${y})`);

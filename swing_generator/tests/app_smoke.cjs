@@ -389,11 +389,10 @@ let debugPage;
   await page.locator('.al-chips [data-al-tf="D"]').waitFor();
   assert.equal(await page.locator('[data-al-tf="4H"]').count(), 0, 'no 4H in Alerts');
   assert.equal(await page.locator('.al-chips [data-al-tf="2H"]').count(), 0, 'no 2H in Alerts: hidden since 2026-12-16');
-  assert.ok((await page.locator('#alertsPane').innerText()).includes('3H setups and entry detail'));
   assert.ok(!/\b4H\b/.test(await page.locator('#alertsPane').innerText()), 'Alerts never names 4H');
   assert.equal(await page.locator('[data-al-tf="30m"]').count(), 0);
-  // One line (2026-12-18): the Filter dropdown, and beside it a smaller
-  // 3H | Daily switch. Every filter lives in the dropdown's sections.
+  // One line, as on the Watchlist (2026-12-25): 3H | Daily as tabs, the round
+  // Filter button at the right. Every filter lives in the dropdown's sections.
   assert.equal(await page.locator('#alertsPane .al-chips').count(), 1, 'one filter line in Alerts');
   // Wait until both have a box: the Alerts pane can still be redrawing when
   // the chips above appear, and a node caught mid-redraw has none (the live
@@ -406,7 +405,8 @@ let debugPage;
   }
   assert.ok(fBox && swBox, 'the Filter and the 3H | Daily switch are on screen');
   assert.ok(Math.abs((fBox.y + fBox.height / 2) - (swBox.y + swBox.height / 2)) < 4, 'Filter and switch on one line');
-  assert.ok(swBox.width < fBox.width && swBox.height < fBox.height, 'the switch is smaller than the Filter');
+  assert.ok(swBox.x + swBox.width < fBox.x, 'the Filter is at the right');
+  assert.equal(await page.evaluate(() => document.getElementById('wl2Head').nextElementSibling.classList.contains('wl-pull')), true, 'the pull strip opens under the lists, search and filters, which stay put');
   await page.locator('#alFilterBtn').click();
   await page.locator('#alMenuFilter:not([hidden])').waitFor();
   const alHeads = (await page.locator('#alMenuFilter .fdrop-hd').allInnerTexts()).map(x => x.toUpperCase());
@@ -427,14 +427,14 @@ let debugPage;
   }
   await page.locator('#alertsPane .sc-head').waitFor();
   assert.ok((await page.locator('#alertsPane .sc-head').innerText()).includes('B1 clusters'));
-  assert.ok((await page.locator('#alFilterBtn').innerText()).includes('Filter · 1'));
+  assert.equal(await page.locator('#alFilterN').innerText(), '1');
   await page.locator('#alMenuFilter [data-al-sigc=""]').click();
   assert.equal(await page.locator('#alertsPane .sc-head').count(), 0, 'Off shows the alerts again');
   await page.locator('#alMenuFilter [data-al-main="UPTREND"]').click();
-  assert.ok((await page.locator('#alFilterBtn').innerText()).includes('Filter · 1'), 'Filter shows how many are set');
+  assert.equal(await page.locator('#alFilterN').innerText(), '1', 'Filter shows how many are set');
   assert.ok(await page.locator('#alMenuFilter').isVisible(), 'the menu stays open after a pick');
   await page.locator('#alMenuFilter [data-al-reset]').click();
-  assert.ok(!(await page.locator('#alFilterBtn').innerText()).includes('·'), 'reset clears the count');
+  assert.ok(await page.locator('#alFilterN').isHidden(), 'reset clears the count');
   await page.keyboard.press('Escape');
   // The charts follow the filter: an alert opens with the Alerts list behind it.
   const alNames = [...new Set(await page.locator('#alertsPane .al-row[data-al-open]').evaluateAll(xs => xs.map(x => x.dataset.alOpen)))];
@@ -689,6 +689,7 @@ let debugPage;
     await page.locator('#wl2Body .wl2-row').first().click();
     assert.ok((await page.locator('#wl2Mini').textContent()).includes(picked), 'the floating bar takes the row just tapped');
     assert.doesNotMatch(await page.locator('.wl2-sheet').innerText(), /tradingview/i, 'no TradingView in the instrument sheet');
+    assert.equal(await page.locator('.wl2-sheet [data-wl-act="close"]').count(), 1, 'the menu has its close button');
     await page.locator('.wl2-sheet [data-wl-act="details"]').click();
     await page.waitForTimeout(300);
     assert.doesNotMatch(await page.content(), /tradingview/i, 'no TradingView anywhere on the page');

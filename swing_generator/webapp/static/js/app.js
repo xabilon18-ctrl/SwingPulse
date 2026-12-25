@@ -1745,6 +1745,9 @@
     }, { capture: true, passive: true });
   })();
 
+  // The main trend as an arrow after the name; the words and the MA cluster are in the sheet.
+  const wlTrendMark = d => { const m = d && SPTrendContext.context(d, channelTrend).main;
+    return m === 'UPTREND' ? '<i class="wl2-tr up" title="Main trend up">▲</i>' : m === 'DOWNTREND' ? '<i class="wl2-tr down" title="Main trend down">▼</i>' : ''; };
   function wlBadge(name, cls) {
     const digits = (String(name).match(/\d+/) || [''])[0];
     const txt = digits && digits.length <= 3 ? digits : String(name).replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
@@ -1777,12 +1780,20 @@
   let wlLiveAt = 0, wlLiveUnavailable = false;
   // The Charts tab polls the same feed for the charts in view, so the price
   // beside each chart's name stays current (2026-11-23, chartPaintLive).
+  // ARE LIVE PRICES COMING IN: one small dot after the time in the date box,
+  // green while they are, amber when a check fails (user, 2026-12-25: "a small
+  // detail in what we already have now"; a second line there was refused).
+  // The dot before the date is the hourly data's. A tap on the box has the time.
+  function livePriceDot(ok) {
+    wlLiveUnavailable = !ok;
+    document.getElementById('dateBadge').dataset.live = ok ? 'ok' : 'late';
+  }
   const livePrices = modules.livePrices.create({
     url: WL_LIVE_URL, getQuotes: () => quotesData,
-    getVisibleNames: () => currentTab === 'charts' ? chartVisibleNames() : wlVisibleNames(),
-    isActive: () => (currentTab === 'watchlist' || currentTab === 'charts') && !document.hidden,
-    onUpdate: (names, at) => { wlLiveAt = at; wlLiveUnavailable = false; livePaint(names); quotesWake(false); },
-    onUnavailable: names => { wlLiveUnavailable = true; livePaint(names); quotesWake(false); },
+    getVisibleNames: () => currentTab === 'charts' ? chartVisibleNames() : currentTab === 'scanner' ? alVisibleNames() : wlVisibleNames(),
+    isActive: () => ['watchlist', 'charts', 'scanner'].includes(currentTab) && !document.hidden,
+    onUpdate: (names, at) => { wlLiveAt = at; livePriceDot(true); livePaint(names); quotesWake(false); },
+    onUnavailable: names => { livePriceDot(false); livePaint(names); quotesWake(false); },
   });
   // NO OLD PRICE ON OPENING (user, 2026-12-03: "When app opens it shows old
   // price before it updates"). Opening the app showed the run's price (up to
@@ -1801,7 +1812,7 @@
     document.body.classList.toggle('quotes-waking', on);
     if (on) quotesWakeT = setTimeout(() => quotesWake(false), QUOTES_WAKE_MAX_MS);
   }
-  function livePaint(names) { if (currentTab === 'charts') chartPaintLive(names); else wlPaintLive(names); }
+  function livePaint(names) { if (currentTab === 'charts') chartPaintLive(names); else if (currentTab === 'scanner') alPaintLive(names); else wlPaintLive(names); }
   const wlLive = livePrices.quotes;
   function wlVisibleNames() {
     const h = window.innerHeight || 800;
@@ -1848,11 +1859,7 @@
       if (!x) return;
       row.title = freshness.quote(x.t, quoteInfo(n)).detail;
       const pe = row.querySelector('.wl2-price'), ce = row.querySelector('.wl2-chg'), te = row.querySelector('.wl2-tagslot');
-      const txt = wlFmtPrice(x.p);
-      if (pe && pe.textContent !== txt) {
-        pe.textContent = txt;
-        pe.classList.remove('flash'); void pe.offsetWidth; pe.classList.add('flash');
-      }
+      if (pe) pe.textContent = wlFmtPrice(x.p);
       if (ce) {
         ce.textContent = wlChgText(x);
         ce.className = 'wl2-chg' + (x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '');
@@ -1910,7 +1917,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { quotesHiddenAt = Date.now(); wlLiveStop(); return; }
     if (quotesHiddenAt && Date.now() - quotesHiddenAt >= QUOTES_WAKE_HIDDEN_MS && quotesData) quotesWake(true);
-    if (currentTab === 'watchlist' || currentTab === 'charts') wlLiveStart();
+    if (['watchlist', 'charts', 'scanner'].includes(currentTab)) wlLiveStart();
   });
 
   // PULL DOWN TO UPDATE (user, 2026-09-27: "by pulling down the screen instead
@@ -1933,7 +1940,8 @@
     const strip = document.createElement('div');
     strip.className = 'wl-pull';
     strip.innerHTML = '<span class="wl-pull-ico">↓</span><span class="wl-pull-txt"></span>';
-    pane.prepend(strip);
+    // Under the lists, search and filters: they stay put while it opens (user, 2026-12-25).
+    document.getElementById('wl2Head').after(strip);
     const ico = strip.firstChild, txt = strip.lastChild;
     let y0 = null, x0 = 0, dist = 0, busy = false;
     const show = (h, label, cls) => {
@@ -2310,9 +2318,10 @@
       }).catch(err => reportFailure('mini chart', err));
     }
     const dir = !x || !x.ch ? '' : x.ch > 0 ? 'up' : 'down';
-    box.innerHTML = `<button type="button" class="lg-mini-main" data-wl-mini="chart" aria-label="Open the ${escText(wlWorking)} chart">${wlBadge(wlWorking, d.asset_class)}
+    const html = `<button type="button" class="lg-mini-main" data-wl-mini="chart" aria-label="Open the ${escText(wlWorking)} chart">${wlBadge(wlWorking, d.asset_class)}
       <span class="lg-mini-t"><b>${escText(wlWorking)}</b> · ${x ? wlFmtPrice(x.p) : '—'}<span class="wl2-chg ${dir}">${x && x.ch != null ? wlFmtPct(x.pct) + ' today' : 'Last selected'}</span></span>${wlSpark(wlMiniCloses, dir)}</button>
       <button type="button" class="lg-mini-up" data-wl-mini="sheet" aria-label="${escText(wlWorking)} details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>`;
+    if (box._html !== html) { box._html = html; box.innerHTML = html; }
   }
   function wlSpark(c, dir) {
     if (!c || c.length < 2) return '<span class="lg-spark"></span>';
@@ -2365,8 +2374,10 @@
       editBtn.setAttribute('aria-label', wlEdit ? 'Done editing' : `Edit ${curList ? curList.name : 'list'}`);
     }
     // The list in view is brought on screen when it is not; no page scroll.
-    const tab = rowEl.querySelector('[data-wl-step].on');
-    if (tab && (tab.offsetLeft < rowEl.scrollLeft || tab.offsetLeft + tab.offsetWidth > rowEl.scrollLeft + rowEl.clientWidth - 26))
+    // Only when the list changed: a redraw must not pull the tabs back under the finger.
+    const tab = rowEl.querySelector('[data-wl-step].on'), tabKey = tab ? tab.textContent.replace(/[\d,\s]+$/, '') : '';
+    const newTab = rowEl.dataset.on !== tabKey; rowEl.dataset.on = tabKey;
+    if (tab && newTab && (tab.offsetLeft < rowEl.scrollLeft || tab.offsetLeft + tab.offsetWidth > rowEl.scrollLeft + rowEl.clientWidth - 26))
       rowEl.scrollLeft = Math.max(0, tab.offsetLeft - 16);
     const vals = wlModeValues();
     const nSet = WL_MODES.filter(([k]) => k !== 'sort' && vals[k]).length + wlSortValue().length;
@@ -2476,9 +2487,6 @@
     });
     rows = sections.flatMap(sec => sec.rows);   // the screen's order, for the Charts reel
 
-    // The main trend as an arrow after the name; the words and the MA cluster are in the sheet.
-    const wlTrendMark = d => { const m = SPTrendContext.context(d, channelTrend).main;
-      return m === 'UPTREND' ? '<i class="wl2-tr up" title="Main trend up">▲</i>' : m === 'DOWNTREND' ? '<i class="wl2-tr down" title="Main trend down">▼</i>' : ''; };
     const rowHtml = d => {
       const n = d.instrument_name, x = wlQuote(n);
       const dir = !x || x.ch == null ? '' : x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '';
@@ -2570,19 +2578,27 @@
     el.className = 'wl2-sheet-wrap';
     const html = () => {
       const inLists = lists.filter(l => l.items.includes(name));
-      const sum = inLists.length ? 'In ' + inLists.map(l => l.name).join(', ') : 'Not in a list';
+      const sum = inLists.length ? inLists.map(l => l.name).join(', ') : 'Not in a list';
+      // This price's own time, in words; the rows only have the dot.
+      const quoteAge = q => { const f = freshness.quote(q.t, quoteInfo(name));
+        return `<span class="wl2-tag quote-${f.state}">${escText((f.state === 'closed' ? f.label + ' · ' : '') + f.detail.split(' · ').slice(0, 2).join(' · '))}</span>`; };
+      const ico = d => `<svg class="wl2-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
       return `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
-      <div class="wl2-sheet-hd"><b>${escText(name)}</b> <span>${escText(namesData[name] || '')}</span>
-        ${x ? `<div class="wl2-sheet-px">${wlFmtPrice(x.p)} <span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlFmtPct(x.pct)}</span> <span class="wl2-sheet-tag">${wlAgeTag(x, name)}</span></div>` : ''}${row ? `<div class="wl2-sheet-ctx">${trendContextHtml(row, 'D', true)}${clusterBadgeHtml(row)}</div>` : ''}</div>
-      <button class="wl2-act" data-wl-act="chart">Open chart in app</button>
-      <button class="wl2-act" data-wl-act="details">Details &amp; signal</button>
-      ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">Delete Buy / Sell trade${total === 1 ? '' : 's'}<small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
-      <button class="wl2-act wl2-act-lists${listsOpen ? ' open' : ''}" data-wl-act="lists" aria-expanded="${listsOpen}">Watchlists<small>${escText(sum)}</small><i aria-hidden="true">▾</i></button>
+      <div class="wl2-sheet-hd wl2-sheet-id">${wlBadge(name, row && row.asset_class)}
+        <div class="wl2-sheet-nm"><span><b>${escText(name)}</b>${wlTrendMark(row)}</span><span class="wl2-sheet-full">${escText(namesData[name] || '')}</span></div>
+        <button type="button" class="lg-round wl2-x" data-wl-act="close" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      ${x ? `<div class="wl2-sheet-px"><b>${wlFmtPrice(x.p)}</b><span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlChgText(x)}</span>${quoteAge(x)}</div>` : ''}
+      ${row ? `<div class="wl2-sheet-ctx">${trendContextHtml(row, 'D', true)}${clusterBadgeHtml(row)}</div>` : ''}
+      <button class="wl2-act wl2-go" data-wl-act="chart">Open chart</button>
+      <div class="wl2-acts">
+      <button class="wl2-act" data-wl-act="details">${ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/>')}<span>Details &amp; signal</span><i aria-hidden="true">›</i></button>
+      <button class="wl2-act wl2-act-lists${listsOpen ? ' open' : ''}" data-wl-act="lists" aria-expanded="${listsOpen}">${ico('<path d="M9 6h11M9 12h11M9 18h11M4 6v.01M4 12v.01M4 18v.01"/>')}<span>Watchlists</span><small>${escText(sum)}</small><i aria-hidden="true">›</i></button>
       ${listsOpen ? `<div class="wl2-sub">${lists.map(l => {
         const on = l.items.includes(name);
         return `<button class="wl2-sub-opt${on ? ' on' : ''}" data-wl-act="${on ? 'rm' : 'add'}" data-id="${escText(l.id)}" aria-pressed="${on}"><span class="wl2-sub-ck" aria-hidden="true">${on ? '✓' : '+'}</span>${escText(l.name)}</button>`;
       }).join('')}<button class="wl2-sub-opt wl2-sub-new" data-wl-act="addnew"><span class="wl2-sub-ck" aria-hidden="true">+</span>New list…</button></div>` : ''}
-      <button class="wl2-act wl2-cancel" data-wl-act="close">Close</button>
+      ${marks.length ? `<button class="wl2-act wl2-act-del" data-wl-act="rmtrade">${ico('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')}<span>Delete Buy / Sell trade${total === 1 ? '' : 's'}</span><small>${escText(marks.map(m => m.n > 1 ? `${m.label} ×${m.n}` : m.label).join(' · '))}</small></button>` : ''}
+      </div>
     </div>`;
     };
     el.innerHTML = html();
@@ -3053,12 +3069,8 @@
     if (!rows.length) { card.style.display = 'none'; return; }
     card.style.display = '';
     card.querySelector('h3').textContent = mine.length ? 'Your watchlist movers' : 'Biggest movers';
-    box.innerHTML = `<div class="dm-grid">${rows.map(({ n, x, d }) => `
-      <button class="dm-tile ${x.pct >= 0 ? 'up' : 'dn'}" data-wl-row="${escText(n)}">
-        <span class="dm-top">${wlBadge(n, d.asset_class)}<span class="dm-name">${escText(n)}</span></span>
-        <span class="dm-px">${wlFmtPrice(x.p)}</span>
-        <span class="dm-pct">${wlFmtPct(x.pct)}</span>
-      </button>`).join('')}</div>`;
+    box.innerHTML = rows.map(({ n, x }) => alRowHtml({ name: n, attrs: `data-wl-row="${escText(n)}"`, text: escText(namesData[n] || ''),
+      right: `<span class="${x.pct > 0 ? 'al-good' : x.pct < 0 ? 'al-bad' : ''}">${wlChgText(x)}</span>` })).join('');
   }
 
   function dashFold() {
@@ -3176,15 +3188,6 @@
   }
 
   // Plain-English line for one alert.
-  function alText(kind, p, dir, tf) {
-    if (kind === 'B1') return `<b class="al-up">B1 · ${tf === 'D' ? 'Main trend turns up' : tf + ' direction turns up'}</b>`;
-    if (kind === 'S1') return `<b class="al-dn">S1 · ${tf === 'D' ? 'Main trend turns down' : tf + ' direction turns down'}</b>`;
-    if (/^[BS][234]$/.test(kind)) return `<b class="${kind[0] === 'B' ? 'al-up' : 'al-dn'}">${kind} pullback</b> · ${AL_TF_LBL[tf]}`;
-    if (kind === 'X')  return dir > 0 ? `<b class="al-up">Crossed up through D${p}</b> · held 1h`
-                                      : `<b class="al-dn">Crossed down through D${p}</b> · held 1h`;
-    return `<b class="al-touch">Touched D${p}</b> from ${dir > 0 ? 'above' : 'below'}`;
-  }
-
   // Move since the alert, in its direction, from the latest price we have.
   function alSince(name, px, dir) {
     const q = wlQuote(name);
@@ -3317,7 +3320,7 @@
     list.slice(0, lim).forEach(([bar, , why, members]) => {
       h += `<div class="al-day sc-day">${scWhen(bar)} · ${code} × ${members.length}</div><div class="sc-why">${escText(why)}</div>`;
       h += members.map(([name, days, open]) => `<button class="al-row sc-row" data-al-open="${escText(name)}" data-al-tf="${tf}" data-al-at="${escText(bar)}">
-          <b class="al-name">${escText(name)}</b><span class="sc-days${open ? ' open' : ''}">${open ? `open · ${days} d so far` : `${opp} after ${days} d`}</span></button>`).join('');
+          ${wlBadge(name, allData.find(d => d.instrument_name === name)?.asset_class)}<b class="al-name">${escText(name)}</b><span class="sc-days${open ? ' open' : ''}">${open ? `open · ${days} d so far` : `${opp} after ${days} d`}</span></button>`).join('');
     });
     if (list.length > lim) h += `<button class="al-more" data-al-more="1">Show more (${list.length - lim} clusters left)</button>`;
     return h;
@@ -3385,10 +3388,11 @@
   }
   function sectorDropValue(sector, industry) { return industry ? [industry] : sector ? [sector] : []; }
 
+  const clusterStatus = zone => ({crossed:`${SIGNAL_TF} crossed `+zone.side,rejected:`${SIGNAL_TF} rejected `+(zone.side==='up'?'upward':'downward'),touched:`${SIGNAL_TF} touched`,near:'Price nearby',away:'Away from price'}[zone.state]);
   function clusterBadgeHtml(row, detailed=false) {
     const found=SPTrendContext.clusters(row,channelTrend,clusterWidth), zone=found.zones[0];
     if (!zone) return '';
-    const status={crossed:`${SIGNAL_TF} crossed `+zone.side,rejected:`${SIGNAL_TF} rejected `+(zone.side==='up'?'upward':'downward'),touched:`${SIGNAL_TF} touched`,near:'Price nearby',away:'Away from price'}[zone.state];
+    const status=clusterStatus(zone);
     return `<span class="sp-cluster-badge" title="Confirmed higher-timeframe averages · ${escText(found.asOf)}">MA cluster · ${zone.members.map(m=>m.id).join(' + ')}${detailed?`<span>${wlFmtPrice(zone.lo)}–${wlFmtPrice(zone.hi)} · ${status}</span>`:''}</span>`;
   }
   function clusterMarketHtml() {
@@ -3398,19 +3402,62 @@
     const rows=allData.filter(row=>clusterMatches(row,mkUi.cluster));
     return `<section class="card sp-cluster-market"><div class="card-header"><h3>Moving-average clusters</h3></div><div class="sp-cluster-counts">${counts}</div>
       ${clusterFilterHtml('market',mkUi.cluster)}<p class="mk-note">Available for ${covered} of ${allData.length} instruments. Daily main trend stays separate.</p>
-      ${rows.slice(0,8).map(row=>`<button class="sp-cluster-row" data-cluster-instrument="${escText(row.instrument_name)}"><b>${escText(row.instrument_name)}</b>${trendContextHtml(row,SIGNAL_TF,true)}${clusterBadgeHtml(row,true)}</button>`).join('')}
+      ${rows.slice(0,8).map(row=>{
+        const zone=SPTrendContext.clusters(row,channelTrend,clusterWidth).zones[0], name=row.instrument_name;
+        return alRowHtml({ name, attrs: `data-cluster-instrument="${escText(name)}"`,
+          text: `${zone.members.map(m=>m.id).join(' + ')} · ${clusterStatus(zone).replace(' from price', '').replace('Price nearby', 'Nearby')}`, right: `${wlFmtPrice(zone.lo)}–${wlFmtPrice(zone.hi)}` });
+      }).join('')}
     </section>`;
   }
+  // ONE ALERT, ONE ROW, as on the Watchlist (user, 2026-12-25: "give the alert
+  // tab the same look and feel"): badge, name with its main trend, what
+  // happened; the price now and the move since on the right. A tap opens the
+  // chart at the alert. `since` is {px, dir} or null; `right` replaces it.
+  function alRowHtml({ name, tf, at, text, since, right, cls = '', attrs = '' }) {
+    const d = allData.find(row => row.instrument_name === name), x = wlQuote(name);
+    return `<button class="al-row${cls}" ${attrs || `data-al-open="${escText(name)}" data-al-tf="${tf}" data-al-at="${escText(at || '')}"`}>
+      ${wlBadge(name, d && d.asset_class)}
+      <span class="al-names"><span class="al-sym"><b class="al-name">${escText(name)}</b>${wlTrendMark(d)}</span><span class="al-what">${text}</span></span>
+      <span class="al-end"><span class="al-now">${x ? wlFmtPrice(x.p) : '—'}</span>${right != null ? `<span class="al-since">${right}</span>`
+        : since ? `<span class="al-since" data-px="${since.px}" data-dir="${since.dir}">${alSinceHtml(name, since.px, since.dir)}</span>` : ''}</span>
+    </button>`;
+  }
+  function alSinceHtml(name, px, dir) {
+    const v = alSince(name, px, dir);
+    if (v == null) return '';
+    const flat = Math.abs(v) < 0.005;
+    return `<span class="${flat ? '' : v > 0 ? 'al-good' : 'al-bad'}">${flat ? '0.00%' : wlFmtPct(v)}</span> since`;
+  }
+  // The clock time of an alert; its day is the heading above it. Daily alerts have none.
+  const alClock = t => /\d:\d\d/.test(String(t)) ? ' · ' + escText(alWhen(t).replace(/^[A-Za-z]{3},? /, '')) : '';
+  const alLevels = row => `<details class="al-lv"><summary>Levels</summary>${setupContextHtml(row)}</details>`;
+  function alVisibleNames() {
+    const h = window.innerHeight || 800;
+    return [...new Set([...document.querySelectorAll('#alertsPane .al-row[data-al-open]')].filter(r => {
+      const b = r.getBoundingClientRect();
+      return b.bottom > -h && b.top < 2 * h;
+    }).map(r => r.dataset.alOpen))].slice(0, 90);
+  }
+  function alPaintLive(names) {
+    names.forEach(n => document.querySelectorAll(`#alertsPane .al-row[data-al-open="${CSS.escape(n)}"]`).forEach(row => {
+      const x = wlQuote(n), now = row.querySelector('.al-now'), since = row.querySelector('.al-since[data-px]');
+      if (!x || !now) return;
+      now.textContent = wlFmtPrice(x.p);
+      if (since) since.innerHTML = alSinceHtml(n, +since.dataset.px, +since.dataset.dir);
+    }));
+  }
+
   function minorSwingCards(lists, scope) {
     if (alUi.tf==='D' || !['all','ma'].includes(alUi.kind)) return '';
-    return allData.filter(row=>SPTrendContext.snapshot(row,SIGNAL_TF,channelTrend)?.setup?.minorOpportunity &&
+    const rows = allData.filter(row=>SPTrendContext.snapshot(row,SIGNAL_TF,channelTrend)?.setup?.minorOpportunity &&
       (scope!=='mine'||row.instrument_name in lists) && clusterMatches(row,alUi.cluster) &&
       SPTrendContext.matches(row,channelTrend,{main:alUi.main,relationship:alUi.relation})).slice(0,30).map(row=>{
       const event=SPTrendContext.snapshot(row,SIGNAL_TF,channelTrend).setup.minorOpportunity;
-      return `<article class="sp-setup-card"><b>${escText(row.instrument_name)} · Minor ${event.direction==='UPTREND'?'buy':'sell'} setup</b>${setupContextHtml(row)}
-        <p>${SIGNAL_TF} crossed Daily 50 ${event.direction==='UPTREND'?'upward':'downward'} · ${alWhen(event.at)}. Check the space to the next average.</p>
-        <button class="al-row" data-al-open="${escText(row.instrument_name)}" data-al-tf="${SIGNAL_TF}" data-al-at="${escText(event.at)}">${SIGNAL_TF} entry detail ›</button></article>`;
+      const up = event.direction === 'UPTREND';
+      return alRowHtml({ name: row.instrument_name, tf: SIGNAL_TF, at: event.at,
+        text: `<b class="${up ? 'al-up' : 'al-dn'}">Minor ${up ? 'buy' : 'sell'} setup</b> · D50 · ${alWhen(event.at)}` }) + alLevels(row);
     }).join('');
+    return rows && `<div class="al-day">Minor ${SIGNAL_TF} setups</div>` + rows;
   }
   document.addEventListener('click', e=>{
     const mode=e.target.closest('[data-cluster-mode]'), width=e.target.closest('[data-cluster-width]');
@@ -3504,10 +3551,9 @@
       const last=setup.interactions[setup.interactions.length-1];
       const members=setup.interactions.filter(e=>e.at===last.at && e.kind===last.kind && e.direction===last.direction);
       const name=row.instrument_name;
-      cards.push({at:last.at,html:`<article class="sp-setup-card"><b>${escText(name)}</b>${trendContextHtml(row,SIGNAL_TF,true,'Main now')}
-        <p>${SIGNAL_TF} ${last.kind==='cross'?'closed across':'rejected'} ${members.map(e=>escText(e.reference)).join(' + ')} ${last.direction==='UPTREND'?'upward':'downward'}</p>
-        <small>${alWhen(last.at)} · Completed ${SIGNAL_TF} candle</small>${clusterBadgeHtml(row,true)}
-        <div class="sp-setup-actions"><button class="al-row" data-al-open="${escText(name)}" data-al-tf="${SIGNAL_TF}" data-al-at="${escText(last.at)}">${SIGNAL_TF} chart ›</button></div></article>`});
+      const up = last.direction === 'UPTREND';
+      cards.push({ at: last.at, html: alRowHtml({ name, tf: SIGNAL_TF, at: last.at,
+        text: `<b class="${up ? 'al-up' : 'al-dn'}">${last.kind === 'cross' ? 'Crossed' : 'Rejected'} ${members.map(e => escText(e.reference)).join(' + ')} ${up ? 'up' : 'down'}</b> · ${alWhen(last.at)}` }) + alLevels(row) });
     }
     cards.sort((a,b)=>b.at.localeCompare(a.at));
     return cards.length ? `<div class="al-day">${SIGNAL_TF} at Daily, Weekly and Monthly levels</div>`+cards.slice(0,24).map(c=>c.html).join('') : '';
@@ -3522,10 +3568,8 @@
     if (!rows.length) return '';
     return `<div class="al-day">${SIGNAL_TF} entry context · current ${SIGNAL_TF} direction</div>` + rows.slice(0, 40).map(row => {
       const name = row.instrument_name, entry = entries[name][0];
-      return `<article class="sp-setup-card"><b>${escText(name)}</b>${setupContextHtml(row)}
-        <p>${SIGNAL_TF} ${entry.kind === 'cross' ? 'closed across' : entry.kind === 'rejection' ? 'rejected' : 'touched'} ${escText(entry.reference || 'D' + entry.period)} · ${wlFmtPrice(entry.level)}</p>
-        <small>${alWhen(entry.at)} · matches the current ${SIGNAL_TF} direction</small>
-        <div class="sp-setup-actions"><button class="al-row" data-al-open="${escText(name)}" data-al-tf="${SIGNAL_TF}" data-al-at="${escText(entry.at)}">${SIGNAL_TF} entry detail ›</button></div></article>`;
+      return alRowHtml({ name, tf: SIGNAL_TF, at: entry.at, right: `level ${wlFmtPrice(entry.level)}`,
+        text: `${entry.kind === 'cross' ? 'Crossed' : entry.kind === 'rejection' ? 'Rejected' : 'Touched'} ${escText(entry.reference || 'D' + entry.period)} · ${alWhen(entry.at)}` }) + alLevels(row);
     }).join('');
   }
 
@@ -3547,20 +3591,20 @@
     if (!scData) scLoad();   // the Filter's Signal clusters (counts, and the list when picked)
     if (alUi.sigc && !alSignalClusterCodes().includes(alUi.sigc)) alUi.sigc = '';
 
-    // ONE line (user, 2026-12-18: "1 filter option which a drop down. And
-    // right next to it a switch 3h daily all in one line with the switch
-    // being smaller than the filter"): the Filter dropdown (#alMenuFilter,
-    // alMenuHtml) and the SIGNAL_TF | Daily switch.
+    // One line, like the Watchlist's (2026-12-25): the timeframes as tabs, the
+    // round Filter button (#alMenuFilter, alMenuHtml); one-tap filters under it.
     const nOn = alActiveCount(hasLists);
     const menu = document.getElementById('alMenuFilter');
     if (menu) menu.innerHTML = alMenuHtml(hasLists, nOn);
     const menuOpen = !!(menu && !menu.hidden);
-    let h = `<div class="al-head"><h2>Alerts</h2><span>Daily main trend · ${SIGNAL_TF} setups and entry detail</span></div>
-      <div class="al-chips al-bar">
-        <button type="button" class="fdrop-btn al-fbtn${nOn ? ' on' : ''}${menuOpen ? ' open' : ''}" id="alFilterBtn" data-fdrop="alMenuFilter" aria-haspopup="menu" aria-expanded="${menuOpen}"><svg class="al-fic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><span class="al-flbl">Filter${nOn ? ` · ${nOn}` : ''}</span><svg class="fdrop-chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-        <span class="tf-switch al-tfsw" role="group" aria-label="Alerts timeframe">${[[SIGNAL_TF, SIGNAL_TF], ['D', 'Daily']].map(([v, l]) =>
-          `<button type="button" class="al-chip tf-seg${alUi.tf === v ? ' on' : ''}" data-al-tf="${v}" aria-pressed="${alUi.tf === v}">${l}</button>`).join('')}</span>
-      </div>
+    const chip = (group, v, l) => { const on = alUi[group] === v;
+      return `<button type="button" class="lg-chip${on ? ' on' : ''}" data-al-${group}="${on && v !== 'all' ? 'all' : v}" aria-pressed="${on}">${l}</button>`; };
+    let h = `<div class="al-top"><div class="al-chips al-bar">
+        <span class="al-tfsw" role="group" aria-label="Alerts timeframe">${[[SIGNAL_TF, SIGNAL_TF], ['D', 'Daily']].map(([v, l]) =>
+          `<button type="button" class="al-chip lg-cap${alUi.tf === v ? ' on' : ''}" data-al-tf="${v}" aria-pressed="${alUi.tf === v}">${l}</button>`).join('')}</span>
+        <button type="button" class="fdrop-btn lg-round lg-filter${nOn ? ' on' : ''}${menuOpen ? ' open' : ''}" id="alFilterBtn" data-fdrop="alMenuFilter" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="Filter${nOn ? ` · ${nOn} set` : ''}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><b class="lg-badge" id="alFilterN"${nOn ? '' : ' hidden'}>${nOn}</b></button>
+      </div></div>
+      <div class="lg-smart al-smart" role="group" aria-label="Quick filters">${hasLists ? chip('scope', 'mine', 'My lists') : ''}${chip('main', 'UPTREND', '▲ Main up')}${chip('main', 'DOWNTREND', '▼ Main down')}${chip('kind', 'sig', 'Signals only')}${chip('kind', 'lines', 'My lines')}</div>
       <div id="alLines" class="al-lines"></div>`;
     if (alUi.sigc) {
       // A signal-cluster pick works alone (user, 2026-12-18): its list only.
@@ -3575,18 +3619,11 @@
       }
       let day = '';
       shown.slice(0, lim).forEach(e => {
-        const [name, tf, kind, p, dir, t, px, o1h, o1d, o1w] = e;
+        const [name, tf, kind, , dir, t, px] = e;
         const dk = alDayKey(t);
         if (dk !== day) { day = dk; h += `<div class="al-day">${escText(dk)}</div>`; }
-        const since = alSince(name, px, dir);
-        const outs = [['1h', o1h], ['1d', o1d], ['1w', o1w]].filter(([, v]) => v != null)
-          .map(([k, v]) => `<span class="${v > 0 ? 'al-good' : 'al-bad'}">${k} ${wlFmtPct(v)}</span>`).join('');
-        h += `<button class="al-row" data-al-open="${escText(name)}" data-al-tf="${tf}" data-al-at="${escText(t)}">
-          <span class="al-r1"><b class="al-name">${escText(name)}</b>${lists[name] ? `<i class="al-list">${escText(lists[name])}</i>` : ''}<span class="al-when">${alWhen(t)}</span></span>
-          ${trendContextHtml(allData.find(row => row.instrument_name === name), SIGNAL_TF, true, 'Main now')}
-          <span class="al-r2">${alText(kind, p, dir, tf)} <span class="al-px">at ${wlFmtPrice(px)}</span></span>
-          <span class="al-r3">${since != null ? `<span class="${since > 0 ? 'al-good' : 'al-bad'}">since ${wlFmtPct(since)}</span>` : ''}${outs}</span>
-        </button>`;
+        const what = /^[BS][234]$/.test(kind) ? `<b class="${kind[0] === 'B' ? 'al-up' : 'al-dn'}">${kind} pullback</b>` : `<b class="${dir > 0 ? 'al-up' : 'al-dn'}">${kind} turns ${dir > 0 ? 'up' : 'down'}</b>`;
+        h += alRowHtml({ name, tf, at: t, text: `${what} · ${wlFmtPrice(px)}${alClock(t)}`, since: { px, dir } });
       });
       if (shown.length > lim) h += `<button class="al-more" data-al-more="1">Show more (${shown.length - lim} left)</button>`;
     }
@@ -3612,12 +3649,9 @@
       return;
     }
     box.innerHTML = `<div class="al-day">Your lines · current quote context</div>` + rows.map(r =>
-      `<button class="al-row al-line" data-al-open="${escText(r.name)}" data-al-tf="${r.tf}" data-al-at="">
-        <span class="al-r1"><b class="al-name">${escText(r.name)}</b>${lists[r.name] ? `<i class="al-list">${escText(lists[r.name])}</i>` : ''}<span class="al-when">${AL_TF_LBL[r.tf]}</span></span>
-        <span class="al-r2">${r.crossed ? `<b class="${r.up ? 'al-up' : 'al-dn'}">Crossed ${r.up ? 'up through' : 'down through'} your ${escText(r.what)}</b> today`
-                                         : `<b class="al-touch">At your ${escText(r.what)}</b> · ${wlFmtPct((r.dist / r.lvl) * 100).replace(/^[+−]/, '')} away`}
-          <span class="al-px">line ${wlFmtPrice(r.lvl)}</span></span>
-      </button>`).join('');
+      alRowHtml({ name: r.name, tf: r.tf, cls: ' al-line', right: `line ${wlFmtPrice(r.lvl)}`,
+        text: r.crossed ? `<b class="${r.up ? 'al-up' : 'al-dn'}">Crossed ${r.up ? 'up through' : 'down through'} your ${escText(r.what)}</b> today`
+          : `<b class="al-touch">At your ${escText(r.what)}</b> · ${wlFmtPct((r.dist / r.lvl) * 100).replace(/^[+−]/, '')} away` })).join('');
   }
 
   // Follow-through record: how often alerts of each kind went their way, 1h /
@@ -3696,7 +3730,7 @@
   // instrument is likely to move over 10 trading days (market.json — tested,
   // right ~8 in 10 times), and whether it is quiet or wild right now. The
   // movers, sector and momentum-ranking cards below are the old Dashboard's.
-  const mkUi = { list: '', ccyTf: 'D', cluster: 'any' };
+  const mkUi = { list: '', ccyTf: 'D', cluster: 'any', sec: 'trends' };
   try { Object.assign(mkUi, JSON.parse(localStorage.getItem('swingpulse-mk-ui') || '{}')); } catch (_) {}
   if (mkUi.ccyTf === '30m') mkUi.ccyTf = '1H';
 
@@ -3720,7 +3754,7 @@
       // Where the price sits inside the band (0 = its low, 1 = its high).
       const pos = hi > lo ? Math.min(1, Math.max(0, (px - lo) / (hi - lo))) : 0.5;
       rows += `<button class="mk-row" data-mk-open="${escText(x)}">
-        <span class="mk-n"><b>${escText(x)}</b><i class="mk-mood ${mood[0]}">${mood[1]}</i></span>
+        ${wlBadge(x, allData.find(d => d.instrument_name === x)?.asset_class)}<span class="mk-n"><b>${escText(x)}</b><i class="mk-mood ${mood[0]}">${mood[1]}</i></span>
         <span class="mk-band"><span class="mk-bar"><i style="left:${(pos * 100).toFixed(1)}%"></i></span>
           <span class="mk-lohi"><span>${wlFmtPrice(lo)}</span><b>±${p80.toFixed(1)}%</b><span>${wlFmtPrice(hi)}</span></span></span>
       </button>`;
@@ -3753,7 +3787,7 @@
     const rank = f.rank.map(r => `<span class="cf-ccy ${cls(r.trend)}${r.ccy === f.strong || r.ccy === f.weak ? ' pick' : ''}">`
       + `${g(r.trend)} ${r.ccy}<i>${r.chg > 0 ? '+' : ''}${r.chg.toFixed(2)}%</i></span>`).join('');
     const row = p => `<button class="cf-row" data-ccy-open="${escText(p.pair)}">
-        <b>${escText(p.pair)}</b><span class="cf-dir ${p.dir}">${p.dir === 'buy' ? 'BUY' : 'SELL'}</span>
+        ${wlBadge(p.pair, 'Currency')}<b>${escText(p.pair)}</b><span class="cf-dir ${p.dir}">${p.dir === 'buy' ? 'BUY' : 'SELL'}</span>
         <span class="cf-own ${p.agree ? 'ok' : 'no'}">${p.agree ? '✓' : '✗'} channel ${g(p.trend)} · Main ${SPTrendContext.label(mainTrendOf(allData.find(row => row.instrument_name === p.pair)))}</span>
       </button>`;
     const grp = (title, list) => list.length ? `<div class="cf-gh">${title}</div>${list.map(row).join('')}` : '';
@@ -3773,7 +3807,23 @@
       <button class="al-link" data-ccy-all>Open all in Charts ›</button></div>`;
   }
 
+  // ONE SECTION AT A TIME on a phone (user, 2026-12-25: "And the last tab as
+  // well"): the page was seven cards, about 5½ screens long. From 720px wide
+  // all of them show in columns, without tabs (style.css). A tab whose
+  // section has no data is hidden there too.
+  const MK_SECS = [['trends', 'Trends'], ['ccy', 'Currencies'], ['range', '10-day range'], ['movers', 'Movers'], ['sectors', 'Sectors'], ['ranking', 'Ranking']];
+  function mkTabs() {
+    const pane = document.getElementById('pane-dashboard'), box = document.getElementById('mkTabs');
+    if (!box) return;
+    const sec = MK_SECS.some(([k]) => k === mkUi.sec) ? mkUi.sec : 'trends';
+    pane.dataset.sec = sec;
+    box.innerHTML = MK_SECS.map(([k, l]) => `<button type="button" class="lg-cap${k === sec ? ' on' : ''}" data-mk-sec="${k}" aria-pressed="${k === sec}">${l}</button>`).join('');
+    const on = box.querySelector('.on');
+    box.scrollLeft = Math.max(0, on.offsetLeft - 16 - (box.clientWidth - on.offsetWidth) / 2);
+  }
+
   function renderMarketToday() {
+    mkTabs();
     const host = document.getElementById('marketToday');
     if (!host) return;
     const lists = alListIndex();
@@ -3794,6 +3844,13 @@
     const pane = document.getElementById('pane-dashboard');
     if (!pane) return;
     pane.addEventListener('click', e => {
+      const sec = e.target.closest('[data-mk-sec]');
+      if (sec) {
+        mkUi.sec = sec.dataset.mkSec;
+        try { localStorage.setItem('swingpulse-mk-ui', JSON.stringify(mkUi)); } catch (_) {}
+        mkTabs();
+        return window.scrollTo({ top: 0, behavior: 'instant' });
+      }
       const main = e.target.closest('[data-mk-main]');
       if (main) {
         const names = allData.filter(row => mainTrendOf(row) === main.dataset.mkMain).map(row => row.instrument_name);
@@ -4150,6 +4207,7 @@
       if (back && back.y > 0 && back.first === reelLastSeen) chartScrollBack(back.y);
       else if (row) row.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else wlLiveStop();
+    if (tab === 'scanner') wlLiveStart();   // the prices beside the alerts (alPaintLive)
     // Back from the chart screen on another tab (Market, Alerts): its scroll.
     if (prevTab === 'charts' && tab !== 'watchlist' && tab !== 'charts' && chartBack && chartBack.tab === tab) {
       chartScrollBack(chartBack.y);
@@ -4352,7 +4410,8 @@
     const stamp = freshness.timestamp(summaryData.fetched_at);
     const date = stamp == null ? null : new Date(stamp);
     const fullTime = date ? date.toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }) : '';
-    const detail = data.label + (data.state === 'stale' ? ' · Update overdue' : '') + (fullTime ? '\nLast successful update: ' + fullTime : '');
+    const detail = data.label + (data.state === 'stale' ? ' · Update overdue' : '') + (fullTime ? '\nLast successful update: ' + fullTime : '')
+      + (wlLiveUnavailable ? '\nLive prices unavailable · retrying every 30s' : wlLiveAt ? '\nLive prices checked: ' + freshness.time(wlLiveAt) : '');
     if (line) { line.textContent = detail; line.dataset.state = data.state; }
     const badge = document.getElementById('dateBadge');
     if (badge) {
@@ -5281,7 +5340,7 @@
       const bits = [escText(rotShort(r.sector)), r.cls === 'Crypto' ? 'very volatile' : '', high, r.mom_3m != null ? '3m ' + pct(r.mom_3m) : '']
         .filter(Boolean).join(' · ');
       return `<div class="lead-row" data-act="openModal" data-arg="${escText(r.name)}" role="button" tabindex="0">`
-        + `<span class="lead-rank">${r.rank}</span>`
+        + `<span class="lead-rank">${r.rank}</span>${wlBadge(r.name, (byName.get(r.name) || {}).asset_class)}`
         + `<div class="lead-main"><div class="lead-l1"><span class="lead-name">${escText(r.name)}</span>${newTag}${sigTag}</div><div class="lead-l2">${bits}</div></div>`
         + `<span class="lead-move" title="Move from 12 months ago to 1 month ago">${pct(r.mom_12_1)}</span></div>`;
     }).join('');
