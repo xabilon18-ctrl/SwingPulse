@@ -82,8 +82,11 @@ module.exports = async function checkWatchlistCards(page) {
       return px.width > 5 && px.right <= card.right - 8 && e.querySelector('.wl2-full').getBoundingClientRect().right <= px.left;
     }), 'the price stays in the list card');
     // Notifications: the count, this list first, and a tap opens the chart.
-    assert.equal(await p.locator('.dc-notif-strip b').innerText(), '1');
+    assert.equal(await p.locator('.dc-notif-strip b').innerText(), '2', 'every signal of today');
+    const badge = () => p.locator('#profileBtn, .um-chip').first().evaluate(e => getComputedStyle(e, '::after').display);
+    assert.equal(await badge(), 'none', 'the number moved off the top bar');
     await p.locator('[data-dc-notifs]').click();
+    assert.equal(await p.locator('#dcNotifs .dc-list-head b').innerText(), '2');
     assert.deepEqual(await p.locator('.dc-notif-list h4').allInnerTexts().then(a => a.map(t => t.toLowerCase())), ['your list · 1', 'other markets · 1']);
     assert.deepEqual(await p.locator('[data-dc-notif]').evaluateAll(e => e.map(x => x.dataset.dcNotif)), ['TEST2', 'TEST4']);
     await p.locator('[data-dc-notif="TEST4"]').click(); await drawn(p, 'TEST4');
@@ -115,12 +118,38 @@ module.exports = async function checkWatchlistCards(page) {
     c = await box('#chartFull'); assert.ok(c.w >= 418, 'the chart keeps its room');
     await p.locator('#dcDivider').dblclick();
     assert.ok(Math.abs((await box('#pane-watchlist')).w - l.w) <= 2, 'double click: the usual width');
+    // A chart opened from another tab: the Watchlist button floats the list over
+    // it and never moves it (user, 2026-12-26: "it pushes the chart to the right.
+    // I don't need that ... it needs to float across all charts").
+    await p.evaluate(() => { document.querySelector('.nav-tab[data-tab="scanner"]').click(); window.SP.navigateToTab('charts'); });
+    await p.waitForFunction(() => document.querySelector('#desktopChartStage #chartFullHost')?._reelCtx);
+    assert.equal(await p.locator('body.dc-split').count(), 0);
+    const side = p.locator('#desktopChartWatchlist'), frame = () => p.locator('#chartFullHost').boundingBox();
+    const was = await frame();
+    assert.equal(await side.isVisible(), false, 'closed until asked for');
+    await p.locator('#chartFull [data-act="desktop-list-toggle"]').click();
+    assert.equal(await side.isVisible(), true);
+    assert.deepEqual(await frame(), was, 'the chart does not move');
+    await p.waitForTimeout(300);
+    const sb = await side.boundingBox(), cf = await p.locator('#chartFull').boundingBox(), gap = cf.x + cf.width - sb.x - sb.width;
+    assert.ok(sb.x > cf.x + cf.width / 2 && gap >= 10 && gap <= 24 && sb.y > cf.y && sb.y + sb.height < cf.y + cf.height, 'it floats inside the chart: ' + JSON.stringify([sb, cf]));
+    await side.locator('[data-desktop-name="TEST3"]').click(); await drawn(p, 'TEST3');
+    assert.equal(await side.isVisible(), true, 'and stays while you pick charts');
+    await p.locator('#reelSearch').fill('NOTHING_LIKE_IT'); await p.locator('#desktopChartList .dc-empty').waitFor();
+    assert.equal(await p.locator('#chartFull').getAttribute('data-name'), 'TEST3', 'a search with no match leaves the chart');
+    await p.locator('#reelSearch').fill(''); await p.locator('[data-desktop-name="TEST"]').waitFor();
+    await side.locator('[data-desktop-toggle]').click();
+    assert.equal(await side.isVisible(), false);
+    assert.deepEqual(await frame(), was);
+    await p.locator('.nav-tab[data-tab="watchlist"]').click(); await p.waitForFunction(() => document.querySelector('body.dc-split #chartFullHost')?._reelCtx);
+    await row(p, 'TEST').click(); await drawn(p, 'TEST');
     // Other tabs, and back.
     await p.locator('.nav-tab[data-tab="scanner"]').click();
     assert.equal(await p.locator('#desktopChartWorkspace').count(), 0);
     for (const t of ['dashboard', 'scanner']) {
       await p.locator(`.nav-tab[data-tab="${t}"]`).click();
       const pane = await p.locator('.tab-pane.active').boundingBox();
+      assert.notEqual(await badge(), 'none', t + ' has no notifications card: the number is back on top');
       assert.ok(pane.x >= rail.x + rail.width, t + ' starts beside the tabs');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' fits the width');
     }
@@ -132,7 +161,7 @@ module.exports = async function checkWatchlistCards(page) {
     const { context, p, errors } = await open({ viewport: { width: 820, height: 1180 }, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
     await drawn(p, 'TEST');
     assert.equal(await p.locator('#dcNotifs').isVisible(), false);
-    assert.equal((await p.locator('.dc-bell').innerText()).trim(), '1');
+    assert.equal((await p.locator('.dc-bell').innerText()).trim(), '2');
     // Upright iPad mini, the narrowest: the timeframe button and the buttons beside it whole.
     await p.setViewportSize({ width: 744, height: 1133 }); await p.waitForTimeout(400);
     const foot = await p.locator('#chartFull .reel-foot').evaluate(f => { const t = f.querySelector('.reel-tf-tag'), c = f.closest('#chartFull').getBoundingClientRect(); return [t.scrollWidth - t.clientWidth, t.offsetWidth, Math.max(...[...f.querySelectorAll('button')].filter(b => b.offsetWidth).map(b => b.getBoundingClientRect().right)) - c.right]; });

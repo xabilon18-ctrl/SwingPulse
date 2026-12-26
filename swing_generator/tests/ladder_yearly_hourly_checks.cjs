@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const openChart = require('./chart_open.cjs');
 
 // Yearly ladders on every timeframe (user, 2026-12-12: "The 1h split for 10%
 // yearly should apply across all hourly time frames", then "as a standard
@@ -48,6 +49,31 @@ module.exports = async function checkLadderYearlyHourly(page) {
   assert.ok((got['3H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 2H: ' + JSON.stringify(got['3H']));
   assert.ok((got['3H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 3H: ' + JSON.stringify(got['3H']));
   assert.ok((got['6H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 6H: ' + JSON.stringify(got['6H']));
+  // On the small timeframes its 10% lines stand out from the division lines at
+  // every size (user, 2026-12-26: "10, 20, 30, 40, 50 ... are a little bit bolder").
+  for (const width of [390, 1440]) {
+    await p.setViewportSize({ width, height: 844 });
+    for (const weight of [1, 2, 3]) {
+      await p.evaluate(v => {
+        const all = JSON.parse(localStorage.getItem('sp-channels'));
+        Object.values(all.TEST).flat().forEach(d => { if (d && d.kind === 'ladder') { d.strokeWeight = v; d.p1 = 60; d.p4 = 180; } });
+        localStorage.setItem('sp-channels', JSON.stringify(all));
+      }, weight);
+      await p.reload({ waitUntil: 'networkidle' });
+      if (await p.locator('.up-skip').isVisible()) await p.locator('.up-skip').click();
+      for (const tf of ['D', '6H', '3H']) {
+        await openChart(p, 'TEST', tf);
+        const w = await p.evaluate(() => {
+          const q = c => [...document.querySelectorAll('#chartFullHost svg.reel-svg ' + c)].map(e => parseFloat(getComputedStyle(e).strokeWidth));
+          return { ten: q('.reel-ladder:not(.reel-ladder-key)'), split: q('.reel-ladder-sub'), ends: q('.reel-ladder-key') };
+        });
+        const at = `${width}px ${tf} weight ${weight}: ` + JSON.stringify(w);
+        assert.ok(w.ten.length && w.split.length, 'the ladder is split ' + at);
+        assert.ok(Math.min(...w.ten) >= Math.max(...w.split) * 1.7, '10% lines bolder than the division lines ' + at);
+        assert.ok(w.ends.every(e => e > Math.max(...w.ten)), 'the ends stay the boldest ' + at);
+      }
+    }
+  }
   assert.deepEqual(errors, []);
   await context.close();
   console.log('PASS: every Yearly ladder on every timeframe once per device; Monthly and Daily ladders not made Yearly');

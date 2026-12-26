@@ -7,7 +7,8 @@ const openChart = require('./chart_open.cjs');
 // picked from four side by side: 1.2 CSS px dots, 2 gap (TradingView 1.5 / 2.5). Every fine dotted line here — the timelines on
 // the default grid weight, the last-price line — must come out at exactly
 // that on screen, whatever the chart's size, with square ends, and must keep
-// the thickness it had before (viewBox units: timeline 1, last-price 1.6).
+// its thickness (viewBox units: timeline 1 = Thin; last-price 1.7 = Medium since
+// 2026-12-26: "all their medium should be the same size").
 module.exports = async function checkDottedLines(page, name = 'TEST') {
   const measure = scope => page.evaluate(sel => {
     const svg = document.querySelector(sel);
@@ -23,13 +24,13 @@ module.exports = async function checkDottedLines(page, name = 'TEST') {
   }, scope);
   const check = (where, m) => {
     assert.ok(m.timeline && m.last, where + ': timeline and last-price line found: ' + JSON.stringify(m));
-    const was = { timeline: 1, last: 1.6 };
+    const was = { timeline: 1, last: 1.7 };
     for (const [k, v] of Object.entries(m))
       assert.ok(Math.abs(v.dot - 1.2) < 0.05 && Math.abs(v.gap - 2) < 0.05 && v.cap === 'butt' && Math.abs(v.wUnits - was[k]) < 1e-6,
-        where + ' ' + k + ': 1.2 dot, 2 gap, square ends, thickness unchanged: ' + JSON.stringify(v));
+        where + ' ' + k + ': 1.2 dot, 2 gap, square ends, Thin / Medium thickness: ' + JSON.stringify(v));
   };
   await openChart(page, name, 'D');
   check('full screen', await measure('#chartFull .reel-chart svg'));
   await page.locator('#chartFull [data-act="chart-full-close"]').click();
-  console.log('PASS: dotted lines are close-set (1.2 dot, 2 gap, thickness unchanged) on the full-screen chart');
+  console.log('PASS: dotted lines are close-set (1.2 dot, 2 gap, Thin / Medium thickness) on the full-screen chart');
 };

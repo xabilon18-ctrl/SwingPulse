@@ -7,6 +7,40 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): one dash for every drawn line, the list floats over every chart, the notification number on its card (app v791, style v538)
+
+- User, on a Dashed channel: "They're too long. They have a little bit of space
+  ... the ones on the sides should complement the time grids in terms of size and
+  space", the middle "a little bit smaller"; then "Let's go with A" from two
+  pictures. Sides 3.1 / 3.1 and middle 1.8 / 3.1 screen pixels (were 18 / 11 and
+  10 / 10 chart units), the same on phone, iPad and laptop, at every weight.
+- User: "make sure that the dotted lines are the same, like the dash. Across the
+  app ... this includes the ladders, right?" Dashed Horizontal, trend and ladder
+  lines take the same dash; dotted channel sides take the grid's dot at every
+  weight (Medium and Thick had longer ones). A ladder's bold lines keep the dash
+  of the grid's bold lines (14 / 6).
+- User: "all their thin should be the same size, all their medium ..., all their
+  thick ... This applies also to the dotted. These are universal." Thin / Medium /
+  Thick are 1 / 1.7 / 2.6 on every drawn line; the dot and the dash are the same at
+  all three. Lines with no size buttons (a Position's entry, stop and target, the
+  live price) are Medium. Bold on purpose: a ladder's 0% / 100% ends, year and
+  term lines. Moving averages keep their own size buttons.
+- User: "10, 20, 30, 40, 50 ... are a little bit bolder ... when you go to the small
+  time frames, I should be able to distinguish them from the division lines": where a
+  ladder is split, its 10% lines are bolder (2 / 3.2 / 4.6) than the division
+  lines (1 / 1.7 / 2.6). v788 had made them equal by mistake.
+- User: "when I click the watch list, it pushes the chart to the right. I don't
+  need that ... float across all charts on the laptop view. Or iPad view": the
+  Watchlist button floats the list over every chart, expanded or not. On the
+  Watchlist tab the list is its own card, so the button is gone there, and with it
+  the collapsed list (`sp-desktop-watchlist`).
+- User: "the number of notifications for the laptop view ... can move to that
+  side thing": the top bar's number of today's signals is on the notifications
+  card (the bell on an iPad) while the card is on screen, and in the top bar on
+  the other tabs. It counts every market; the open card splits it into this list
+  and the others.
+- Tests: `tests/line_match_checks.cjs`, `tests/watchlist_cards_checks.cjs`.
+
 ### 2026-12-26 (SAST): the laptop / iPad Watchlist in floating cards, the tabs down the side (app v790, style v537)
 
 User: "Maybe do half the list, and then the other side. Give me the chart, and

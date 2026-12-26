@@ -5366,11 +5366,10 @@ html:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { overscro
   #pane-charts.desktop-workspace-active > #reelNav,
   #pane-charts.desktop-workspace-active > #reelEmpty { display: none; }
   #desktopChartWorkspace {
-    display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 23vw, 324px);
+    display: grid; grid-template-columns: minmax(0, 1fr);
     gap: 12px; flex: 1 1 auto; min-height: 0; min-width: 0;
   }
-  #desktopChartWorkspace.watchlist-collapsed { grid-template-columns: minmax(0, 1fr); }
-  #desktopChartWorkspace.watchlist-collapsed #desktopChartWatchlist { display: none; }
+  #desktopChartWorkspace > #desktopChartWatchlist { display: none; }   /* only ever floats: .dc-side */
   #desktopChartStage {
     display: flex; flex-direction: column; min-width: 0; min-height: 0;
     position: relative; overflow: hidden; background: #fff;
@@ -5857,13 +5856,6 @@ html:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { overscro
 }
 /* A Daily ladder's bold 20s on 1H, when dotted (drawn thick). */
 .reel-svg .reel-ladder.reel-ladder-bold:not(.is-dash) { stroke-dasharray: var(--dd-l) !important; }
-/* Channel edges drawn Medium / Thick (and older channels saved bold). */
-.reel-svg .reel-draw[data-stroke="2"] .reel-ch-edge:not(.is-dash),
-.reel-svg .reel-draw:not([data-stroke]) .reel-ch-edge.is-w2:not(.is-dash) { stroke-dasharray: var(--dd-m) !important; }
-.reel-svg .reel-draw[data-stroke="3"] .reel-ch-edge:not(.is-dash),
-.reel-svg .reel-draw:not([data-stroke]) .reel-ch-edge.is-w3:not(.is-dash),
-.reel-svg .reel-draw:not([data-stroke]) .reel-ch-edge.is-bold:not(.is-dash) { stroke-dasharray: var(--dd-l) !important; }
-
 /* Failure notice and in-section error (2026-11-11): see reportFailure in app.js. */
 .sp-notice {
   position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
@@ -6968,7 +6960,7 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
    the prices too ("let it float over the price, but not too close to the edge"), from under the tools to the footer, over the dates (--dc-top / --dc-bottom,
    desktopChartSideList). A chart menu that opens where it lies hides it meanwhile. */
 #desktopChartWatchlist.dc-side {
-  position: fixed; top: var(--dc-top, 48px); right: 16px; bottom: var(--dc-bottom, 52px); width: clamp(264px, 25vw, 360px); z-index: 4001;
+  position: fixed; top: var(--dc-top, 48px); right: var(--dc-right, 16px); bottom: var(--dc-bottom, 52px); width: clamp(264px, 25vw, 360px); z-index: 4001;
   border: 1.5px solid #1c1c1e; border-radius: 26px;   /* "smooth ... like capsules. But not too capsule" */
   box-shadow: 0 2px 6px rgba(0,0,0,.14), 0 18px 44px -6px rgba(0,0,0,.38); animation: dc-pop .2s cubic-bezier(.2,.9,.3,1.15);
 }
@@ -7006,11 +6998,7 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
   body.dc-split #pane-charts.desktop-workspace-active { background: var(--bg-base); padding: 10px 14px 16px; }
   body.dc-split #desktopChartWorkspace { grid-template-columns: var(--dc-w, 320px) 12px minmax(0, 1fr) 56px; gap: 0; position: relative; }
   body.dc-split #desktopChartWorkspace.dc-notifs-open { grid-template-columns: var(--dc-w, 320px) 12px minmax(0, 1fr) clamp(272px, 21vw, 340px); }
-  body.dc-split #desktopChartWorkspace.watchlist-collapsed { grid-template-columns: minmax(0, 1fr) 56px; }
-  body.dc-split #desktopChartWorkspace.watchlist-collapsed.dc-notifs-open { grid-template-columns: minmax(0, 1fr) clamp(272px, 21vw, 340px); }
   body.dc-split #desktopChartWorkspace.dc-compact { grid-template-columns: var(--dc-w, 264px) 12px minmax(0, 1fr); }
-  body.dc-split #desktopChartWorkspace.dc-compact.watchlist-collapsed { grid-template-columns: minmax(0, 1fr); }
-  #desktopChartWorkspace.watchlist-collapsed > :is(.dc-list-pane, #dcDivider),
   body:not(.dc-split) :is(#dcDivider, #dcNotifs),
   body.dc-split #desktopChartWorkspace > #desktopChartWatchlist,
   body.dc-split #chartFull .cf-close,
@@ -7062,7 +7050,9 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
   .dc-notif-strip { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border: 0; background: none; color: var(--text-primary); font: inherit; cursor: pointer; }
   .dc-notif-strip:hover { background: rgba(var(--wash-rgb),.05); }
   .dc-notif-strip b { min-width: 24px; padding: 3px 6px; border-radius: 12px; background: #1c1c1e; color: #fff; font-size: .74rem; }
-  [data-theme="dark"] .dc-notif-strip b { background: #f4f4f5; color: #14140f; }
+  #dcNotifs .dc-list-head b { display: inline-block; min-width: 24px; margin-left: 6px; padding: 3px 6px; border-radius: 12px; background: #1c1c1e; color: #fff; font-size: .74rem; text-align: center; }
+  body.dc-split .um-chip[data-count]::after { display: none; }   /* the number is on the notifications card */
+  [data-theme="dark"] :is(.dc-notif-strip b, #dcNotifs .dc-list-head b) { background: #f4f4f5; color: #14140f; }
   .dc-notif-strip span { writing-mode: vertical-rl; font-size: .8rem; font-weight: 600; color: var(--text-secondary); }
   .dc-notif-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; scrollbar-width: thin; }
   .dc-notif-list h4 { margin: 0; padding: 12px 18px 4px; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
@@ -7112,3 +7102,28 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .sp-rail .content { padding-top: 24px; padding-left: max(24px, calc(var(--rail) + 16px - max(0px, (100vw - 1400px) / 2))); }
 .sp-rail #pane-charts.desktop-workspace-active { top: var(--reel-top, 58px); left: var(--rail); }
 .sp-rail body.dc-split #pane-charts.desktop-workspace-active { padding-left: 4px; }
+
+/* ONE DOT AND ONE DASH FOR EVERY DRAWN LINE (user, 2026-12-26, on a dashed
+   channel: "They're too long ... should complement the time grids in terms of size
+   and space", the middle "a little bit smaller"; option A of two pictures; then
+   "make sure that the dotted lines are the same, like the dash. Across the app",
+   ladders included). Channel, trend, Horizontal and ladder lines, in screen
+   pixels like the grid's dots (reelDotVars), at every weight. A ladder's bold
+   lines keep the dash of the grid's own bold lines (year, term). */
+.reel-svg .reel-draw :is(.reel-ch-edge, .reel-ladder:not(.reel-ladder-key):not(.reel-ladder-bold), .reel-ladder-sub).is-dash { stroke-dasharray: var(--dd-cd) !important; }
+.reel-svg .reel-draw .reel-ch-mid.is-dash { stroke-dasharray: var(--dd-cm) !important; }
+.reel-svg .reel-draw .reel-ladder.reel-ladder-bold.is-dash { stroke-dasharray: 14 6 !important; }
+/* Where a ladder is split, its 10% lines are bolder than the division lines
+   (user, 2026-12-26: "10, 20, 30, 40, 50 ... are a little bit bolder. Like when you
+   go to the small time frames, I should be able to distinguish them from the
+   division lines"). Same dots and dashes; the 0% / 100% ends stay the boldest. */
+.reel-svg .reel-draw[data-stroke="1"][data-stroke-kind="ladder"] .reel-ladder.reel-ladder-daily:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 2 !important; }
+.reel-svg .reel-draw[data-stroke="2"][data-stroke-kind="ladder"] .reel-ladder.reel-ladder-daily:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 3.2 !important; }
+.reel-svg .reel-draw[data-stroke="3"][data-stroke-kind="ladder"] .reel-ladder.reel-ladder-daily:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 4.6 !important; }
+/* Dotted lines with no size of their own take Medium: a Position's entry, stop
+   and target (their colours stay) and the live price ("Wherever there's a dotted
+   line ... all their medium should be the same size", user, 2026-12-26). */
+.reel-svg .reel-pos-line { stroke-width: 1.7; stroke-linecap: butt; stroke-dasharray: var(--dd-s); }
+.reel-svg .reel-pos-line.is-dash { stroke-width: 1.7; stroke-dasharray: var(--dd-cd); }
+.reel-svg .reel-last-line { stroke-width: 1.7; }
+#chartFull .dc-action[hidden] { display: none; }
