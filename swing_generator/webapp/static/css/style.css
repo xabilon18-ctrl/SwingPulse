@@ -7113,6 +7113,13 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .reel-svg .reel-draw :is(.reel-ch-edge, .reel-ladder:not(.reel-ladder-key):not(.reel-ladder-bold), .reel-ladder-sub).is-dash { stroke-dasharray: var(--dd-cd) !important; }
 .reel-svg .reel-draw .reel-ch-mid.is-dash { stroke-dasharray: var(--dd-cm) !important; }
 .reel-svg .reel-draw .reel-ladder.reel-ladder-bold.is-dash { stroke-dasharray: 14 6 !important; }
+/* Where a ladder is split, its 10% lines are bolder than the division lines
+   (user, 2026-12-26: "10, 20, 30, 40, 50 ... are a little bit bolder. Like when you
+   go to the small time frames, I should be able to distinguish them from the
+   division lines"). Same dots and dashes; the 0% / 100% ends stay the boldest. */
+.reel-svg .reel-draw[data-stroke="1"][data-stroke-kind="ladder"] .reel-ladder.reel-ladder-daily:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 2 !important; }
+.reel-svg .reel-draw[data-stroke="2"][data-stroke-kind="ladder"] .reel-ladder.reel-ladder-daily:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 3.2 !important; }
+.reel-svg .reel-draw[data-stroke="3"][data-stroke-kind="ladder"] .reel-ladder.reel-ladder-daily:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 4.6 !important; }
 /* Dotted lines with no size of their own take Medium: a Position's entry, stop
    and target (their colours stay) and the live price ("Wherever there's a dotted
    line ... all their medium should be the same size", user, 2026-12-26). */

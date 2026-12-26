@@ -47,11 +47,14 @@ module.exports = async function checkLineMatch(browser, name = 'TEST', url = 'ht
         const at = `${w}px weight ${v}: `, want = [1, 1.7, 2.6][v - 1];
         for (const kind of ['channel', 'trend', 'hline', 'vline', 'triangle', 'ladder']) assert.ok(got.some(x => x.kind === kind), at + kind + ' is drawn');
         for (const x of got.filter(x => !x.key)) {
-          assert.ok(Math.abs(x.w - want * x.k) < 0.01, at + 'the grid\'s thickness: ' + JSON.stringify(x));
+          // A split ladder's 10% lines are bolder than its division lines.
+          const w1 = /ladder-daily/.test(x.cls) ? [2, 3.2, 4.6][v - 1] : want;
+          assert.ok(Math.abs(x.w - w1 * x.k) < 0.01, at + 'the grid\'s thickness: ' + JSON.stringify(x));
           assert.equal(x.o, 1, at + 'solid, not see-through: ' + JSON.stringify(x));
           if (x.grid !== 'none') assert.equal(x.dots, x.grid, at + 'the grid\'s own dots: ' + JSON.stringify(x));
           assert.equal(x.c, 'rgb(0, 0, 0)', at + 'black: ' + JSON.stringify(x));
         }
+        if (got.some(x => /ladder-sub/.test(x.cls))) assert.ok(got.some(x => /ladder-daily/.test(x.cls) && !x.key), at + 'the 10% lines stand out from the division lines');
         assert.ok(got.filter(x => x.key).every(x => x.w > want * x.k * 1.5), at + 'a ladder\'s ends stay bold');
       }
       // Dashed: a channel's sides are short, even dashes near the grid's dots and

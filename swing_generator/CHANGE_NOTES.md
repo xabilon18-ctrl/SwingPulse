@@ -25,6 +25,10 @@ before relying on one. Add new entries at the top of the first section.
   all three. Lines with no size buttons (a Position's entry, stop and target, the
   live price) are Medium. Bold on purpose: a ladder's 0% / 100% ends, year and
   term lines. Moving averages keep their own size buttons.
+- User: "10, 20, 30, 40, 50 ... are a little bit bolder ... when you go to the small
+  time frames, I should be able to distinguish them from the division lines": where a
+  ladder is split, its 10% lines are bolder (2 / 3.2 / 4.6) than the division
+  lines (1 / 1.7 / 2.6). v788 had made them equal by mistake.
 - User: "when I click the watch list, it pushes the chart to the right. I don't
   need that ... float across all charts on the laptop view. Or iPad view": the
   Watchlist button floats the list over every chart, expanded or not. On the
