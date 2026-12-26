@@ -248,7 +248,8 @@
         out.push(line);
       }
       line[kind] = true;
-      line.label = label;
+      // A term line keeps its own name ("2025 · Trump II") under the year's bold.
+      if (!(kind === 'annual' && line.division === 'T')) line.label = label;
     };
     if (/^\d+[mH]$/.test(tf)) {
       // Bold lines one YEAR apart on every intraday chart (1H was quarters until
@@ -269,7 +270,54 @@
     return out;
   }
 
-  const api = Object.freeze({ dayBlocks, yearFrame, partLabel, timeGrid });
+  // DATES BETWEEN THE GRID LINES, laptop and iPad (user, 2026-12-26: "this is a
+  // laptop, it's bigger than the phone ... for all the grids ... if I've got
+  // the grid on the quarterly, you can give me the ... months"). Returns sets
+  // of { fi, label }, finest first; the chart draws the first one that fits.
+  // `span` is the bar range on screen. Months and years stand on the same
+  // equal-year geometry as the lines. Inside a month, week or day the label is
+  // the real date (or SAST time) of the bar there.
+  const INNER_MONTHS = { Q: [1], H: [1, 3], M9: [1, 3], Y: [1, 3, 6], T2: [1, 3, 6, 12], T: [1, 3, 6, 12],
+    Y10: [12, 24, 60], Y20: [12, 24, 60, 120], Y40: [24, 60, 120, 240], Y80: [60, 120, 240, 480], Y160: [120, 240, 480, 960] };
+  function innerDates(b, tf, { barTimes, getDivision, lines, span }) {
+    const src = b._src || b, from = b._from || 0, times = barTimes(src), n = times.length;
+    const code = getDivision(tf).code, [a, z] = span;
+    if (n < 2) return [];
+    const say = (ms, o) => new Date(ms).toLocaleString('en-GB', { timeZone: 'UTC', ...o }).replace(',', '');
+    if (INNER_MONTHS[code]) {
+      const frame = yearFrame(src, barTimes);
+      if (!frame) return [];
+      const year = new Date(times[n - 1]).getUTCFullYear();
+      const month = fi => ((fi + from - frame.anchor) / frame.yearBars + year) * 12;
+      return INNER_MONTHS[code].map(step => {
+        const out = [];
+        for (let m = Math.ceil(month(a) / step) * step; m <= month(z) && out.length < 2000; m += step) {
+          const y = Math.floor(m / 12), k = m - y * 12;
+          out.push({ fi: frame.anchor + (m / 12 - year) * frame.yearBars - from,
+            label: k ? say(Date.UTC(2001, k, 1), { month: 'short' }) : String(y) });
+        }
+        return out;
+      });
+    }
+    if (code === 'WK') {
+      return [dayBlocks(times, false).starts.map(s => ({ fi: s.i - from, label: say(s.k * DAY, { weekday: 'short', day: 'numeric' }) }))
+        .filter(d => d.fi >= a && d.fi <= z)];
+    }
+    const per = (times[n - 1] - times[0]) / (n - 1), at = lines.filter(l => !l.partLine).map(l => l.fi).sort((p, q) => p - q);
+    return [4, 2].map(parts => {
+      const out = [];
+      for (let i = 1; i < at.length; i++) for (let j = 1; j < parts; j++) {
+        const fi = at[i - 1] + (at[i] - at[i - 1]) * j / parts, bar = Math.round(fi + from);
+        // A day's hours come from its bars only: ahead of price the session is not known.
+        if (fi < a || fi > z || bar < 0 || (code === 'DY' && bar > n - 1)) continue;
+        const ms = (bar < n ? times[bar] : times[n - 1] + (bar - n + 1) * per) + SAST;
+        out.push({ fi, label: say(ms, code === 'DY' ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short' }) });
+      }
+      return out;
+    });
+  }
+
+  const api = Object.freeze({ dayBlocks, yearFrame, partLabel, timeGrid, innerDates });
   (root.SwingPulseModules ||= {}).gridGeometry = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

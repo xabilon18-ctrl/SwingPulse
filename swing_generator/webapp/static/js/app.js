@@ -144,7 +144,7 @@
   const isIPad = /iPad/.test(navigator.userAgent)
     || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const desktopChartMedia = window.matchMedia(isIPad ? '(min-width: 700px)' : '(min-width: 1024px)');
-  const desktopChart = { active: false, expanded: false, collapsed: false, name: null, tf: null, frame: 0 };
+  const desktopChart = { active: false, expanded: false, collapsed: false, sideList: false, name: null, tf: null, frame: 0 };
   let chartFullName = null;      // the chart open full screen / in the workspace (declared early: doTabSwitch reads it at start-up)
   let currentTab = 'watchlist';   // first visit opens on the Watchlist; after that, where you left off (resumePlace)
   let activeHmLegendFilter = ''; // legend click hard-filter: 'buy','sell','neutral','watch'
@@ -11661,6 +11661,7 @@
   const GRID_DIVISIONS = modules.chartPreferences.choices;
   // The Term and Half-term divisions (four- and two-year) are offered on the slow charts only.
   const TERM_GRID_TFS = new Set(['D', 'M']);
+  // 6H has the term too, after its year (user, 2026-12-26).
   const TERM_GRID_CODES = new Set(['T', 'T2']);
   // Ten and twenty years on Monthly only (Weekly also had ten until its chart
   // was removed, 2026-11-16).
@@ -11675,7 +11676,7 @@
   // nothing longer. Day and week are 15m's alone (gridOffered).
   const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
-    : !['DY', 'WK'].includes(code) && (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
+    : !['DY', 'WK'].includes(code) && (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf) || (code === 'T' && tf === '6H'))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
   const GRID_SCOPE_LABELS = { stocks: 'Stocks', indices: 'Indices', energy: 'Energy', commodities: 'Commodities',
     crypto: 'Crypto', currency: 'Currencies', other: 'Other markets',
@@ -12495,6 +12496,8 @@
     // in viewBox units, where the panel is ~880 wide and a "8 Sep" at font-size
     // 16 measures ~70.
     const LABEL_MIN_GAP = 116;
+    // Laptop / iPad: labels right up to the edges, and dates between the lines.
+    const deskDates = !!host.closest('.desktop-chart');
     // Where the labels that SURVIVE the thinning actually land, and how wide
     // they are, so the end-stops below can get out of their way. Width is the
     // same estimate LABEL_MIN_GAP is built on — about 14 viewBox units per
@@ -12511,7 +12514,8 @@
         if (!t.label || !!(t.annual || t.quarter || t.admin || t.month) !== strong) return;
         const x = xOf(t.fi);
         if (x < L.x0 || x > L.x1) return;
-        if ((x - L.x0) < (L.x1 - L.x0) * 0.1 || (L.x1 - x) < (L.x1 - L.x0) * 0.1) return;
+        if (deskDates ? x - L.x0 < lblW(t.label) / 2 || L.x1 - x < lblW(t.label) / 2 :
+          (x - L.x0) < (L.x1 - L.x0) * 0.1 || (L.x1 - x) < (L.x1 - L.x0) * 0.1) return;
         // Room by WIDTH, at least LABEL_MIN_GAP: a term label ("2013 · Obama II")
         // is three times a year's, and Monthly puts a term every ~35 units.
         const w = Math.max(LABEL_MIN_GAP, lblW(t.label) + 16);
@@ -12609,6 +12613,23 @@
         drawnLabels.push([anchor === 'start' ? x + w / 2 : x - w / 2, w]);
         return `<text x="${x.toFixed(1)}" y="${L.dateY}" class="reel-axis" text-anchor="${anchor}">${text}</text>`;
       }).join('');
+
+    // The dates between the grid lines (gridGeometry.innerDates), same row and
+    // size: the finest step with room for every label. One that would touch a
+    // line's own label is left out.
+    if (deskDates && tg.length) {
+      const gap = 22, mains = tg.filter(t => t.label && !t.partLine).map(t => t.fi);
+      const sets = modules.gridGeometry.innerDates(b, timeframe, { barTimes: reelBarTimes, lines: tg.filter(t => !t.fixedOnly),
+        getDivision: tf => reelGridDivision(tf, reelGridScope(item)), span: [(L.x0 - xOf(0)) / bw, (L.x1 - xOf(0)) / bw] });
+      const set = sets.find(s => s.length && (s.length < 2
+        || Math.abs(xOf(s[1].fi) - xOf(s[0].fi)) >= Math.max(...s.slice(0, 40).map(d => lblW(d.label))) + gap));
+      (set || []).forEach(d => {
+        const x = xOf(d.fi), w = lblW(d.label);
+        if (x - w / 2 < L.x0 || x + w / 2 > L.x1 || mains.some(m => Math.abs(m - d.fi) * bw < 1)) return;
+        if (!clearOfGrid(x - w / 2 - gap / 2, w + gap, 'start')) return;
+        gridLbls += `<text x="${x.toFixed(1)}" y="${L.dateY}" class="reel-axis reel-tgrid-sub" text-anchor="middle">${d.label}</text>`;
+      });
+    }
 
     // ── Trend channel, if one is saved for this instrument ──
     const name    = item.instrument_name;
@@ -12967,7 +12988,7 @@
         + '<div class="dc-list-head"><strong>Watchlist</strong><button type="button" data-desktop-toggle aria-label="Collapse watchlist" title="Collapse watchlist">›</button></div>'
         + '<div id="desktopChartFilters"></div><nav id="desktopChartList" aria-label="Instruments"></nav></aside>';
       document.getElementById('pane-charts').appendChild(workspace);
-      workspace.addEventListener('click', e => {
+      document.getElementById('desktopChartWatchlist').addEventListener('click', e => {
         const row = e.target.closest('[data-desktop-name]');
         if (row) desktopChartSelect(row.dataset.desktopName);
         if (e.target.closest('[data-desktop-toggle]')) desktopChartToggleList();
@@ -13006,9 +13027,23 @@
     }
     const list = el.querySelector('[data-act="desktop-list-toggle"]');
     if (list) {
-      list.hidden = desktopChart.expanded;
-      list.setAttribute('aria-expanded', String(!desktopChart.collapsed));
+      list.setAttribute('aria-expanded', String(desktopChart.expanded ? desktopChart.sideList : !desktopChart.collapsed));
     }
+    desktopChartSideList(el);
+  }
+  // THE WATCHLIST BESIDE THE EXPANDED CHART (user, 2026-12-26: "when the screen
+  // is expanded, I'd like to have a thing whereby it shows me the current watch
+  // list that I'm on"). The workspace's own list, moved out of the hidden pane
+  // while expanded; the chart gives it its width, so the price scale stays in
+  // view. Closed until opened, then kept for the visit.
+  function desktopChartSideList(el) {
+    const aside = document.getElementById('desktopChartWatchlist'), workspace = document.getElementById('desktopChartWorkspace');
+    if (!aside || !workspace) return;
+    const show = desktopChart.expanded && desktopChart.sideList;
+    const home = show ? document.body : workspace;
+    if (aside.parentNode !== home) home.appendChild(aside);
+    aside.classList.toggle('dc-side', show);
+    el.classList.toggle('dc-with-list', show);
   }
   function desktopChartToggleExpand(force) {
     if (!desktopChart.active) return;
@@ -13021,7 +13056,13 @@
     });
   }
   function desktopChartToggleList() {
-    if (!desktopChart.active || desktopChart.expanded) return;
+    if (!desktopChart.active) return;
+    if (desktopChart.expanded) {
+      desktopChart.sideList = !desktopChart.sideList;
+      desktopChartPlace(chartFullEl());
+      desktopChartHighlight();
+      return;
+    }
     desktopChart.collapsed = !desktopChart.collapsed;
     try { localStorage.setItem(sk('sp-desktop-watchlist'), desktopChart.collapsed ? 'collapsed' : 'open'); } catch (_) {}
     document.getElementById('desktopChartWorkspace').classList.toggle('watchlist-collapsed', desktopChart.collapsed);
@@ -13061,6 +13102,11 @@
         + '<small class="' + (move >= 0 ? 'up' : 'dn') + '">' + (Number.isFinite(move) ? escText(wlFmtPct(move)) : '—') + '</small></span></button>';
     }).join('');
     list.scrollTop = top;
+    if (!reel.list.length && desktopChart.expanded && desktopChart.sideList && chartFullName) {
+      // A search in the side list that finds nothing leaves the chart where it is.
+      list.innerHTML = '<div class="dc-empty">No instruments match.</div>';
+      return;
+    }
     if (!reel.list.length) {
       if (desktopChart.expanded) desktopChartToggleExpand(false);
       if (chartFullName) chartFullClose();
@@ -13086,6 +13132,7 @@
     if (el) { el.classList.remove('desktop-chart', 'desktop-expanded'); document.body.appendChild(el); }
     const pane = document.getElementById('pane-charts');
     pane.insertBefore(document.getElementById('reelFilterBar'), document.getElementById('chartReel'));
+    document.getElementById('desktopChartWatchlist')?.remove();
     document.getElementById('desktopChartWorkspace')?.remove();
     pane.classList.remove('desktop-workspace-active');
     document.body.classList.remove('desktop-workspace-open', 'desktop-chart-expanded', 'chart-full-open');
@@ -15336,8 +15383,11 @@
       if (t && t.isContentEditable) return;
       // A sheet or modal over the reel owns the arrows while it is open.
       if (document.querySelector('.sheet.open, .modal.open, .filter-pill[open], .fdrop-menu:not([hidden])')) return;
-      const down = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'j';
-      const up   = e.key === 'ArrowUp'   || e.key === 'PageUp'   || e.key === 'k';
+      // Left and right on an open chart: the chart before, the chart after
+      // (user, 2026-12-26). With Alt / Ctrl / Cmd they stay the browser's.
+      const side = chartFullName && !(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) ? e.key : '';
+      const down = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'j' || side === 'ArrowRight';
+      const up   = e.key === 'ArrowUp'   || e.key === 'PageUp'   || e.key === 'k' || side === 'ArrowLeft';
       if (!down && !up) return;
       e.preventDefault();
       // Full screen steps to the next chart in place instead of scrolling the reel behind it.
