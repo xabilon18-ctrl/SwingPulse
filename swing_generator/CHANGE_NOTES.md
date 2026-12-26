@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (6H shade on the Daily overlay, SAST) 6H: NO TREND MAs OF ITS OWN, THE SHADE LIES ON THE DAILY OVERLAY
+(app.js v786). User: "Remove them from the 6 hour time frame just the trend moving averages ... only for the daily
+overlay, the blue ones ... put the shading over there", and it must "work hand in hand with shades from the other time
+frame ... this one should be the same".
+- `NO_TREND_MA_TFS` (6H): the chart's MA50 / MA250 / MA500, their width buttons, their contrast slider and the "ribbon"
+  off-screen tag are not drawn. The feed still ships them.
+- The same green / red shade as every chart, between price and the DAILY MA500, with the pullback colour at the Daily
+  MA50, read along the lines as drawn (`dailyAt`). It needs the Daily overlay on. The lines stay blue.
+- No setting of its own: `ribShade('6H')` is on when another chart's shade is on, at that chart's strength (Daily's
+  first, then 3H and the rest). Chart options on 6H says which one it follows.
+
 2026-12-26 (Daily channels on 6H, SAST) A CHANNEL ON DAILY ALSO SHOWS ON 6H, AS STANDARD (app.js v785). User: "The
 channels that I place on the daily. They should show on the 6 hour. As a standard", and "the current daily channels
 that I've placed on all the charts should automatically show on the 6 hour".
