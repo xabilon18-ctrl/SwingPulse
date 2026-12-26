@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): a ladder is really black on laptop and iPad (app v794)
+
+- User: "On the phone it seems to be okay, but on the laptop it doesn't really look like
+  it's black ... a little bit grayish." The colour was black, but at the wide chart's
+  scale the lines fell between two screen dots and came out as greys. `reelCrispLadder`
+  makes each ladder line a whole number of screen dots on a wide chart: division lines at
+  least one, 10% lines at least one more, the 0% / 100% ends one more again. Phones are
+  unchanged.
+- `line_match_checks.cjs` checks it on iPad and laptop, on normal and sharp screens.
+
 ### 2026-12-26 (SAST): Dash is the time grid's own dashed line (app v793, style v540)
 
 - User, with a photo of a dashed channel beside the year / term lines: "it's not the same
