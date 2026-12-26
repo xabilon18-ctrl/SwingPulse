@@ -13037,7 +13037,7 @@
   // list that I'm on"). The workspace's own list, moved out of the hidden pane
   // while expanded, floating over the chart ("like it pops up floating ... I
   // should be able to see both sides"): the chart keeps the full width, and the
-  // list lies left of the price scale, under the header and above the dates.
+  // list lies left of the price scale, from under the tools down to the footer.
   // Closed until opened, then kept for the visit.
   function desktopChartSideList(el) {
     const aside = document.getElementById('desktopChartWatchlist'), workspace = document.getElementById('desktopChartWorkspace');
@@ -13047,9 +13047,11 @@
     if (aside.parentNode !== home) home.appendChild(aside);
     aside.classList.toggle('dc-side', show);
     if (!show) return;
-    const head = el.querySelector('.cf-head')?.offsetHeight, foot = el.querySelector('.reel-foot')?.offsetHeight;
-    if (head) aside.style.setProperty('--dc-top', head + 8 + 'px');
-    if (foot) aside.style.setProperty('--dc-bottom', foot + 32 + 'px');
+    // From just under the tools to just above the footer, over the dates
+    // ("it should start from the top, to the bottom ... it can float over the date").
+    const box = el.getBoundingClientRect(), tools = el.querySelector('.cf-actions')?.getBoundingClientRect(), foot = el.querySelector('.reel-foot')?.getBoundingClientRect();
+    if (tools?.height) aside.style.setProperty('--dc-top', Math.round(tools.bottom - box.top) + 8 + 'px');
+    if (foot?.height) aside.style.setProperty('--dc-bottom', Math.round(box.bottom - foot.top) + 2 + 'px');
   }
   function desktopChartToggleExpand(force) {
     if (!desktopChart.active) return;

@@ -87,7 +87,8 @@ module.exports = async function checkDesktopClear(page) {
   assert.deepEqual([cb.x, cb.width], [0, 1440], 'the chart keeps the whole width');
   assert.ok(sb.x > 700 && 1440 - sb.x - sb.width >= 70, 'chart on both sides, the price scale in view: ' + JSON.stringify(sb));
   const hf = await look();
-  assert.ok(sb.y >= hf.head[3] && sb.y + sb.height <= hf.foot[1], 'clear of the header and footer');
+  const tools = await full.locator('.cf-actions').boundingBox(), top = sb.y - tools.y - tools.height, bottom = hf.foot[1] - sb.y - sb.height;
+  assert.ok(top >= 2 && top <= 14 && bottom >= 0 && bottom <= 10, `from under the tools to the footer: ${top} / ${bottom}`);
   assert.ok(await side.evaluate(e => ['Top', 'Right', 'Bottom', 'Left'].every(k => parseFloat(getComputedStyle(e)['border' + k + 'Width']) >= 1)), 'a frame all the way round');
   const round = await side.evaluate(e => parseFloat(getComputedStyle(e).borderTopLeftRadius));
   assert.ok(round >= 20 && round <= 40, 'curvy corners, not a full capsule: ' + round);

@@ -6965,10 +6965,10 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
    frame ... to see the separation of the list from the chart", then "look like
    it's floating over the chart ... I should be able to see both sides"). The
    chart keeps the whole screen; the list pops up over it in its own frame, left
-   of the price scale, between the header and the date row (--dc-top / --dc-bottom,
+   of the price scale, from under the tools to the footer, over the dates (--dc-top / --dc-bottom,
    desktopChartSideList). A chart menu that opens where it lies hides it meanwhile. */
 #desktopChartWatchlist.dc-side {
-  position: fixed; top: var(--dc-top, 84px); right: 92px; bottom: var(--dc-bottom, 84px); width: clamp(240px, 22vw, 310px); z-index: 4001;
+  position: fixed; top: var(--dc-top, 48px); right: 92px; bottom: var(--dc-bottom, 52px); width: clamp(240px, 22vw, 310px); z-index: 4001;
   border: 1.5px solid #1c1c1e; border-radius: 26px;   /* "smooth ... like capsules. But not too capsule" */
   box-shadow: 0 2px 6px rgba(0,0,0,.14), 0 18px 44px -6px rgba(0,0,0,.38); animation: dc-pop .2s cubic-bezier(.2,.9,.3,1.15);
 }
