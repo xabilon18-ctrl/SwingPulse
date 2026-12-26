@@ -8247,6 +8247,31 @@
       if (w > 0) todo.push([el, w]);
     }
     for (const [el, w] of todo) el.style.setProperty('stroke-width', (w * k).toFixed(3), 'important');
+    reelCrispLadder(svg);
+  }
+  // A ladder's lines on whole screen dots (user, 2026-12-26, laptop: "it doesn't
+  // really look like it's black ... a little bit grayish"; the phone was fine). At
+  // the wide chart's scale a line is about one dot thick and fell between two, so
+  // black came out as two greys. Each is now a whole number of dots, crisp, with a
+  // 10% line at least one dot over a division line and the ends one over that.
+  function reelCrispLadder(svg) {
+    const vb = svg.viewBox.baseVal.width, dot = vb && svg.getBoundingClientRect().width / vb * (window.devicePixelRatio || 1);
+    if (!(dot > 0)) return;
+    for (const g of svg.querySelectorAll('.reel-draw')) {
+      let least = 1;
+      for (const q of ['.reel-ladder-sub', '.reel-ladder:not(.reel-ladder-key):not(.reel-ch-div)', '.reel-ladder-key']) {
+        const lines = [...g.querySelectorAll(q)];
+        if (!lines.length) continue;
+        let top = least;
+        for (const [el, w] of lines.map(el => [el, parseFloat(getComputedStyle(el).strokeWidth)])) {
+          const n = Math.max(least, Math.round(w * dot));
+          top = Math.max(top, n);
+          el.style.setProperty('stroke-width', (n / dot).toFixed(3), 'important');
+          el.style.setProperty('shape-rendering', 'crispEdges');
+        }
+        least = top + 1;
+      }
+    }
   }
   // Volume strip geometry (reelVolumeStripSvg). Band height: a share of the
   // chart's viewBox height, never under the floor (viewBox units; the card is
