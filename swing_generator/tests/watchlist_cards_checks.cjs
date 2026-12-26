@@ -81,15 +81,17 @@ module.exports = async function checkWatchlistCards(page) {
       const card = document.getElementById('pane-watchlist').getBoundingClientRect(), px = e.querySelector('.wl2-px').getBoundingClientRect();
       return px.width > 5 && px.right <= card.right - 8 && e.querySelector('.wl2-full').getBoundingClientRect().right <= px.left;
     }), 'the price stays in the list card');
+    // Its scroll bar has no square track over the frame's round corners (user, 2026-12-26).
+    assert.deepEqual(await p.locator('#pane-watchlist').evaluate(e => [getComputedStyle(e, '::-webkit-scrollbar').backgroundColor, getComputedStyle(e).scrollbarWidth]), ['rgba(0, 0, 0, 0)', 'auto']);
     // Notifications: the count, this list first, and a tap opens the chart.
-    assert.equal(await p.locator('.dc-notif-strip b').innerText(), '2', 'every signal of today');
+    assert.equal(await p.locator('#dcNotifs .dc-notif-strip b').innerText(), '2', 'every signal of today');
     const badge = () => p.locator('#profileBtn, .um-chip').first().evaluate(e => getComputedStyle(e, '::after').display);
     assert.equal(await badge(), 'none', 'the number moved off the top bar');
-    await p.locator('[data-dc-notifs]').click();
+    await p.locator('#dcNotifs [data-dc-notifs]').click();
     assert.equal(await p.locator('#dcNotifs .dc-list-head b').innerText(), '2');
-    assert.deepEqual(await p.locator('.dc-notif-list h4').allInnerTexts().then(a => a.map(t => t.toLowerCase())), ['your list · 1', 'other markets · 1']);
-    assert.deepEqual(await p.locator('[data-dc-notif]').evaluateAll(e => e.map(x => x.dataset.dcNotif)), ['TEST2', 'TEST4']);
-    await p.locator('[data-dc-notif="TEST4"]').click(); await drawn(p, 'TEST4');
+    assert.deepEqual(await p.locator('#dcNotifs .dc-notif-list h4').allInnerTexts().then(a => a.map(t => t.toLowerCase())), ['your list · 1', 'other markets · 1']);
+    assert.deepEqual(await p.locator('#dcNotifs [data-dc-notif]').evaluateAll(e => e.map(x => x.dataset.dcNotif)), ['TEST2', 'TEST4']);
+    await p.locator('#dcNotifs [data-dc-notif="TEST4"]').click(); await drawn(p, 'TEST4');
     assert.equal(await counter(p), '–/3', 'not on this list');
     await p.keyboard.press('ArrowRight'); await drawn(p, 'TEST');
     // Another list: the chart stays, the counter is the new list's.
@@ -149,11 +151,43 @@ module.exports = async function checkWatchlistCards(page) {
     for (const t of ['dashboard', 'scanner']) {
       await p.locator(`.nav-tab[data-tab="${t}"]`).click();
       const pane = await p.locator('.tab-pane.active').boundingBox();
-      assert.notEqual(await badge(), 'none', t + ' has no notifications card: the number is back on top');
+      // The notifications strip stays on every tab (user, 2026-12-26).
+      const strip = p.locator('#tabNotifs');
+      // Left open on the Watchlist, it is open here too.
+      if (!await strip.locator('.dc-notif-strip').count()) await strip.locator('[data-dc-notifs]').click();
+      const sb = await strip.boundingBox();
+      assert.equal(await badge(), 'none', t + ': the number is on the strip, not on top');
+      assert.equal(await strip.locator('.dc-notif-strip b').innerText(), '2', t + ': its number');
+      const edge = () => p.locator('.tab-pane.active').boundingBox().then(b => b.x + b.width);
+      assert.ok(await edge() <= sb.x, t + ' ends before the strip: ' + JSON.stringify([await edge(), sb, await p.evaluate(() => [innerWidth, document.body.className, getComputedStyle(document.querySelector('.content')).paddingRight])]));
+      await strip.locator('[data-dc-notifs]').click();
+      const card = await strip.boundingBox();
+      assert.ok(card.width > 260 && await edge() <= card.x, t + ': open, it sits beside the page: ' + JSON.stringify(card));
+      assert.equal(await strip.locator('[data-dc-notif]').count(), 2);
+      await strip.locator('[data-dc-notifs]').click();
       assert.ok(pane.x >= rail.x + rail.width, t + ' starts beside the tabs');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), t + ' fits the width');
     }
-    await p.locator('.nav-tab[data-tab="watchlist"]').click(); await drawn(p, 'TEST');
+    // From a notification there to its chart; opened over a chart it floats.
+    await p.locator('#tabNotifs [data-dc-notifs]').click();
+    await p.locator('#tabNotifs [data-dc-notif="TEST4"]').click(); await drawn(p, 'TEST4');
+    const still = await p.locator('#chartFullHost').boundingBox();
+    assert.ok(still.x + still.width <= (await p.locator('#tabNotifs').boundingBox()).x, 'the prices are clear of the strip');
+    await p.locator('#tabNotifs [data-dc-notifs]').click();
+    assert.deepEqual(await p.locator('#chartFullHost').boundingBox(), still, 'the chart does not move');
+    await p.locator('#tabNotifs [data-dc-notifs]').click();
+    await p.locator('#chartFull [data-act="desktop-expand"]').click();
+    assert.equal(await p.locator('#tabNotifs').isVisible(), false, 'gone while the chart is expanded');
+    await p.locator('#chartFull [data-act="desktop-expand"]').click();
+    // The phone's footer: timeframe left, Save / Draw, chart arrows right.
+    const foot = await p.locator('#chartFull .reel-foot > :is(.cf-tf-steps, .reel-foot-actions, .cf-steps)').evaluateAll(a => a.map(x => [x.className, x.getBoundingClientRect().x]).sort((m, n) => m[1] - n[1]).map(m => m[0]));
+    assert.deepEqual(foot, ['cf-tf-steps', 'reel-foot-actions', 'cf-steps']);
+    await p.locator('#chartFull [data-act="tf-menu"]').click();
+    const tm = await p.locator('#chartFull .reel-tf-menu').boundingBox(), tag = await p.locator('#chartFull [data-act="tf-menu"]').boundingBox();
+    assert.ok(tm.x <= tag.x + tag.width && tm.x + tm.width >= tag.x && tm.y + tm.height <= tag.y + 2, 'the menu opens over its button');
+    await p.locator('#chartFull .reel-tf-x').click();
+    await p.locator('.nav-tab[data-tab="watchlist"]').click(); await p.waitForFunction(() => document.querySelector('body.dc-split #chartFullHost')?._reelCtx);
+    assert.equal(await p.locator('#tabNotifs').isVisible(), false, 'the Watchlist has its own card');
     assert.deepEqual(errors, []); await context.close();
   }
   // ── iPad: two cards, notifications over the chart from the bell ──
@@ -171,7 +205,7 @@ module.exports = async function checkWatchlistCards(page) {
     await p.locator('.dc-bell').click();
     assert.equal(await p.locator('#dcNotifs').isVisible(), true);
     assert.equal((await p.locator('#chartFull').boundingBox()).width, w, 'they float: the chart keeps its width');
-    await p.locator('[data-dc-notif="TEST2"]').click(); await drawn(p, 'TEST2');
+    await p.locator('#dcNotifs [data-dc-notif="TEST2"]').click(); await drawn(p, 'TEST2');
     await p.locator('.dc-bell').click();
     assert.equal(await p.locator('#dcNotifs').isVisible(), false);
     assert.deepEqual(errors, []); await context.close();
@@ -181,6 +215,7 @@ module.exports = async function checkWatchlistCards(page) {
     const { context, p, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
     await row(p, 'TEST2').waitFor();
     assert.equal(await p.locator('#desktopChartWorkspace, body.dc-split, #pane-watchlist .wl2-sigm, .wl2-more').count(), 0, 'nothing of it on a phone');
+    assert.equal(await p.locator('#tabNotifs').isVisible(), false, 'no strip on a phone');
     const nav = await p.locator('#bottomNav').boundingBox();
     assert.ok(nav.y > 760 && nav.width > 340, 'the phone keeps its bar at the bottom');
     await p.setViewportSize({ width: 844, height: 390 });

@@ -7,6 +7,22 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): notifications on every tab, the phone's footer on laptop and iPad (app v792, style v539)
+
+- User: "The notification thing ... should also stay in the other tabs as well." Laptop
+  and iPad: the strip with today's number (`#tabNotifs`) is on Alerts and Market too. It
+  opens beside the page; on a chart opened from those tabs (and on every iPad) it floats,
+  so the chart never moves. Hidden while a chart is expanded; the Watchlist keeps its card.
+  The number is no longer on the account button there; a phone is unchanged.
+- User: "skipping the charts, on the phone and the laptop it's different ... That footer
+  should be the same as the phone": timeframe left, Save / Draw middle, chart arrows
+  right, in the phone's look (no bar behind: the see-through footer stays). The timeframe
+  menu opens over its button. CSS order only.
+- User: "check the scrolling thing for the watch list ... It breaks through the frame of
+  the floater." With scroll bars always shown, a square bar covered the card's rounded
+  corners. A slim bar inside the frame now, on the list, the notifications and the
+  floating list. (A test browser hides scroll bars: look with `--hide-scrollbars` off.)
+
 ### 2026-12-26 (SAST): one dash for every drawn line, the list floats over every chart, the notification number on its card (app v791, style v538)
 
 - User, on a Dashed channel: "They're too long. They have a little bit of space

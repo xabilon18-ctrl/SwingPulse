@@ -4268,6 +4268,7 @@
       if (back && back.y > 0 && back.first === reelLastSeen) chartScrollBack(back.y);
       else if (row) row.scrollIntoView({ block: 'center', behavior: 'instant' });
     } else wlLiveStop();
+    tabNotifsRender();
     if (tab === 'scanner') wlLiveStart();   // the prices beside the alerts (alPaintLive)
     // Back from the chart screen on another tab (Market, Alerts): its scroll.
     if (prevTab === 'charts' && tab !== 'watchlist' && tab !== 'charts' && chartBack && chartBack.tab === tab) {
@@ -6629,6 +6630,7 @@
     if (!btn) return;
     // Gold badge = signals fired today.
     const sigs = notifItems().length;
+    tabNotifsRender();
     btn.classList.toggle('has-signals', sigs > 0);
     btn.setAttribute('aria-label', `Alerts — ${sigs} fired today`);
     // The count shows on the menu row and, so it is seen with the menu
@@ -13314,12 +13316,7 @@
   function dcNotifsRender() {
     const box = document.getElementById('dcNotifs'), ws = document.getElementById('desktopChartWorkspace');
     if (!box || !ws || !desktopChart.split) return;
-    const mine = new Set(wlShown), items = notifItems();
-    const all = wlUi.list === 'all' && wlShownSet().full;
-    const own = items.filter(d => mine.has(d.instrument_name)), rest = items.filter(d => !mine.has(d.instrument_name));
-    // The number of the top bar's badge, which this card takes over (user, 2026-12-26).
-    const count = items.length > 99 ? '99+' : items.length || '';
-    const open = desktopChart.notifs;
+    const open = desktopChart.notifs, count = dcNotifsFill(box, open);
     ws.classList.toggle('dc-notifs-open', open);
     ws.classList.toggle('dc-compact', dcCompact.matches);
     const bell = chartFullEl()?.querySelector('.dc-bell');
@@ -13327,18 +13324,56 @@
       bell.querySelector('[data-dc-count]').textContent = count;
       bell.setAttribute('aria-expanded', String(open)); bell.classList.toggle('on', open);
     }
+  }
+  // The strip or the card in `box`; gives back the number it shows.
+  function dcNotifsFill(box, open) {
+    const mine = new Set(wlShown), items = notifItems();
+    const all = wlUi.list === 'all' && wlShownSet().full;
+    const own = items.filter(d => mine.has(d.instrument_name)), rest = items.filter(d => !mine.has(d.instrument_name));
+    // The number of the top bar's badge, which this card takes over (user, 2026-12-26).
+    const count = items.length > 99 ? '99+' : items.length || '';
     const row = d => `<button type="button" class="notif-item" data-dc-notif="${escText(d.instrument_name)}"><span class="notif-sig ${d.primary_signal[0] === 'B' ? 'notif-buy' : 'notif-sell'}">${sigStack(d.primary_signal)}</span><span class="notif-body"><span class="notif-name">${escText(d.instrument_name)}</span><span class="notif-detail">${escText(d.confirmation_status || instName(d.instrument_name) || '')}</span></span></button>`;
     const part = (title, list) => list.length ? `<h4>${title} · ${list.length}</h4>${list.map(row).join('')}` : '';
     const html = open
       ? `<div class="dc-list-head"><strong>Notifications${count ? ` <b>${count}</b>` : ''}</strong><button type="button" data-dc-notifs aria-label="Fold notifications" title="Fold">›</button></div><div class="dc-notif-list">${
         all ? part('All markets', items) : (own.length ? part('Your list', own) : '<h4>Your list</h4><p>No signals today.</p>') + part('Other markets', rest)}${items.length ? '' : '<p>No signals fired today.</p>'}</div>`
       : `<button type="button" class="dc-notif-strip" data-dc-notifs aria-label="Notifications: ${items.length} today, ${own.length} on this list" title="${items.length} today, ${own.length} on this list">${DC_BELL}${count ? `<b>${count}</b>` : ''}<span>Notifications</span></button>`;
-    if (box._html === html) return;
+    if (box._html === html) return count;
     const top = box.querySelector('.dc-notif-list')?.scrollTop || 0;
     box._html = html; box.innerHTML = html;
     const list = box.querySelector('.dc-notif-list'); if (list) list.scrollTop = top;
     box.querySelectorAll('[data-dc-notif]').forEach(b => b.classList.toggle('on', b.dataset.dcNotif === chartFullName));
+    return count;
   }
+  // The same strip on every other tab (user, 2026-12-26: "The notification thing ...
+  // should also stay in the other tabs as well"): on Alerts and Market it opens
+  // beside the page, on a chart opened from them it floats, so the chart never
+  // moves. The Watchlist's three cards have their own; a phone has none.
+  // `var`: the start-up draws the badge before this line has run.
+  var tabNotifs = document.createElement('aside');
+  tabNotifs.id = 'tabNotifs'; tabNotifs.setAttribute('aria-label', 'Notifications');
+  document.body.append(tabNotifs);
+  let tabNotifsOpen = false, tabNotifsTab = '';
+  function tabNotifsRender() {
+    if (!tabNotifs || !railMedia.matches) return;
+    if (tabNotifsTab !== currentTab) {
+      tabNotifsTab = currentTab; tabNotifsOpen = false;
+      if (currentTab !== 'charts' && !dcCompact.matches) try { tabNotifsOpen = localStorage.getItem(sk('sp-dc-notifs')) === 'open'; } catch (_) {}
+    }
+    document.body.classList.toggle('tab-notifs-open', tabNotifsOpen);
+    dcNotifsFill(tabNotifs, tabNotifsOpen);
+  }
+  tabNotifs.addEventListener('click', e => {
+    if (e.target.closest('[data-dc-notifs]')) {
+      tabNotifsOpen = !tabNotifsOpen;
+      if (currentTab !== 'charts' && !dcCompact.matches) try { localStorage.setItem(sk('sp-dc-notifs'), tabNotifsOpen ? 'open' : 'folded'); } catch (_) {}
+      return tabNotifsRender();
+    }
+    const row = e.target.closest('[data-dc-notif]');
+    if (row) openChartFor(row.dataset.dcNotif);
+  });
+  railMedia.addEventListener('change', tabNotifsRender);
+  tabNotifsRender();
   dcCompact.addEventListener('change', () => { if (desktopChart.split) { if (dcCompact.matches) desktopChart.notifs = false; dcNotifsRender(); dcSetWidth(); } });
   window.addEventListener('resize', () => {
     if (desktopChart.split) dcSetWidth();
