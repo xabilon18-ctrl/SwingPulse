@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): Dash is the time grid's own dashed line (app v793, style v540)
+
+- User, with a photo of a dashed channel beside the year / term lines: "it's not the same
+  as the grid ... They should be the same size, the same length, same everything." The
+  short 3.1px dash of v791 matched neither grid line. Now every dashed channel (middle
+  too), Horizontal, ladder and Position line has the year / term line's 14 / 6
+  dash. Channel and Horizontal lines also take its thickness (Thin / Medium /
+  Thick = 2 / 3.5 / 6). Dotted lines (trend lines
+  are always dotted) still copy the light grid line. Ladder lines keep
+  their thicknesses, so the 10% lines stay bolder than the division lines.
+- `line_match_checks.cjs` compares each dashed line with the real grid line.
+
 ### 2026-12-26 (SAST): notifications on every tab, the phone's footer on laptop and iPad (app v792, style v539)
 
 - User: "The notification thing ... should also stay in the other tabs as well." Laptop
