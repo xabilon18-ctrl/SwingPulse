@@ -169,16 +169,24 @@ def build_summary(df, dt):
 
 _longest_ma  = max(MA_PERIODS)
 _shortest_ma = min(MA_PERIODS)
+# What each signal means, in the words of HOW_I_READ_THE_MARKET.md. The app's
+# SIG_WHAT (app.js) says the same; tests/signal_labels_test.cjs keeps them equal.
 _SIG_WHAT = {
-    'B1': (f'trend breakout — price crossed above all MAs (MA{_shortest_ma}–MA{_longest_ma})',),
-    'S1': (f'trend breakdown — price crossed below all MAs (MA{_shortest_ma}–MA{_longest_ma})',),
-    'B2': (f'pullback recovery — price crossed back above MA{_shortest_ma}',),
-    'S2': (f'rally rejection — price crossed back below MA{_shortest_ma}',),
-    'B3': ('mid-ribbon bounce off MA250',),
-    'S3': ('mid-ribbon rejection at MA250',),
-    'B4': (f'anchor bounce off MA{_longest_ma}',),
-    'S4': (f'anchor rejection at MA{_longest_ma}',),
+    'B1': 'trend change up: a close above MA500 that has stood for 20 Daily candles',
+    'S1': 'trend change down: a close below MA500 that has stood for 20 Daily candles',
+    'B2': 'recovery through MA50: the uptrend is still healthy, not an entry',
+    'S2': 'back below MA50: the downtrend is still healthy, not an entry',
+    'B3': 'bounce at MA250: the wick reached it and the candle closed above',
+    'S3': 'rejection at MA250: the wick reached it and the candle closed below',
+    'B4': 'the uptrend held at MA500',
+    'S4': 'the downtrend held at MA500',
 }
+
+_TREND_END = {
+    'B': 'The uptrend ends only if a close below MA500 stands for 20 Daily candles.',
+    'S': 'The downtrend ends only if a close above MA500 stands for 20 Daily candles.',
+}
+
 
 def _explain_one(row: pd.Series) -> str:
     """Plain description of what fired on DAILY bars — no API, no forecasts.
@@ -202,7 +210,7 @@ def _explain_one(row: pd.Series) -> str:
     comp   = v('ribbon_compression')
     spread = v('ribbon_spread')
 
-    sig_desc  = _SIG_WHAT.get(sig, ('signal',))[0]
+    sig_desc  = _SIG_WHAT.get(sig, 'signal')
     trend_lbl = 'uptrend' if trend == 'UPTREND' else 'downtrend' if trend == 'DOWNTREND' else 'sideways trend'
 
     clauses = [f"{sig} {sig_desc}"]
@@ -223,10 +231,9 @@ def _explain_one(row: pd.Series) -> str:
     s1 = s1[:1].upper() + s1[1:] + '.'   # not capitalize(): it lowercases MA500 / B4
 
     if sig.startswith('B'):
-        s2 = f'The setup fails on a close below MA{_shortest_ma}.'
+        s2 = _TREND_END['B']
     elif sig.startswith('S'):
-        s2 = ('Trend weakening — a warning for longs, not a short entry (shorts lost '
-              f'after costs in testing). It clears on a close back above MA{_shortest_ma}.')
+        s2 = _TREND_END['S'] + ' A warning for longs, not a short entry (shorts lost after costs in testing).'
     else:
         s2 = ''
     return f'{s1} {s2}'.strip()
@@ -529,15 +536,20 @@ def build_data(output_dir, src_signals_dir=None):
             # whole publish down after the signals had been computed.
             shutil.copyfile(src, os.path.join(output_dir, fname))
 
-    # Backtest results — copy if a recent backtest JSON exists
-    bt_files = sorted(glob.glob(os.path.join(OUTPUT_DIR, 'backtest_*.json')))
-    if bt_files:
-        with open(bt_files[-1]) as f:
-            bt = json.load(f)
-        _dump_json_gz(os.path.join(output_dir, 'backtest.json'), bt, separators=(',', ':'))
-        print(f'  Backtest report: {os.path.basename(bt_files[-1])}')
-    else:
-        print(f'  Backtest report: none found in {OUTPUT_DIR}')
+    # The track record: how the rules in use tested on every Daily chart.
+    # Rebuilt when the rules change and once a week (backtest.track_record);
+    # a failure costs the app this one panel, never the publish.
+    try:
+        from backtest import track_record
+        bt = track_record()
+        if bt:
+            _dump_json_gz(os.path.join(output_dir, 'backtest.json'), bt, separators=(',', ':'))
+            print(f"  Track record: {bt['overall']['total_trades']} trades, rules {bt['params']['engine']}, "
+                  f"tested {bt['generated_at']}")
+        else:
+            print('  Track record: no price cache here, not rebuilt')
+    except Exception as e:
+        print(f'  WARN track record not built: {e}')
 
     # Flow volumes — build pre-structured JSON for Cloudflare Pages (static hosting)
     flow_csv = os.path.join(OUTPUT_DIR, 'flow_volumes.csv')

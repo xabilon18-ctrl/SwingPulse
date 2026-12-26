@@ -1178,6 +1178,11 @@
 
   // A bar count as the reader's unit: days on Daily, TRADING time intraday
   // ("30m", "3h") — a 30m run of 4 bars is two hours, not four days.
+  // A length in days, as the rows carry it (barsLabel counts candles).
+  function agoLabel(days) {
+    const d = parseFloat(days) || 0;
+    return d > 0 && d < 1 ? `${Math.round(d * 24)}h` : `${Math.round(d)}d`;
+  }
   function barsLabel(n) {
     const per = { '15m': 15, '1H': 60, '2H': 120, '3H': 180 }[timeframe];
     if (timeframe === 'M') return `${n}mo`;
@@ -3513,14 +3518,27 @@
       row[prefix + 'primary_signal'] = '';
       row[prefix + 'signal_confidence'] = '';
       if (!snapshot) continue;
-      const events = snapshot.events || [], last = events[events.length - 1];
+      // HOW_I_READ_THE_MARKET.md: B5/S5 are on the chart only, and B2/S2 are
+      // never the active signal, so a row shows one only while it is new.
+      const events = (snapshot.events || []).filter(e => !/^[BS]5$/.test(e.code)
+        && (!/^[BS]2$/.test(e.code) || e.at === snapshot.asOf)), last = events[events.length - 1];
       if (tf === SIGNAL_TF) {
         row[prefix + 'close'] = snapshot.close;
         row[prefix + 'date'] = snapshot.asOf;
         for (const [p, value] of Object.entries(snapshot.mas || {})) row[prefix + 'ma_' + p] = value;
+        // The published 3H words and run length still come from the old
+        // all-three-MAs rule; these are the rules file's.
+        row[prefix + 'confirmation_status'] = `${SIGNAL_TF} direction: ${(snapshot.direction || '').toLowerCase() || 'unavailable'}`
+          + (snapshot.provisional ? ' (a cross of MA500 is waiting to be confirmed)' : '');
+        row[prefix + 'established_trend'] = snapshot.direction;
+        row[prefix + 'trend_run_days'] = '';
       }
       row[prefix + 'trend_direction'] = snapshot.direction;
       row[prefix + 'last_signal'] = last?.code || '';
+      // Kept together: the details page read the code and price from one rule
+      // run and the date from another.
+      row[prefix + 'last_signal_type'] = last?.code || '';
+      row[prefix + 'last_signal_price'] = Number.isFinite(last?.price) ? last.price : '';
       row[prefix + 'last_signal_date'] = last?.at || '';
       row[prefix + 'last_signal_days_ago'] = last ? Math.max(0, (reelParseTs(snapshot.asOf) - reelParseTs(last.at)) / 864e5) : '';
       if (last && last.at === snapshot.asOf) row[prefix + 'primary_signal'] = last.code;
@@ -3912,18 +3930,28 @@
   // better than random ones taken the same day in other markets, and the tiers
   // were fitted on the same trades they claimed to predict. A sell reads as a
   // warning for longs, because shorts lost after costs under every exit tested.
-  const SIG_PLAIN = {
-    B1: 'closed above all three MAs',        S1: 'closed below all three MAs',
-    B2: 'dipped under MA50, closed back above', S2: 'rose over MA50, closed back below',
-    B3: 'touched MA250, closed above',       S3: 'touched MA250, closed below',
-    B4: 'touched MA500, closed above',       S4: 'touched MA500, closed below',
+  // The one table of what each signal means, in the words of
+  // HOW_I_READ_THE_MARKET.md: `short` for a chip, `what` for a sentence.
+  // publish.py's _SIG_WHAT is the Daily copy (tests/signal_labels_test.cjs).
+  const SIG_WHAT = {
+    B1: { ma: 'MA500', short: 'trend changed up at MA500',   what: 'trend change up: a close above MA500 that has stood for {n} candles' },
+    S1: { ma: 'MA500', short: 'trend changed down at MA500', what: 'trend change down: a close below MA500 that has stood for {n} candles' },
+    B2: { ma: 'MA50',  short: 'recovered MA50',    what: 'recovery through MA50: the uptrend is still healthy, not an entry' },
+    S2: { ma: 'MA50',  short: 'lost MA50',         what: 'back below MA50: the downtrend is still healthy, not an entry' },
+    B3: { ma: 'MA250', short: 'bounced at MA250',  what: 'bounce at MA250: the wick reached it and the candle closed above' },
+    S3: { ma: 'MA250', short: 'rejected at MA250', what: 'rejection at MA250: the wick reached it and the candle closed below' },
+    B4: { ma: 'MA500', short: 'uptrend held at MA500',   what: 'the uptrend held at MA500' },
+    S4: { ma: 'MA500', short: 'downtrend held at MA500', what: 'the downtrend held at MA500' },
   };
+  function sigWhat(code, tf = timeframe) {
+    return SIG_WHAT[code] ? SIG_WHAT[code].what.replace('{n}', tf === SIGNAL_TF ? `16 ${SIGNAL_TF}` : '20 Daily') : '';
+  }
   function verdictOf(item) {
     const code = item[f('primary_signal')] || item[f('last_signal_type')] || '';
     if (!code) return null;
     const buy = code[0] === 'B';
     return {
-      label: `${code} · ${SIG_PLAIN[code] || (buy ? 'buy event' : 'sell event')}`,
+      label: `${code} · ${sigWhat(code) || (buy ? 'buy event' : 'sell event')}`,
       sub: buy ? '' : 'trend weakening · a warning for longs, not a short',
       note: '',
       tone: buy ? 'buy' : 'warn',
@@ -4576,7 +4604,8 @@
       trendsData = trendsRes || {};
       explanationsData = explRes || {};
       namesData = namesRes || {};
-      backtestData = btRes?.params?.engine === 'daily500-4h-v1' ? btRes : null;
+      // Only a test of the rules in use: a row carries their version.
+      backtestData = btRes?.overall && btRes.params?.engine === sigRes.data[0].signal_rule_version ? btRes : null;
       const _okRadar = r => (r && Array.isArray(r.sectors) && r.sectors.length) ? r : null;
       sectorRadarByTf = { D: _okRadar(srRes) };
       ACT_TFS.forEach(([tf], i) => { activityByTf[tf] = _okRadar(actRes[i]); });
@@ -4816,8 +4845,9 @@
   }
 
   // The MA each code fires at, shown next to the code (user, 2026-12-14:
-  // "Yes, add the MA labels"): B1/S1 all MAs, B2/S2 MA50, B3/S3 MA250, B4/S4 MA500.
-  const SIG_MA = { B1: 'all MAs', S1: 'all MAs', B2: 'MA50', S2: 'MA50', B3: 'MA250', S3: 'MA250', B4: 'MA500', S4: 'MA500' };
+  // "Yes, add the MA labels"): B1/S1 MA500 (the rule since 20 Dec 2026; it
+  // read "all MAs" until the 26th), B2/S2 MA50, B3/S3 MA250, B4/S4 MA500.
+  const SIG_MA = Object.fromEntries(Object.entries(SIG_WHAT).map(([code, s]) => [code, s.ma]));
   function sigName(code) { return SIG_MA[code] ? `${code} · ${SIG_MA[code]}` : (code || ''); }
   function sigStack(code) { return SIG_MA[code] ? `${code}<span class="sig-ma">${SIG_MA[code]}</span>` : escText(code || ''); }
 
@@ -4837,7 +4867,6 @@
   // line 1 = market state (trend + ribbon phase), line 2 = signal event +
   // since-fire performance. Trend and signal never share an element, so
   // counter-trend signals stay visible.
-  const SIG_CTX = { B1: 'broke above ribbon', S1: 'broke below ribbon', B2: 'recovered MA50', S2: 'lost MA50', B3: 'bounced at MA250', S3: 'rejected at MA250', B4: 'bounced at MA500', S4: 'rejected at MA500' };
   // No confidence tier on the chip since 2026-09-11 (see verdictOf); a sell is a WARNING.
   // ── One trend sentence (2026-09-11) ─────────────────────────────────────
   // The same words on every card that describes a trend: the REGIME (the
@@ -4897,7 +4926,7 @@
     if (sig) {
       sigChip = `<span class="sc-sig-chip ${buySig ? 'sc-sig-buy' : 'sc-sig-warn'}">${sigName(sig)} ${buySig ? 'BUY' : 'WARNING'}${lastSigAge ? ' · ' + lastSigAge.replace(' ago', '') : ''}</span>`;
     } else if (lastSigType) {
-      sigChip = `<span class="sc-sig-chip sc-sig-aged"><b class="${lastIsBuy ? 'sc-code-buy' : 'sc-code-sell'}">${lastSigType}</b>${lastSigAge ? ' · ' + lastSigAge : ''}${SIG_CTX[lastSigType] ? ` · <span class="sc-ctx">${SIG_CTX[lastSigType]}</span>` : ''}</span>`;
+      sigChip = `<span class="sc-sig-chip sc-sig-aged"><b class="${lastIsBuy ? 'sc-code-buy' : 'sc-code-sell'}">${lastSigType}</b>${lastSigAge ? ' · ' + lastSigAge : ''}${SIG_WHAT[lastSigType] ? ` · <span class="sc-ctx">${SIG_WHAT[lastSigType].short}</span>` : ''}</span>`;
     } else {
       sigChip = '<span class="sc-sig-chip sc-sig-aged">no recent signal</span>';
     }
@@ -5067,7 +5096,7 @@
     const data = backtestData.by_instrument[name];
     if (!data || !data.overall || !data.overall.total_trades) return '';
     const o = data.overall;
-    if (o.total_trades < 3) return ''; // hide if barely any sample
+    if (timeframe === SIGNAL_TF || o.total_trades < 3) return ''; // Daily signals only; hide if barely any sample
     const sigs = data.by_signal || {};
     const cls = o.avg_r >= 0 ? 'tr-pos' : 'tr-neg';
     const sigsHtml = Object.entries(sigs).map(([sig, s]) => `
@@ -5080,7 +5109,7 @@
       <div class="mh-section">
         <div class="mh-section-title">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-          Track Record on ${escText(name)}
+          How these signals tested on ${escText(name)}
         </div>
         <div class="ir-overall">
           <span><strong>${o.total_trades}</strong> trades</span>
@@ -5088,6 +5117,8 @@
           <span class="${cls}"><strong>${o.avg_r > 0 ? '+' : ''}${o.avg_r}R</strong> avg</span>
         </div>
         <div class="ir-sigs">${sigsHtml}</div>
+        <p class="ir-note">Daily signals under today's rules, tested on past prices: buy or sell at the next open, stop 2×ATR, target twice the stop, out after 30 days. R is the amount risked. ${o.total_trades < 30 ? `${o.total_trades} trades is too few to rely on.` : 'A past test, not a forecast.'}</p>
+        <button class="mh-link ir-all" data-act="openTrackRecord">All instruments</button>
       </div>
     `;
   }
@@ -5491,22 +5522,10 @@
     const volSpike = item[f('volume_spike_flag')] === 'yes';
     const compression = item[f('ribbon_compression')] === 'yes';
     const trendRun = parseInt(item[f('trend_run_days')]);
-    const maLongest  = (summaryData && summaryData.ma_longest)   || 500;
-    const maShortest = (summaryData && summaryData.ma_shortest)  || 50;
-    const sigDesc = {
-      B1: `trend reversal — price crossed above all MAs (MA${maShortest}–MA${maLongest})`,
-      S1: `trend reversal — price crossed below all MAs (MA${maShortest}–MA${maLongest})`,
-      B2: `pullback recovery — price crossed back above MA${maShortest}`,
-      S2: `rally rejection — price crossed back below MA${maShortest}`,
-      B3: `mid-ribbon bounce off MA250`,
-      S3: `mid-ribbon rejection at MA250`,
-      B4: `anchor bounce off MA${maLongest}`,
-      S4: `anchor rejection at MA${maLongest}`,
-    };
     // Direction from the signal code itself — established_trend lags one bar
     // on B1/S1 reversals, which used to label a fresh B1 "bearish".
     const dirWord = sig.startsWith('B') ? 'buy' : sig.startsWith('S') ? 'warning' : '';
-    const parts = [`${sig}${dirWord ? ' ' + dirWord : ''}: ${sigDesc[sig] || 'signal'}`];
+    const parts = [`${sig}${dirWord ? ' ' + dirWord : ''}: ${sigWhat(sig) || 'signal'}`];
     if (!isNaN(trendRun) && trendRun > 0) parts.push(`${trendRun}d ${trend.toLowerCase()}`);
     if (volSpike) parts.push('volume spike');
     // No "breakout watch" and no confidence tier (2026-09-11): a quiet market
@@ -5594,8 +5613,6 @@
     trackOverlay.addEventListener('click', e => { if (e.target === trackOverlay) closeTrackSheet(); });
   }
 
-  let trSheetFilter = 'all';   // 'all' | 'B1' | 'S1' | 'B4' | 'S4'
-
   function renderTrackRecordSheet() {
     if (!backtestData || !trackBody) return;
     const o = backtestData.overall;
@@ -5612,13 +5629,13 @@
     const bottom5 = ranked.slice(-5).reverse();
 
     // Equity curve as inline SVG (compact, no library needed)
-    const curveSvg = renderEquitySvg(curve, trSheetFilter);
+    const curveSvg = renderEquitySvg(curve);
 
     trackBody.innerHTML = `
       <div class="trs-header">
-        <div class="trs-title">Signal Track Record</div>
+        <div class="trs-title">How the Daily signals tested</div>
         <div class="trs-subtitle">${o.total_trades} trades · ${o.win_rate}% win rate · ${o.avg_r > 0 ? '+' : ''}${o.avg_r}R avg · PF ${o.profit_factor}</div>
-        <div class="trs-rules">Rules: 2×ATR14 stop · 2:1 R:R · 30-bar time stop · 0.05% slippage</div>
+        <div class="trs-rules">Today's rules on past prices · buy or sell at the next open · stop 2×ATR · target twice the stop · out after 30 days · 0.05% slippage, no financing costs. A past test, not a forecast: in the December 2026 tests B2, B3 and B4 did not beat a random day in similar conditions.</div>
       </div>
 
       <div class="trs-section">
@@ -5627,16 +5644,10 @@
       </div>
 
       <div class="trs-section">
-        <div class="trs-filter-row">
-          <button class="trs-chip ${trSheetFilter === 'all' ? 'active' : ''}" data-trf="all">All</button>
-          ${Object.keys(sigs).map(s =>
-            `<button class="trs-chip ${trSheetFilter === s ? 'active' : ''}" data-trf="${s}">${s}</button>`
-          ).join('')}
-        </div>
         <div class="trs-section-title">Per-signal stats</div>
         <div class="trs-sig-table">
           <div class="trs-sig-row trs-sig-head">
-            <span>Signal</span><span>N</span><span>Win%</span><span>Avg R</span><span>PF</span><span>Final R</span><span>Max DD</span>
+            <span>Signal</span><span>N</span><span>Win%</span><span>Avg R</span><span>PF</span>
           </div>
           ${Object.entries(sigs).map(([sig, s]) => `
             <div class="trs-sig-row">
@@ -5645,8 +5656,6 @@
               <span>${s.win_rate}%</span>
               <span class="${s.avg_r >= 0 ? 'tr-pos' : 'tr-neg'}">${s.avg_r > 0 ? '+' : ''}${s.avg_r}</span>
               <span class="${s.profit_factor >= 1 ? 'tr-pos' : 'tr-neg'}">${s.profit_factor}</span>
-              <span class="${s.final_r >= 0 ? 'tr-pos' : 'tr-neg'}">${s.final_r > 0 ? '+' : ''}${s.final_r}</span>
-              <span class="tr-neg">-${s.max_drawdown_r}</span>
             </div>
           `).join('')}
         </div>
@@ -5679,18 +5688,10 @@
       <div class="trs-footer">Generated ${formatGeneratedAt(backtestData.generated_at)}</div>
     `;
 
-    // Wire filter chips
-    trackBody.querySelectorAll('.trs-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        trSheetFilter = btn.dataset.trf;
-        renderTrackRecordSheet();
-      });
-    });
   }
 
-  function renderEquitySvg(curve, filter) {
+  function renderEquitySvg(curve) {
     if (!curve || !curve.length) return '<div class="trs-empty">No equity data</div>';
-    // Reuse curve as-is (filter is applied at the data prep level if needed in future)
     const W = 320, H = 100, PAD = 8;
     const rs = curve.map(c => c.r);
     const min = Math.min(0, ...rs);
@@ -5710,7 +5711,7 @@
       <div class="trs-equity-meta">
         <span>Start: 0R</span>
         <span>End: <strong style="color:${finalCls}">${finalR > 0 ? '+' : ''}${finalR}R</strong></span>
-        <span>${curve.length} trades</span>
+        <span>${backtestData.overall.total_trades} trades</span>
       </div>
     `;
   }
@@ -5787,7 +5788,8 @@
 
     // Analysis text
     const autoAnalysis = buildSignalDesc(item);
-    const analysisText = explanation || autoAnalysis;
+    // The published sentence is Daily's; the signal chart's rows describe their own.
+    const analysisText = (timeframe === SIGNAL_TF ? '' : explanation) || autoAnalysis;
 
     modalBody.innerHTML = `
       <!-- ===== HERO ===== -->
@@ -5890,7 +5892,7 @@
           <div class="mh-section-title">Signal Status</div>
           <div class="modal-status-card ${buy?'status-buy':sell?'status-sell':'status-neutral'}">
             <div class="status-main">${item[f('confirmation_status')]||'No confirmed signal'}</div>
-            ${item[f('last_signal_type')]?`<div class="status-sub">Last: <strong>${item[f('last_signal_type')]}</strong> on ${item[f('last_signal_date')]} (${barsLabel(item[f('last_signal_days_ago')])} ago)</div>`:''}
+            ${item[f('last_signal_type')]?`<div class="status-sub">Last: <strong>${item[f('last_signal_type')]}</strong> on ${item[f('last_signal_date')]} (${agoLabel(item[f('last_signal_days_ago')])} ago)</div>`:''}
             ${item[f('volume_spike_flag')]==='yes'&&sig?`<div class="status-sub" style="color:var(--volume)">Volume spike on signal bar</div>`:''}
           </div>
         </div>
@@ -11886,7 +11888,7 @@
     if (p == null) return f;
     const c = bundle.c, n = c.length;
     const m = (bundle.p || []).map((per, i) => n >= per - 1
-      ? (c.slice(n - (per - 1)).reduce((a, v) => a + v, 0) + p) / per : (f.m || [])[i]);
+      ? (reelMaCloses(bundle, n - (per - 1)).reduce((a, v) => a + v, 0) + p) / per : (f.m || [])[i]);
     return { ...f, c: p, h: Math.max(f.h, p), l: Math.min(f.l, p), m };
   }
   // Daily: today's bar is the bundle's last while it is still open.
@@ -12020,7 +12022,7 @@
     out.m = pub.m.map(series => [...series]);
     const maAt = (i, close) => {      // MA i with `close` as the next bar
       const per = (pub.p || [])[i], k = out.c.length, s = out.m[i];
-      return per && k >= per - 1 ? (out.c.slice(k - (per - 1)).reduce((a, x) => a + x, 0) + close) / per : s[s.length - 1];
+      return per && k >= per - 1 ? (reelMaCloses(out, k - (per - 1)).reduce((a, x) => a + x, 0) + close) / per : s[s.length - 1];
     };
     fresh.forEach((b, j) => {
       const t = reelBarLabel(b[0] * 1000, false), [o, h, l, c] = b.slice(1).map(v => v - shift);
@@ -12120,11 +12122,19 @@
     out.mi = [...(src.mi || src.m[0].map((_, j) => Math.min(j * (src.ms || 1), n - 1))), n];
     out.m = src.m.map((series, i) => {
       const per = (src.p || [])[i];
-      const v = per && n >= per - 1 ? (src.c.slice(n - (per - 1)).reduce((a, x) => a + x, 0) + p) / per : series[series.length - 1];
+      const v = per && n >= per - 1 ? (reelMaCloses(src, n - (per - 1)).reduce((a, x) => a + x, 0) + p) / per : series[series.length - 1];
       return [...series, v];
     });
     out._live = true;
     return out;
+  }
+
+  // Closes from bar `from` on, as an MA averages them: a futures chart that
+  // changed contract carries `rf`, each bar's factor onto the newest contract
+  // (data_fetcher.on_daily_contract). Every other chart has none.
+  function reelMaCloses(b, from) {
+    const c = b.c.slice(from);
+    return b.rf ? c.map((v, i) => v * (b.rf[from + i] || 1)) : c;
   }
 
   // Build the whole chart as one SVG string.

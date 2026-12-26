@@ -32,7 +32,7 @@ from typing import Optional
 
 import pandas as pd
 
-from _active_config import (MA_PERIODS, OUTPUT_DIR,
+from _active_config import (CACHE_DIR, MA_PERIODS, OUTPUT_DIR,
                             REFIRE_PCT_WEEKLY, NEW_TREND_PCT_WEEKLY,
                             REFIRE_PCT_3D, NEW_TREND_PCT_3D)
 from data_fetcher import _cache_path, _drop_priceless, h4_ticker
@@ -125,6 +125,10 @@ def simulate_trade(df: pd.DataFrame, entry_idx: int, side: str, tf: str) -> Opti
         return None
 
     stop_dist = ATR_STOP_MULT * atr
+    # A stop nearer than the cost of getting in and out is a frozen or pegged
+    # price, not a trade: three such trades (EPS, WEZ) read as -337,000 R.
+    if stop_dist <= entry_price * SLIPPAGE_PCT * 2:
+        return None
     if side == 'long':
         entry_price *= (1 + SLIPPAGE_PCT)
         stop   = entry_price - stop_dist
@@ -335,11 +339,11 @@ def backtest_instrument(ticker: str, name: str, group: str,
                 frames['D'] = (df, [50, 250, 500])
 
     if tf_filter in (None, '4H'):
-        from data_fetcher import load_1h
+        from data_fetcher import continuous, load_1h
         from main import _frame_4h
         hourly = load_1h(ticker)
         if hourly is not None and not hourly.empty:
-            h4 = _frame_4h(hourly)
+            h4 = continuous(_frame_4h(hourly))
             if len(h4) >= 500:
                 h4 = add_workflow_signals(_add_atr(add_all_indicators(h4)), tf='4H')
                 frames['4H'] = (h4, [50, 250, 500])
@@ -586,6 +590,70 @@ def write_confidence_map(trades: list[dict], results: dict) -> None:
     with open(CONFIDENCE_MAP_PATH, 'w') as f:
         json.dump(payload, f, indent=1)
     print(f'✓ Confidence map: {len(tiers)} cells → {CONFIDENCE_MAP_PATH}')
+
+
+# ---------------------------------------------------------------------------
+# The app's track record (backtest.json)
+# ---------------------------------------------------------------------------
+# Until 2026-12-26 this file was made by hand. It still held the 9 Sep run of an
+# older engine, and the app hid it because the rules had changed twice since.
+# publish.py now keeps it on the rules in use: rebuilt when RULE_VERSION moves
+# or when it is REPORT_MAX_AGE_DAYS old, and kept in the parquet cache folder
+# so CI carries it from run to run. Daily only: the 3H has no tested rule set.
+REPORT_FILE         = 'track_record.json'
+REPORT_MAX_AGE_DAYS = 7
+REPORT_MIN_SHARE    = 0.9     # of the instruments must have been tested
+
+
+def _daily_worker(args: tuple) -> tuple:
+    ticker, name, group = args
+    try:
+        return name, backtest_instrument(ticker, name, group, tf_filter='D'), None
+    except Exception as exc:
+        return name, [], str(exc)
+
+
+def track_record(workers: Optional[int] = None) -> Optional[dict]:
+    """The current rules' Daily test, from the cache or run now. None when the
+    price cache is not there (a UI-only build) or the run came out incomplete."""
+    path = os.path.join(CACHE_DIR, REPORT_FILE)
+    try:
+        with open(path) as f:
+            kept = json.load(f)
+        made = datetime.strptime(kept['generated_at'], '%Y-%m-%d %H:%M UTC').replace(tzinfo=timezone.utc)
+        if (kept['params']['engine'] == RULE_VERSION
+                and (datetime.now(timezone.utc) - made).days < REPORT_MAX_AGE_DAYS):
+            return kept
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    # Retired included: dropping instruments that later died is survivorship bias.
+    jobs = [(i['ticker'], i['name'], i.get('group', '')) for i in load_instruments(include_retired=True)
+            if os.path.exists(_cache_path(i['ticker']))]
+    if len(jobs) < 100:
+        return None
+    trades, errors = [], 0
+    with concurrent.futures.ProcessPoolExecutor(max_workers=workers or min(os.cpu_count() or 4, 8)) as ex:
+        for _name, got, err in ex.map(_daily_worker, jobs, chunksize=8):
+            trades.extend(got)
+            errors += bool(err)
+    if not trades or errors > len(jobs) * (1 - REPORT_MIN_SHARE):
+        print(f'  WARN track record not rebuilt: {errors} of {len(jobs)} instruments failed')
+        return None
+    full = aggregate(trades, None)
+    curve = full['equity_curve']
+    keep = max(1, len(curve) // 300)
+    out = {k: full[k] for k in ('overall', 'by_signal', 'by_instrument', 'params', 'generated_at')}
+    out['equity_curve'] = curve[::keep] + ([curve[-1]] if (len(curve) - 1) % keep else [])
+    # The app loads this at start-up: per instrument, only what it shows.
+    slim = lambda r: {k: r[k] for k in ('label', 'total_trades', 'win_rate', 'avg_r')}
+    out['by_instrument'] = {name: {'overall': slim(d['overall']),
+                                   'by_signal': {sig: slim(r) for sig, r in d['by_signal'].items()}}
+                            for name, d in full['by_instrument'].items()}
+    out['tf'] = 'D'
+    out['instruments'] = len(jobs) - errors
+    with open(path, 'w') as f:
+        json.dump(out, f, separators=(',', ':'), default=str)
+    return out
 
 
 # ---------------------------------------------------------------------------

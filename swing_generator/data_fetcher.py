@@ -330,6 +330,206 @@ def align_hourly_level(ticker: str, hourly: pd.DataFrame | None) -> pd.DataFrame
         return hourly
 
 
+# ── Intraday on the Daily's futures contract (2026-12-26) ───────────────────
+# Yahoo's continuous futures (NG=F ...) switch contract month on different days
+# intraday and Daily. Checked against the single contracts: at 08:00 UTC on 23
+# Dec 2026 NG=F's hourly went from January (3.51) to February (3.17) while its
+# Daily stayed on January, so NGAS's quote read 3.121 on a day whose Daily low
+# was 3.385, and the 3H chart had a 10% candle nobody traded. Measured over two
+# years it is every month on natural gas, Brent, gasoline and heating oil, and
+# for weeks at a time on coffee, cotton, sugar and the grains (oats 20% apart).
+#
+# It also flips back and forth for days before it settles (oats went to the
+# next month and back four times on 25-26 June 2026).
+#
+# Per CME trade date the gap is the median of the high, low and close gaps: the
+# same contract reads 0 (median |gap| 0.0000), another month shifts all three.
+# Around the dates with a gap every BAR is then given one of two states, on
+# the Daily's contract or on the other one, by the cheapest path that explains
+# the bar-to-bar steps, agrees with the clean dates, and keeps each bar inside
+# its Daily's own high and low, which one contract can never leave
+# (_contract_states).
+# From that, two things:
+#   * every intraday bar is put on the DAILY's contract, so a price reads the
+#     same on both charts and against the Daily MAs;
+#   * the `Roll` column says what each bar must be multiplied by to sit on the
+#     newest bar's contract, with the contract changes taken out. Averages and
+#     signals run on that (see `continuous`), so a change of contract is never
+#     a close past MA500. The candles still step where the Daily steps.
+# Not the metals: their Daily bar covers half the session (see repair_daily),
+# so its high and low say nothing about the contract, and their hourly shows no
+# contract step. Not the redirected indices or gold: they follow a cash level.
+# The Daily itself is left as Yahoo publishes it.
+CONTRACT_GAP    = 0.012    # smaller gaps are settlement noise
+CONTRACT_SKIP   = {'GC=F', 'SI=F', 'PL=F', 'PA=F', 'HG=F'}
+CONTRACT_AROUND = 6        # trade dates each side of a gap searched for flips
+CONTRACT_CLEAN  = 0.4      # high, low and close gaps this close together (as a share of the gap) are one contract
+
+
+def _contract_states(step, size, first, off0, off1, noise):
+    """(state, by_feed) per bar: state 1 = on the other contract.
+
+    Two-state shortest path. A change costs a little; it is either the intraday
+    feed's own (`by_feed`: the bar's step is then the contract gap) or, on the
+    first bar of a trade date only, the Daily's (no step). `off0` / `off1`:
+    what being on the Daily's contract, or on the other, costs each bar."""
+    n = len(step)
+    cost = [0.0, 0.0]
+    came = np.zeros((n, 2), dtype=np.int8)       # 0 stay, 1 feed change, 2 Daily change
+    for k in range(n):
+        plain = abs(step[k]) / noise[k]
+        new = [0.0, 0.0]
+        for st in (0, 1):
+            best, how = cost[st] + plain, 0
+            jump = size[k] if st else -size[k]
+            c = cost[1 - st] + abs(step[k] - jump) / noise[k] + 4.0
+            if c < best:
+                best, how = c, 1
+            if first[k]:
+                c = cost[1 - st] + plain + 6.0
+                if c < best:
+                    best, how = c, 2
+            new[st] = best + (off1[k] if st else off0[k])
+            came[k, st] = how
+        cost = new
+    state, by_feed = np.zeros(n, dtype=np.int8), np.zeros(n, dtype=bool)
+    st = 0 if cost[0] <= cost[1] else 1
+    for k in range(n - 1, -1, -1):
+        state[k] = st
+        how = came[k, st]
+        if how:
+            by_feed[k] = how == 1
+            st = 1 - st
+    return state, by_feed
+
+
+def on_daily_contract(ticker: str, intraday: pd.DataFrame | None) -> pd.DataFrame | None:
+    """`intraday` on the contract month its own Daily is on, with a `Roll`
+    column when any contract change was found; the same frame when none was."""
+    if (intraday is None or intraday.empty or not str(ticker).endswith('=F') or ticker in CONTRACT_SKIP
+            or ticker in FIVE_MIN_LEVEL_REF or h4_ticker(ticker) != ticker):
+        return intraday
+    path = _cache_path(ticker)
+    if not os.path.exists(path):
+        return intraday
+    try:
+        intraday = intraday.dropna(subset=['Close'])
+        daily = fix_hundredfold(drop_weekend_stubs(_read_cache(path)))
+        di = pd.DatetimeIndex(daily.index)
+        if di.tz is not None:
+            di = di.tz_localize(None)
+        daily = daily.set_axis(di.normalize())
+        daily = daily[~daily.index.duplicated(keep='last')]
+        date = _trade_dates(intraday.index)
+        g = intraday.groupby(date).agg(hi=('High', 'max'), lo=('Low', 'min'), c=('Close', 'last'),
+                                       n=('Close', 'size'))
+        g = g[(g['n'] >= DAILY_REPAIR_MIN_HOURS) & (g[['hi', 'lo', 'c']] > 0).all(axis=1)]
+        d = daily.reindex(g.index)[['High', 'Low', 'Close']]
+        ok = (d > 0).all(axis=1)
+        g, d = g[ok], d[ok]
+        if len(g) < 5 or (intraday['Close'] <= 0).any():
+            return intraday
+        diff = np.log(g[['hi', 'lo', 'c']].to_numpy(dtype=float) / d.to_numpy(dtype=float))
+        # A flat Daily bar has no high or low of its own: its close decides.
+        flat = (d['High'] <= d['Low']).to_numpy()
+        diff[flat] = diff[flat][:, [2]]
+        gap, width = np.median(diff, axis=1), diff.max(axis=1) - diff.min(axis=1)
+        smooth = pd.Series(gap).rolling(3, center=True, min_periods=1).median().to_numpy(copy=True)
+        # The newest date has no later one to confirm it, and on the day of
+        # the change its high or low is still the old contract's: its close is
+        # the best measure of the gap, and _contract_states wants a step.
+        smooth[-1] = diff[-1, 2] if abs(smooth[-2]) <= CONTRACT_GAP else gap[-1]
+        off = (np.abs(smooth) > CONTRACT_GAP) & (np.abs(gap) > CONTRACT_GAP / 2)
+
+        close = intraday['Close'].to_numpy(dtype=float)
+        step = np.concatenate([[0.0], np.diff(np.log(close))])
+        span = daily[['High', 'Low']].reindex(pd.DatetimeIndex(date)).to_numpy(dtype=float, copy=True)
+        span[~(span[:, 0] > span[:, 1])] = np.nan       # no Daily bar, or a flat one
+        with np.errstate(invalid='ignore', divide='ignore'):
+            over = np.log(intraday['High'].to_numpy(dtype=float) / span[:, 0])
+            under = np.log(span[:, 1] / intraday['Low'].to_numpy(dtype=float))
+        # Hours on another contract inside a day whose close is back on the
+        # Daily's: the gap is the step that took a bar out of the day's range.
+        # Never on the newest date, whose Daily bar is still being built.
+        out_of = np.nan_to_num(np.maximum(over, under)) > CONTRACT_GAP
+        flip = pd.Series(np.nan, index=g.index)
+        for day in pd.DatetimeIndex(date[out_of & (date < g.index[-1])]).unique().intersection(g.index):
+            here = np.flatnonzero((date == day) & out_of)
+            jumps = np.concatenate([step[here], -step[np.minimum(here + 1, len(step) - 1)]])
+            side = np.sign(np.where(over[here] > under[here], 1.0, -1.0))
+            jumps = np.where(np.sign(jumps) == np.concatenate([side, side]), jumps, 0.0)
+            best = jumps[np.argmax(np.abs(jumps))]
+            if abs(best) > CONTRACT_GAP:
+                flip[day] = best
+        if not off.any() and flip.isna().all():
+            return intraday
+
+        # Every trade date near a gap: the gap's size there, and which contract
+        # the date is on when its high, low and close all say the same.
+        size = pd.Series(np.where(off, smooth, np.nan)).rolling(5, center=True, min_periods=1).median()
+        size = size.where(off)
+        own = flip.to_numpy()
+        use = np.isfinite(own) & ~(np.abs(size.to_numpy()) > np.abs(own) * (1 - CONTRACT_CLEAN))
+        size = size.where(~use, own)
+        near = size.ffill(limit=CONTRACT_AROUND).bfill(limit=CONTRACT_AROUND)
+        by_date = pd.DataFrame({'size': near.to_numpy(), 'want': -1, 'hold': 0.0, 'n': g['n'].to_numpy()},
+                               index=g.index)
+        clean = width <= CONTRACT_CLEAN * np.abs(near.to_numpy())
+        closer = (np.abs(gap - near.to_numpy()) < np.abs(gap)).astype(int)
+        by_date.loc[clean, 'want'] = closer[clean]
+        by_date.loc[clean, 'hold'] = 40.0 / by_date.loc[clean, 'n']
+        bar = by_date.reindex(pd.DatetimeIndex(date))
+        at = np.flatnonzero(bar['size'].ffill(limit=3).notna().to_numpy())
+        if not len(at):
+            return intraday
+        sizes = bar['size'].ffill(limit=3).to_numpy()
+
+        typical = pd.Series(np.abs(step)).rolling(400, center=True, min_periods=20).median().bfill().ffill()
+        noise = np.maximum(typical.to_numpy() * 1.5, 0.0008)
+        first = np.concatenate([[True], date[1:] != date[:-1]])
+        want = bar['want'].fillna(-1).to_numpy()
+        hold = bar['hold'].fillna(0.0).to_numpy()
+        gone = [np.minimum(np.nan_to_num(np.maximum(over - z, 0) + np.maximum(under + z, 0)) / 0.004, 6.0)
+                for z in (0.0, np.nan_to_num(sizes))]
+        off0 = gone[0] + np.where(want == 1, hold, 0.0)
+        off1 = gone[1] + np.where(want == 0, hold, 0.0)
+
+        shift = np.zeros(len(close))        # log(bar / the Daily's contract)
+        roll = np.zeros(len(close))         # log step to add to every OLDER bar
+        for block in np.split(at, np.flatnonzero(np.diff(at) > 1) + 1):
+            z = sizes[block]
+            state, by_feed = _contract_states(step[block], z, first[block], off0[block], off1[block], noise[block])
+            shift[block] = state * z
+            for k in np.flatnonzero(by_feed):
+                roll[block[k]] += z[k] if state[k] else -z[k]
+        if not shift.any() and not roll.any():
+            return intraday
+        # Older bars x exp(every later step): the feed without its jumps.
+        later = np.concatenate([np.cumsum(roll[::-1])[::-1][1:], [0.0]])
+        ratio = np.exp(later + shift)
+        out = intraday.copy()
+        for k in ('Open', 'High', 'Low', 'Close'):
+            out[k] = out[k].to_numpy(dtype=float) * np.exp(-shift)
+        out['Roll'] = ratio / ratio[-1]
+        return out
+    except Exception as exc:
+        print(f'    WARN [{ticker}] contract check skipped: {exc}')
+        return intraday
+
+
+def continuous(df: pd.DataFrame) -> pd.DataFrame:
+    """`df` with its contract changes taken out, on the newest bar's level:
+    what averages and signals read. The same frame when it has no `Roll`."""
+    if df is None or 'Roll' not in getattr(df, 'columns', ()) or df.empty:
+        return df
+    k = df['Roll'].to_numpy(dtype=float) / float(df['Roll'].iloc[-1])
+    out = df.drop(columns='Roll')
+    for c in ('Open', 'High', 'Low', 'Close'):
+        if c in out:
+            out[c] = out[c].to_numpy(dtype=float) * k
+    return out
+
+
 def repair_daily(ticker: str, df: pd.DataFrame,
                  hourly: pd.DataFrame | None = None) -> pd.DataFrame:
     """Weekend stubs dropped, bars printed 100x off put back (fix_hundredfold),
@@ -338,7 +538,7 @@ def repair_daily(ticker: str, df: pd.DataFrame,
     the cache on disk is never touched. See the note above."""
     if df is None or df.empty or not {'Open', 'High', 'Low', 'Close'} <= set(df.columns):
         return df
-    out = fix_hundredfold(drop_weekend_stubs(df))
+    out = fix_hundredfold(drop_weekend_stubs(_drop_priceless(df)))
     if out.empty:
         return out
     future = str(ticker).endswith('=F')
@@ -539,7 +739,36 @@ def _drop_priceless(df: pd.DataFrame) -> pd.DataFrame:
     """
     if 'Close' not in df.columns or df.empty:
         return df
-    return df.dropna(subset=['Close'])
+    return fill_zero_prices(df).dropna(subset=['Close'])
+
+
+def fill_zero_prices(df: pd.DataFrame) -> pd.DataFrame:
+    """A price of exactly 0 is a missing print, never a trade (2026-12-26).
+
+    EU50EUR's 24 Dec 2026 bar arrived with open = high = low = 0 and a real
+    close, and COCOA's 18 Dec one the same: a wick to 0 'touches' every MA and
+    fires a false B4. A zero close becomes NaN (the bar is dropped as
+    priceless); a zero open, high or low becomes the bar's own close, which
+    leaves a flat bar for repair_daily to rebuild from the hourly feed.
+    Real NEGATIVE prices are kept: WTI closed at -37.63 on 2020-04-20 and the
+    US 3-month yield was below zero in March 2020."""
+    cols = [c for c in ('Open', 'High', 'Low', 'Close') if c in df.columns]
+    if 'Close' not in cols or not (df[cols] == 0).any(axis=None):
+        return df
+    out = df.copy()
+    close = out['Close'].astype(float).mask(out['Close'] == 0)
+    bad = pd.Series(False, index=out.index)
+    for c in cols:
+        zero = out[c] == 0
+        bad |= zero
+        out[c] = out[c].astype(float).mask(zero, close)
+    # The filled bar must still contain its own open and close.
+    body = out[[c for c in ('Open', 'Close') if c in cols]]
+    if 'High' in cols:
+        out['High'] = out['High'].where(~bad, pd.concat([out['High'], body], axis=1).max(axis=1))
+    if 'Low' in cols:
+        out['Low'] = out['Low'].where(~bad, pd.concat([out['Low'], body], axis=1).min(axis=1))
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -657,7 +886,7 @@ def _read_cache(path: str) -> pd.DataFrame:
     """
     df = pd.read_parquet(path)
     cleaned = _drop_priceless(df)
-    if len(cleaned) != len(df):
+    if len(cleaned) != len(df) or fill_zero_prices(df) is not df:
         try:
             cleaned.to_parquet(path)
         except Exception:
@@ -1310,7 +1539,7 @@ def _read_5m_raw(ticker: str, suffix: str = '5m') -> pd.DataFrame | None:
         return None
     if df.index.tz is not None:
         df.index = df.index.tz_convert('UTC').tz_localize(None)
-    return df[~df.index.duplicated(keep='last')].sort_index()
+    return fill_zero_prices(df[~df.index.duplicated(keep='last')].sort_index())
 
 
 def load_5m(ticker: str) -> pd.DataFrame | None:
@@ -1323,7 +1552,7 @@ def load_5m(ticker: str) -> pd.DataFrame | None:
         return None
     ref_t = FIVE_MIN_LEVEL_REF.get(ticker)
     if not ref_t:
-        return src
+        return on_daily_contract(ticker, src)
     ref = _read_5m_raw(ref_t)
     if ref is None or 'Close' not in ref:
         return src
@@ -1441,7 +1670,7 @@ def load_1h(ticker: str) -> pd.DataFrame | None:
         # to pounds. A redirected feed is another contract.
         if h4_ticker(ticker) == ticker:
             src = align_hourly_level(ticker, src)
-        return fix_hundredfold(src)
+        return on_daily_contract(ticker, fix_hundredfold(src))
     ref = _read_5m_raw(ref_t, suffix='1h')
     if ref is None or 'Close' not in ref:
         return src

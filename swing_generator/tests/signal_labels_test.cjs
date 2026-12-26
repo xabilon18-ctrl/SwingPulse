@@ -129,4 +129,28 @@ assert.equal(swingTexts.filter(t => t === 'retest').length, 4, 'zoomed in, every
 assert.equal(swingTexts.filter(t => t.startsWith('Top')).length, 4, 'zoomed in, every top shows');
 apart(draw(crowded, 1, { swLbl: 1 }), 'swings alone');
 assert.deepEqual(draw(crowded, 4, {}), [], 'both switches off: nothing');
+// WHAT EACH SIGNAL MEANS (2026-12-26): one table in the app, its Daily copy in
+// publish.py, and both in the words of HOW_I_READ_THE_MARKET.md.
+const sw = src.slice(src.indexOf('  const SIG_WHAT = {'), src.indexOf('  function verdictOf('));
+const sigWhat = new Function(`const SIGNAL_TF = '3H', timeframe = 'D';${sw}; return sigWhat;`)();
+const py = fs.readFileSync(path.join(__dirname, '../webapp/publish.py'), 'utf8');
+for (const code of ['B1', 'B2', 'B3', 'B4', 'S1', 'S2', 'S3', 'S4'])
+  assert.ok(py.includes(`    '${code}': '${sigWhat(code, 'D')}',`), `${code} reads the same in app.js and publish.py`);
+assert.match(sigWhat('B1', '3H'), /16 3H candles/);
+for (const [where, text] of [['app.js', src], ['publish.py', py]])
+  assert.doesNotMatch(text, /(crossed|closed) (above|below) all (three )?MAs|setup fails/, `${where} describes today's rules`);
+// A row's signal: never B5/S5, and B2/S2 only on the candle it fires.
+const at0 = src.indexOf('  function workflowRowValues()'), rv = src.slice(at0, src.indexOf('\n  }\n', at0) + 4);
+const rowFor = events => new Function('events', `
+  const SIGNAL_TF = '3H', SIGNAL_PREFIX = 'h3_', channelTrend = { workflow_version: 1 }, reelParseTs = t => Date.parse(t), allData = [{}];
+  const SPTrendContext = { snapshot: () => ({ direction: 'UPTREND', asOf: '2026-12-24', close: 9, mas: {}, events }) };
+  ${rv}; workflowRowValues(); return allData[0];`)(events);
+const ev = (code, at) => ({ code, at, price: 5 });
+let row = rowFor([ev('B4', '2026-12-01'), ev('B2', '2026-12-10'), ev('B5', '2026-12-24')]);
+assert.deepEqual([row.last_signal, row.last_signal_type, row.last_signal_price, row.primary_signal], ['B4', 'B4', 5, '']);
+assert.equal(row.h3_confirmation_status, '3H direction: uptrend');
+row = rowFor([ev('B4', '2026-12-01'), ev('B2', '2026-12-24')]);
+assert.deepEqual([row.last_signal, row.primary_signal], ['B2', 'B2'], 'a B2 shows while it is new');
+// The track record shows when it was tested on the rules in use.
+assert.match(src, /params\?\.engine === sigRes\.data\[0\]\.signal_rule_version/);
 console.log('signal labels: OK');

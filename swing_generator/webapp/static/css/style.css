@@ -2841,19 +2841,10 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
   font-size: .65rem; color: var(--text-muted); margin-top: 4px;
 }
 
-.trs-filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-.trs-chip {
-  font-size: .65rem; font-weight: 700;
-  padding: 5px 12px; border-radius: 14px;
-  border: 1.5px solid var(--border); background: transparent;
-  color: var(--text-muted); cursor: pointer;
-}
-.trs-chip.active { background: var(--accent); color: white; border-color: var(--accent); }
-
 .trs-sig-table { display: flex; flex-direction: column; gap: 4px; }
 .trs-sig-row {
   display: grid;
-  grid-template-columns: 50px 40px 50px 60px 50px 60px 60px;
+  grid-template-columns: 1.2fr 1fr 1fr 1fr .8fr;
   gap: 6px;
   font-size: .68rem;
   align-items: center;
@@ -2931,6 +2922,8 @@ h3 { font-size: .9rem; color: var(--text-secondary); display: flex; align-items:
 }
 .ir-overall span strong { color: var(--text-primary); }
 .ir-sigs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ir-note { margin: 10px 0 0; font-size: .7rem; line-height: 1.45; color: var(--text-secondary); }
+.ir-all { margin-top: 10px; min-height: 36px; }
 .ir-sig-pill {
   display: inline-flex;
   flex-direction: column;

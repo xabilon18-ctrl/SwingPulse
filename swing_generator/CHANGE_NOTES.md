@@ -7,6 +7,28 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (futures, zero prices, track record, wording, SAST) FOUR AUDIT FIXES (app.js v779). User: "Yes, fix all
+four and put them live".
+- **Futures contracts** (`data_fetcher.on_daily_contract`): Yahoo's hourly `NG=F` moved from the January to the February
+  contract on 23 Dec while Daily stayed on January, and it flips back and forth for days first. Same on Brent, WTI,
+  gasoline, heating oil, coffee, cotton, sugar, corn, oats, wheat and soybeans. Each hourly/5m bar is now put on the
+  contract its Daily is on, judged by the bar-to-bar steps, the closes and the Daily's own high and low. Metals and
+  every non-future are left alone.
+- The `Roll` column is each bar's factor onto the newest contract; averages, signals, trend context, ledger and backtest
+  run on `continuous(df)`. A chart whose shown bars include a change carries it as `rf`, and app.js's live averages use it
+  (`reelMaCloses`). Quotes carry the shift as `b`. Checked against NGF27 and BZG27: 3H error mean 1.05% -> 0.05% and
+  1.78% -> 0.14%. The feed is noisy, so a small number of days on a few futures (coffee and gasoline most) stay off.
+  The DAILY series is unchanged and still steps when it rolls.
+- **Zero prices** (`fill_zero_prices`): a price of exactly 0 is a missing print (EU50EUR, COCOA): O/H/L take the bar's
+  close, a zero close drops the bar. Real negative prices (WTI April 2020, US 3-month 2020) are kept.
+- **Track record**: `backtest.track_record` rebuilds `backtest.json` when `RULE_VERSION` changes and weekly, Daily
+  signals only, kept in the price cache folder. The app compares its engine with the rows' `signal_rule_version` (it was
+  tied to `daily500-4h-v1`, so it was hidden). The details page opens the full sheet; the filter chips that did nothing
+  are gone. `tools/health_check.py` warns if it goes stale or off-version.
+- **Wording**: one table, `SIG_WHAT` (app.js) with its Daily copy `_SIG_WHAT` (publish.py), in the rules file's words;
+  B1/S1 no longer say "all three MAs" and nothing says a setup "fails" at MA50. `workflowRowValues` leaves B5/S5 out and
+  shows B2/S2 only on the candle it fires; 3H rows take their words from the current rules.
+
 2026-12-25 (overlay widths, SAST) THE OVERLAY'S OLD THIN IS NOW THICK (app.js v778). User: "Let the current thin be the
 thickest, and then you need to create a new thin and new medium overlay", then "the thin ... shouldn't be too thin".
 - `OV_MA_WIDTHS`: Thin 0.32, Medium 0.45, Thick 0.6 (were 0.6 / 1 / 1.7). Weekly and Monthly lines are 5.1 / 7.2 / 9.6 wide.

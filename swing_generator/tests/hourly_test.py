@@ -256,6 +256,76 @@ class PriceUnitTests(unittest.TestCase):
             same = self._hourly('MSFT', px, px)
             self.assertTrue(np.allclose(same, np.repeat(px, 3)))
 
+    # ── Zero prices (2026-12-26) ──────────────────────────────────────────
+    def test_a_zero_price_is_a_missing_print(self):
+        f = _bars([10.0, 11.0, 12.0], pd.bdate_range('2026-12-21', periods=3))
+        f.loc[f.index[1], ['Open', 'High', 'Low']] = 0.0         # EU50EUR, 24 Dec 2026
+        f.loc[f.index[2], 'Close'] = 0.0
+        out = data_fetcher._drop_priceless(f)
+        self.assertEqual(out[['Open', 'High', 'Low', 'Close']].iloc[1].tolist(), [11.0] * 4)
+        self.assertEqual(len(out), 2)
+        clean = _bars([10.0, 11.0], pd.bdate_range('2026-12-21', periods=2))
+        self.assertIs(data_fetcher.fill_zero_prices(clean), clean)
+
+    def test_a_real_negative_price_is_kept(self):
+        f = _bars([18.27, -37.63, 10.01], pd.bdate_range('2020-04-17', periods=3))   # WTI
+        self.assertEqual(data_fetcher._drop_priceless(f)['Close'].tolist(), [18.27, -37.63, 10.01])
+
+    # ── Futures contract months (2026-12-26) ──────────────────────────────
+    def _future(self, tmp, swaps, daily_swap=10**9, ticker='NG=F', gap=0.9, days=60):
+        """A wandering market whose next contract trades at `gap` times the first;
+        the hourly is on the next one inside `swaps` (hour ranges), the Daily from
+        `daily_swap` (a day) on. Returns (loaded, true first-contract closes)."""
+        idx = pd.DatetimeIndex([d + pd.Timedelta(hours=h) for d in pd.bdate_range('2026-06-01', periods=days)
+                                for h in range(6, 20)])
+        px = 100 * np.exp(np.cumsum(np.random.default_rng(7).normal(0, 0.003, len(idx))))
+        h = pd.DataFrame({'Open': np.r_[px[0], px[:-1]], 'Close': px}, index=idx)
+        h['High'], h['Low'] = h.max(axis=1) * 1.001, h.min(axis=1) * 0.999
+        h['Volume'] = 1000.0
+        day = np.repeat(np.arange(days), 14)
+        d = h.groupby(idx.normalize()).agg({'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'})
+        d.loc[np.arange(days) >= daily_swap] *= gap
+        d['Volume'] = 1000.0
+        on = np.zeros(len(idx), bool)
+        for a, b in swaps:
+            on[a:b] = True
+        raw = h.copy()
+        raw.loc[on, ['Open', 'High', 'Low', 'Close']] *= gap
+        raw.index = raw.index.tz_localize('UTC')
+        d.to_parquet(data_fetcher._cache_path(ticker))
+        raw.to_parquet(data_fetcher._cache_path(ticker, suffix='1h'))
+        return data_fetcher.load_1h(ticker), px, day
+
+    def test_the_hourly_follows_the_dailys_contract(self):
+        n = 60 * 14
+        with tempfile.TemporaryDirectory() as tmp, patch.object(data_fetcher, 'CACHE_DIR', tmp):
+            # Hourly already on the next month at the end, after flipping for a
+            # few hours four days earlier; the Daily has not moved.
+            got, px, _ = self._future(tmp, [(n - 60, n - 55), (n - 18, n)])
+            np.testing.assert_allclose(got['Close'], px, rtol=0.01)
+            np.testing.assert_allclose(data_fetcher.continuous(got)['Close'], px, rtol=0.01)
+            # The Daily has moved too: both step, the average does not.
+            got, px, day = self._future(tmp, [(500, n)], daily_swap=40)
+            np.testing.assert_allclose(got['Close'], np.where(day >= 40, px * 0.9, px), rtol=0.01)
+            np.testing.assert_allclose(data_fetcher.continuous(got)['Close'], px * 0.9, rtol=0.01)
+            import main
+            bars = main._frame_3h(got)
+            self.assertLess(np.abs(np.diff(np.log(data_fetcher.continuous(bars)['Close']))).max(), 0.03)
+            self.assertTrue((bars['High'] >= bars[['Open', 'Close']].max(axis=1) - 1e-9).all())
+
+    def test_one_contract_and_other_markets_are_left_alone(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(data_fetcher, 'CACHE_DIR', tmp):
+            for ticker, swaps in (('NG=F', []), ('SI=F', [(700, 840)]), ('MSFT', [(700, 840)])):
+                got, _, _ = self._future(tmp, swaps, ticker=ticker)
+                self.assertNotIn('Roll', got, ticker)
+
+    def test_the_apps_live_average_matches_the_published_one(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(data_fetcher, 'CACHE_DIR', tmp):
+            got, _, _ = self._future(tmp, [(500, 840)], daily_swap=40)
+            b = chart_feed._bundle(got.tz_localize(None), [50, 250], '%Y-%m-%d %H:%M', bars=600)
+            c = np.array(b['c']) * np.array(b['rf'])
+            self.assertAlmostEqual(c[-250:].mean(), b['m'][1][-1], places=2)
+
 
 if __name__ == '__main__':
     unittest.main()
