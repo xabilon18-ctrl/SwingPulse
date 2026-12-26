@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (Weekly overlay yellow, SAST) THE WEEKLY OVERLAY MAs ARE YELLOW, NOT PURPLE (style.css v532, app.js v782,
+a comment only). User: "I need this purple overlay for the weekly. To be yellow", "a yellow that's okay visible", and
+told apart from Monthly's orange. `--reel-ov-w` is `#eab308` (was `#a855f7`), on every chart, projected lines included.
+Compared on AAPL Daily over white and amber shading: `#facc15` washed out on white, `#ca8a04` came close to Monthly's
+orange (`#ea580c`). Daily stays blue, Monthly orange.
+
 2026-12-26 (6H chart, SAST) 6H CHART ADDED, A COPY OF 3H, AFTER 3H IN THE TIMEFRAME MENU (app.js v781,
 chart-preferences.js v24, grid-geometry.js v29). User: "Build me a 6 hour time frame ... you copy the 3 hour ... the
 time grids, the shading, and all that".
