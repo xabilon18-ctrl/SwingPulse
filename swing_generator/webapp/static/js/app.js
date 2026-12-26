@@ -13305,8 +13305,9 @@
       for (const t of ['pointermove', 'pointerup', 'pointercancel', 'keydown']) window.removeEventListener(t, t === 'pointermove' ? move : end, true);
       if (!ghost) return;
       ghost.remove(); tab.classList.remove('ct-held');
-      // The click that ends a drag opens nothing.
-      const eat = c => { c.stopPropagation(); c.preventDefault(); };
+      // The click that ends a drag opens nothing. A real press on another button straight
+      // after it still counts (+ was lost, release check 2026-12-26).
+      const eat = c => { if (c.target.closest?.('[data-act]') && !c.target.closest('.ct-tab')) return; c.stopPropagation(); c.preventDefault(); };
       window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60);
       const i = +tab.dataset.ct;
       if (ev.type !== 'pointerup') { chartTabsShow(); return; }

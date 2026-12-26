@@ -79,6 +79,11 @@ module.exports = async function checkChartWindow(page) {
   // The line under the tabs is right under them.
   const gap = await app.evaluate(() => document.querySelector('#chartFull .cf-info > summary').getBoundingClientRect().top - document.querySelector('.ct-tab').getBoundingClientRect().bottom);
   assert.ok(gap >= 0 && gap <= 4, `space under the tabs: ${gap}`);
+  // + pressed the moment a tab is let go counts.
+  const plusAt = await app.locator('.ct-add').boundingBox();
+  await drag(app, 1, -120, 0); await app.mouse.click(plusAt.x + 15, plusAt.y + 15);
+  await app.waitForFunction(() => document.querySelectorAll('.ct-tab').length === 3);
+  await app.locator('.ct-tab.on .ct-x').click(); await app.waitForFunction(() => document.querySelectorAll('.ct-tab').length === 2);
   // Twelve: the header keeps its height, the front tab and the + stay in sight.
   const twoTop = await chartTop(app);
   for (let n = 3; n <= 12; n++) { await add(app); await app.waitForFunction(k => document.querySelectorAll('.ct-tab').length === k, n); }
