@@ -39,7 +39,8 @@ async function open(browser, {ua, touch, width, height}) {
   if (await page.locator('#wl2FindBtn').isVisible()) await page.locator('#wl2FindBtn').click();
   await page.locator('#wl2Search').fill('TEST');
   await page.locator('#wl2Body .wl2-row[data-wl-row="TEST"]').click();
-  await page.locator('.wl2-sheet [data-wl-act="chart"]').click();
+  // Phone layout: the row's sheet. Beside a list the row itself opens the chart.
+  if (await page.locator('.wl2-sheet [data-wl-act="chart"]').isVisible()) await page.locator('.wl2-sheet [data-wl-act="chart"]').click();
   // Chart.js comes from a CDN; a sandbox without it raises this one error,
   // which has nothing to do with the layout under test.
   const pageErrors = () => errors.filter(e => !(cdnBlocked && /Chart is not defined/.test(e)));
@@ -58,7 +59,7 @@ async function assertWorkspace(page, label) {
   const l = await page.evaluate(() => {
     const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return {x: r.x, w: r.width, h: r.height, right: r.right, bottom: r.bottom, y: r.y}; };
     const row = document.querySelector('#chartFull .cf-main-row');
-    return {chart: box('#chartFull'), host: box('#chartFullHost'), list: box('#desktopChartWatchlist'),
+    return {chart: box('#chartFull'), host: box('#chartFullHost'), list: box('#pane-watchlist'),
       foot: box('#chartFull .reel-foot'), head: box('#chartFull .cf-head'),
       parent: document.querySelector('#chartFull').parentElement.id,
       scroll: document.documentElement.scrollWidth, width: innerWidth, height: innerHeight,
@@ -66,7 +67,9 @@ async function assertWorkspace(page, label) {
   });
   assert.equal(await page.locator('#desktopChartWorkspace').count(), 1, label + ': workspace present');
   assert.equal(l.parent, 'desktopChartStage', label + ': chart in the stage');
-  assert.ok(l.chart.right <= l.list.x, label + ': chart left, watchlist right');
+  assert.ok(l.list.right <= l.chart.x, label + ': watchlist left, chart beside it');
+  const name = await page.locator('#chartFull .reel-name').evaluate(e => [e.scrollWidth, e.clientWidth]);
+  assert.ok(name[0] <= name[1] + 1, label + ': the name is not cut ' + name);
   assert.ok(l.chart.w > l.list.w && l.host.h > 200, label + ': chart is the main area');
   assert.ok(l.foot.bottom <= l.height && l.head.y >= 0, label + ': controls fit the screen');
   assert.ok(l.scroll <= l.width + 1, label + ': no horizontal overflow');
@@ -80,6 +83,10 @@ async function assertPhone(page, label) {
 }
 // The close button goes back to the Watchlist, in either layout.
 async function assertCloses(page, label) {
+  if (await page.locator('body.dc-split').count()) {   // beside its list there is nothing to close
+    assert.equal(await page.locator('#chartFull [data-act="chart-full-close"]').isVisible(), false, label + ': no close button');
+    return;
+  }
   const close = page.locator('#chartFull [data-act="chart-full-close"]');
   assert.ok(await close.isVisible(), label + ': a close button');
   await close.click();
