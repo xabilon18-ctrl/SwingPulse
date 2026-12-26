@@ -1785,9 +1785,12 @@
     const nav = document.getElementById('bottomNav');
     const nr = nav ? nav.getBoundingClientRect() : null;   // only a bar at the bottom takes room
     const floor = nr && nr.height && nr.top > innerHeight / 2 ? nr.top : window.innerHeight;
-    menu.style.maxHeight = Math.max(160, floor - r.bottom - 16) + 'px';
+    // A button low on the screen (Alerts on a laptop): the menu opens above it.
+    const up = floor - r.bottom < 340 && r.top > floor - r.bottom;
+    menu.style.maxHeight = Math.max(160, up ? r.top - 76 : floor - r.bottom - 16) + 'px';
     menu.style.left = Math.max(10, Math.min(r.left, vw - menu.offsetWidth - 10)) + 'px';
-    menu.style.top = (r.bottom + 6) + 'px';
+    menu.style.top = up ? 'auto' : (r.bottom + 6) + 'px';
+    menu.style.bottom = up ? (window.innerHeight - r.top + 6) + 'px' : '';
   }
   function fdropOpen(btn) {
     const menu = document.getElementById(btn.dataset.fdrop);
@@ -1822,6 +1825,7 @@
       // The Watchlist's filter button stays put (sticky), and each pick redraws the list under it.
       if (document.querySelector('#wl2MenuFilter:not([hidden])')) return;
       if (t.id === 'wl2Smart' || t.id === 'wl2Lists') return;
+      if (t.classList && t.classList.contains('al-feed')) return;   // its button is above it
       const btn = t.classList && t.classList.contains('fdrop-row') && t.querySelector('.fdrop-btn.open');
       const menu = btn && document.getElementById(btn.dataset.fdrop);
       if (menu) fdropPlace(btn, menu); else fdropClose();
@@ -2139,7 +2143,7 @@
   Object.values(DC_SPLIT).forEach(id => document.getElementById(id)?.addEventListener('scroll', () => {
     if (!desktopChart.split) return;
     clearTimeout(wlScrollT); wlScrollT = setTimeout(wlPollLive, 700);
-  }, { passive: true }));
+  }, { passive: true, capture: true }));   // capture: the two Alerts boxes scroll inside theirs
 
 
   // ── ACTIVE AT LAST CLOSE (2026-10-28) ─────────────────────────────────
@@ -3381,7 +3385,7 @@
   // the Alerts tab draws. A pick works alone: no other Alerts filter applies
   // (user's choice, 2026-12-18).
   function alSignalClusterCodes() {
-    return alUi.tf === 'D' ? ['B1', 'B2', 'B3', 'B4', 'S1', 'S2', 'S3', 'S4'] : ['B1', 'S1'];
+    return alUi.tf === 'D' || alDuo() ? ['B1', 'B2', 'B3', 'B4', 'S1', 'S2', 'S3', 'S4'] : ['B1', 'S1'];
   }
   let scData = null, scLoading = null;
   function scLoad() {
@@ -3392,6 +3396,13 @@
       .finally(() => { scLoading = null; if (alOnScreen()) renderAlerts(); });
     return scLoading;
   }
+  // LAPTOP AND iPAD: 3-HOUR AND DAILY ALERTS IN A BOX EACH, under a wide chart
+  // (user, 2026-12-26: "I don't want them looking the same" as the Watchlist;
+  // picked from two pictures). The timeframe switch is the phone's only.
+  const alDuo = () => !CHART_WIN && desktopChartMedia.matches;
+  // The lists read alUi.tf: one box's timeframe while its part is made.
+  function alAs(tf, make) { const was = alUi.tf; alUi.tf = tf; try { return make(); } finally { alUi.tf = was; } }
+  const alEachTf = make => alDuo() ? AL_TFS.map(tf => alAs(tf, make)) : [make()];
   const scTfKey = () => (alUi.tf === 'D' ? 'D' : SIGNAL_TF);
   const scOpp = code => (code[0] === 'B' ? 'S1' : 'B1');
   function scList(code) { return ((scData && scData.tf && scData.tf[scTfKey()]) || []).filter(c => c[1] === code); }
@@ -3426,7 +3437,7 @@
     const group = (name, opts) => opts.map(([v, l]) => opt(name, v, l)).join('');
     const widths = [[0.25, 'Tight ¼'], [0.5, 'Medium ½'], [1, 'Wide 1']].map(([v, l]) =>
       `<button type="button" class="tf-seg${clusterWidth === v ? ' on' : ''}" data-cluster-width="${v}" aria-pressed="${clusterWidth === v}">${l}</button>`).join('');
-    const tfName = alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
+    const tfName = alDuo() ? `${SIGNAL_TF} and Daily` : alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
     return [
       sec('Show', group('kind', [['all', 'Everything'], ['sig', 'Signals & pullbacks'], ['ma', `${SIGNAL_TF} entry context`], ['lines', 'My lines']])),
       hasLists ? sec('Instruments', group('scope', [['mine', 'My lists'], ['all', 'All instruments']])) : '',
@@ -3435,9 +3446,9 @@
       `<div class="fdrop-sec al-fsec" data-cluster-scope="alerts"><div class="fdrop-hd">MA clusters</div><div class="fdrop-opts">${
         CLUSTER_OPTIONS.map(([k, l]) => `<button type="button" role="menuitemradio" aria-checked="${alUi.cluster === k}" class="${alUi.cluster === k ? 'on' : ''}" data-cluster-mode="${k}">${l}</button>`).join('')
       }</div><div class="tf-switch al-fseg" role="group" aria-label="MA cluster width">${widths}</div></div>`,
-      sec(`Signal clusters <small>${tfName}${scData && scData.min && scData.min[scTfKey()] ? ` · ${scData.min[scTfKey()]}+ on one ${alUi.tf === 'D' ? 'day' : 'bar'}` : ''}</small>`,
+      sec(`Signal clusters <small>${tfName}${!alDuo() && scData && scData.min && scData.min[scTfKey()] ? ` · ${scData.min[scTfKey()]}+ on one ${alUi.tf === 'D' ? 'day' : 'bar'}` : ''}</small>`,
         opt('sigc', '', 'Off') + alSignalClusterCodes().map(c => {
-          const n = scData && !scData.failed ? scList(c).length : null;
+          const n = scData && !scData.failed ? alEachTf(() => scList(c).length).reduce((a, b) => a + b) : null;
           return `<button type="button" role="menuitemradio" aria-checked="${alUi.sigc === c}" class="${alUi.sigc === c ? 'on' : ''}" data-al-sigc="${c}">${c} clusters${n == null ? '' : `<i>${n}</i>`}</button>`;
         }).join('')),
       nOn ? `<div class="al-freset"><button type="button" data-al-reset="1">Reset filters</button></div>` : '',
@@ -3694,10 +3705,6 @@
       && AL_TFS.includes(e[1])
       && (alUi.tf === 'all' || e[1] === alUi.tf)
       && (alUi.kind === 'all' || (alUi.kind === 'sig' ? /^[BS][1-4]$/.test(e[2]) : false));
-    // Newest first (user, 2026-12-26: "dates in proper order"): the feed puts Daily
-    // B1 / S1 before everything else, which stays the order within one time.
-    const shown = alUi.kind === 'lines' ? [] : ev.filter(keep).sort((a, b) => (a[5] < b[5]) - (a[5] > b[5]));
-    const lim = AL_PAGE * (1 + alUi.more);
     if (!scData) scLoad();   // the Filter's Signal clusters (counts, and the list when picked)
     if (alUi.sigc && !alSignalClusterCodes().includes(alUi.sigc)) alUi.sigc = '';
 
@@ -3709,61 +3716,75 @@
     const menuOpen = !!(menu && !menu.hidden);
     const chip = (group, v, l) => { const on = alUi[group] === v;
       return `<button type="button" class="lg-chip${on ? ' on' : ''}" data-al-${group}="${on && v !== 'all' ? 'all' : v}" aria-pressed="${on}">${l}</button>`; };
-    let h = `<div class="al-top"><div class="al-chips al-bar">
+    const filterBtn = `<button type="button" class="fdrop-btn lg-round lg-filter${nOn ? ' on' : ''}${menuOpen ? ' open' : ''}" id="alFilterBtn" data-fdrop="alMenuFilter" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="Filter${nOn ? ` · ${nOn} set` : ''}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><b class="lg-badge" id="alFilterN"${nOn ? '' : ' hidden'}>${nOn}</b></button>`;
+    const top = () => `<div class="al-top"><div class="al-chips al-bar">
         <span class="al-tfsw" role="group" aria-label="Alerts timeframe">${[[SIGNAL_TF, SIGNAL_TF], ['D', 'Daily']].map(([v, l]) =>
           `<button type="button" class="al-chip lg-cap${alUi.tf === v ? ' on' : ''}" data-al-tf="${v}" aria-pressed="${alUi.tf === v}">${l}</button>`).join('')}</span>
-        <button type="button" class="fdrop-btn lg-round lg-filter${nOn ? ' on' : ''}${menuOpen ? ' open' : ''}" id="alFilterBtn" data-fdrop="alMenuFilter" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="Filter${nOn ? ` · ${nOn} set` : ''}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><b class="lg-badge" id="alFilterN"${nOn ? '' : ' hidden'}>${nOn}</b></button>
+        ${filterBtn}
       </div></div>
-      <div class="lg-smart al-smart" role="group" aria-label="Quick filters">${hasLists ? chip('scope', 'mine', 'My lists') : ''}${chip('main', 'UPTREND', '▲ Main up')}${chip('main', 'DOWNTREND', '▼ Main down')}${chip('kind', 'sig', 'Signals only')}${chip('kind', 'lines', 'My lines')}</div>
-      <div id="alLines" class="al-lines"></div>`;
-    if (alUi.sigc) {
+      <div class="lg-smart al-smart" role="group" aria-label="Quick filters">${hasLists ? chip('scope', 'mine', 'My lists') : ''}${chip('main', 'UPTREND', '▲ Main up')}${chip('main', 'DOWNTREND', '▼ Main down')}${chip('kind', 'sig', 'Signals only')}${chip('kind', 'lines', 'My lines')}</div>`;
+    // One timeframe's alerts.
+    const list = () => {
       // A signal-cluster pick works alone (user, 2026-12-18): its list only.
-      host.innerHTML = h + scListHtml();
-      desktopSplitSync();
-      return;
-    }
-    if (!alertsData?.workflow_version) {
-      h += `<div class="al-empty">Updated Daily and ${SIGNAL_TF} alerts arrive with the next data run.</div>`;
-    } else if (alUi.kind !== 'lines' && alUi.kind !== 'ma') {
-      if (!shown.length) {
-        h += `<div class="al-empty">No alerts ${scope === 'mine' ? 'on your lists ' : ''}in the last few days${alUi.tf !== 'all' ? ' on ' + AL_TF_LBL[alUi.tf] : ''}.${scope === 'mine' ? ' <button class="al-link" data-al-scope="all">Show all instruments</button>' : ''}</div>`;
+      if (alUi.sigc) return scListHtml();
+      let h = `<div class="al-lines" data-al-lines="${alUi.tf}"></div>`;
+      // Newest first (user, 2026-12-26: "dates in proper order"): the feed puts Daily
+      // B1 / S1 before everything else, which stays the order within one time.
+      const shown = alUi.kind === 'lines' ? [] : ev.filter(keep).sort((a, b) => (a[5] < b[5]) - (a[5] > b[5]));
+      const lim = AL_PAGE * (1 + alUi.more);
+      if (!alertsData?.workflow_version) {
+        h += `<div class="al-empty">Updated Daily and ${SIGNAL_TF} alerts arrive with the next data run.</div>`;
+      } else if (alUi.kind !== 'lines' && alUi.kind !== 'ma') {
+        if (!shown.length) {
+          h += `<div class="al-empty">No alerts ${scope === 'mine' ? 'on your lists ' : ''}in the last few days${alUi.tf !== 'all' ? ' on ' + AL_TF_LBL[alUi.tf] : ''}.${scope === 'mine' ? ' <button class="al-link" data-al-scope="all">Show all instruments</button>' : ''}</div>`;
+        }
+        let day = '';
+        shown.slice(0, lim).forEach(e => {
+          const [name, tf, kind, , dir, t, px] = e;
+          const dk = alDayKey(t);
+          if (dk !== day) { day = dk; h += `<div class="al-day">${escText(dk)}</div>`; }
+          const what = /^[BS][234]$/.test(kind) ? `<b class="${kind[0] === 'B' ? 'al-up' : 'al-dn'}">${kind} pullback</b>` : `<b class="${dir > 0 ? 'al-up' : 'al-dn'}">${kind} turns ${dir > 0 ? 'up' : 'down'}</b>`;
+          h += alRowHtml({ name, tf, at: t, text: `${what} · ${wlFmtPrice(px)}${alClock(t)}`, since: { px, dir } });
+        });
+        if (shown.length > lim) h += `<button class="al-more" data-al-more="1">Show more (${shown.length - lim} left)</button>`;
       }
-      let day = '';
-      shown.slice(0, lim).forEach(e => {
-        const [name, tf, kind, , dir, t, px] = e;
-        const dk = alDayKey(t);
-        if (dk !== day) { day = dk; h += `<div class="al-day">${escText(dk)}</div>`; }
-        const what = /^[BS][234]$/.test(kind) ? `<b class="${kind[0] === 'B' ? 'al-up' : 'al-dn'}">${kind} pullback</b>` : `<b class="${dir > 0 ? 'al-up' : 'al-dn'}">${kind} turns ${dir > 0 ? 'up' : 'down'}</b>`;
-        h += alRowHtml({ name, tf, at: t, text: `${what} · ${wlFmtPrice(px)}${alClock(t)}`, since: { px, dir } });
-      });
-      if (shown.length > lim) h += `<button class="al-more" data-al-more="1">Show more (${shown.length - lim} left)</button>`;
-    }
-    h += minorSwingCards(lists, scope);
-    h += levelContextCards(lists, scope);
-    h += entryContextCards(lists, scope);
-    if (alUi.kind === 'ma' && !entryContextCards(lists, scope) && !minorSwingCards(lists, scope) && !levelContextCards(lists, scope)) h += '<div class="al-empty">No recent setup or entry context matches these filters.</div>';
-    h += alStatsHtml();
-    host.innerHTML = h;
+      h += minorSwingCards(lists, scope);
+      h += levelContextCards(lists, scope);
+      h += entryContextCards(lists, scope);
+      if (alUi.kind === 'ma' && !entryContextCards(lists, scope) && !minorSwingCards(lists, scope) && !levelContextCards(lists, scope)) h += '<div class="al-empty">No recent setup or entry context matches these filters.</div>';
+      return h;
+    };
+    const duo = alDuo(), at = [...host.querySelectorAll('.al-feed')].map(x => x.scrollTop);
+    host.classList.toggle('al-duo', duo);
+    host.innerHTML = !duo ? top() + list() + (alUi.sigc ? '' : alStatsHtml())
+      : AL_TFS.map(tf => alAs(tf, () => `<section class="al-box" aria-label="${tf === 'D' ? 'Daily' : '3-hour'} alerts">
+          <header><b>${tf === 'D' ? 'Daily' : '3-hour'} alerts</b><span>${alUi.sigc ? `${alUi.sigc} clusters` : (scope === 'mine' ? 'my lists' : 'all instruments') + ' · newest first'}</span>${tf === 'D' ? filterBtn : ''}</header>
+          <div class="al-feed">${list()}</div></section>`))
+        .join('<div id="alDivider" role="separator" aria-orientation="vertical" aria-label="Width of the two boxes" title="Drag to resize; double click to reset" tabindex="0"></div>');
+    host.querySelectorAll('.al-feed').forEach((x, i) => { x.scrollTop = at[i] || 0; });
     desktopSplitSync();
+    if (alUi.sigc) return;
 
     // Drawn lines: needs bundles for sloped lines, so filled in after.
-    const box = document.getElementById('alLines');
-    if (!box) return;
+    const boxes = [...host.querySelectorAll('[data-al-lines]')];
     if (alUi.kind !== 'all' && alUi.kind !== 'lines') return;
     let rows = [];
     try { rows = await alLineAlerts(); } catch (_) { rows = []; }
-    if (!document.body.contains(box)) return;
-    rows = rows.filter(r => clusterMatches(allData.find(row => row.instrument_name === r.name), alUi.cluster) && (scope !== 'mine' || r.name in lists) && AL_LINE_TFS.includes(r.tf) && (alUi.tf === 'all' || r.tf === alUi.tf)
+    if (!boxes.length || !document.body.contains(boxes[0])) return;
+    rows = rows.filter(r => clusterMatches(allData.find(row => row.instrument_name === r.name), alUi.cluster) && (scope !== 'mine' || r.name in lists) && AL_LINE_TFS.includes(r.tf)
       && SPTrendContext.matches(allData.find(row => row.instrument_name === r.name), channelTrend, {main:alUi.main, relationship:alUi.relation}));
-    if (!rows.length) {
-      box.innerHTML = alUi.kind === 'lines'
-        ? `<div class="al-empty">Price is not at any line you drew${scope === 'mine' ? ' on your lists' : ''}. Lines, entry marks, ladders, trend lines and channels count.</div>` : '';
-      return;
-    }
-    box.innerHTML = `<div class="al-day">Your lines · current quote context</div>` + rows.map(r =>
-      alRowHtml({ name: r.name, tf: r.tf, cls: ' al-line', right: `line ${wlFmtPrice(r.lvl)}`,
-        text: r.crossed ? `<b class="${r.up ? 'al-up' : 'al-dn'}">Crossed ${r.up ? 'up through' : 'down through'} your ${escText(r.what)}</b> today`
-          : `<b class="al-touch">At your ${escText(r.what)}</b> · ${wlFmtPct((r.dist / r.lvl) * 100).replace(/^[+−]/, '')} away` })).join('');
+    boxes.forEach(box => {
+      const mine = rows.filter(r => r.tf === box.dataset.alLines);
+      if (!mine.length) {
+        box.innerHTML = alUi.kind === 'lines'
+          ? `<div class="al-empty">Price is not at any line you drew${scope === 'mine' ? ' on your lists' : ''}. Lines, entry marks, ladders, trend lines and channels count.</div>` : '';
+        return;
+      }
+      box.innerHTML = `<div class="al-day">Your lines · current quote context</div>` + mine.map(r =>
+        alRowHtml({ name: r.name, tf: r.tf, cls: ' al-line', right: `line ${wlFmtPrice(r.lvl)}`,
+          text: r.crossed ? `<b class="${r.up ? 'al-up' : 'al-dn'}">Crossed ${r.up ? 'up through' : 'down through'} your ${escText(r.what)}</b> today`
+            : `<b class="al-touch">At your ${escText(r.what)}</b> · ${wlFmtPct((r.dist / r.lvl) * 100).replace(/^[+−]/, '')} away` })).join('');
+    });
   }
 
   // Follow-through record: how often alerts of each kind went their way, 1h /
@@ -3793,8 +3814,8 @@
   function alShownSet() {
     const names = [...new Set([...document.querySelectorAll('#alertsPane .al-row[data-al-open]')].map(x => x.dataset.alOpen).filter(Boolean))];
     const tfName = alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
-    const label = alUi.sigc ? `${alUi.sigc} clusters · ${tfName}`
-      : `Alerts · ${tfName}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
+    const label = alUi.sigc ? `${alUi.sigc} clusters${alDuo() ? '' : ` · ${tfName}`}`
+      : `Alerts${alDuo() ? '' : ` · ${tfName}`}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
     return { label, names, kind: 'al' };
   }
   // The alert whose chart is open beside the list: an instrument can have several.
@@ -13512,7 +13533,7 @@
   function desktopSplitAgain() {
     if (desktopChart.expanded) desktopChartToggleExpand(false);
     if (desktopChart.split === 'scanner') renderAlerts(); else renderWatchlist();
-    document.getElementById(DC_SPLIT[desktopChart.split]).scrollTop = 0;
+    document.querySelectorAll('.dc-list-pane, .dc-list-pane .al-feed').forEach(x => { x.scrollTop = 0; });
   }
   function desktopSplitMount(workspace) {
     const on = !!desktopChart.split;
@@ -13522,9 +13543,13 @@
     if (pane.parentNode !== workspace) {
       workspace.prepend(pane);
       pane.classList.add('dc-list-pane');
+      const al = desktopChart.split === 'scanner', div = workspace.querySelector('#dcDivider');
+      workspace.classList.toggle('dc-alerts', al);
+      div.setAttribute('aria-orientation', al ? 'horizontal' : 'vertical');
+      div.setAttribute('aria-label', al ? 'Height of the alerts' : 'Width of the list');
       desktopSplitNav();
       try { desktopChart.notifs = !dcCompact.matches && localStorage.getItem(sk('sp-dc-notifs')) === 'open'; } catch (_) {}
-      dcSetWidth(); dcNotifsRender();
+      dcNotifsRender(); dcSetWidth();   // the room left once the notifications have theirs
       requestAnimationFrame(() => desktopSplitHighlight(true));
     }
   }
@@ -13570,7 +13595,7 @@
     document.querySelectorAll('#dcNotifs [data-dc-notif]').forEach(row => row.classList.toggle('on', row.dataset.dcNotif === chartFullName));
     if (!at || !(moved || show)) return;
     // Stepped past the edge of the list: bring the row into view.
-    const pane = at.closest('.dc-list-pane'), p = pane.getBoundingClientRect(), b = at.getBoundingClientRect();
+    const pane = at.closest('.al-feed, .dc-list-pane'), p = pane.getBoundingClientRect(), b = at.getBoundingClientRect();
     const head = pane.querySelector('.wl2-head, .al-top')?.offsetHeight || 0;
     if (b.top < p.top + head || b.bottom > p.bottom) pane.scrollTop += b.top - p.top - head - (p.height - head - b.height) / 2;
   }
@@ -13581,39 +13606,68 @@
     pos.textContent = `${i < 0 ? '–' : i + 1}/${n}`;
     pos.setAttribute('aria-label', (i < 0 ? 'Not in this list' : `Chart ${i + 1} of ${n}`) + ': auto-play');
   }
-  // The divider: drag, arrow keys, double click for the usual width.
+  // The dividers: drag, arrow keys, double click for the usual size. Each tab keeps
+  // its own (user, 2026-12-26: "when I drag the blocks, it affects this one here"):
+  // the Watchlist its list's width; Alerts how much of the height its boxes have,
+  // and how much of the width the first of them has.
+  const DC_BOX_MIN = 150;
+  const dcSaved = key => { try { return +localStorage.getItem(sk(key)) || 0; } catch (_) { return 0; } };
+  const dcKeep = (key, v) => { try { if (v) localStorage.setItem(sk(key), String(v)); else localStorage.removeItem(sk(key)); } catch (_) {} };
+  const dcWithin = (v, lo, hi) => Math.min(Math.max(lo, hi), Math.max(lo, v));
   function dcSetWidth(px) {
     const ws = document.getElementById('desktopChartWorkspace');
     if (!ws) return;
-    if (px === undefined) { try { px = +localStorage.getItem(sk('sp-dc-list-w')) || 0; } catch (_) { px = 0; } }
-    const full = ws.clientWidth || window.innerWidth - 24;
-    const w = px || Math.min(360, Math.max(264, Math.round(full * .24)));
-    const right = dcCompact.matches ? 0 : (document.getElementById('dcNotifs')?.offsetWidth || 44) + 12;
-    const max = Math.max(DC_LIST_MIN, full - right - 12 - DC_CHART_MIN);
-    ws.style.setProperty('--dc-w', Math.round(Math.min(max, Math.max(DC_LIST_MIN, w))) + 'px');
+    if (desktopChart.split === 'scanner') dcSetAlerts();
+    else {
+      if (px === undefined) px = dcSaved('sp-dc-list-w');
+      const full = ws.clientWidth || window.innerWidth - 24;
+      const w = px || Math.min(360, Math.max(264, Math.round(full * .24)));
+      const right = dcCompact.matches ? 0 : (document.getElementById('dcNotifs')?.offsetWidth || 44) + 12;
+      ws.style.setProperty('--dc-w', Math.round(dcWithin(w, DC_LIST_MIN, full - right - 12 - DC_CHART_MIN)) + 'px');
+    }
     // A narrow chart card (iPad upright): the header's buttons keep their icons only.
     const room = document.getElementById('desktopChartStage')?.offsetWidth || 999;
     ws.classList.toggle('dc-tight', room < 640); ws.classList.toggle('dc-slim', room < 460);
   }
+  function dcSetAlerts(tall = dcSaved('sp-al-tall') || .4, wide = dcSaved('sp-al-wide') || .5) {
+    const ws = document.getElementById('desktopChartWorkspace');
+    const h = (ws.clientHeight || 700) - 12, w = (document.getElementById('pane-scanner').clientWidth || 900) - 12;
+    ws.style.setProperty('--al-h', Math.round(dcWithin(h * tall, DC_BOX_MIN, h - 280)) + 'px');
+    ws.style.setProperty('--al-w', Math.round(dcWithin(w * wide, DC_LIST_MIN, w - DC_LIST_MIN)) + 'px');
+  }
+  // What a divider moves: its size now, a new size, and what is remembered.
+  function dcDrag(id) {
+    const size = q => document.querySelector(q)?.getBoundingClientRect() || { width: 0, height: 0 };
+    if (id === 'alDivider') {
+      const full = () => size('#pane-scanner').width - 12, now = () => size('.al-box').width;
+      return { now, set: v => dcSetAlerts(undefined, v / full()), keep: v => dcKeep('sp-al-wide', v && v / full()) };
+    }
+    if (desktopChart.split === 'scanner') {
+      const full = () => size('#desktopChartWorkspace').height - 12, now = () => size('#pane-scanner').height;
+      return { now, up: true, set: v => dcSetAlerts(v / full()), keep: v => dcKeep('sp-al-tall', v && v / full()) };
+    }
+    return { now: () => size('.dc-list-pane').width, set: dcSetWidth, keep: v => dcKeep('sp-dc-list-w', v) };
+  }
   function desktopSplitWire(ws) {
-    const div = ws.querySelector('#dcDivider');
-    const width = () => document.querySelector('.dc-list-pane')?.offsetWidth || 0;
-    const keep = v => { try { if (v) localStorage.setItem(sk('sp-dc-list-w'), String(v)); else localStorage.removeItem(sk('sp-dc-list-w')); } catch (_) {} };
-    div.addEventListener('pointerdown', e => {
-      if (e.button) return;
+    const hit = e => e.target.closest('#dcDivider, #alDivider');
+    ws.addEventListener('pointerdown', e => {
+      const div = hit(e);
+      if (!div || e.button) return;
+      const d = dcDrag(div.id), from = d.now(), at = ev => d.up ? -ev.clientY : ev.clientX, x0 = at(e);
       e.preventDefault(); div.setPointerCapture(e.pointerId);
-      const x0 = e.clientX, w0 = width();
-      const move = ev => dcSetWidth(w0 + ev.clientX - x0);
-      const up = () => { div.removeEventListener('pointermove', move); div.classList.remove('is-dragging'); if (width() !== w0) keep(width()); };
+      const move = ev => d.set(from + at(ev) - x0);
+      const up = () => { div.removeEventListener('pointermove', move); div.classList.remove('is-dragging'); if (d.now() !== from) d.keep(d.now()); };
       div.classList.add('is-dragging');
       div.addEventListener('pointermove', move);
       div.addEventListener('lostpointercapture', up, { once: true });
     });
-    div.addEventListener('dblclick', () => { keep(0); dcSetWidth(0); });
-    div.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    ws.addEventListener('dblclick', e => { const div = hit(e); if (div) { dcDrag(div.id).keep(0); dcSetWidth(); } });
+    ws.addEventListener('keydown', e => {
+      const div = hit(e), d = div && dcDrag(div.id);
+      const step = d && { [d.up ? 'ArrowUp' : 'ArrowRight']: 16, [d.up ? 'ArrowDown' : 'ArrowLeft']: -16 }[e.key];
+      if (!step) return;
       e.preventDefault(); e.stopPropagation();
-      dcSetWidth(width() + (e.key === 'ArrowRight' ? 16 : -16)); keep(width());
+      d.set(d.now() + step); d.keep(d.now());
     });
     ws.querySelector('#dcNotifs').addEventListener('click', e => {
       if (e.target.closest('[data-dc-notifs]')) return dcNotifsToggle();
@@ -13711,6 +13765,7 @@
   }
   desktopChartMedia.addEventListener('change', () => {
     if (wlOnScreen()) renderWatchlist();   // its rows carry the layout's marks
+    if (alOnScreen()) renderAlerts();
     if (currentTab !== 'charts') { desktopSplitOpen(); return; }
     const name = chartFullName || desktopChart.name;
     if (!desktopChartMedia.matches) {
@@ -13720,6 +13775,7 @@
     } else {
       desktopChart.name = name;
       desktopChart.split = !CHART_WIN && chartReturn && DC_SPLIT[chartReturn.tab] ? chartReturn.tab : '';
+      if (alOnScreen()) renderAlerts();
       desktopChartRender();
       if (wlOnScreen()) renderWatchlist();
     }

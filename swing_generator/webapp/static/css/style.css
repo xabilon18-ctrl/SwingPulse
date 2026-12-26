@@ -7015,12 +7015,6 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
   body.dc-split #desktopChartStage .cf-head { padding: 10px 14px 4px 18px; }
   body.dc-split #desktopChartStage .reel-foot { padding: 5px 16px 11px; }
 
-  /* The divider */
-  #dcDivider { position: relative; cursor: col-resize; touch-action: none; outline: 0; }
-  #dcDivider::before { content: ''; position: absolute; inset: 0 -4px; }
-  #dcDivider::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 52px; margin: -26px 0 0 -2px; border-radius: 4px; background: rgba(var(--wash-rgb),.24); transition: background .15s, height .15s; }
-  #dcDivider:is(:hover, :focus-visible, .is-dragging)::after { height: 84px; background: var(--text-primary); }
-
   /* The list */
   #pane-watchlist.dc-list-pane { display: block; position: relative; min-width: 0; min-height: 0; margin: 0; padding: 0 12px 14px; overflow: hidden auto; overscroll-behavior: contain; animation: none; background: var(--bg-surface); --lg-page: var(--bg-surface); scrollbar-width: thin; }
   #pane-watchlist.dc-list-pane .wl2-head { top: 0; margin: 0 -12px; padding: 12px 12px 8px; flex-wrap: wrap; }
@@ -7164,32 +7158,55 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
    over the rounded corners. A slim bar with no track, clear of the corners and, in
    the Watchlist card, of its search box. Firefox has no such parts: its thin bar. */
 @supports selector(::-webkit-scrollbar) {
-  :is(.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore) { scrollbar-width: auto; }
-  :is(.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar { width: 9px; background: transparent; }
-  :is(.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-button { display: none; }
-  :is(.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-track { background: transparent; margin: 4px 0 22px; }
-  :is(.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-thumb { min-height: 40px; border: 2px solid transparent; border-radius: 9px; background: rgba(120,120,128,.5) content-box; }
-  :is(.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-thumb:hover { background-color: rgba(90,90,98,.8); }
+  :is(.dc-list-pane, .al-feed, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore) { scrollbar-width: auto; }
+  :is(.dc-list-pane, .al-feed, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar { width: 9px; background: transparent; }
+  :is(.dc-list-pane, .al-feed, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-button { display: none; }
+  :is(.dc-list-pane, .al-feed, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-track { background: transparent; margin: 4px 0 22px; }
+  :is(.dc-list-pane, .al-feed, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-thumb { min-height: 40px; border: 2px solid transparent; border-radius: 9px; background: rgba(120,120,128,.5) content-box; }
+  :is(.dc-list-pane, .al-feed, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList, .sp-rail #marketToday, .sp-rail #marketMore)::-webkit-scrollbar-thumb:hover { background-color: rgba(90,90,98,.8); }
   body #pane-watchlist.dc-list-pane:not(#x):not(#y)::-webkit-scrollbar-track { margin-top: 108px; }
-  body #pane-scanner.dc-list-pane:not(#x):not(#y)::-webkit-scrollbar-track { margin-top: 62px; }
 }
 .sp-rail #pane-scanner { margin-right: 0; }   /* clear of the notifications strip */
 
-/* ALERTS IN THE WATCHLIST'S FLOATING CARDS (user, 2026-12-26: "I think you also need
-   to put this in a floater ... in an oval box"): the list in a card, an alert's chart
-   beside it. app.js DC_SPLIT. */
-#pane-scanner.dc-list-pane { display: block; position: relative; min-width: 0; min-height: 0; margin: 0; padding: 0 14px 14px; overflow: hidden auto; overscroll-behavior: contain; animation: none; background: var(--bg-surface); --lg-page: var(--bg-surface); }
-#pane-scanner.dc-list-pane #alertsPane { padding: 0 0 16px; }
-#pane-scanner.dc-list-pane .al-top { top: 0; margin: 0 -14px; padding: 12px 14px 8px; }
-#pane-scanner.dc-list-pane .al-smart { margin-right: -14px; }
-#pane-scanner.dc-list-pane .al-row { gap: 10px; width: calc(100% + 28px); margin: 0 -14px; padding: 9px 14px; }
-#pane-scanner.dc-list-pane .al-row:hover { background: rgba(var(--wash-rgb),.04); }
-#pane-scanner.dc-list-pane .al-row.on { background: rgba(255,194,26,.13); box-shadow: inset 4px 0 #ffc21a; }
-#pane-scanner.dc-list-pane :is(.al-name, .al-now) { font-size: .98rem; }
-#pane-scanner.dc-list-pane :is(.al-what, .al-since) { font-size: .8rem; }
-#pane-scanner.dc-list-pane .wl2-badge { width: 34px; height: 34px; }
-#pane-scanner.dc-list-pane .al-lv { padding-left: 44px; }
-
+/* ALERTS ON A LAPTOP AND iPAD: A WIDE CHART, THE 3-HOUR AND DAILY ALERTS IN A BOX
+   EACH UNDER IT (user, 2026-12-26: "I don't want them looking the same" as the
+   Watchlist, then "the wide chart on top ... black is okay"). app.js alDuo; the
+   sizes --al-h and --al-w are its own (dcSetAlerts). */
+@media (min-width: 700px) {
+  body.dc-split #desktopChartWorkspace.dc-alerts { grid-template: minmax(0, 1fr) 12px var(--al-h, 40%) / minmax(0, 1fr) 56px; }
+  body.dc-split #desktopChartWorkspace.dc-alerts.dc-notifs-open { grid-template-columns: minmax(0, 1fr) clamp(272px, 21vw, 340px); }
+  body.dc-split #desktopChartWorkspace.dc-alerts.dc-compact { grid-template-columns: minmax(0, 1fr); }
+  .dc-alerts > #desktopChartStage { grid-area: 1 / 1; }
+  .dc-alerts > #dcDivider { grid-area: 2 / 1; }
+  .dc-alerts > #pane-scanner { grid-area: 3 / 1; }
+  .dc-alerts:not(.dc-compact) > #dcNotifs { grid-area: 1 / 2 / 4 / 3; }
+  #dcDivider, #alDivider { position: relative; cursor: col-resize; touch-action: none; outline: 0; }
+  :is(#dcDivider, #alDivider)::before { content: ''; position: absolute; inset: 0 -4px; }
+  :is(#dcDivider, #alDivider)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 52px; border-radius: 4px; transform: translate(-50%, -50%); background: rgba(var(--wash-rgb),.24); transition: background .15s, height .15s, width .15s; }
+  :is(#dcDivider, #alDivider):is(:hover, :focus-visible, .is-dragging)::after { height: 84px; background: var(--text-primary); }
+  .dc-alerts > #dcDivider { cursor: row-resize; }
+  .dc-alerts > #dcDivider::before { inset: -4px 0; }
+  .dc-alerts > #dcDivider::after { width: 52px; height: 4px; }
+  .dc-alerts > #dcDivider:is(:hover, :focus-visible, .is-dragging)::after { width: 84px; height: 4px; }
+  body.dc-split #pane-scanner.dc-list-pane { display: block; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; animation: none; background: none; }
+}
+#alertsPane.al-duo { display: grid; grid-template-columns: var(--al-w, calc(50% - 6px)) 12px minmax(0, 1fr); height: 100%; min-height: 0; padding: 0; }
+.al-box { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-surface); border: 1.5px solid #1c1c1e; border-radius: 22px; box-shadow: 0 2px 5px rgba(0,0,0,.14), 0 7px 20px -3px rgba(0,0,0,.3); }
+[data-theme="dark"] .al-box { border-color: rgba(255,255,255,.4); }
+.al-box > header { flex: none; display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 8px 0 18px; background: #1c1c1e; color: #fff; }
+.al-box > header > b { flex: none; font-size: .98rem; }
+.al-box > header > span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .76rem; color: rgba(255,255,255,.72); }
+#pane-scanner .al-box > header .lg-round { width: 32px; height: 32px; background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
+#pane-scanner .al-box > header .lg-filter.on { background: #fff; color: #14140f; }
+.al-feed { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 18px 14px; scrollbar-width: thin; }
+#alertsPane .al-feed .al-day { padding: 12px 0 4px; }
+#alertsPane .al-feed .al-row { gap: 10px; width: calc(100% + 36px); margin: 0 -18px; padding: 7px 18px; }
+#alertsPane .al-feed .al-row:hover { background: rgba(var(--wash-rgb),.04); }
+#alertsPane .al-feed .al-row.on { background: rgba(255,194,26,.13); box-shadow: inset 4px 0 #ffc21a; }
+#alertsPane .al-feed :is(.al-name, .al-now) { font-size: .95rem; }
+#alertsPane .al-feed .al-name { font-weight: 650; }
+#alertsPane .al-feed :is(.al-what, .al-since) { font-size: .8rem; }
+.al-feed .wl2-badge { display: none; }
 /* The black shadow on what floats over the chart too (user, same day: "The black
    shadow also applies to the floaters that are on the chart, yeah?"), laptop and iPad. */
 #chartFull.desktop-chart .reel-foot > .cf-tf-steps > .reel-tf-tag.reel-tf-tag:not(#x),

@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): Alerts has its own layout and its own sizes (app v800, style v546)
+
+- User: "whatever I do in the alerts tab ... when I drag the blocks, it affects this one
+  here. I don't want them looking the same." Picked from two pictures: "the wide chart on
+  top ... black is okay". Laptop and iPad: the chart across the top, the 3-hour alerts and
+  the Daily alerts in a box each under it (app.js `alDuo`), so the timeframe switch is the
+  phone's only. The Filter is one button, on the Daily box, for both; "My lists" and the
+  other quick filters are in it.
+- Sizes are kept per tab: `sp-dc-list-w` the Watchlist's list, `sp-al-tall` and
+  `sp-al-wide` the Alerts boxes (a share of the room). Chart tabs stay shared.
+- A filter menu opens above its button when there is more room there.
+- Test: `tests/watchlist_cards_checks.cjs`.
+
 ### 2026-12-26 (SAST): no space under the tabs; "Couldn't load" is not "Update failed" (app v799, style v545)
 
 - User: "Are you gonna kill the space?" The laptop header's second line now sits right
