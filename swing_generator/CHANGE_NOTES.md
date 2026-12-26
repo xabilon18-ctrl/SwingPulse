@@ -7,6 +7,49 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): chart tabs (app v797, style v543)
+
+- User: "you add a plus sign ... how the browser works in terms of adding other tabs ...
+  you can click on it, drag it out to another screen. Can you make it work like that?"
+  Laptop and iPad: the + adds a tab over the chart (app.js `chartTabs`). A tab is an
+  instrument and a timeframe; whatever opens next opens in the tab in front. Tabs change
+  places by dragging and are kept for the next visit. With one chart there is no row.
+- Laptop: a tab dragged off the row becomes a chart window (v796), which replaces the +
+  opening one directly. iPad: tabs only ("we just need to have like a second tab").
+- Test: `tests/chart_window_checks.cjs`.
+
+### 2026-12-26 (SAST): a chart in its own window (app v796, style v542)
+
+- Ladder: Medium is at least one screen dot over Thin and Thick over Medium. On a screen
+  of one dot a pixel the whole-dot lines (v794) made Thin and Medium the same, which
+  stopped the v794 release at its preview check, so v794 to v796 went live together.
+- User, on laptop and iPad: "I should be able to open multiple charts ... take it out and
+  drag it to another screen ... just be like a chart, not an app". A **+** beside Expand
+  opens the chart on screen in a window of its own (`/?win=1&chart=GOLD&tf=D`, app.js
+  `CHART_WIN`): the expanded chart with all its tools, no tabs or header. Its chart and
+  timeframe are in its address, so windows never move each other and a reload keeps both.
+  On an iPad Safari opens it as a tab (no loose windows there).
+- Two windows used to overwrite each other's drawings: each held the whole store in memory
+  and wrote it whole. `channelSave` now takes in what another window saved first, and a
+  `storage` event brings changes in at once (`windowsMerge`); newer edit wins per chart.
+- A notification tap never takes over a chart window (`sw.js`).
+- Test: `tests/chart_window_checks.cjs`.
+- An iPad on its side shows the notifications card beside the chart, as a laptop does;
+  upright they stay behind the bell (user: "when it's landscape, it should show").
+
+### 2026-12-26 (SAST): Alerts and Market in floating cards, one shadow (app v795, style v541)
+
+- User, on laptop and iPad: "you also need to put this in a floater ... in an oval box".
+  Alerts uses the Watchlist's layout (`DC_SPLIT.scanner`): the alerts in a card, the
+  chart of the one you pick beside it (marked yellow; the arrows step through the
+  alerts), notifications on the right. On every device the alerts are newest first
+  ("dates in proper order"): the feed puts Daily B1 / S1 on top.
+- Market: "two box ... like a table". `#marketToday` (main trends, clusters, currencies,
+  range) and the new `#marketMore` (movers, sectors, ranking) are two cards side by side,
+  one above the other on an upright iPad; each scrolls on its own.
+- "The shadow should be across all the floaters", "also ... the floaters that are on the
+  chart": timeframe, Save / Draw, magnifier, Expand, menus, drawing bar, floating list.
+
 ### 2026-12-26 (SAST): a ladder is really black on laptop and iPad (app v794)
 
 - User: "On the phone it seems to be okay, but on the laptop it doesn't really look like

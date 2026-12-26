@@ -18,7 +18,8 @@ module.exports = async function checkHorizontalLine(page, shots) {
   const style = () => line.evaluate(e => { const c = getComputedStyle(e); return { w: parseFloat(c.strokeWidth), dash: e.classList.contains('is-dash'), da: c.strokeDasharray }; });
   await tag.waitFor();
   // New: on the last close, its price beside the live price tag, not under it.
-  const box = async l => l.boundingBox();
+  // A chart redrawn in between has no box for a moment: ask again.
+  const box = async l => { for (let i = 0; i < 20; i++) { const b = await l.boundingBox(); if (b) return b; await page.waitForTimeout(100); } return l.boundingBox(); };
   const own = await box(tag.locator('rect')), live = await box(page.locator('#chartFull .reel-last-tag').first());
   assert.equal(await tag.evaluate(e => !!e.closest('[clip-path]')), false, 'the price is not cut off with the plot');
   assert.ok(own.y >= live.y + live.height - 1 || own.y + own.height <= live.y + 1, 'the price is clear of the live price tag');
