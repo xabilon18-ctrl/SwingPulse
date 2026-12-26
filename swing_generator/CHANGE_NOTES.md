@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (Daily channels on 6H, SAST) A CHANNEL ON DAILY ALSO SHOWS ON 6H, AS STANDARD (app.js v785). User: "The
+channels that I place on the daily. They should show on the 6 hour. As a standard", and "the current daily channels
+that I've placed on all the charts should automatically show on the 6 hour".
+- A new channel drawn on Daily is linked to 6H (`channelDailyOn6h`, in `channelAdd`); its chips turn 6H off.
+- Saved ones: `channelsDailyOn6hOnce`, once per device after a sync pull (`sp-channels-daily-6h-2026-12-26`), keeping
+  the other timeframes each is on. The link id is made from the channel, so two devices agree on it.
+- It is one drawing: moving or deleting it on either chart does the same on the other. Channels only; a channel drawn
+  on 6H stays on 6H.
+
 2026-12-26 (Weekly orange, Monthly black, SAST) OVERLAY MAs: WEEKLY TAKES MONTHLY'S ORANGE, MONTHLY IS BLACK
 (style.css v533, app.js v784, comments only). User: "Take the current orange ... make it a weekly ... just make
 monthly black", after yellow "doesn't look good" beside orange. `--reel-ov-w` `#ea580c`, `--reel-ov-m` `#000`, on
