@@ -7201,23 +7201,53 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .sp-chartwin body { background: var(--bg-surface); }
 #chartFull .dc-newwin { padding-inline: 9px; }
 /* CHART TABS (user, 2026-12-26: "how the browser works in terms of adding other
-   tabs"): app.js chartTabs. The row is the header's first line, so the chart's
-   clear part starts under it. */
-#chartFull.desktop-chart .ct-row { display: flex; align-items: center; gap: 6px; grid-column: 1 / -1; order: -1; margin: 0 0 8px; pointer-events: auto; overflow: auto hidden; scrollbar-width: none; text-shadow: none; }
-#chartFull.desktop-chart .ct-row ~ .cf-main-row > .cf-title { grid-row: 2; }
-#chartFull.desktop-chart .ct-row ~ :is(.cf-sub, .cf-sector, .cf-indices), #chartFull.desktop-chart .ct-row ~ .cf-main-row > .cf-actions { grid-row: 2; }
-#chartFull.desktop-chart .ct-row ~ .cf-info { grid-row: 3; }
-.ct-tab { display: flex; align-items: center; flex: 0 1 190px; min-width: 104px; height: 32px; border: 1.5px solid #d6d9dc; border-radius: 12px; background: #f1f1f3; color: #4a4e55; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.ct-tab.on { background: #1c1c1e; border-color: #1c1c1e; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.14), 0 7px 20px -3px rgba(0,0,0,.3); }
+   tabs"): app.js chartTabs. The tabs stand in the name's place on the header's
+   first line (the tab in front says the name and timeframe), and what followed the
+   name goes on the second: the header is no taller than with one chart (user, same
+   day: a line of their own "defeats the whole purpose of me wanting the entire
+   screen"). */
+#chartFull.desktop-chart .ct-row { display: flex; align-items: center; gap: 6px; grid-area: 1 / 1 / 2 / 6; flex: 1 1 220px; min-width: 220px; text-shadow: none; }
+.ct-tabs { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; margin: -6px 0 -12px -4px; padding: 6px 4px 12px; pointer-events: auto; overflow: auto hidden; scrollbar-width: none; }
+#chartFull.desktop-chart .ct-row ~ .cf-title { display: none; }
+@media (min-width: 1200px) {
+  #chartFull.desktop-chart .cf-main-row:has(.ct-row) ~ .cf-sub { grid-area: 2 / 1; }
+  #chartFull.desktop-chart .cf-main-row:has(.ct-row) ~ .cf-sector { grid-area: 2 / 2; }
+  #chartFull.desktop-chart .cf-main-row:has(.ct-row) ~ .cf-indices { grid-area: 2 / 3; }
+  #chartFull.desktop-chart .cf-main-row:has(.ct-row) ~ .cf-info { grid-area: 2 / 4 / 3 / -1; }
+}
+.ct-tab { display: flex; align-items: center; flex: 0 0 auto; max-width: 220px; height: 32px; border: 1.5px solid #d6d9dc; border-radius: 12px; background: #f1f1f3; color: #4a4e55; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ct-tabs { position: relative; }
+.ct-tabs.is-long .ct-tab { touch-action: pan-x; }
+.ct-tab.on { background: #1c1c1e; border-color: #1c1c1e; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.22); }
 .ct-tab button { border: 0; background: none; color: inherit; font: inherit; cursor: inherit; }
 .ct-tab .ct-name { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 100%; padding: 0 0 0 12px; line-height: 1; }
 .ct-name b { font-size: .84rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ct-name span { font-size: .72rem; opacity: .75; white-space: nowrap; }
 .ct-tab .ct-x { flex: none; width: 28px; height: 100%; font-size: .68rem; opacity: .7; cursor: pointer; }
 .ct-tab .ct-x:hover { opacity: 1; }
-.ct-row .ct-add { flex: none; width: 32px; height: 32px; border: 1.5px solid #d6d9dc; border-radius: 12px; background: #fff; color: #1c1c1e; font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.ct-row .ct-add { pointer-events: auto; flex: none; width: 32px; height: 32px; border: 1.5px solid #d6d9dc; border-radius: 12px; background: #fff; color: #1c1c1e; font-size: 1.15rem; line-height: 1; cursor: pointer; }
 .ct-row :is(button):focus-visible { outline: 2px solid #a87500; outline-offset: -2px; }
 .ct-tab.ct-held { opacity: .35; }
+/* Less room (iPad): a tab is as wide as its name, says D or 3H, and only the one in
+   front has its ✕; full name, sector and change share a line. */
+@media (max-width: 1199px) {
+  .ct-tab { height: 30px; }
+  .ct-row .ct-add { height: 30px; }
+  .ct-tabs, #chartFull.desktop-chart .ct-row { gap: 4px; }
+  .ct-tab .ct-name { padding: 0 10px; gap: 5px; }
+  .ct-tab.on .ct-name { padding-right: 0; }
+  .ct-tab:not(.on) .ct-x { display: none; }
+  .ct-name span { font-size: 0; }
+  .ct-name span::after { content: attr(data-short); font-size: .72rem; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; gap: 0 10px; align-content: start; align-items: center; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) > :is(.cf-main-row, .cf-indices, .cf-info) { grid-column: 1 / -1; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) > .cf-sub { display: contents; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) :is(.cf-fullname, .cf-sector, .reel-chg) { margin: 0; line-height: 16px; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) .cf-main-row { row-gap: 0; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) > .cf-sector { grid-column: 2; grid-row: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) .cf-fullname { grid-column: 1; grid-row: 2; }
+  #chartFull.desktop-chart > .cf-head:has(.ct-row) .reel-chg { grid-column: 3; grid-row: 2; }
+}
 .ct-ghost { position: fixed; left: 0; top: 0; z-index: 6000; pointer-events: none; background: #1c1c1e; border-color: #1c1c1e; color: #fff; box-shadow: 0 12px 30px -6px rgba(0,0,0,.5); }
 .ct-ghost.is-out { outline: 3px solid #ffc21a; }
 

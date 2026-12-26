@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): chart tabs take no height from the chart (app v798, style v544)
+
+- User: the tabs' own line drove "what was previously there" down, "which now defeats
+  the whole purpose of me wanting the entire screen". The tabs now stand in the name's
+  place on the header's first line, and the full name, change and sector join the trend
+  on the second. The header is as tall as with one chart.
+- Test: `tests/chart_window_checks.cjs` (laptop and upright iPad).
+
 ### 2026-12-26 (SAST): chart tabs (app v797, style v543)
 
 - User: "you add a plus sign ... how the browser works in terms of adding other tabs ...
