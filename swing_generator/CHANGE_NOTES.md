@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (Weekly orange, Monthly black, SAST) OVERLAY MAs: WEEKLY TAKES MONTHLY'S ORANGE, MONTHLY IS BLACK
+(style.css v533, app.js v784, comments only). User: "Take the current orange ... make it a weekly ... just make
+monthly black", after yellow "doesn't look good" beside orange. `--reel-ov-w` `#ea580c`, `--reel-ov-m` `#000`, on
+every chart, projected lines included. Daily stays blue. Known cost: a Monthly line and a black dashed drawing are
+the same colour; the M50 / M250 / M500 tags and the thicker line tell them apart.
+
 2026-12-26 (6H ladder and depth, SAST) 6H: DAILY'S LADDER SPLIT, TWO YEARS OF CANDLES (app.js v783). User: "I need the
 ladder of the 6 hour time frame to be exactly as the daily ... It shouldn't be like the 3 hour", and "it's only giving
 me a year's data ... can it give me 2 years".

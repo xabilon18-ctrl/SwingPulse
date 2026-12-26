@@ -7683,10 +7683,9 @@
     // the newest bar instead of the line stopping at last Friday / month end.
     const lastX = L.x0 + (n - from) * bw;
     // `colour`: one fixed stroke for the whole family (Daily blue, Weekly
-    // yellow (style.css --reel-ov-w) — user, 2026-10-20: the Daily lines and this chart's own three
-    // were both black/red by slope and only the dash told them apart; Weekly
-    // was orange until 2026-10-28, too close to the falling red). Left
-    // out, the line keeps the slope colours, as Monthly does.
+    // orange, Monthly black (style.css --reel-ov-*) — user, 2026-10-20: the
+    // Daily lines and this chart's own three were both black/red by slope and
+    // only the dash told them apart). Left out, the line keeps the slope colours.
     const ribbonSvg = (times, mi, periods, series, tag, width, dash, hold, colour) => {
       let ribbon = '', labels = '';
       for (let k = series.length - 1; k >= 0; k--) {
@@ -7784,8 +7783,8 @@
     const projG = inner => inner ? `<g class="reel-ov-proj" ${ovLayerStyle('oP', 'ma')}>${inner}</g>` : '';
     const lastXp = L.x0 + (n - from) * bw;
     let under = '';
-    // Monthly all orange (user, 2026-11-04: "The monthly make all orange"); it
-    // kept the slope colours (black up / red down) until then.
+    // Monthly all black, rising or falling (user, 2026-12-26: "just make monthly
+    // black"); orange from 2026-11-04, the colour Weekly has now.
     const OV_COLOUR = { D: 'var(--reel-ov-d)', W: 'var(--reel-ov-w)', M: 'var(--reel-ov-m)' };
     // Weekly as thick as Monthly (user, 2026-11-29: "Make the week overlay ma
     // same size as monthly"); Monthly drawn first, so Weekly sits on top.
