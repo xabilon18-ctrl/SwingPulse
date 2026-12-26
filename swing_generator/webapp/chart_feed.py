@@ -103,6 +103,11 @@ CARRY_MONTHS_2H = 12
 # ~2,900 bars on a 24/7 instrument, ~750 on a US stock (8 vs 3 bars a day).
 CARRY_MONTHS_3H = 12
 
+# The 6H bundle (2026-12-26, chart only): the same year as 3H. ~1,460 bars on
+# a 24/7 instrument, ~500 on a US stock (4 vs 2 bars a day), which is all the
+# ~2-year hourly history leaves once MA500 is warm.
+CARRY_MONTHS_6H = 12
+
 # The 10m bundle (back 2026-10-03, chart only, week grid): two months, so the
 # month the chart opens on has a month of panning behind it.
 CARRY_MONTHS_10M = 2
@@ -170,6 +175,8 @@ BARS_BY_TF = {
     '2H': 4400,
     # 3H (2026-12-16): the ceiling on CARRY_MONTHS_3H of a 24/7 instrument.
     '3H': 3000,
+    # 6H (2026-12-26): the ceiling on CARRY_MONTHS_6H of a 24/7 instrument.
+    '6H': 1500,
     # 12H (2026-10-01): as deep as the Daily. A 24h market only reaches ~960
     # bars past MA500's warm-up (the hourly cache is ~2 years).
     '12H': 1300,
@@ -552,51 +559,44 @@ def _frame_nh(df_1h: pd.DataFrame, hours: int) -> pd.DataFrame:
     return _resample_4h(_frame_1h(df_1h), hours=hours)
 
 
-def build_2h(cache_dir: str, ticker: str) -> dict | None:
-    """2H chart (back 2026-12-11; chart only again since 2026-12-16, when its
-    signals moved to 3H): build_1h's feed in session-anchored 2-hour bars,
-    EXACT 50/250/500, CARRY_MONTHS_2H of calendar, capped so MA500 is warm at
+def _build_nh(ticker: str, hours: int, months: int, context_tf: str | None = None) -> dict | None:
+    """The 2H, 3H and 6H charts: build_1h's feed in session-anchored N-hour
+    bars, EXACT 50/250/500, `months` of calendar, capped so MA500 is warm at
     the left edge, with its forming bar."""
     df_1h = load_1h(ticker)
     if df_1h is None or df_1h.empty:
         return None
-    frame = _frame_nh(df_1h, 2)
+    frame = _frame_nh(df_1h, hours)
     if len(frame) < 2:
         return None
     periods = _m1h_ma_periods(frame)
-    cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_2H)
-    n_carry = int((frame.index > cutoff).sum()) or len(frame)
+    cutoff = frame.index[-1] - pd.DateOffset(months=months)
+    bars = min(int((frame.index > cutoff).sum()) or len(frame), BARS_BY_TF[f'{hours}H'])
     if len(periods) < MIN_RIBBON_LINES:
-        return _attach_forming(_candles_only(frame, periods, '%Y-%m-%d %H:%M',
-                                             min(n_carry, BARS_BY_TF['2H'])), df_1h, frame, 2)
-    warm_cap = len(frame) - max(periods)
-    bars = min(n_carry, BARS_BY_TF['2H'], max(warm_cap, 1))
-    # No trend context since 2026-12-16: 2H's alerts, setups and trend read
-    # moved to 3H (SIGNAL_TF_INTRADAY).
-    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars), df_1h, frame, 2)
+        bundle = _candles_only(frame, periods, '%Y-%m-%d %H:%M', bars)
+    else:
+        bundle = _bundle(frame, periods, '%Y-%m-%d %H:%M', bars=min(bars, max(len(frame) - max(periods), 1)),
+                         context_tf=context_tf)
+    return _attach_forming(bundle, df_1h, frame, hours)
+
+
+def build_2h(cache_dir: str, ticker: str) -> dict | None:
+    """2H chart (back 2026-12-11; chart only again since 2026-12-16, when its
+    signals moved to 3H, so no trend context)."""
+    return _build_nh(ticker, 2, CARRY_MONTHS_2H)
 
 
 def build_3h(cache_dir: str, ticker: str) -> dict | None:
-    """3H chart (2026-12-16): build_1h's feed in session-anchored 3-hour bars,
-    EXACT 50/250/500, CARRY_MONTHS_3H of calendar, capped so MA500 is warm at
-    the left edge, with its forming bar. The app's intraday signal chart since
-    later on 2026-12-16 (user: "give the privileges of 2h to 3h"): its trend
-    context (workflow B1/S1, setups, entries) is read here, as 2H's was."""
-    df_1h = load_1h(ticker)
-    if df_1h is None or df_1h.empty:
-        return None
-    frame = _frame_nh(df_1h, 3)
-    if len(frame) < 2:
-        return None
-    periods = _m1h_ma_periods(frame)
-    cutoff = frame.index[-1] - pd.DateOffset(months=CARRY_MONTHS_3H)
-    n_carry = int((frame.index > cutoff).sum()) or len(frame)
-    if len(periods) < MIN_RIBBON_LINES:
-        return _attach_forming(_candles_only(frame, periods, '%Y-%m-%d %H:%M',
-                                             min(n_carry, BARS_BY_TF['3H'])), df_1h, frame, 3)
-    warm_cap = len(frame) - max(periods)
-    bars = min(n_carry, BARS_BY_TF['3H'], max(warm_cap, 1))
-    return _attach_forming(_bundle(frame, periods, '%Y-%m-%d %H:%M', bars=bars, context_tf='3H'), df_1h, frame, 3)
+    """3H chart (2026-12-16). The app's intraday signal chart since later that
+    day (user: "give the privileges of 2h to 3h"): its trend context (workflow
+    B1/S1, setups, entries) is read here, as 2H's was."""
+    return _build_nh(ticker, 3, CARRY_MONTHS_3H, context_tf='3H')
+
+
+def build_6h(cache_dir: str, ticker: str) -> dict | None:
+    """6H chart (2026-12-26): the 3H chart in 6-hour bars. Chart only, so no
+    trend context."""
+    return _build_nh(ticker, 6, CARRY_MONTHS_6H)
 
 
 def _read_daily(cache_dir: str, ticker: str) -> pd.DataFrame | None:

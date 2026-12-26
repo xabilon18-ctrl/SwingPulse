@@ -133,7 +133,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.equal(await own.getAttribute('aria-pressed'),'true','A drawing shows on its own timeframe');
     // A Yearly ladder shows on every timeframe with its splits (2026-12-12).
     const onTfs=async()=>(await toolbar.locator('[data-act="draw-tfs"][aria-pressed="true"]').evaluateAll(bs=>bs.map(b=>b.dataset.tf))).sort();
-    assert.deepEqual(await onTfs(),['15m','3H','D','M','Y'],'…and a Yearly ladder on every timeframe by default');
+    assert.deepEqual(await onTfs(),['15m','3H','6H','D','M','Y'],'…and a Yearly ladder on every timeframe by default');
     const other=toolbar.locator('[data-act="draw-tfs"][data-tf="D"]');
     const otherTf='D';
     const ladderOn=tf=>page.evaluate(([tf,n])=>{const all=JSON.parse(localStorage.getItem('sp-channels')||'{}');
@@ -142,7 +142,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.ok(copy&&orig&&orig.link&&copy.link===orig.link&&orig.home==='Y',`It is copied onto ${otherTf}, linked`);
     if (screenshots) await page.screenshot({path:`${screenshots}/drawing-show-on-v512.png`});
     await other.click();
-    assert.deepEqual([...(await ladderOn(ownTf)).tfs].sort(),['15m','3H','M','Y'],`Switched off on ${otherTf}: it records exactly the chosen timeframes`);
+    assert.deepEqual([...(await ladderOn(ownTf)).tfs].sort(),['15m','3H','6H','M','Y'],`Switched off on ${otherTf}: it records exactly the chosen timeframes`);
     await own.click();
     assert.equal(await page.locator('#chartFull .reel-draw.is-sel').count(),0,'Switched off here: not drawn on this chart');
     assert.ok(await ladderOn(ownTf),'…but kept, so it can be switched back on');
@@ -150,7 +150,7 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.equal(await page.locator('#chartFull .reel-draw.is-sel').count(),1,'Switched back on');
     await other.click();
     assert.ok((await ladderOn(ownTf)).tfs.includes(otherTf),`Back on ${otherTf}`);
-    assert.deepEqual(await onTfs(),['15m','3H','D','M','Y']);
+    assert.deepEqual(await onTfs(),['15m','3H','6H','D','M','Y']);
     assert.ok(await toolbar.evaluate(el=>el.getBoundingClientRect().right<=innerWidth),'Show on fits a narrow phone');
     // Channel line weight (2026-10-20): thin (default) / thick / thicker.
     await addTool('channel');

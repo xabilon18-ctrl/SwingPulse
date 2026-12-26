@@ -534,6 +534,11 @@ TIMEFRAME_TABLE = (
     # app's intraday signal timeframe (SIGNAL_TF_INTRADAY).
     {'code': '3H', 'prefix': 'h3_', 'label': '3H', 'name': '3-hour', 'bar': '3-hour bars', 'bar_short': '25-bar',
      'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_3h', 'enabled': True, 'hours': 3},
+    # 6H (user, 2026-12-26: "you copy the 3 hour ... the time grids, the
+    # shading, and all that"): the 3H chart in 6-hour bars counted from each
+    # session's open (chart_feed.build_6h). Chart only: signals stay on 3H.
+    {'code': '6H', 'prefix': '', 'label': '6H', 'name': '6-hour', 'bar': '6-hour bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_6h', 'enabled': True, 'hours': 6},
     {'code': 'D', 'prefix': '', 'label': 'Daily', 'name': 'Daily', 'bar': 'days', 'bar_short': '25-day',
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
     {'code': 'M', 'prefix': '', 'label': 'Monthly', 'name': 'Monthly', 'bar': 'months', 'bar_short': '25-month',

@@ -40,6 +40,15 @@ _build_3h = chart_feed.build_3h
 def _fixture_build_3h(cache_dir, ticker):
     with patch.object(chart_feed, 'load_1h', return_value=h3_src):
         return _build_3h(cache_dir, ticker)
+# 6H (chart only, 2026-12-26) needs twice 3H's hours: the same line, further back.
+_ext6_idx = pd.date_range(end=h3_src.index[0] - pd.Timedelta(hours=1), periods=3200, freq='h', tz='UTC')
+_ext6_c = 100 + 15 * np.sin(np.arange(-1600 - len(_ext6_idx), -1600) / 70)
+h6_src = pd.concat([pd.DataFrame({'Open': _ext6_c, 'High': _ext6_c + 1, 'Low': _ext6_c - 1, 'Close': _ext6_c,
+                                  'Volume': 1000}, index=_ext6_idx), h3_src])
+_build_6h = chart_feed.build_6h
+def _fixture_build_6h(cache_dir, ticker):
+    with patch.object(chart_feed, 'load_1h', return_value=h6_src):
+        return _build_6h(cache_dir, ticker)
 # 15m (chart only, 2026-12-22): its own finished 5m line, up to the last quarter.
 _five_idx = pd.date_range(end=pd.Timestamp.now('UTC').floor('15min') - pd.Timedelta(minutes=5), periods=9000, freq='5min').tz_localize(None)
 _five_c = 100 + 15 * np.sin(np.arange(len(_five_idx)) / 400)
@@ -47,6 +56,7 @@ m5_src = pd.DataFrame({'Open': _five_c, 'High': _five_c + 0.2, 'Low': _five_c - 
 with patch.object(chart_feed, 'load_1h', return_value=h1), \
      patch.object(chart_feed, 'load_5m', return_value=m5_src), \
      patch.object(chart_feed, 'build_3h', _fixture_build_3h), \
+     patch.object(chart_feed, 'build_6h', _fixture_build_6h), \
      patch.object(chart_feed, 'build_daily', return_value={**chart_feed._bundle(d, [50, 250, 500], '%Y-%m-%d', bars=1000, context_tf='D'), 'references': chart_feed.reference_history(d)}):
     chart_feed.build_chart_feed(str(out), str(out), {'TEST': 'TEST'}, h1_fires_path=str(fires))
 # A new listing's charts (user, 2026-12-21: "Show new listings with candles and
