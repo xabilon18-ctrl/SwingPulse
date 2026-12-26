@@ -703,16 +703,6 @@ class FormingFeedTest(unittest.TestCase):
         self.assertEqual(chart_feed.forming_feed({'X': b}), {'M': {}, 'Y': {}})
 
 
-class HoldingsFeedTest(unittest.TestCase):
-    """The 13F moves builder publish_htf.py runs on the Monthly run
-    (tests/holdings_feed_test.py, offline)."""
-
-    def test_holdings_feed(self):
-        import holdings_feed_test
-        holdings_feed_test.main()
-
-
-
 class IndexFeedTest(unittest.TestCase):
     """The index tags builder publish_htf.py runs on the Monthly run
     (webapp/index_feed.py), offline: the lists are given, not fetched."""

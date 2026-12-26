@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (Big-fund moves removed, SAST) THE 13F SWITCH, MARKERS AND FEED ARE GONE (app.js v780). User: "Nah, let's
+remove this thing" (the Big-fund moves switch in the Monthly chart's options). It never showed anything: holdings.json
+was never built, because PR #249 (the SEC secret and schedule) was not merged. Removed: the switch, markers and pop-up,
+`fund-moves.js`, `holdings_feed.py`, `holdings_report.py`, `SMART_MONEY_*` and their tests. The index tags
+(`index_feed.py`, `--indices-only`) stay. `fmRepaint`, which the Signal labels and Swings switches also used, is now
+`reelRepaintShown`.
+
 2026-12-26 (futures, zero prices, track record, wording, SAST) FOUR AUDIT FIXES (app.js v779). User: "Yes, fix all
 four and put them live".
 - **Futures contracts** (`data_fetcher.on_daily_contract`): Yahoo's hourly `NG=F` moved from the January to the February

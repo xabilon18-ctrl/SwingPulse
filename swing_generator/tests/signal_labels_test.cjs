@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('node:assert/strict');
 const src = fs.readFileSync(path.join(__dirname, '../webapp/static/js/app.js'), 'utf8');
-const a = src.indexOf('const SG_TFS = new Set'), z = src.indexOf('const FM_TFS = new Set');
+const a = src.indexOf('const SG_TFS = new Set'), z = src.indexOf('  // Every chart on screen, the full-screen one included.');
 assert.ok(a > 0 && z > a, 'the label code is where this test looks for it');
 const make = tfOverlay => new Function('tfOverlay', `
   const SIGNAL_TF = '3H', timeframe = 'D', escText = s => s, formatPrice = String, reelParseTs = t => Date.parse(t);
