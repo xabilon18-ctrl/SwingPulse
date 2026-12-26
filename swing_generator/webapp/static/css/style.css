@@ -7044,15 +7044,15 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
   .wl2-more:hover { background: rgba(var(--wash-rgb),.1); }
 
   /* Notifications: a strip, or the card; over the chart where three do not fit. */
-  #dcNotifs { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin-left: 12px; overflow: hidden; background: var(--bg-surface); }
-  #dcNotifs .dc-list-head { padding: 12px 12px 4px 18px; }
-  #dcNotifs .dc-list-head button { border-radius: 50%; height: 32px; }
+  :is(#dcNotifs, #tabNotifs) { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin-left: 12px; overflow: hidden; background: var(--bg-surface); }
+  :is(#dcNotifs, #tabNotifs) .dc-list-head { padding: 12px 12px 4px 18px; }
+  :is(#dcNotifs, #tabNotifs) .dc-list-head button { border-radius: 50%; height: 32px; }
   .dc-notif-strip { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border: 0; background: none; color: var(--text-primary); font: inherit; cursor: pointer; }
   .dc-notif-strip:hover { background: rgba(var(--wash-rgb),.05); }
   .dc-notif-strip b { min-width: 24px; padding: 3px 6px; border-radius: 12px; background: #1c1c1e; color: #fff; font-size: .74rem; }
-  #dcNotifs .dc-list-head b { display: inline-block; min-width: 24px; margin-left: 6px; padding: 3px 6px; border-radius: 12px; background: #1c1c1e; color: #fff; font-size: .74rem; text-align: center; }
-  body.dc-split .um-chip[data-count]::after { display: none; }   /* the number is on the notifications card */
-  [data-theme="dark"] :is(.dc-notif-strip b, #dcNotifs .dc-list-head b) { background: #f4f4f5; color: #14140f; }
+  :is(#dcNotifs, #tabNotifs) .dc-list-head b { display: inline-block; min-width: 24px; margin-left: 6px; padding: 3px 6px; border-radius: 12px; background: #1c1c1e; color: #fff; font-size: .74rem; text-align: center; }
+  :root.sp-rail .um-chip[data-count]::after { display: none; }   /* the number is on the notifications card */
+  [data-theme="dark"] :is(.dc-notif-strip b, :is(#dcNotifs, #tabNotifs) .dc-list-head b) { background: #f4f4f5; color: #14140f; }
   .dc-notif-strip span { writing-mode: vertical-rl; font-size: .8rem; font-weight: 600; color: var(--text-secondary); }
   .dc-notif-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; scrollbar-width: thin; }
   .dc-notif-list h4 { margin: 0; padding: 12px 18px 4px; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
@@ -7127,3 +7127,47 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .reel-svg .reel-pos-line.is-dash { stroke-width: 1.7; stroke-dasharray: var(--dd-cd); }
 .reel-svg .reel-last-line { stroke-width: 1.7; }
 #chartFull .dc-action[hidden] { display: none; }
+
+/* The notifications strip on every tab, laptop and iPad (app.js tabNotifsRender). */
+#tabNotifs { display: none; }
+.sp-rail #tabNotifs {
+  --tn: 44px; display: flex; position: fixed; z-index: 90; right: 14px; top: calc(var(--reel-top, 58px) + 10px); bottom: 16px; width: var(--tn); margin: 0;
+  border: 1.5px solid #1c1c1e; border-radius: 22px; box-shadow: 0 2px 5px rgba(0,0,0,.14), 0 7px 20px -3px rgba(0,0,0,.3);
+}
+.sp-rail[data-theme="dark"] #tabNotifs, .sp-rail [data-theme="dark"] #tabNotifs { border-color: rgba(255,255,255,.4); }
+.sp-rail .tab-notifs-open #tabNotifs { --tn: clamp(272px, 21vw, 340px); }
+.sp-rail :is(body.dc-split, body.desktop-chart-expanded) #tabNotifs { display: none; }
+.sp-rail .content { --tn-room: 44px; padding-right: max(24px, calc(var(--tn-room) + 30px - max(0px, (100vw - 1400px) / 2))); }
+.sp-rail body:not(.dc-split) #pane-charts.desktop-workspace-active { right: 70px; }
+@media (min-width: 1200px) { .sp-rail:not(.is-ipad) .tab-notifs-open .content { --tn-room: clamp(272px, 21vw, 340px); } }
+
+/* THE LAPTOP AND iPAD FOOTER IS THE PHONE'S (user, 2026-12-26: "to skip I have to
+   go to the right, and then to change time frames I have to go to the left ...
+   That footer should be the same as the phone"): timeframe left, Save / Draw in the
+   middle, chart arrows right, in the phone's look. No bar behind them: the chart
+   shows through, as asked earlier the same day. */
+#chartFull.desktop-chart > .reel-foot { justify-content: space-between; }
+#chartFull.desktop-chart .reel-foot > .cf-tf-steps { order: 1; margin: 0; }
+#chartFull.desktop-chart .reel-foot > .reel-foot-actions { order: 2; margin: 0; }
+#chartFull.desktop-chart .reel-foot > .cf-steps { order: 3; margin: 0; }
+#chartFull.desktop-chart .reel-foot :is(.reel-capsule > .reel-act, .cf-step, .cf-pos) { border: 0; box-shadow: none; font-weight: 600; }
+#chartFull.desktop-chart .reel-foot > .cf-tf-steps > .reel-tf-tag.reel-tf-tag:not(#x) { border: 0; background: #1c1c1e; color: #fff; font-weight: 600; text-shadow: none; }
+#chartFull.desktop-chart .reel-foot .reel-tf-tag svg { filter: none; }
+#chartFull.desktop-chart .reel-foot .reel-tf-caret { color: rgba(255,255,255,.7); }
+#chartFull.desktop-chart .reel-foot .reel-capsule.reel-capsule:not(#x) { border: 0; border-radius: 17px; background: rgba(240,240,243,.92); }
+#chartFull.desktop-chart .reel-tf-menu { left: 12px; right: auto; }   /* over its button */
+
+/* THE SCROLL BAR STAYS INSIDE THE CARD (user, 2026-12-26: "It breaks through the
+   frame of the floater"): a laptop that always shows scroll bars drew a square block
+   over the rounded corners. A slim bar with no track, clear of the corners and, in
+   the Watchlist card, of its search box. Firefox has no such parts: its thin bar. */
+@supports selector(::-webkit-scrollbar) {
+  :is(#pane-watchlist.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList) { scrollbar-width: auto; }
+  :is(#pane-watchlist.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList)::-webkit-scrollbar { width: 9px; background: transparent; }
+  :is(#pane-watchlist.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList)::-webkit-scrollbar-button { display: none; }
+  :is(#pane-watchlist.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList)::-webkit-scrollbar-track { background: transparent; margin: 4px 0 22px; }
+  :is(#pane-watchlist.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList)::-webkit-scrollbar-thumb { min-height: 40px; border: 2px solid transparent; border-radius: 9px; background: rgba(120,120,128,.5) content-box; }
+  :is(#pane-watchlist.dc-list-pane, .dc-notif-list, #desktopChartWatchlist.dc-side #desktopChartList)::-webkit-scrollbar-thumb:hover { background-color: rgba(90,90,98,.8); }
+  body #pane-watchlist.dc-list-pane:not(#x):not(#y)::-webkit-scrollbar-track { margin-top: 108px; }
+}
+.sp-rail #pane-scanner { margin-right: 0; }   /* clear of the notifications strip */
