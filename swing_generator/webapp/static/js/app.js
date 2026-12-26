@@ -6754,7 +6754,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 6H', ladderYearly6hOnce], ['6H starts as 3H', tf6hFrom3hOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 6H', ladderYearly6hOnce], ['6H starts as 3H', tf6hFrom3hOnce], ['Daily channels on 6H', channelsDailyOn6hOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -10000,6 +10000,46 @@
   // The same for 6H (added 2026-12-26) and 15m (added 2026-12-22).
   const ladderYearly6hOnce = () => ladderYearlyAddTfOnce('6H', 'sp-ladder-yearly-6h-2026-12-26');
   const ladderYearly15mOnce = () => ladderYearlyAddTfOnce('15m', 'sp-ladder-yearly-15m-2026-12-22');
+  // DAILY CHANNELS ON 6H AS STANDARD (user, 2026-12-26: "The channels that I
+  // place on the daily. They should show on the 6 hour. As a standard"): a
+  // channel shown on Daily shows on 6H too, one drawing moved from either
+  // chart. Its chips still turn 6H off. Returns whether it changed `d`.
+  function channelDailyOn6h(d, linkId) {
+    const all = tabTfs('charts');
+    if (!d || d.kind !== 'channel' || d.seed || !all.includes('6H')) return false;
+    if (d.link && (!Array.isArray(d.tfs) || !d.tfs.includes('D') || d.tfs.includes('6H'))) return false;
+    const on = d.link ? d.tfs : ['D'];
+    if (!d.link) d.link = linkId || drawLinkId();
+    d.tfs = all.filter(t => t === '6H' || on.includes(t));
+    return true;
+  }
+  // The channels already saved ("the current daily channels that I've placed
+  // on all the charts"), ONCE PER DEVICE. The link id comes from the channel
+  // itself, so two devices that both run this agree on it and sync cannot
+  // leave a chart with the same channel twice.
+  const CHANNEL_D6H_KEY = 'sp-channels-daily-6h-2026-12-26';
+  function channelsDailyOn6hOnce() {
+    try { if (localStorage.getItem(sk(CHANNEL_D6H_KEY))) return 0; } catch (_) { return 0; }
+    if (!tabTfs('charts').includes('6H')) return 0;
+    let n = 0;
+    for (const name of Object.keys(instChannels)) {
+      const list = (instChannels[name] || {}).D;
+      if (!Array.isArray(list)) continue;
+      const used = new Set(list.map(d => d && d.link).filter(Boolean));
+      for (const d of list) {
+        if (!d || d.kind !== 'channel') continue;
+        let h = 5381;
+        for (const ch of [d.made, d.t1, d.p1, d.t2, d.p2, d.up, d.dn].join('|')) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0;
+        let id = 'L6h' + h.toString(36);
+        while (!d.link && used.has(id)) id += 'x';     // an exact duplicate on the same chart
+        if (channelDailyOn6h(d, id)) { used.add(d.link); n++; }
+      }
+    }
+    if (n) channelSave();
+    try { localStorage.setItem(sk(CHANNEL_D6H_KEY), String(Date.now())); } catch (_) {}
+    if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
+    return n;
+  }
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
@@ -10204,6 +10244,7 @@
       def.home = timeframe;
       def.tfs = tabTfs('charts').filter(t => t === timeframe || (LADDER_HOME_SUB[timeframe][t] || []).length);
     }
+    if (timeframe === 'D') channelDailyOn6h(def);
     // A new circle starts ROUND on screen, about a quarter of the plot tall,
     // centred where the default put it — its price box alone came out as a
     // thin oval on a two-year view.
