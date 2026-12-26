@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (6H ladder and depth, SAST) 6H: DAILY'S LADDER SPLIT, TWO YEARS OF CANDLES (app.js v783). User: "I need the
+ladder of the 6 hour time frame to be exactly as the daily ... It shouldn't be like the 3 hour", and "it's only giving
+me a year's data ... can it give me 2 years".
+- A Yearly ladder's 10% gap on 6H is split as on Daily: 4, on a currency 6 (3H stays 12 / 18). Alerts unchanged.
+- `CARRY_MONTHS_6H` 24 and no MA500 cap at the left edge (`_build_nh(warm=False)`): all of the ~2-year hourly history
+  shows. MA lines start where they have their bars, so on a US stock MA500 begins about a year in. 2H and 3H unchanged.
+
 2026-12-26 (Weekly overlay yellow, SAST) THE WEEKLY OVERLAY MAs ARE YELLOW, NOT PURPLE (style.css v532, app.js v782,
 a comment only). User: "I need this purple overlay for the weekly. To be yellow", "a yellow that's okay visible", and
 told apart from Monthly's orange. `--reel-ov-w` is `#eab308` (was `#a855f7`), on every chart, projected lines included.

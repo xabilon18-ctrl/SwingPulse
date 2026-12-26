@@ -168,6 +168,11 @@ class SixHourChartTests(unittest.TestCase):
                          ['2026-11-19 14:30', '2026-11-19 20:30'],
                          'two 6H bars a US session, from its open (the last a half hour)')
         self.assertEqual(six['p'], [50, 250, 500])
+        # Two years of candles, older than MA500 reaches (user, 2026-12-26).
+        self.assertEqual(len(six['t']), 800, 'all 400 sessions show')
+        ma500 = six['m'][2]
+        self.assertIsNone(ma500[0])
+        self.assertIsNotNone(ma500[-1])
         for key in ('context', 'sg', 'xm'):
             self.assertNotIn(key, six)
 
