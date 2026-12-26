@@ -13035,8 +13035,10 @@
   // THE WATCHLIST BESIDE THE EXPANDED CHART (user, 2026-12-26: "when the screen
   // is expanded, I'd like to have a thing whereby it shows me the current watch
   // list that I'm on"). The workspace's own list, moved out of the hidden pane
-  // while expanded; the chart gives it its width, so the price scale stays in
-  // view. Closed until opened, then kept for the visit.
+  // while expanded, floating over the chart ("like it pops up floating ... I
+  // should be able to see both sides"): the chart keeps the full width, and the
+  // list lies left of the price scale, under the header and above the dates.
+  // Closed until opened, then kept for the visit.
   function desktopChartSideList(el) {
     const aside = document.getElementById('desktopChartWatchlist'), workspace = document.getElementById('desktopChartWorkspace');
     if (!aside || !workspace) return;
@@ -13044,7 +13046,10 @@
     const home = show ? document.body : workspace;
     if (aside.parentNode !== home) home.appendChild(aside);
     aside.classList.toggle('dc-side', show);
-    el.classList.toggle('dc-with-list', show);
+    if (!show) return;
+    const head = el.querySelector('.cf-head')?.offsetHeight, foot = el.querySelector('.reel-foot')?.offsetHeight;
+    if (head) aside.style.setProperty('--dc-top', head + 8 + 'px');
+    if (foot) aside.style.setProperty('--dc-bottom', foot + 32 + 'px');
   }
   function desktopChartToggleExpand(force) {
     if (!desktopChart.active) return;

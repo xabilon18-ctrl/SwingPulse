@@ -7,11 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-2026-12-26 (laptop and iPad chart, SAST) A FRAME ROUND THE WATCHLIST BESIDE THE EXPANDED CHART (style.css v536). User:
-"a nice frame to it that can allow me to see the separation of the list from the chart ... It almost looks like it's now
-part of the chart".
-- `#desktopChartWatchlist.dc-side` has a dark line all the way round, rounded corners, a soft shadow and a gap from the
-  chart and the screen's edges. The chart keeps the same width. Test: `tests/desktop_clear_checks.cjs`.
+2026-12-26 (laptop and iPad chart, SAST) THE EXPANDED CHART'S WATCHLIST FLOATS OVER IT (app.js v789, style.css v536).
+User: "a nice frame ... to see the separation of the list from the chart", "look like it's floating over the chart ... I
+should be able to see both sides", "smooth, like curvy corners. Like capsules. But not too capsule".
+- `#desktopChartWatchlist.dc-side` pops up in its own frame (dark line, 26px corners, shadow) over the chart, which now
+  keeps the whole width (it used to give the list a strip). The list lies left of the price scale, under the header and
+  above the dates (`--dc-top` / `--dc-bottom`, measured in `desktopChartSideList`).
+- A chart menu open under it (More, information, timeframe, grid) hides it meanwhile. Test:
+  `tests/desktop_clear_checks.cjs`.
 
 2026-12-26 (all charts, SAST) DRAWN LINES AT THE TIME GRID'S THICKNESS AND BLACK (app.js v788, style.css v535). User:
 "the dash lines for the time grids, the light ones, and then ... the channel, and ... the ladders. They should be the

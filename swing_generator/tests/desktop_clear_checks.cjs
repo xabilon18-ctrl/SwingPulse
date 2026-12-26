@@ -78,16 +78,23 @@ module.exports = async function checkDesktopClear(page) {
   assert.equal(codes.indexOf('T'), codes.indexOf('Y') + 1, 'Term sits right after Year: ' + codes);
   await p.locator('.reel-grid-menu .reel-grid-x').click();
 
-  // The watchlist beside the expanded chart; the chart makes room for it.
+  // The watchlist floats over the expanded chart; the chart keeps the screen.
   const side = p.locator('#desktopChartWatchlist');
   assert.equal(await side.isVisible(), false, 'closed until asked for');
   await full.locator('[data-act="desktop-list-toggle"]').click(); await drawn();
   assert.equal(await side.isVisible(), true);
   const sb = await side.boundingBox(), cb = await full.boundingBox();
-  assert.ok(cb.x + cb.width <= sb.x + 1, 'the list does not cover the price scale');
-  const edge = await side.evaluate(e => { const c = getComputedStyle(e), b = e.getBoundingClientRect();
-    return { w: ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['border' + k + 'Width'])), gap: [b.top, innerWidth - b.right, innerHeight - b.bottom] }; });
-  assert.ok(edge.w.every(w => w >= 1) && edge.gap.every(g => g >= 4), 'a frame all the way round the list ' + JSON.stringify(edge));
+  assert.deepEqual([cb.x, cb.width], [0, 1440], 'the chart keeps the whole width');
+  assert.ok(sb.x > 700 && 1440 - sb.x - sb.width >= 70, 'chart on both sides, the price scale in view: ' + JSON.stringify(sb));
+  const hf = await look();
+  assert.ok(sb.y >= hf.head[3] && sb.y + sb.height <= hf.foot[1], 'clear of the header and footer');
+  assert.ok(await side.evaluate(e => ['Top', 'Right', 'Bottom', 'Left'].every(k => parseFloat(getComputedStyle(e)['border' + k + 'Width']) >= 1)), 'a frame all the way round');
+  const round = await side.evaluate(e => parseFloat(getComputedStyle(e).borderTopLeftRadius));
+  assert.ok(round >= 20 && round <= 40, 'curvy corners, not a full capsule: ' + round);
+  await full.locator('.cf-actions-more > summary').click();
+  assert.equal(await side.isVisible(), false, 'a chart menu is not covered by the list');
+  await full.locator('.cf-actions-more > summary').click();
+  assert.equal(await side.isVisible(), true);
   await side.locator('[data-desktop-name="TEST2"]').click(); await drawn();
   let l = await look();
   assert.equal(l.name, 'TEST2', 'a tap in the list opens that chart');
