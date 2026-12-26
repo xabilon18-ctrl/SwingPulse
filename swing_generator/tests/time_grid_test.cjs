@@ -14,7 +14,7 @@ const context = () => {
     modules, window: { SwingPulseModules: modules },
     chartPreferences: preferences.create({ storage: disk, key: () => 'test-chart-preferences' }),
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
-    TF_BY_CODE: { '15m': {}, '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
+    TF_BY_CODE: { '15m': {}, '1H': {}, '3H': {}, '6H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
     tfMeta: () => ({ label: '1H' }),
     assetClassOf: item => item.asset_class,
     ladderIsCurrency: name => name === 'USDX' || name === 'EUR_IDX',
@@ -374,13 +374,28 @@ console.log('PASS: half-year and year thirds switch');
   assert.equal(preferences.clean({ grids: { D: { division: 'T', modifiedAt: 1, fourths: 'yes' } } }).grids['D'].fourths, undefined);
 }
 console.log('PASS: term fourths switch');
+// 6H starts as a copy of 3H (user, 2026-12-26): each market's grid and split
+// switches, once, never over a 6H choice, and the two are apart afterwards.
+{
+  const store = new Map(), p = preferences.create({ storage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }, key: () => 'k' });
+  p.set('3H', 'Q', 'stocks'); p.setThirds('3H', true, 'stocks'); p.set('3H', 'H', 'crypto'); p.set('6H', 'Y', 'crypto');
+  assert.equal(p.copyTf('3H', '6H'), 1);
+  assert.equal(p.division('6H', 'stocks').code, 'Q'); assert.equal(p.thirds('6H', 'stocks'), true);
+  assert.equal(p.division('6H', 'crypto').code, 'Y', 'a 6H choice is kept');
+  p.set('3H', 'M', 'stocks');
+  assert.equal(p.division('6H', 'stocks').code, 'Q', 'a later 3H change leaves 6H alone');
+  assert.equal(p.copyTf('3H', '6H'), 0);
+  const c = context();
+  const shape = tf => c.reelTimeGrid(b, tf).map(l => [l.fi, l.label, !!l.annual]);
+  assert.deepEqual(shape('6H'), shape('3H'), '6H draws the lines 3H draws');
+}
 // Nine months (user, 2026-12-16: "add 9 months ... divide 9 months into 3,
 // which means 3 months each"; asked: from January 2000, on 3H, Daily and
 // Monthly): a line every nine months, and the thirds switch adds light lines
 // at months 3 and 6 of each block.
 {
   const q = context();
-  for (const tf of ['3H', 'D', 'M']) {
+  for (const tf of ['3H', '6H', 'D', 'M']) {
     q.timeframe = tf;
     const html = q.reelTimeGridSwitchHtml();
     assert.match(html, /data-division="M9"[^>]*>9M</, `9M offered on ${tf}`);

@@ -7,6 +7,22 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (6H chart, SAST) 6H CHART ADDED, A COPY OF 3H, AFTER 3H IN THE TIMEFRAME MENU (app.js v781,
+chart-preferences.js v24, grid-geometry.js v29). User: "Build me a 6 hour time frame ... you copy the 3 hour ... the
+time grids, the shading, and all that".
+- `config.TIMEFRAME_TABLE` has a 6H row between 3H and Daily: chart only (`signals: False`), as 2H and 3H came in.
+  Alerts, setups, trend reads and markers stay on 3H and Daily.
+- `chart_feed.build_6h`: the hourly feed in 6-hour bars counted from each session's open, 50/250/500, a year of
+  calendar, a forming bar. A round-the-clock market has 4 bars a day; a US stock 2 (six hours, then the last half
+  hour). 2H, 3H and 6H now share `_build_nh`; 2H's and 3H's output is unchanged.
+- App, as 3H: month frame, month grid by default, 9M offered, bold year lines, live price on the forming bar, SAST time
+  line, projected MAs to the next month, the hourly Yearly ladder split (12, currency 18) by the existing rule.
+  `ladderYearly6hOnce` switches saved Yearly ladders on for 6H once per device.
+- `tf6hFrom3hOnce` (`sp-tf-6h-from-3h-2026-12-26`), once per device: the reader's own 3H grid and splits per market,
+  shading (colour, strength, swap), ribbon shade, contrast, line weights and D/W/M overlay switches become 6H's
+  starting ones. Each is set on its own afterwards. Not copied: saved views (Save on a chart) and drawings that live on
+  3H alone.
+
 2026-12-26 (Big-fund moves removed, SAST) THE 13F SWITCH, MARKERS AND FEED ARE GONE (app.js v780). User: "Nah, let's
 remove this thing" (the Big-fund moves switch in the Monthly chart's options). It never showed anything: holdings.json
 was never built, because PR #249 (the SEC secret and schedule) was not merged. Removed: the switch, markers and pop-up,

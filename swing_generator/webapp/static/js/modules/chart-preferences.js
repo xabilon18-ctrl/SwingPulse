@@ -12,7 +12,7 @@
   // 160 ... For yearly"; 20 was there). A Yearly 50/100 choice saved on
   // 2026-11-23/24 is no longer valid and reads as the default, 10Y.
   // M9 = nine months (user, 2026-12-16: "add 9 months ... divided into 3",
-  // asked: counted from January 2000, on 3H, Daily and Monthly): a line every
+  // asked: counted from January 2000, on 3H, Daily and Monthly; 6H since 2026-12-26): a line every
   // nine months from Jan 2000 (Jan 2000, Oct 2000, Jul 2001, Apr 2002, Jan
   // 2003, ...). Its thirds switch, like the quarter's, adds light lines at
   // months 3 and 6 of each block.
@@ -27,7 +27,7 @@
   // 2026-10-19: "divided by administration and not by year. All must be
   // equal").
   // Yearly opens on ten-year lines (user, 2026-11-24: "10 and 20 only").
-  const defaults = { '15m': 'DY', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
+  const defaults = { '15m': 'DY', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', '6H': 'M', M: 'T', Y: 'Y10' };
   // Index groups (user, 2026-12-19: changing an EU index's grid or shading
   // must not touch the other indices): each reads the 'indices' choice until
   // it is set, so nothing moved on the split (fromIndices).
@@ -145,6 +145,18 @@
       if (off.length) rows[tf].splitsOff = off;
       save(); onChange(); return true;
     }
+    // Start `to` as a copy of `from`: every market's grid and split switches,
+    // except where `to` already has its own. The two are apart from then on.
+    function copyTf(from, to) {
+      let n = 0;
+      for (const field of Object.values(scopes)) {
+        const row = state[field][from];
+        if (!row || state[field][to]) continue;
+        state[field][to] = { ...cleanRows({ [to]: row })[to], modifiedAt: now() }; n++;
+      }
+      if (n) { save(); onChange(); }
+      return n;
+    }
     const setThirds = (tf, on, scope) => setSplit('thirds', tf, on, scope);
     const setFourths = (tf, on, scope) => setSplit('fourths', tf, on, scope);
     const setPartSplit = (tf, on, scope) => setSplit('split', tf, on, scope);
@@ -164,7 +176,7 @@
     }
     function restore(value) { state = previewRestore(value); save(); onChange(); }
     reload();
-    return { reload, snapshot, division, thirds, fourths, split, set, setThirds, setFourths, setPartSplit, mergeRemote, pending, restore, previewRestore };
+    return { reload, snapshot, division, thirds, fourths, split, set, setThirds, setFourths, setPartSplit, copyTf, mergeRemote, pending, restore, previewRestore };
   }
   const api = Object.freeze({ choices, defaults, scopes, fromOther, fromIndices, clean, migrate, merge, create });
   (root.SwingPulseModules ||= {}).chartPreferences = api;

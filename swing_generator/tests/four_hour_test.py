@@ -151,6 +151,35 @@ class ThreeHourChartTests(unittest.TestCase):
         self.assertEqual(three['t'][-1], '2026-10-10 12:00')
 
 
+class SixHourChartTests(unittest.TestCase):
+    """6H (user, 2026-12-26): the 3H chart in 6-hour bars, chart only."""
+
+    def _build(self, hourly, now):
+        now = pd.Timestamp(now)
+        with patch.object(data_fetcher, '_utc_now', return_value=now), \
+             patch.object(chart_feed, '_utc_now', return_value=now), \
+             patch.object(chart_feed, 'load_1h', return_value=hourly), \
+             patch.object(main.pd.Timestamp, 'now', return_value=pd.Timestamp(now, tz='UTC')):
+            return chart_feed.build_6h('', 'TEST')
+
+    def test_bars_count_from_the_session_open(self):
+        six = self._build(HourlyFormingBarTests._us_session_hours(), '2026-11-20 12:00')
+        self.assertEqual([t for t in six['t'] if t.startswith('2026-11-19')],
+                         ['2026-11-19 14:30', '2026-11-19 20:30'],
+                         'two 6H bars a US session, from its open (the last a half hour)')
+        self.assertEqual(six['p'], [50, 250, 500])
+        for key in ('context', 'sg', 'xm'):
+            self.assertNotIn(key, six)
+
+    def test_forming_bar_stays_out_of_completed_bars(self):
+        hourly = hourly_frame(4000)
+        hourly.index = pd.date_range(end='2026-10-10 15:00', periods=len(hourly), freq='h', tz='UTC')
+        six = self._build(hourly, '2026-10-10 15:05')
+        self.assertEqual(six['forming']['t'], '2026-10-10 12:00')
+        self.assertEqual(six['forming']['closes_at'], '2026-10-10T18:00:00Z')
+        self.assertEqual(six['t'][-1], '2026-10-10 06:00', 'the open 6H bar is not a completed bar')
+
+
 class FifteenMinuteChartTests(unittest.TestCase):
     """15m (user, 2026-12-22, chart only): the 5m feed in quarter-hour bars,
     finished bars only, the open one as `forming`."""

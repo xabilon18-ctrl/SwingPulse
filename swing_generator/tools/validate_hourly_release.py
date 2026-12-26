@@ -109,6 +109,16 @@ assert not any(k in h2 for k in ('sg', 'xm', 'context')), '2H chart carries sign
 stamps2 = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in h2['t'][-60:]]
 gaps2 = sorted((b - a).total_seconds() / 3600 for a, b in zip(stamps2, stamps2[1:]))
 assert gaps2 and gaps2[len(gaps2) // 2] >= 2 - 1e-9, f'2H bars typically under 2h apart: {gaps2[:5]}'
+# 6H (2026-12-26, chart only, 3H's copy): most instruments of the chunk, no
+# signals; a 24/7 market's bars 6 hours apart, a US session's 6 and 18.
+h6_chunk = read(f'chart/6H/{cid}.json')['data']
+assert len(h6_chunk) >= len(h3_chunk) * 0.8, f'6-hour chart coverage below 80% in chunk {cid}: {len(h6_chunk)} of {len(h3_chunk)}'
+h6 = h6_chunk.get(name) or next(iter(h6_chunk.values()))
+assert h6 and h6['t'] and h6['p'] in ([], [50], [50, 250], [50, 250, 500]), '6H chart missing or without its ribbon'
+assert not any(k in h6 for k in ('sg', 'xm', 'context')), '6H chart carries signals; it is a chart only'
+stamps6 = [datetime.strptime(t, '%Y-%m-%d %H:%M') for t in h6['t'][-60:]]
+gaps6 = sorted((b - a).total_seconds() / 3600 for a, b in zip(stamps6, stamps6[1:]))
+assert gaps6 and gaps6[len(gaps6) // 2] >= 6 - 1e-9, f'6H bars typically under 6h apart: {gaps6[:5]}'
 # 15m (2026-12-22, chart only): most instruments of the chunk, bars on the
 # quarter hour, no signals.
 m15_chunk = read(f'chart/15m/{cid}.json')['data']
@@ -152,6 +162,7 @@ if args.live:
         # so the released page is recognised by that table, not by button markup.
         codes = live_timeframes(html)
         if codes is not None and '3H' in codes and expected_asset in html:
+            assert '6H' in codes, '6H is not in the live timeframe table (added 2026-12-26)'
             assert '30m' not in codes, 'Retired 30m control remains live'
             assert '4H' not in codes, 'Retired 4H control remains live'
             assert '1H' not in codes, 'Hidden 1H is in the live timeframe table'
@@ -160,4 +171,4 @@ if args.live:
         assert time.monotonic() < deadline, 'Live UI is still the previous build'
         print('Waiting for the new Pages assets to reach the production URL', flush=True)
         time.sleep(5)
-print(f'PASS: {len(rows)} instruments, {len(trends["3H"])} 3-hour charts with signals, 2H chart built and hidden, 1H hidden, no 4H, B1/S1 markers, alerts and trend payloads')
+print(f'PASS: {len(rows)} instruments, {len(trends["3H"])} 3-hour charts with signals, 6H chart without, 2H chart built and hidden, 1H hidden, no 4H, B1/S1 markers, alerts and trend payloads')
