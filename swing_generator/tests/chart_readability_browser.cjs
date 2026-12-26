@@ -104,7 +104,8 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
     const button=page.locator(`[data-act="ov-htf"][data-tf="${tf}"]`);
     if(await button.count()&&await button.getAttribute('aria-checked')!=='true')await button.click();
    }
-   await page.locator('#chartFullHost .reel-ov polyline').first().waitFor({timeout:60000});
+   // Drawn, not "visible": a flat average has no height, which Playwright calls hidden.
+   await page.locator('#chartFullHost .reel-ov polyline').first().waitFor({state:'attached',timeout:60000});
    // Read only a SETTLED overlay (2026-11-09). Reading straight after the
    // click failed at random on two production releases (2026-11-08 #168,
    // 2026-11-09 #175; both passed on a re-run): the repaint had not landed
