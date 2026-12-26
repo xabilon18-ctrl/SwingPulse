@@ -20,6 +20,7 @@ module.exports = async function checkLineMatch(browser, name = 'TEST', url = 'ht
       await page.goto(url, { waitUntil: 'networkidle' });
       if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
       await openChart(page, name, 'D');
+      let thinner = 0;
       for (const v of [1, 2, 3]) {
         const r = await page.evaluate(([n, v]) => {
           const host = document.getElementById('chartFullHost'), b = host._reelCtx.b, N = b.t.length, c = b.c[N - 1], t = k => b.t[N - k];
@@ -63,6 +64,9 @@ module.exports = async function checkLineMatch(browser, name = 'TEST', url = 'ht
           const sub = of(x => /ladder-sub/.test(x.cls)), ten = of(x => !x.key && !/ladder-sub/.test(x.cls)), ends = of(x => /ladder-key/.test(x.cls));
           assert.ok(!sub.length || Math.min(...ten) > Math.max(...sub), at + `10% lines ${ten[0]} over division lines ${sub[0]}`);
           assert.ok(Math.min(...ends) > Math.max(...ten), at + `ends ${ends[0]} over 10% lines ${ten[0]}`);
+          // Thin, Medium and Thick stay apart, also on a screen of one dot a pixel.
+          assert.ok(v === 1 || Math.min(...ten) > thinner, at + `10% lines ${ten[0]} over the thinner choice's ${thinner}`);
+          thinner = Math.max(...ten);
         }
         if (got.some(x => /ladder-sub/.test(x.cls))) assert.ok(got.some(x => /ladder-daily/.test(x.cls) && !x.key), at + 'the 10% lines stand out from the division lines');
         assert.ok(got.filter(x => x.key).every(x => x.w > want * x.k * 1.5), at + 'a ladder\'s ends stay bold');

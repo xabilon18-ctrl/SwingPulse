@@ -7,6 +7,25 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): a chart in its own window (app v796, style v542)
+
+- Ladder: Medium is at least one screen dot over Thin and Thick over Medium. On a screen
+  of one dot a pixel the whole-dot lines (v794) made Thin and Medium the same, which
+  stopped the v794 release at its preview check, so v794 to v796 went live together.
+- User, on laptop and iPad: "I should be able to open multiple charts ... take it out and
+  drag it to another screen ... just be like a chart, not an app". A **+** beside Expand
+  opens the chart on screen in a window of its own (`/?win=1&chart=GOLD&tf=D`, app.js
+  `CHART_WIN`): the expanded chart with all its tools, no tabs or header. Its chart and
+  timeframe are in its address, so windows never move each other and a reload keeps both.
+  On an iPad Safari opens it as a tab (no loose windows there).
+- Two windows used to overwrite each other's drawings: each held the whole store in memory
+  and wrote it whole. `channelSave` now takes in what another window saved first, and a
+  `storage` event brings changes in at once (`windowsMerge`); newer edit wins per chart.
+- A notification tap never takes over a chart window (`sw.js`).
+- Test: `tests/chart_window_checks.cjs`.
+- An iPad on its side shows the notifications card beside the chart, as a laptop does;
+  upright they stay behind the bell (user: "when it's landscape, it should show").
+
 ### 2026-12-26 (SAST): Alerts and Market in floating cards, one shadow (app v795, style v541)
 
 - User, on laptop and iPad: "you also need to put this in a floater ... in an oval box".

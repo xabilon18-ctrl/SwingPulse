@@ -7195,6 +7195,12 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 #chartFull.desktop-chart :is(.reel-press-ico, .dc-action, .reel-toolbar, .reel-tf-menu, .reel-grid-menu, .cf-actions-menu, .cf-info-panel):not(#x),
 #desktopChartWatchlist.dc-side:not(#x) { box-shadow: 0 2px 5px rgba(0,0,0,.14), 0 7px 20px -3px rgba(0,0,0,.3); }
 
+/* A CHART IN ITS OWN WINDOW (user, 2026-12-26: "just be like a chart, not an app"):
+   app.js CHART_WIN. The + beside Expand opens one. */
+.sp-chartwin :is(.topbar-stack, .bottom-nav, #tabNotifs, .tab-pane:not(#pane-charts), .dc-expand) { display: none !important; }
+.sp-chartwin body { background: var(--bg-surface); }
+#chartFull .dc-newwin { padding-inline: 9px; }
+
 /* MARKET IN TWO FLOATING BOXES (user, same day: "two box ... like a table"): the
    daily main trends and what follows them, and the movers and what follows them. Each
    scrolls on its own; one above the other on an upright iPad. */

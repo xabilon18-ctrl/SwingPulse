@@ -17,6 +17,7 @@ self.addEventListener('notificationclick', e => {
     const q = `/?chart=${encodeURIComponent(data.chart)}&tf=${encodeURIComponent(data.tf || 'D')}`;
     e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (const client of list) {
+        if (/[?&]win=1\b/.test(client.url)) continue;   // a chart window keeps its chart
         if ('focus' in client) {
           client.postMessage({ type: 'OPEN_CHART', chart: data.chart, tf: data.tf || 'D' });
           return client.focus();
@@ -29,6 +30,7 @@ self.addEventListener('notificationclick', e => {
   e.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
       for (const client of list) {
+        if (/[?&]win=1\b/.test(client.url)) continue;   // a chart window keeps its chart
         if ('focus' in client) {
           client.postMessage({ type: 'OPEN_TARGET', ticker: data.ticker || '' });
           return client.focus();

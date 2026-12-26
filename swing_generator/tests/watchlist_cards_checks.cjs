@@ -237,6 +237,19 @@ module.exports = async function checkWatchlistCards(page) {
     await p.locator('#dcNotifs [data-dc-notif="TEST2"]').click(); await drawn(p, 'TEST2');
     await p.locator('.dc-bell').click();
     assert.equal(await p.locator('#dcNotifs').isVisible(), false);
+    // On its side: their own card beside the chart, no bell; upright again, the bell.
+    for (const [width, height] of [[1180, 820], [1024, 768]]) {
+      await p.setViewportSize({ width, height }); await p.waitForTimeout(400);
+      assert.equal(await p.locator('#dcNotifs').isVisible(), true, 'landscape shows them at ' + width);
+      assert.equal(await p.locator('.dc-bell').isVisible(), false);
+      const side = async () => { const c = await p.locator('#chartFull').boundingBox(), b = await p.locator('#dcNotifs').boundingBox(); return [c.width, b.x - c.x - c.width, width - b.x - b.width]; };
+      let [cw, gap, edge] = await side(); assert.ok(cw >= 420 && gap >= 0 && edge >= 0, 'folded, beside the chart: ' + [cw, gap, edge]);
+      await p.locator('#dcNotifs [data-dc-notifs]').click();
+      [cw, gap, edge] = await side(); assert.ok(cw >= 330 && gap >= 0 && edge >= 0, 'open, beside the chart: ' + [cw, gap, edge]);
+      await p.locator('#dcNotifs [data-dc-notifs]').click();
+    }
+    await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(400);
+    assert.equal(await p.locator('#dcNotifs').isVisible(), false); assert.equal(await p.locator('.dc-bell').isVisible(), true);
     assert.deepEqual(errors, []); await context.close();
   }
   // ── Phone: as it was ──
