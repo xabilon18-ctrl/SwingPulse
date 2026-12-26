@@ -10446,7 +10446,8 @@
       // while the ladder was selected in Draw mode.
       const glow = d && d.kind === 'ladder' && d.glow ? ' has-glow' : '';
       const glowC = glow && DRAW_HEX.test(d.glowColor || '') ? `;--reel-glow:${d.glowColor}` : '';
-      const gStyle = `style="--reel-ch-color:${drawColor(d)}${glowC}${a < 100 ? `;opacity:${a / 100}` : ''}"`;
+      // Lines are the time grid's own black (user, 2026-12-26).
+      const gStyle = `style="--reel-ch-color:#000${glowC}${a < 100 ? `;opacity:${a / 100}` : ''}"`;
       reelUnderSink = [];
       const body = reelDrawingSvg(d, b, L, sc, bw, sel, i, sel);
       const low = reelUnderSink.join('');

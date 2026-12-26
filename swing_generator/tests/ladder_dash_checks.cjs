@@ -50,8 +50,8 @@ module.exports = async function checkLadderDash(page, name = 'TEST') {
   assert.ok(same(l.key, x => !x.dash && x.da.startsWith('14')), 'the 0% / 100% ends keep their own dash: ' + JSON.stringify(l.key));
   // Bolder 0% / 100% / 200%... (2026-11-07): Medium ends are 5.5 on the home chart.
   assert.ok(same(l.key, x => Math.abs(x.w - 5.5) < 0.01), 'Medium ends are 5.5: ' + JSON.stringify(l.key));
-  // Thin and Thick work on a dashed ladder.
-  for (const [v, w] of [['1', 0.9], ['3', 2.6]]) {
+  // Thin and Thick work on a dashed ladder: the time grid's 1 / 1.7 / 2.6 (2026-12-26).
+  for (const [v, w] of [['1', 1], ['3', 2.6]]) {
     await tb.locator(`[data-act="draw-weight"][data-v="${v}"]`).click();
     l = await look();
     assert.ok(same(l.inner, x => x.dash && Math.abs(x.w - w) < 0.01), `weight ${v} dashed: ` + JSON.stringify(l.inner.slice(0, 2)));
@@ -75,15 +75,15 @@ module.exports = async function checkLadderDash(page, name = 'TEST') {
   await close();
 
   // 1H: the same dashes, and the chosen weight (Medium) instead of the
-  // fixed widths, in the order finer steps < 10% lines < bold 20s / ends.
+  // fixed widths, in the order finer steps = 10% lines < bold 20s / ends.
   for (const tf of ['3H']) {
     await openFull(tf);
     l = await look();
-    assert.ok(same(l.inner, x => x.dash && Math.abs(x.w - 2.2) < 0.01), tf + ': Medium dashed 10% lines: ' + JSON.stringify(l.inner.slice(0, 2)));
+    assert.ok(same(l.inner, x => x.dash && Math.abs(x.w - 1.7) < 0.01), tf + ': Medium dashed 10% lines: ' + JSON.stringify(l.inner.slice(0, 2)));
     // 0% / 100% / 200%... heavier than the bold 20s since 2026-11-07.
     assert.ok(same(l.key, x => Math.abs(x.w - 6) < 0.01), tf + ': Medium ends: ' + JSON.stringify(l.key));
     if (tf === '3H' && l.bold.length) assert.ok(same(l.bold, x => x.dash && Math.abs(x.w - 4) < 0.01), '2H: Medium dashed bold 20s: ' + JSON.stringify(l.bold));
-    if (l.sub.length) assert.ok(l.sub.every(x => x.dash && x.w < 2.2), tf + ': finer steps dashed and thinner: ' + JSON.stringify(l.sub.slice(0, 2)));
+    if (l.sub.length) assert.ok(l.sub.every(x => x.dash && Math.abs(x.w - 1.7) < 0.01), tf + ': finer steps dashed, same weight: ' + JSON.stringify(l.sub.slice(0, 2)));
     await close();
   }
 
