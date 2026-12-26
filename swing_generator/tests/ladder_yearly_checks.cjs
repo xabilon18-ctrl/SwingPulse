@@ -18,7 +18,7 @@ const zlib = require('zlib');
 // each set (user, 2026-12-12: "The 1h split for 10% yearly should apply
 // across all hourly time frames"); 15m twice that (user, 2026-12-22).
 module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
-  const parts = ccy ? { M: 3, D: 6, '3H': 18, '1H': 18, '15m': 36 } : { M: 2, D: 4, '3H': 12, '1H': 12, '15m': 24 };
+  const parts = ccy ? { M: 3, D: 6, '6H': 6, '3H': 18, '1H': 18, '15m': 36 } : { M: 2, D: 4, '6H': 4, '3H': 12, '1H': 12, '15m': 24 };
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
   const errors = [];
@@ -85,7 +85,7 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
     await p.reload({ waitUntil: 'networkidle' });
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   };
-  for (const tf of ['M', 'D', '3H', '15m']) {
+  for (const tf of ['M', 'D', '6H', '3H', '15m']) {
     await fitTo(tf);
     await openFull(tf);
     const b = await between();
