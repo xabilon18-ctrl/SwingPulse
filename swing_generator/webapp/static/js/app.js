@@ -157,7 +157,6 @@
   const wlOnScreen = () => currentTab === 'watchlist' || desktopChart.split === 'watchlist';
   const alOnScreen = () => currentTab === 'scanner' || desktopChart.split === 'scanner';
   // The list's own scroll: the page, or its card in the workspace.
-  const wlPaneEl = () => document.getElementById('pane-watchlist');
   const wlScrollY = () => desktopChart.split ? document.getElementById(DC_SPLIT[desktopChart.split]).scrollTop : window.scrollY || 0;
   let chartFullName = null;      // the chart open full screen / in the workspace (declared early: doTabSwitch reads it at start-up)
   let currentTab = 'watchlist';   // first visit opens on the Watchlist; after that, where you left off (resumePlace)
