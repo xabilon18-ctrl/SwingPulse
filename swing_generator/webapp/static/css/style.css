@@ -6968,3 +6968,17 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 }
 [data-theme="light"] #desktopChartWatchlist.dc-side { background: #fff; }
 #chartFull.desktop-expanded.dc-with-list { right: clamp(240px, 23vw, 324px); }
+
+/* EVERY DRAWN LINE AT THE TIME GRID'S SIZE (user, 2026-12-26: "the dash lines
+   for the time grids, the light ones, and ... the channel, and ... the ladders.
+   They should be the same size ... and the same color black"; on phone, iPad and
+   laptop). Thin / Medium / Thick are the grid's own 1 / 1.7 / 2.6 (.reel-tgrid
+   by data-grid-weight above), dotted or dashed, at full strength; the edges and
+   middle of a channel alike. Meant to stay bold: a ladder's 0% / 100% ends and
+   bold 20s. Drawings saved with the old weights read the same three sizes. */
+.reel-svg .reel-draw[data-stroke="1"][data-stroke-kind] :is(.reel-ch-edge, .reel-ch-mid, .reel-ladder, .reel-ladder-sub):not(.reel-ladder-key):not(.reel-ladder-bold),
+.reel-svg .reel-draw:not([data-stroke]) :is(.reel-ch-edge, .reel-ch-mid):not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 1 !important; stroke-opacity: 1 !important; }
+.reel-svg .reel-draw[data-stroke="2"][data-stroke-kind] :is(.reel-ch-edge, .reel-ch-mid, .reel-ladder, .reel-ladder-sub):not(.reel-ladder-key):not(.reel-ladder-bold),
+.reel-svg .reel-draw:not([data-stroke]) :is(.reel-ch-edge, .reel-ch-mid).is-w2:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 1.7 !important; stroke-opacity: 1 !important; }
+.reel-svg .reel-draw[data-stroke="3"][data-stroke-kind] :is(.reel-ch-edge, .reel-ch-mid, .reel-ladder, .reel-ladder-sub):not(.reel-ladder-key):not(.reel-ladder-bold),
+.reel-svg .reel-draw:not([data-stroke]) :is(.reel-ch-edge, .reel-ch-mid):is(.is-w3, .is-bold):not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 2.6 !important; stroke-opacity: 1 !important; }

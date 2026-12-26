@@ -68,7 +68,7 @@ module.exports = async function checkLadderAlertLabels(page, name = 'TEST') {
   assert.ok(await subLines() > 0, '2H: the 10% gaps are subdivided');
   assert.ok(s.length && s.every(t => /^-?\d+(\.\d+)?%$/.test(t) && !tenth(t)), '2H: finer steps carry small plain labels between the 10% lines: ' + s.join(' '));
   // The finer lines are clearly visible (2026-11-03: "The lines too light")
-  // yet thinner than the 10% lines.
+  // and never thicker than the 10% lines.
   // Any of the ladder's own lines in view counts: zoomed in, only the bold
   // 0% / 100% (key) line may be on screen (a red smoke run, 2026-12-12).
   const lw = await page.evaluate(() => {
@@ -77,7 +77,8 @@ module.exports = async function checkLadderAlertLabels(page, name = 'TEST') {
     return { sub: w(g.querySelector('.reel-ladder-sub')), own: [...g.querySelectorAll('.reel-ladder.reel-ladder-daily')].map(e => w(e).w) };
   });
   assert.ok(lw.sub.o >= 0.8, '2H: the finer lines are dark enough: ' + JSON.stringify(lw));
-  assert.ok(lw.own.length && lw.sub.w < Math.min(...lw.own), '2H: finer lines thinner than the 10% lines: ' + JSON.stringify(lw));
+  // Same thickness as the 10% lines since 2026-12-26 (user: every dotted line at the time grid's size).
+  assert.ok(lw.own.length && lw.sub.w <= Math.min(...lw.own), '2H: finer lines no thicker than the 10% lines: ' + JSON.stringify(lw));
   await close();
   console.log('PASS: Ladder tool on Yearly only; a Yearly ladder alerts, and on 2H shows big 10% and small grey split labels');
 };

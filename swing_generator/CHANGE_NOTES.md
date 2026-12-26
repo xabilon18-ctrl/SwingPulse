@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (all charts, SAST) DRAWN LINES AT THE TIME GRID'S THICKNESS AND BLACK (app.js v788, style.css v535). User:
+"the dash lines for the time grids, the light ones, and then ... the channel, and ... the ladders. They should be the
+same size ... and the same color black ... for the laptop, the iPad, the phone view"; measured first and shown to the
+user, who said yes. Dots and gaps already matched; thickness did not (channel edges 2-3x the grid's).
+- Channel edges and middle, trend, Horizontal, Vertical, triangle and ladder lines (10% and finer) are 1 / 1.7 / 2.6
+  units on Thin / Medium / Thick, the grid's own (`.reel-tgrid` by `data-grid-weight`), dotted or dashed, #000, solid.
+  Replaces the heavier channel weights (1.9 / 3.5 / 7.5) and the 2026-11-03 rule that finer ladder steps are thinner.
+- Unchanged: the ladder's 0% / 100% ends and a Daily ladder's bold 20s on 1H, year / quarter / term grid lines, boxes,
+  circles, Buy / Sell, moving averages. Test: `tests/line_match_checks.cjs`.
+
 2026-12-26 (laptop and iPad chart, SAST) LAPTOP AND iPAD: CLEAR HEADER AND FOOTER, DATES BETWEEN THE LINES, SIDE
 WATCHLIST, ARROW KEYS; TERM ON 6H (app.js v787, style.css v534, grid-geometry.js v30). User: "make it like clear see
 through ... almost as if they are part of the chart ... give me the space", "it shouldn't be white white".
