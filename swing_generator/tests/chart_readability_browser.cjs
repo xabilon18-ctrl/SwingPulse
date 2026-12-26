@@ -69,6 +69,10 @@ async function widthOf(page,selector,root='#chartFullHost'){
  const h=await page.waitForFunction(q=>{const e=document.querySelector(q);const v=e?parseFloat(getComputedStyle(e).strokeWidth):NaN;return Number.isFinite(v)?v:null;},root+' '+selector,{timeout:15000});
  return h.jsonValue();
 }
+// A ladder line is a whole number of screen dots (reelCrispLadder), written in the
+// chart's own units: the same dots can differ in the third decimal when the chart's
+// width does (release 2026-12-26, 3.846 and 3.845). One dot is far more than 0.02.
+function sameDots(a,b){assert.ok(Math.abs(a-b)<0.02,`ladder width changed: ${a} and ${b}`);}
 async function axis(page){return page.locator('#chartFullHost').evaluate(h=>{
  const texts=[...h.querySelectorAll('.reel-price-tick,.reel-axis-last')].map(e=>{const r=e.getBoundingClientRect();return {text:e.textContent,top:r.top,bottom:r.bottom};}).sort((a,b)=>a.top-b.top);
  const hrect=h.getBoundingClientRect();return {texts,height:hrect.height,plot:h._reelCtx.plotPx,lo:h._reelCtx.sc.lo,hi:h._reelCtx.sc.hi};
@@ -207,7 +211,7 @@ function noOverlap(a){for(let i=1;i<a.texts.length;i++)assert.ok(a.texts[i].top>
    console.log(`READABILITY_IMAGE_${w}=`+(await page.screenshot({type:'jpeg',quality:60})).toString('base64'));
    if(w>=1024){
     await page.locator('[data-act="desktop-expand"]').click();await ready(page);noOverlap(await axis(page));
-    assert.equal(await widthOf(page,'.reel-native-ma'),native[0]);assert.equal(await widthOf(page,ladderOnHourly),ladderHourly);
+    assert.equal(await widthOf(page,'.reel-native-ma'),native[0]);sameDots(await widthOf(page,ladderOnHourly),ladderHourly);
     await page.keyboard.press('Escape');await ready(page);
    }else{
     // Closed and opened again (it reopens on the chart last looked at).
