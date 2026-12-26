@@ -7103,16 +7103,16 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .sp-rail #pane-charts.desktop-workspace-active { top: var(--reel-top, 58px); left: var(--rail); }
 .sp-rail body.dc-split #pane-charts.desktop-workspace-active { padding-left: 4px; }
 
-/* ONE DOT AND ONE DASH FOR EVERY DRAWN LINE (user, 2026-12-26, on a dashed
-   channel: "They're too long ... should complement the time grids in terms of size
-   and space", the middle "a little bit smaller"; option A of two pictures; then
-   "make sure that the dotted lines are the same, like the dash. Across the app",
-   ladders included). Channel, trend, Horizontal and ladder lines, in screen
-   pixels like the grid's dots (reelDotVars), at every weight. A ladder's bold
-   lines keep the dash of the grid's own bold lines (year, term). */
-.reel-svg .reel-draw :is(.reel-ch-edge, .reel-ladder:not(.reel-ladder-key):not(.reel-ladder-bold), .reel-ladder-sub).is-dash { stroke-dasharray: var(--dd-cd) !important; }
-.reel-svg .reel-draw .reel-ch-mid.is-dash { stroke-dasharray: var(--dd-cm) !important; }
-.reel-svg .reel-draw .reel-ladder.reel-ladder-bold.is-dash { stroke-dasharray: 14 6 !important; }
+/* DASH IS THE GRID'S OWN DASHED LINE (user, 2026-12-26, photo of a dashed channel
+   under the year / term lines: "They should be the same size, the same length, same
+   everything"). Every dashed channel (middle too), Horizontal, ladder and
+   Position line takes .reel-tgrid-admin's 14 / 6; channel and Horizontal
+   lines also take its thickness, Thin / Medium / Thick = 2 / 3.5 / 6. Ladder lines
+   keep their own thicknesses, so 10% lines still stand out from division lines. */
+.reel-svg .reel-draw :is(.reel-ch-edge, .reel-ch-mid, .reel-ladder:not(.reel-ladder-key), .reel-ladder-sub).is-dash { stroke-dasharray: 14 6 !important; }
+.reel-svg .reel-draw[data-stroke="1"][data-stroke-kind] :is(.reel-ch-edge, .reel-ch-mid).is-dash:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 2 !important; }
+.reel-svg .reel-draw[data-stroke="2"][data-stroke-kind] :is(.reel-ch-edge, .reel-ch-mid).is-dash:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 3.5 !important; }
+.reel-svg .reel-draw[data-stroke="3"][data-stroke-kind] :is(.reel-ch-edge, .reel-ch-mid).is-dash:not(.reel-ladder-key):not(.reel-ladder-bold) { stroke-width: 6 !important; }
 /* Where a ladder is split, its 10% lines are bolder than the division lines
    (user, 2026-12-26: "10, 20, 30, 40, 50 ... are a little bit bolder. Like when you
    go to the small time frames, I should be able to distinguish them from the
@@ -7124,7 +7124,7 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
    and target (their colours stay) and the live price ("Wherever there's a dotted
    line ... all their medium should be the same size", user, 2026-12-26). */
 .reel-svg .reel-pos-line { stroke-width: 1.7; stroke-linecap: butt; stroke-dasharray: var(--dd-s); }
-.reel-svg .reel-pos-line.is-dash { stroke-width: 1.7; stroke-dasharray: var(--dd-cd); }
+.reel-svg .reel-pos-line.is-dash { stroke-width: 1.7; stroke-dasharray: 14 6; }
 .reel-svg .reel-last-line { stroke-width: 1.7; }
 #chartFull .dc-action[hidden] { display: none; }
 

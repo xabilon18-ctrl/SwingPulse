@@ -57,25 +57,41 @@ module.exports = async function checkLineMatch(browser, name = 'TEST', url = 'ht
         if (got.some(x => /ladder-sub/.test(x.cls))) assert.ok(got.some(x => /ladder-daily/.test(x.cls) && !x.key), at + 'the 10% lines stand out from the division lines');
         assert.ok(got.filter(x => x.key).every(x => x.w > want * x.k * 1.5), at + 'a ladder\'s ends stay bold');
       }
-      // Dashed: a channel's sides are short, even dashes near the grid's dots and
-      // its middle a little smaller, the same on every screen (2026-12-26).
-      await page.evaluate(n => {
-        const all = JSON.parse(localStorage.getItem('sp-channels'));
-        all[n].D.forEach(d => { d.dash = true; });
-        localStorage.setItem('sp-channels', JSON.stringify(all));
-      }, name);
-      await page.reload({ waitUntil: 'networkidle' });
-      if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
-      await openChart(page, name, 'D');
-      const dash = await page.evaluate(() => {
-        const svg = document.querySelector('#chartFullHost svg.reel-svg'), px = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
-        const f = q => [...svg.querySelectorAll(q)].map(e => getComputedStyle(e).strokeDasharray.split(',').map(v => parseFloat(v) * px));
-        return { edge: f('[data-stroke-kind="channel"] .reel-ch-edge.is-dash'), mid: f('.reel-ch-mid.is-dash'), hline: f('[data-stroke-kind="hline"] .reel-ch-edge.is-dash'),
-          ladder: f('.reel-ladder.is-dash:not(.reel-ladder-key):not(.reel-ladder-bold), .reel-ladder-sub.is-dash') };
-      });
-      const near = (list, a, b) => list.length && list.every(([d, g]) => Math.abs(d - a) < 0.25 && Math.abs(g - b) < 0.25);
-      assert.ok(dash.edge.length === 2 && near(dash.edge, 3.1, 3.1) && near(dash.mid, 1.8, 3.1), `${w}px: dashed channel: ` + JSON.stringify(dash));
-      assert.ok(near(dash.hline, 3.1, 3.1) && near(dash.ladder, 3.1, 3.1), `${w}px: Horizontal and ladder lines take the same dash: ` + JSON.stringify([dash.hline, dash.ladder.slice(0, 2)]));
+      // Dashed: the grid's own dashed line (year / term), same dash, gap, thickness and
+      // colour, every size and the channel's middle too (user, 2026-12-26: "the same
+      // size, the same length, same everything"). A ladder keeps its own thicknesses.
+      for (const v of [1, 2, 3]) {
+        await page.evaluate(([n, v]) => {
+          const all = JSON.parse(localStorage.getItem('sp-channels'));
+          all[n].D.forEach(d => { d.dash = true; d.strokeWeight = v; });
+          localStorage.setItem('sp-channels', JSON.stringify(all));
+        }, [name, v]);
+        await page.reload({ waitUntil: 'networkidle' });
+        if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
+        await openChart(page, name, 'D');
+        const d = await page.evaluate(v => {
+          const svg = document.querySelector('#chartFullHost svg.reel-svg'), had = svg.dataset.gridWeight;
+          const st = e => { const s = getComputedStyle(e); return { cls: e.getAttribute('class'), da: s.strokeDasharray, w: parseFloat(s.strokeWidth), c: s.stroke, o: s.strokeOpacity, cap: s.strokeLinecap, ve: s.vectorEffect }; };
+          svg.dataset.gridWeight = v;
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('class', 'reel-tgrid reel-tgrid-admin');
+          svg.querySelector('.reel-tgrid-g').append(line);
+          const grid = st(line);
+          // Big screens draw every line at 360/520 (set when the chart is drawn).
+          if (svg.viewBox.baseVal.width > 1000) grid.w *= 360 / 520;
+          line.remove(); svg.dataset.gridWeight = had;
+          return { grid, drawn: [...svg.querySelectorAll('.reel-draw :is(.reel-ch-edge,.reel-ch-mid).is-dash')].map(st),
+            ladder: [...svg.querySelectorAll('.reel-draw :is(.reel-ladder:not(.reel-ladder-key),.reel-ladder-sub).is-dash')].map(st) };
+        }, v);
+        const at = `${w}px dashed weight ${v}: `, { cls, ...grid } = d.grid;
+        assert.ok(d.drawn.some(x => /ch-mid/.test(x.cls)) && d.drawn.length === 4 && d.ladder.length, at + 'lines are drawn: ' + d.drawn.length);
+        for (const { cls: c, w: xw, ...x } of d.drawn) {
+          const { w: gw, ...rest } = grid;
+          assert.deepEqual(x, rest, at + 'exactly the grid\'s dashed line: ' + c);
+          assert.ok(Math.abs(xw - gw) < 0.01, at + `the grid's thickness ${gw}, not ${xw}: ` + c);
+        }
+        for (const x of d.ladder) assert.equal(x.da, grid.da, at + 'a ladder has the grid\'s dash: ' + x.cls);
+      }
     } finally { await cx.close(); }
   }
   console.log('PASS: drawn lines match the time grid in thickness and black, on phone, iPad and laptop');
