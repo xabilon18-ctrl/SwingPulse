@@ -157,7 +157,7 @@ module.exports = async function checkWatchlistCards(page) {
     await p.locator('.nav-tab[data-tab="scanner"]').click();
     await p.waitForFunction(() => document.querySelector('body.dc-split #pane-scanner.dc-list-pane .al-row.on') && document.querySelector('#desktopChartStage #chartFullHost')?._reelCtx);
     const al = await p.evaluate(() => ({ on: document.querySelector('.al-row.on').dataset.alOpen, chart: document.querySelector('#chartFull').dataset.name,
-      tab: [...document.querySelectorAll('.nav-tab.active')].map(b => b.dataset.tab).join(), ats: [...document.querySelectorAll('#alertsPane .al-row[data-al-at]')].map(r => r.dataset.alAt).filter(Boolean),
+      tab: [...document.querySelectorAll('.nav-tab.active')].map(b => b.dataset.tab).join(), ats: [...document.querySelectorAll('#alertsPane .al-box:last-child .al-row[data-al-at]')].map(r => r.dataset.alAt).filter(Boolean),
       names: [...new Set([...document.querySelectorAll('#alertsPane .al-row[data-al-open]')].map(r => r.dataset.alOpen))] }));
     assert.equal(al.on, al.chart, 'the alert on the chart is marked'); assert.equal(al.tab, 'scanner');
     assert.equal(al.ats.length, 3); assert.deepEqual(al.ats, [...al.ats].sort().reverse(), 'alerts newest first');
@@ -167,8 +167,41 @@ module.exports = async function checkWatchlistCards(page) {
       assert.equal(await p.locator('.al-row.on').getAttribute('data-al-open'), other);
       assert.match(await p.locator('#chartFull .cf-pos').innerText(), new RegExp('/' + al.names.length + '$'), 'the arrows step through the alerts');
     }
-    const alBox = await p.locator('#pane-scanner').boundingBox(), alChart = await p.locator('#desktopChartStage').boundingBox();
-    assert.ok(alBox.x + alBox.width <= alChart.x && Math.abs(alBox.y - alChart.y) <= 1, 'side by side');
+    // ... and it does not look like the Watchlist: a wide chart, the 3-hour and
+    // Daily alerts in a box each under it. Its sizes are its own ("when I drag the
+    // blocks, it affects this one here").
+    {
+    const stage = await p.locator('#desktopChartStage').boundingBox(), boxes = p.locator('#alertsPane .al-box');
+    assert.deepEqual(await boxes.locator('header > b').allInnerTexts(), ['3-hour alerts', 'Daily alerts']);
+    const at = async () => [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()];
+    const [b3, bD] = await at();
+    assert.ok(stage.y + stage.height < b3.y && Math.abs(b3.y - bD.y) <= 1 && Math.abs(b3.width - bD.width) <= 2
+      && b3.x + b3.width < bD.x && Math.abs(stage.width - (bD.x + bD.width - b3.x)) <= 2, 'the chart on top, the two boxes side by side: ' + JSON.stringify([stage, b3, bD]));
+    assert.equal(await boxes.nth(0).locator('.al-row[data-al-tf="D"]').count(), 0); assert.equal(await boxes.nth(1).locator('.al-row[data-al-tf="D"]').count(), 3, 'Daily alerts in the Daily box');
+    assert.equal(await boxes.nth(1).evaluate(b => getComputedStyle(b.querySelector('.al-feed')).backgroundColor), 'rgba(0, 0, 0, 0)', 'no colour of another list');
+    const pull = async (q, dx, dy) => { const b = await p.locator(q).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 3 }); await p.mouse.up(); };
+    await pull('#dcDivider', 0, -60); await pull('#alDivider', 50, 0);
+    const [m3, mD] = await at();
+    assert.ok(Math.abs(m3.height - b3.height - 60) <= 2 && Math.abs(m3.width - b3.width - 50) <= 2 && Math.abs(bD.width - mD.width - 50) <= 2, 'both dividers move their boxes');
+    await p.locator('.nav-tab[data-tab="watchlist"]').click(); await p.waitForFunction(() => document.querySelector('.dc-list-pane#pane-watchlist'));
+    const listW = (await box('#pane-watchlist')).w;
+    assert.ok(Math.abs(listW - l.w) <= 2, 'the Watchlist keeps its own width: ' + listW);
+    await pull('#dcDivider', 40, 0);
+    await p.locator('.nav-tab[data-tab="scanner"]').click(); await p.waitForFunction(() => document.querySelector('.dc-list-pane#pane-scanner'));
+    assert.deepEqual(await at(), [m3, mD], 'and Alerts its own sizes');
+    await p.locator('#dcDivider').dblclick(); await p.locator('#alDivider').dblclick();
+    assert.deepEqual(await at(), [b3, bD], 'double click: the usual sizes');
+    // The Filter opens above its button, for both boxes, and stays open over a pick.
+    await p.locator('#alFilterBtn').click();
+    const fm = await p.locator('#alMenuFilter').boundingBox(), fb = await p.locator('#alFilterBtn').boundingBox();
+    assert.ok(fm.y >= 0 && fm.y + fm.height <= fb.y && fm.height > 250, 'the filter menu has room');
+    assert.equal(await p.locator('#alMenuFilter [data-al-sigc]').count(), 9);
+    await p.locator('#alMenuFilter [data-al-kind="sig"]').click(); await p.waitForTimeout(150);
+    assert.equal(await p.locator('#alMenuFilter').isVisible(), true); assert.equal(await p.locator('#alFilterN').innerText(), '1');
+    await p.locator('#alMenuFilter [data-al-reset]').click(); await p.keyboard.press('Escape');
+    await p.locator('.nav-tab[data-tab="watchlist"]').click(); await p.locator('#dcDivider').dblclick();
+    }
     // Market: two boxes side by side, each scrolling on its own; every floater has the shadow.
     await p.locator('.nav-tab[data-tab="dashboard"]').click();
     assert.equal(await p.locator('#desktopChartWorkspace').count(), 0);
