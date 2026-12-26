@@ -13216,11 +13216,19 @@
   }
   function chartTabsHtml() {
     if (chartTabs.list.length < 2 || !desktopChartEligible()) return '';
-    return '<div class="ct-row" role="tablist" aria-label="Open charts">' + chartTabs.list.map((t, i) =>
+    return '<div class="ct-row"><div class="ct-tabs" role="tablist" aria-label="Open charts">' + chartTabs.list.map((t, i) =>
       `<div class="ct-tab${i === chartTabs.on ? ' on' : ''}" data-ct="${i}"${isIPad ? '' : ' title="Drag it out to open it in its own window"'}>`
-      + `<button class="ct-name" role="tab" aria-selected="${i === chartTabs.on}" data-act="ct-open"><b>${escText(t.name)}</b><span>${escText((TF_BY_CODE[t.tf] || TF_BY_CODE.D).label)}</span></button>`
+      + `<button class="ct-name" role="tab" aria-selected="${i === chartTabs.on}" data-act="ct-open"><b>${escText(t.name)}</b><span data-short="${escText(t.tf)}">${escText((TF_BY_CODE[t.tf] || TF_BY_CODE.D).label)}</span></button>`
       + `<button class="ct-x" data-act="ct-close" aria-label="Close ${escText(t.name)}">✕</button></div>`).join('')
-      + '<button class="ct-add" data-act="ct-add" aria-label="Add a chart" title="Add a chart">+</button></div>';
+      + '</div><button class="ct-add" data-act="ct-add" aria-label="Add a chart" title="Add a chart">+</button></div>';
+  }
+  // More tabs than fit: the one in front in view, and a finger scrolls the row
+  // (otherwise a finger's drag moves the tab).
+  function chartTabsFit(el) {
+    const row = el.querySelector('.ct-tabs'), on = row?.querySelector('.on');
+    if (!on) return;
+    row.classList.toggle('is-long', row.scrollWidth > row.clientWidth + 1);
+    row.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - row.clientWidth / 2;
   }
   function chartTabsShow() {
     const t = chartTabs.list[chartTabs.on], name = t ? t.name : chartFullName;
@@ -13242,7 +13250,6 @@
     // Which chart: from the list beside it, or the one that floats over it.
     if (desktopChart.expanded || !desktopChart.split) desktopChart.sideList = true;
     chartTabsShow();
-    chartFullEl()?.querySelector('.ct-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     // Several screens: asked once by the browser, so a tab let go on another
     // screen can open there. Without it the window opens on this one.
     if (!isIPad && window.screen.isExtended && window.getScreenDetails) window.getScreenDetails().catch(() => {});
@@ -13279,7 +13286,7 @@
         ghost = tab.cloneNode(true); ghost.classList.add('ct-ghost'); ghost.style.width = box.width + 'px';
         document.body.appendChild(ghost); tab.classList.add('ct-held');
       }
-      const r = row.getBoundingClientRect();
+      const r = row.parentElement.getBoundingClientRect();
       out = !isIPad && (ev.clientY > r.bottom + 28 || ev.clientY < r.top - 28 || ev.clientX < r.left - 40 || ev.clientX > r.right + 40);
       ghost.classList.toggle('is-out', out);
       ghost.style.transform = `translate(${ev.clientX - (x0 - box.left)}px, ${out ? ev.clientY - 16 : box.top}px)`;
@@ -13789,6 +13796,7 @@
     el.className = 'reel-card chart-full open';
     el.dataset.name = name;
     el.innerHTML = chartFullHtml(item);
+    chartTabsFit(el);
     // Stepped to a chart not yet priced this session: price it now.
     if (livePrices.running && !wlLive[name]) wlPollLive();
     chartAutoAdopt();
@@ -14186,9 +14194,9 @@
       + `<button class="cf-step" data-act="chart-full-step" data-dir="1" aria-label="Next chart">›</button>`;
     return `
       <header class="cf-head">
-        ${chartTabsHtml()}
         ${wlBadge(name, item.asset_class)}
         <div class="cf-main-row">
+        ${chartTabsHtml()}
         <div class="cf-title">
           <span class="reel-name" title="${escText(name)}">${escText(name)}</span>
           <span class="reel-group">${tfMeta().label}</span>

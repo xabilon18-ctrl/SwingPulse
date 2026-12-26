@@ -61,6 +61,8 @@ module.exports = async function checkChartWindow(page) {
   };
 
   // Tabs: one chart has no row; each tab its own chart and timeframe.
+  const chartTop = q => q.evaluate(() => { const c = document.querySelector('#chartFull'), h = c.querySelector(':scope > .cf-head').getBoundingClientRect(); return Math.round(h.bottom - c.getBoundingClientRect().top); });
+  const topOne = await chartTop(app);
   assert.deepEqual(await tabs(app), []);
   await add(app); await app.waitForFunction(() => document.querySelectorAll('.ct-tab').length === 2);
   await app.evaluate(() => window.SP.openChartFor('TEST2')); await drawn(app, 'TEST2');
@@ -71,8 +73,9 @@ module.exports = async function checkChartWindow(page) {
   assert.deepEqual(await tabs(app), ['*TEST Daily', 'TEST2 3H']); assert.match(await tf(app), /Daily/);
   await drag(app, 0, 320, 0); await app.waitForFunction(() => document.querySelectorAll('.ct-tab b')[1]?.textContent === 'TEST');
   assert.deepEqual(await tabs(app), ['TEST2 3H', '*TEST Daily'], 'dragged along the row: they change places');
-  const headBottom = await app.locator(`${FULL} .cf-head`).evaluate(e => e.getBoundingClientRect().bottom - e.querySelector('.ct-row').getBoundingClientRect().bottom);
-  assert.ok(headBottom > 20, 'the row lies above the name');
+  const cut = q => q.locator('.ct-tab b').evaluateAll(bs => bs.filter(b => b.scrollWidth > b.clientWidth).map(b => b.textContent));
+  assert.deepEqual(await cut(app), [], 'every tab says its whole name');
+  assert.ok(await chartTop(app) <= topOne + 1, `tabs take no height from the chart: ${topOne} to ${await chartTop(app)}`);
   await app.reload(); await drawn(app, 'TEST');
   if (await app.locator('.up-skip').isVisible().catch(() => false)) await app.locator('.up-skip').click();
   assert.deepEqual(await tabs(app), ['TEST2 3H', '*TEST Daily'], 'the tabs are back after a restart');
@@ -127,8 +130,11 @@ module.exports = async function checkChartWindow(page) {
   await ip.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await ip.locator('.up-skip').isVisible().catch(() => false)) await ip.locator('.up-skip').click();
   await ip.evaluate(() => window.SP.openChartFor('TEST')); await drawn(ip, 'TEST');
+  const padOne = await chartTop(ip);
   await add(ip); await ip.waitForFunction(() => document.querySelectorAll('.ct-tab').length === 2);
   await ip.evaluate(() => window.SP.openChartFor('TEST2')); await drawn(ip, 'TEST2');
+  assert.deepEqual(await cut(ip), [], 'iPad: every tab says its whole name');
+  assert.ok(await chartTop(ip) <= padOne + 1, `iPad: tabs take no height from the chart: ${padOne} to ${await chartTop(ip)}`);
   await drag(ip, 1, 0, 300); await ip.waitForTimeout(500);
   assert.equal(pad.pages().length, 1, 'no extra window on an iPad'); assert.equal(await ip.locator('.ct-tab').count(), 2);
   assert.ok(await ip.evaluate(() => { const r = document.querySelector('.ct-row').getBoundingClientRect(), c = document.querySelector('#chartFull').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right; }), 'the row fits the chart upright');
