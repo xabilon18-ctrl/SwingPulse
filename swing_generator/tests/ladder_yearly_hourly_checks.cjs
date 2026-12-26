@@ -62,7 +62,11 @@ module.exports = async function checkLadderYearlyHourly(page) {
       await p.reload({ waitUntil: 'networkidle' });
       if (await p.locator('.up-skip').isVisible()) await p.locator('.up-skip').click();
       for (const tf of ['D', '6H', '3H']) {
+        // Measure this timeframe's own chart: the last one stays up for a moment,
+        // then a placeholder while the bars load.
+        await p.evaluate(tf => { if (document.body.dataset.tf !== tf) document.querySelector('#chartFullHost svg.reel-svg')?.setAttribute('data-before', ''); }, tf);
         await openChart(p, 'TEST', tf);
+        await p.locator('#chartFullHost svg.reel-svg:not([data-before]) .reel-ladder-sub').first().waitFor({ state: 'attached' });
         const w = await p.evaluate(() => {
           const q = c => [...document.querySelectorAll('#chartFullHost svg.reel-svg ' + c)].map(e => parseFloat(getComputedStyle(e).strokeWidth));
           return { ten: q('.reel-ladder:not(.reel-ladder-key)'), split: q('.reel-ladder-sub'), ends: q('.reel-ladder-key') };
