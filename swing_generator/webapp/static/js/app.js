@@ -13161,30 +13161,151 @@
     return workspace;
   }
   // ── Chart windows (see CHART_WIN) ─────────────────────────────────────
-  const chartWinUrl = (name, tf) => '/?win=1&chart=' + encodeURIComponent(name || '') + '&tf=' + encodeURIComponent(tf || 'D');
+  const chartWinUrl = (name, tf, tabs) => '/?win=1&chart=' + encodeURIComponent(name || '') + '&tf=' + encodeURIComponent(tf || 'D') + (tabs ? '&tabs=' + encodeURIComponent(tabs) : '');
   const CHART_WIN_SIZE = 'sp-chartwin-size';
   let chartWinCount = 0;
   // Opened a step lower each time, at the size the last one was left at; from
-  // there it is the computer's own window: drag, minimise, maximise. An iPad has
-  // no loose windows for a page: Safari opens it as a tab.
-  function chartWinOpen() {
-    const name = chartFullName || desktopChart.name;
-    if (!name) return;
+  // there it is the computer's own window: drag, minimise, maximise. Never on an iPad.
+  // `at`: where on the screens it was let go (a tab dragged out).
+  function chartWinOpen(name, tf, at) {
+    if (!name) return false;
     let size = null;
     try { size = JSON.parse(localStorage.getItem(CHART_WIN_SIZE) || 'null'); } catch (_) {}
     const w = Math.max(700, Math.min(+size?.w || 1000, screen.availWidth)), h = Math.max(480, Math.min(+size?.h || 700, screen.availHeight));
     const step = 36 * (chartWinCount++ % 8);
-    const at = `popup=yes,width=${w},height=${h},left=${Math.round((window.screenX || 0) + 80 + step)},top=${Math.round((window.screenY || 0) + 80 + step)}`;
-    const win = isIPad ? window.open(chartWinUrl(name, timeframe), '_blank') : window.open(chartWinUrl(name, timeframe), '_blank', at);
-    if (!win) window.alert('The browser blocked the new chart window. Allow pop-ups for SwingPulse, then press + again.');
+    const x = at ? at.x - 120 : (window.screenX || 0) + 80 + step, y = at ? at.y - 20 : (window.screenY || 0) + 80 + step;
+    const url = chartWinUrl(name, tf);
+    const win = window.open(url, '_blank', `popup=yes,width=${w},height=${h},left=${Math.round(x)},top=${Math.round(y)}`);
+    if (!win) window.alert('The browser blocked the new chart window. Allow pop-ups for SwingPulse, then try again.');
+    return !!win;
   }
   // The window's own chart and timeframe, in its address: a reload, or the browser
   // bringing its windows back, opens the same chart.
   function chartWinNote(name) {
     if (!CHART_WIN || !name) return;
-    history.replaceState({}, '', chartWinUrl(name, timeframe));
+    history.replaceState({}, '', chartWinUrl(name, timeframe, chartTabs.list.length > 1 ? chartTabsPack() : ''));
     document.title = name + ' · ' + tfMeta().label;
   }
+
+  // ── CHART TABS (user, 2026-12-26: "you add a plus sign ... how the browser works in
+  // terms of adding other tabs ... click on it, drag it out to another screen"). Laptop
+  // and iPad. + adds a tab with the chart on screen; each tab is an instrument and a
+  // timeframe, and whatever opens next (a list row, an arrow, an alert) opens in the
+  // tab in front. Pulled off the row, a tab becomes a window of its own (chartWinOpen).
+  // With one chart there is no row, only the +. Kept for the next visit: the app's in
+  // storage, a window's in its address.
+  const CHART_TABS_KEY = 'sp-chart-tabs';
+  // [{ name, tf }], and which is in front. NAME~TF|NAME~TF with the front one's index first.
+  const chartTabsPack = () => [chartTabs.on, ...chartTabs.list.map(t => t.name + '~' + t.tf)].join('|');
+  const chartTabs = (() => {
+    let raw = '';
+    try { raw = CHART_WIN ? new URLSearchParams(window.location.search).get('tabs') || '' : localStorage.getItem(sk(CHART_TABS_KEY)) || ''; } catch (_) {}
+    const [on, ...rest] = raw.split('|');
+    const list = rest.map(x => { const i = x.lastIndexOf('~'); return { name: x.slice(0, i), tf: x.slice(i + 1) }; }).filter(t => t.name && isTf(t.tf));
+    return list.length > 1 ? { on: Math.min(Math.max(+on || 0, 0), list.length - 1), list, busy: false } : { on: 0, list: [], busy: false };
+  })();
+  function chartTabsSave() {
+    if (CHART_WIN) { chartWinNote(chartFullName); return; }
+    try { if (chartTabs.list.length > 1) localStorage.setItem(sk(CHART_TABS_KEY), chartTabsPack()); else localStorage.removeItem(sk(CHART_TABS_KEY)); } catch (_) {}
+  }
+  // A chart opened: it is the tab in front.
+  function chartTabsNote(name) {
+    const t = chartTabs.list[chartTabs.on];
+    if (!t || chartTabs.busy || !desktopChartMedia.matches || (t.name === name && t.tf === timeframe)) return;
+    t.name = name; t.tf = timeframe; chartTabsSave();
+  }
+  function chartTabsHtml() {
+    if (chartTabs.list.length < 2 || !desktopChartEligible()) return '';
+    return '<div class="ct-row" role="tablist" aria-label="Open charts">' + chartTabs.list.map((t, i) =>
+      `<div class="ct-tab${i === chartTabs.on ? ' on' : ''}" data-ct="${i}"${isIPad ? '' : ' title="Drag it out to open it in its own window"'}>`
+      + `<button class="ct-name" role="tab" aria-selected="${i === chartTabs.on}" data-act="ct-open"><b>${escText(t.name)}</b><span>${escText((TF_BY_CODE[t.tf] || TF_BY_CODE.D).label)}</span></button>`
+      + `<button class="ct-x" data-act="ct-close" aria-label="Close ${escText(t.name)}">✕</button></div>`).join('')
+      + '<button class="ct-add" data-act="ct-add" aria-label="Add a chart" title="Add a chart">+</button></div>';
+  }
+  function chartTabsShow() {
+    const t = chartTabs.list[chartTabs.on], name = t ? t.name : chartFullName;
+    if (t && allData.some(d => d.instrument_name === t.name)) {
+      chartTabs.busy = true;
+      try {
+        desktopChart.name = t.name;
+        if (t.tf !== timeframe) setTimeframe(t.tf, t.name);
+      } finally { chartTabs.busy = false; }
+    }
+    chartTabsSave();
+    desktopChartSelect(name, true);
+  }
+  function chartTabsAdd() {
+    const now = { name: chartFullName || desktopChart.name, tf: timeframe };
+    if (!now.name) return;
+    if (!chartTabs.list.length) chartTabs.list.push({ ...now });
+    chartTabs.list.splice(++chartTabs.on, 0, now);
+    // Which chart: from the list beside it, or the one that floats over it.
+    if (desktopChart.expanded || !desktopChart.split) desktopChart.sideList = true;
+    chartTabsShow();
+    chartFullEl()?.querySelector('.ct-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Several screens: asked once by the browser, so a tab let go on another
+    // screen can open there. Without it the window opens on this one.
+    if (!isIPad && window.screen.isExtended && window.getScreenDetails) window.getScreenDetails().catch(() => {});
+  }
+  function chartTabsClose(i) {
+    if (!chartTabs.list[i]) return;
+    chartTabs.list.splice(i, 1);
+    if (i < chartTabs.on || chartTabs.on >= chartTabs.list.length) chartTabs.on = Math.max(0, chartTabs.on - 1);
+    chartTabsShow();
+    if (chartTabs.list.length === 1) { chartTabs.list = []; chartTabs.on = 0; chartTabsSave(); }
+  }
+  function chartTabsAct(e) {
+    const act = e.target.closest('[data-act^="ct-"]');
+    if (!act) return false;
+    const i = +act.closest('[data-ct]')?.dataset.ct;
+    if (act.dataset.act === 'ct-add') chartTabsAdd();
+    else if (act.dataset.act === 'ct-close') chartTabsClose(i);
+    else if (i !== chartTabs.on) { chartTabs.on = i; chartTabsShow(); }
+    return true;
+  }
+  // Dragging: along the row it changes places; off the row it becomes a window, on a
+  // laptop only (user: "on the iPad ... we don't need to have that extra screen thing.
+  // We just need to have like a second tab").
+  document.addEventListener('pointerdown', e => {
+    const tab = e.target.closest?.('.ct-tab');
+    if (!tab || e.button || e.target.closest('.ct-x')) return;
+    const row = tab.parentElement, x0 = e.clientX, y0 = e.clientY, id = e.pointerId, box = tab.getBoundingClientRect();
+    let ghost = null, out = false;
+    const move = ev => {
+      if (ev.pointerId !== id) return;
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 7) return;
+        try { tab.setPointerCapture(id); } catch (_) {}   // keeps following past the window's edge
+        ghost = tab.cloneNode(true); ghost.classList.add('ct-ghost'); ghost.style.width = box.width + 'px';
+        document.body.appendChild(ghost); tab.classList.add('ct-held');
+      }
+      const r = row.getBoundingClientRect();
+      out = !isIPad && (ev.clientY > r.bottom + 28 || ev.clientY < r.top - 28 || ev.clientX < r.left - 40 || ev.clientX > r.right + 40);
+      ghost.classList.toggle('is-out', out);
+      ghost.style.transform = `translate(${ev.clientX - (x0 - box.left)}px, ${out ? ev.clientY - 16 : box.top}px)`;
+      if (out) return;
+      const over = [...row.querySelectorAll('.ct-tab')].find(t => { const b = t.getBoundingClientRect(); return t !== tab && ev.clientX > b.left && ev.clientX < b.right; });
+      if (over) { const b = over.getBoundingClientRect(); row.insertBefore(tab, ev.clientX > b.left + b.width / 2 ? over.nextSibling : over); }
+    };
+    const end = ev => {
+      if (ev.type === 'keydown' ? ev.key !== 'Escape' : ev.pointerId !== id) return;
+      for (const t of ['pointermove', 'pointerup', 'pointercancel', 'keydown']) window.removeEventListener(t, t === 'pointermove' ? move : end, true);
+      if (!ghost) return;
+      ghost.remove(); tab.classList.remove('ct-held');
+      // The click that ends a drag opens nothing.
+      const eat = c => { c.stopPropagation(); c.preventDefault(); };
+      window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60);
+      const i = +tab.dataset.ct;
+      if (ev.type !== 'pointerup') { chartTabsShow(); return; }
+      if (out) { const t = chartTabs.list[i]; if (t && chartWinOpen(t.name, t.tf, { x: ev.screenX, y: ev.screenY })) chartTabsClose(i); return; }
+      const order = [...row.querySelectorAll('.ct-tab')].map(t => +t.dataset.ct), front = chartTabs.list[chartTabs.on];
+      chartTabs.list = order.map(k => chartTabs.list[k]); chartTabs.on = chartTabs.list.indexOf(front);
+      chartTabsShow();
+    };
+    for (const t of ['pointermove', 'pointerup', 'pointercancel', 'keydown']) window.addEventListener(t, t === 'pointermove' ? move : end, true);
+  });
+  document.addEventListener('auxclick', e => { const t = e.button === 1 && e.target.closest?.('.ct-tab'); if (t) { e.preventDefault(); chartTabsClose(+t.dataset.ct); } });
+
   async function chartWinLand(name, tf) {
     for (let i = 0; i < 240 && !allData.length; i++) await new Promise(r => setTimeout(r, 250));
     if (!allData.length) return;
@@ -13201,7 +13322,7 @@
   }
   function desktopChartControls() {
     if (!desktopChartEligible()) return '';
-    return '<button class="dc-action dc-newwin" data-act="chart-window" aria-label="Open this chart in its own window" title="Open this chart in its own window">'
+    return '<button class="dc-action dc-newwin" data-act="ct-add" aria-label="Add a chart" title="Add a chart"' + (chartTabs.list.length > 1 ? ' hidden' : '') + '>'
       + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>'
       + '<button class="dc-action" data-act="desktop-list-toggle" aria-controls="desktopChartWatchlist" aria-expanded="' + desktopChart.sideList + '" title="Show or hide watchlist">'
       + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 4v16"/></svg><span>Watchlist</span></button>'
@@ -13358,6 +13479,13 @@
   function desktopSplitOpen() {
     if (CHART_WIN || !desktopChartMedia.matches || !DC_SPLIT[currentTab] || !allData.length) return;
     const has = n => n && allData.some(d => d.instrument_name === n);
+    // With several charts open, the one in front stays, on its timeframe.
+    const front = chartTabs.list[chartTabs.on];
+    if (front && has(front.name)) {
+      if (tabTfs('charts').includes(front.tf)) tfPrefs.charts = front.tf;
+      openChartFor(front.name, currentTab === 'scanner' ? alShownSet() : wlShownSet());
+      return;
+    }
     if (currentTab === 'scanner') {
       // The chart last looked at when it has an alert, else the newest alert's.
       const set = alShownSet(), on = n => has(n) && set.names.includes(n);
@@ -13616,6 +13744,7 @@
     if (chartReturn && !chartReturn.first) chartReturn.first = name;
     if (currentTab === 'charts') reelLastSeen = name;   // where closing lands on the list
     noteWorkingChart(name);
+    chartTabsNote(name);
     chartWinNote(name);
     if (desktopChartEligible()) { desktopChart.name = name; desktopChart.tf = timeframe; desktopChartMount(); }
 
@@ -13626,7 +13755,7 @@
       document.body.appendChild(el);
       el.addEventListener('click', e => {
         if (e.target.closest('[data-act]')) el.querySelectorAll('.cf-actions-more[open]').forEach(box => { box.open = false; });
-        if (e.target.closest('[data-act="chart-window"]')) { chartWinOpen(); return; }
+        if (chartTabsAct(e)) return;
         if (e.target.closest('[data-act="desktop-expand"]')) { desktopChartToggleExpand(); return; }
         if (e.target.closest('[data-act="desktop-list-toggle"]')) { desktopChartToggleList(); return; }
         if (e.target.closest('[data-act="dc-notifs"]')) { dcNotifsToggle(); return; }
@@ -14057,6 +14186,7 @@
       + `<button class="cf-step" data-act="chart-full-step" data-dir="1" aria-label="Next chart">›</button>`;
     return `
       <header class="cf-head">
+        ${chartTabsHtml()}
         ${wlBadge(name, item.asset_class)}
         <div class="cf-main-row">
         <div class="cf-title">

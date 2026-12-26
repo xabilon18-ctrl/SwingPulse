@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): chart tabs (app v797, style v543)
+
+- User: "you add a plus sign ... how the browser works in terms of adding other tabs ...
+  you can click on it, drag it out to another screen. Can you make it work like that?"
+  Laptop and iPad: the + adds a tab over the chart (app.js `chartTabs`). A tab is an
+  instrument and a timeframe; whatever opens next opens in the tab in front. Tabs change
+  places by dragging and are kept for the next visit. With one chart there is no row.
+- Laptop: a tab dragged off the row becomes a chart window (v796), which replaces the +
+  opening one directly. iPad: tabs only ("we just need to have like a second tab").
+- Test: `tests/chart_window_checks.cjs`.
+
 ### 2026-12-26 (SAST): a chart in its own window (app v796, style v542)
 
 - Ladder: Medium is at least one screen dot over Thin and Thick over Medium. On a screen

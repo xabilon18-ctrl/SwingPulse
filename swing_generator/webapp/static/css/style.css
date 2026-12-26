@@ -7200,6 +7200,26 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .sp-chartwin :is(.topbar-stack, .bottom-nav, #tabNotifs, .tab-pane:not(#pane-charts), .dc-expand) { display: none !important; }
 .sp-chartwin body { background: var(--bg-surface); }
 #chartFull .dc-newwin { padding-inline: 9px; }
+/* CHART TABS (user, 2026-12-26: "how the browser works in terms of adding other
+   tabs"): app.js chartTabs. The row is the header's first line, so the chart's
+   clear part starts under it. */
+#chartFull.desktop-chart .ct-row { display: flex; align-items: center; gap: 6px; grid-column: 1 / -1; order: -1; margin: 0 0 8px; pointer-events: auto; overflow: auto hidden; scrollbar-width: none; text-shadow: none; }
+#chartFull.desktop-chart .ct-row ~ .cf-main-row > .cf-title { grid-row: 2; }
+#chartFull.desktop-chart .ct-row ~ :is(.cf-sub, .cf-sector, .cf-indices), #chartFull.desktop-chart .ct-row ~ .cf-main-row > .cf-actions { grid-row: 2; }
+#chartFull.desktop-chart .ct-row ~ .cf-info { grid-row: 3; }
+.ct-tab { display: flex; align-items: center; flex: 0 1 190px; min-width: 104px; height: 32px; border: 1.5px solid #d6d9dc; border-radius: 12px; background: #f1f1f3; color: #4a4e55; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ct-tab.on { background: #1c1c1e; border-color: #1c1c1e; color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.14), 0 7px 20px -3px rgba(0,0,0,.3); }
+.ct-tab button { border: 0; background: none; color: inherit; font: inherit; cursor: inherit; }
+.ct-tab .ct-name { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 100%; padding: 0 0 0 12px; line-height: 1; }
+.ct-name b { font-size: .84rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-name span { font-size: .72rem; opacity: .75; white-space: nowrap; }
+.ct-tab .ct-x { flex: none; width: 28px; height: 100%; font-size: .68rem; opacity: .7; cursor: pointer; }
+.ct-tab .ct-x:hover { opacity: 1; }
+.ct-row .ct-add { flex: none; width: 32px; height: 32px; border: 1.5px solid #d6d9dc; border-radius: 12px; background: #fff; color: #1c1c1e; font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.ct-row :is(button):focus-visible { outline: 2px solid #a87500; outline-offset: -2px; }
+.ct-tab.ct-held { opacity: .35; }
+.ct-ghost { position: fixed; left: 0; top: 0; z-index: 6000; pointer-events: none; background: #1c1c1e; border-color: #1c1c1e; color: #fff; box-shadow: 0 12px 30px -6px rgba(0,0,0,.5); }
+.ct-ghost.is-out { outline: 3px solid #ffc21a; }
 
 /* MARKET IN TWO FLOATING BOXES (user, same day: "two box ... like a table"): the
    daily main trends and what follows them, and the movers and what follows them. Each

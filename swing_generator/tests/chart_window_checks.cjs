@@ -3,7 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-// A chart in its own window (user, 2026-12-26: "just be like a chart, not an app"):
+// Chart tabs (user, 2026-12-26: "how the browser works in terms of adding other tabs"):
+// + adds one, each keeps its chart and timeframe, one dragged off the row becomes a
+// window (laptop only). A chart in its own window ("just be like a chart, not an app"):
 // only the chart and its tools, its own timeframe, and drawings shared with the app
 // both ways with nothing lost. Run from app_smoke.cjs.
 module.exports = async function checkChartWindow(page) {
@@ -12,7 +14,7 @@ module.exports = async function checkChartWindow(page) {
   const errors = [];
   context.on('page', q => q.on('pageerror', e => errors.push(e.message)));
   // Two instruments: copies of the fixture's one.
-  await context.route('**/ma500/**', async route => {
+  const fixture = async route => {
     const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
     let body = fs.existsSync(path.join(dataDir, rel)) ? fs.readFileSync(path.join(dataDir, rel)) : Buffer.from('null');
     if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
@@ -24,7 +26,8 @@ module.exports = async function checkChartWindow(page) {
       body = Buffer.from(JSON.stringify(q));
     }
     await route.fulfill({ contentType: 'application/json', body });
-  });
+  };
+  await context.route('**/ma500/**', fixture);
   const FULL = '#chartFull', act = (q, a) => q.locator(`${FULL} [data-act="${a}"]`).first();
   const drawn = (q, name) => q.waitForFunction(n => { const e = document.getElementById('chartFull'), h = e && e.querySelector('.reel-chart'); return e && e.dataset.name === n && h && h._reelCtx; }, name, { timeout: 30000 });
   const lines = q => q.locator(`${FULL} .reel-draw`).count();
@@ -40,13 +43,48 @@ module.exports = async function checkChartWindow(page) {
   await app.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   if (await app.locator('.up-skip').isVisible().catch(() => false)) await app.locator('.up-skip').click();
   await app.evaluate(() => window.SP.openChartFor('TEST')); await drawn(app, 'TEST');
-  const open = async () => { const [w] = await Promise.all([context.waitForEvent('page'), act(app, 'chart-window').click()]); await drawn(w, 'TEST'); return w; };
+  const tabs = q => q.locator('.ct-row .ct-tab').evaluateAll(ts => ts.map(t => (t.classList.contains('on') ? '*' : '') + t.querySelector('b').textContent + ' ' + t.querySelector('span').textContent));
+  const add = q => q.locator(`${FULL} [data-act="ct-add"]:visible`).click();
+  const drag = async (q, i, dx, dy) => {
+    const b = await q.locator('.ct-tab').nth(i).boundingBox();
+    await q.mouse.move(b.x + 30, b.y + 15); await q.mouse.down();
+    await q.mouse.move(b.x + 30 + dx, b.y + 15 + dy, { steps: 8 }); await q.mouse.up();
+  };
+  // A tab of the chart on screen, pulled down off the row.
+  const open = async () => {
+    const n = await app.locator('.ct-tab').count();
+    await add(app); await app.waitForFunction(k => document.querySelectorAll('.ct-tab').length === k, n ? n + 1 : 2);
+    const [w] = await Promise.all([context.waitForEvent('page'), drag(app, n ? n : 1, 60, 260)]);
+    await drawn(w, 'TEST'); await app.waitForFunction(k => document.querySelectorAll('.ct-tab').length === k, n);
+    await drawn(app, 'TEST');
+    return w;
+  };
+
+  // Tabs: one chart has no row; each tab its own chart and timeframe.
+  assert.deepEqual(await tabs(app), []);
+  await add(app); await app.waitForFunction(() => document.querySelectorAll('.ct-tab').length === 2);
+  await app.evaluate(() => window.SP.openChartFor('TEST2')); await drawn(app, 'TEST2');
+  await app.evaluate(() => window.SP.setTimeframe('3H', 'TEST2'));
+  await app.waitForFunction(() => document.querySelector('.ct-tab.on span')?.textContent === '3H'); await drawn(app, 'TEST2');
+  assert.deepEqual(await tabs(app), ['TEST Daily', '*TEST2 3H']);
+  await app.locator('.ct-tab .ct-name').first().click(); await drawn(app, 'TEST');
+  assert.deepEqual(await tabs(app), ['*TEST Daily', 'TEST2 3H']); assert.match(await tf(app), /Daily/);
+  await drag(app, 0, 320, 0); await app.waitForFunction(() => document.querySelectorAll('.ct-tab b')[1]?.textContent === 'TEST');
+  assert.deepEqual(await tabs(app), ['TEST2 3H', '*TEST Daily'], 'dragged along the row: they change places');
+  const headBottom = await app.locator(`${FULL} .cf-head`).evaluate(e => e.getBoundingClientRect().bottom - e.querySelector('.ct-row').getBoundingClientRect().bottom);
+  assert.ok(headBottom > 20, 'the row lies above the name');
+  await app.reload(); await drawn(app, 'TEST');
+  if (await app.locator('.up-skip').isVisible().catch(() => false)) await app.locator('.up-skip').click();
+  assert.deepEqual(await tabs(app), ['TEST2 3H', '*TEST Daily'], 'the tabs are back after a restart');
+  await app.locator('.ct-tab .ct-x').first().click(); await app.waitForFunction(() => !document.querySelector('.ct-row')); await drawn(app, 'TEST');
+
+
   const win = await open();
 
   // Only the chart: no tabs, header or notifications; its tools are there.
   for (const s of ['#bottomNav', '.topbar-stack', '#tabNotifs', '#pane-watchlist', `${FULL} .dc-expand`, '#userPickerOverlay'])
     assert.equal(await win.locator(s).first().isVisible(), false, s + ' is not in a chart window');
-  for (const a of ['channel', 'chart-tf-step', 'chart-window', 'desktop-list-toggle']) assert.equal(await act(win, a).isVisible(), true, a);
+  for (const a of ['channel', 'chart-tf-step', 'ct-add', 'desktop-list-toggle']) assert.equal(await act(win, a).isVisible(), true, a);
   const full = await win.locator(FULL).boundingBox(), size = await win.evaluate(() => [innerWidth, innerHeight]);
   assert.deepEqual([full.x, full.y, full.width, full.height], [0, 0, ...size], 'the chart fills the window');
 
@@ -68,9 +106,10 @@ module.exports = async function checkChartWindow(page) {
   await draw(win);
   assert.equal(await counts(app, 3), 3, 'drawn in the window, on the app\'s chart at once');
 
-  // At rest the windows write nothing to each other.
+  // At rest the windows write nothing to each other (the recovery copy is made once,
+  // 2 seconds after a drawing).
   await app.waitForTimeout(500);
-  for (const q of [app, win]) await q.evaluate(() => { window._heard = []; window.addEventListener('storage', e => window._heard.push(e.key)); });
+  for (const q of [app, win]) await q.evaluate(() => { window._heard = []; window.addEventListener('storage', e => { if (!e.key.startsWith('sp-work-backups')) window._heard.push(e.key); }); });
   await app.waitForTimeout(1200);
   for (const q of [app, win]) assert.deepEqual(await q.evaluate(() => window._heard), [], 'no endless saving back and forth');
 
@@ -80,6 +119,20 @@ module.exports = async function checkChartWindow(page) {
   const second = await open();
   assert.equal(await counts(second, 3), 3); assert.equal(context.pages().length, 3, 'as many windows as you like');
   assert.deepEqual(errors, []);
+
+  // An iPad: tabs in the app, nothing opens outside it ("we just need ... a second tab").
+  const pad = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 820, height: 1180 }, hasTouch: true, userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
+  await pad.route('**/ma500/**', fixture);
+  const ip = await pad.newPage();
+  await ip.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
+  if (await ip.locator('.up-skip').isVisible().catch(() => false)) await ip.locator('.up-skip').click();
+  await ip.evaluate(() => window.SP.openChartFor('TEST')); await drawn(ip, 'TEST');
+  await add(ip); await ip.waitForFunction(() => document.querySelectorAll('.ct-tab').length === 2);
+  await ip.evaluate(() => window.SP.openChartFor('TEST2')); await drawn(ip, 'TEST2');
+  await drag(ip, 1, 0, 300); await ip.waitForTimeout(500);
+  assert.equal(pad.pages().length, 1, 'no extra window on an iPad'); assert.equal(await ip.locator('.ct-tab').count(), 2);
+  assert.ok(await ip.evaluate(() => { const r = document.querySelector('.ct-row').getBoundingClientRect(), c = document.querySelector('#chartFull').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right; }), 'the row fits the chart upright');
+  await pad.close();
   await context.close();
-  console.log('PASS: a chart opens in its own window (only the chart), with its own timeframe; drawings shared both ways, none lost');
+  console.log('PASS: chart tabs (added, switched, moved, kept; no windows on iPad); a tab pulled out is its own window (only the chart), with its own timeframe; drawings shared both ways, none lost');
 };
