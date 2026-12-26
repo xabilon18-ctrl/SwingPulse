@@ -7,6 +7,34 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): the laptop / iPad Watchlist in floating cards, the tabs down the side (app v790, style v537)
+
+User: "Maybe do half the list, and then the other side. Give me the chart, and
+then the notification"; "a full floater for on the left ... for the watch list,
+... a full floater for the chart, and then another one for the notifications";
+of the tab row, "it's taking to a bit of space and messing up this whole
+floating new thing", and, from two pictures, "I like the side idea".
+
+- Laptop and iPad (`desktopChartMedia`): the Watchlist tab is the list, the
+  chart of the row clicked and the notifications, each a floating card. The
+  arrows and the counter follow the list. Rows show today's Daily mark (B2, B3).
+  `⋯` on the selected row (or a right click) opens the old sheet.
+- The divider drags; its width and the notifications' fold are remembered. A
+  double click resets it. Notifications: this list first, then other markets.
+  On an iPad and up to 1199px they float over the chart from the bell.
+- `#pane-watchlist` itself is moved into the workspace while it is open and
+  put back on leaving (`desktopSplitMount` / `Unmount`); it is not a copy.
+- The tab row is a strip down the left side (`.sp-rail`, `railMedia`). Phones
+  keep the bar at the bottom, upright and on their side.
+- The list over the expanded chart also covers the prices, 16px from the edge
+  (user: "Let it float over the price, but not too close to the edge").
+  Replaces "left of the price scale" in the note of the release before.
+- Buttons and search boxes follow the page font (Apple's on Apple devices).
+- A soft grey shadow under every card and the strip (user: "a little bit of a
+  shadow on the floaters. Just a bit").
+- Alerts and Market keep their layout until the user has tried this one.
+- Test: `tests/watchlist_cards_checks.cjs`.
+
 2026-12-26 (laptop and iPad chart, SAST) THE EXPANDED CHART'S WATCHLIST FLOATS OVER IT (app.js v789, style.css v536).
 User: "a nice frame ... to see the separation of the list from the chart", "look like it's floating over the chart ... I
 should be able to see both sides", "smooth, like curvy corners. Like capsules. But not too capsule".

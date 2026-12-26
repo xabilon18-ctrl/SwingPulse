@@ -39,7 +39,7 @@ async function layout(page) {
   return page.evaluate(() => {
     const box = s => {const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
     const host=document.querySelector('#chartFullHost'), svg=host.querySelector('svg');
-    return {chart:box('#chartFull'),host:box('#chartFullHost'), list:box('#desktopChartWatchlist'),
+    return {chart:box('#chartFull'),host:box('#chartFullHost'), list:box('#pane-watchlist'),
       footer:box('#chartFull .reel-foot'), header:box('#chartFull .cf-head'),
       background:getComputedStyle(document.querySelector('#chartFull')).backgroundColor,
       vb:{w:svg.viewBox.baseVal.width,h:svg.viewBox.baseVal.height},
@@ -58,9 +58,9 @@ async function layout(page) {
     await enter(page); await ready(page);
     assert.equal(await page.locator('#desktopChartWorkspace').count(),1);
     assert.equal(await page.locator('.topbar-stack .logo').count(),1);
-    assert.ok(await page.locator('#desktopChartList button').count()>0);
+    assert.ok(await page.locator('#wl2Body .wl2-row').count()>0);
     if(live) {
-      assert.ok(await page.locator('#desktopChartList button').count()>100,'real published instrument list');
+      assert.ok(await page.locator('#wl2Body .wl2-row').count()>100,'real published instrument list');
       const metadata=await (await context.request.get(url+'/preview.json')).json();
       assert.equal(metadata.revision,process.env.REVIEW_SHA);
       for(const [asset,hash] of Object.entries(metadata.assets)) {
@@ -81,7 +81,7 @@ async function layout(page) {
       const l=await layout(page);report.push(l);
       assert.equal(l.background,'rgb(255, 255, 255)');
       assert.equal(l.stageParent,'desktopChartStage');
-      assert.ok(l.chart.right<=l.list.x,'chart left, watchlist right');
+      assert.ok(l.list.right<=l.chart.x,'watchlist left, chart beside it');
       assert.ok(l.chart.w>l.list.w && l.host.h>200,'chart is the main area');
       assert.ok(l.footer.bottom<=height && l.header.y>=0,'controls fit viewport');
       assert.ok(l.scroll<=width+1,'no horizontal overflow');
@@ -98,7 +98,7 @@ async function layout(page) {
     const prices=await priceFrame();
     const before=await layout(page);
     await page.locator('[data-act="desktop-list-toggle"]').click(); await ready(page);
-    assert.equal(await page.locator('#desktopChartWatchlist').isVisible(),false);
+    assert.equal(await page.locator('#pane-watchlist').isVisible(),false);
     assert.ok((await layout(page)).host.w>before.host.w+150,'collapse gives chart more room');
     await page.locator('[data-act="desktop-expand"]').click();await ready(page);
     assert.equal(await page.locator('.topbar-stack').isVisible(),false);
@@ -112,7 +112,7 @@ async function layout(page) {
     assert.equal(await page.locator('.topbar-stack').isVisible(),true);
     assert.equal(await page.evaluate(()=>localStorage.getItem('sp-views')),savedFrame,'saved view survives expand/restore');
     assert.deepEqual(await priceFrame(),prices,'absolute saved prices survive resizing');
-    assert.equal(await page.locator('#desktopChartWatchlist').isVisible(),false,'restore remembers collapsed list');
+    assert.equal(await page.locator('#pane-watchlist').isVisible(),false,'restore remembers collapsed list');
     await page.locator('[data-act="desktop-list-toggle"]').click();
     for(const tf of ['D','3H']) {   // 4H removed 2026-11-04; 1H hidden 2026-12-12
       await page.evaluate(tf => window.SP.setTimeframe(tf), tf);await ready(page);
@@ -121,14 +121,16 @@ async function layout(page) {
     }
     if(live) {
       const first=await page.locator('#chartFull .reel-name').innerText();
-      await page.locator('#desktopChartList button').nth(1).click();await ready(page);
+      await page.locator('#wl2Body .wl2-row').nth(1).click();await ready(page);
       assert.notEqual(await page.locator('#chartFull .reel-name').innerText(),first);
       await page.locator('#chartFull [data-act="chart-full-step"][data-dir="-1"]').click();await ready(page);
       assert.equal(await page.locator('#chartFull .reel-name').innerText(),first);
     }
-    await page.locator('#reelSearch').fill('NO_SUCH_INSTRUMENT_123');
-    await page.locator('.dc-empty').waitFor();
-    await page.locator('#reelSearch').fill('');await ready(page);
+    // A search that finds nothing leaves the chart where it is.
+    await page.locator('#wl2Search').fill('NO_SUCH_INSTRUMENT_123');
+    await page.locator('#wl2Body .wl2-empty').waitFor();
+    assert.equal(await page.locator('#chartFullHost svg').count()>0,true);
+    await page.locator('#wl2Search').fill('');await ready(page);
     // Existing save action and drawing gestures, including restored absolute scale.
     if(!live) {
       // Ladders are drawn on Yearly only (2026-12-12): none in the 2H tools.
@@ -174,18 +176,18 @@ async function layout(page) {
       }
     }
     await page.setViewportSize({width:1366,height:768});await ready(page);
-    await page.locator('.nav-tab[data-tab="watchlist"]').click();
-    assert.equal(await page.locator('#desktopChartWorkspace').count(),0,'leave charts cleans up desktop workspace');
-    await page.evaluate(() => window.SP.navigateToTab('charts'));await ready(page);
-    // The workspace's close button goes back to the Watchlist (2026-11-27).
-    await page.locator('#chartFull [data-act="chart-full-close"]').click();
-    await page.waitForFunction(()=>document.querySelector('#pane-watchlist').classList.contains('active'));
-    assert.equal(await page.locator('#desktopChartWorkspace').count(),0,'close leaves no workspace');
-    assert.equal(await page.locator('.nav-tab.active').getAttribute('data-tab'),'watchlist','close lands on the Watchlist');
+    // Another tab takes the workspace down and puts the list back in its place;
+    // the Watchlist tab brings both back. Nothing to close beside a list.
+    await page.locator('.nav-tab[data-tab="dashboard"]').click();
+    assert.equal(await page.locator('#desktopChartWorkspace').count(),0,'leaving cleans up the workspace');
+    assert.equal(await page.locator('main > #pane-watchlist:not(.dc-list-pane)').count(),1,'the list is back in the page');
+    await page.locator('.nav-tab[data-tab="watchlist"]').click();await ready(page);
+    assert.equal(await page.locator('#chartFull [data-act="chart-full-close"]').isVisible(),false);
+    assert.equal(await page.locator('.nav-tab.active').getAttribute('data-tab'),'watchlist');
     assert.equal(errors.length,0,errors.join('\n'));
     assert.deepEqual(writes,[],'no production user-data writes');
     fs.writeFileSync(output+'/layout.json',JSON.stringify(report,null,2));
-    console.log('PASS desktop layout, sizes, collapse, expand/restore, timeframes, filters, phone transitions, close to the Watchlist, production-write isolation');
+    console.log('PASS desktop layout, sizes, collapse, expand/restore, timeframes, filters, phone transitions, leaving and coming back, production-write isolation');
   } catch(error) {
     await page.screenshot({path:output+'/failure.png'}).catch(()=>{});
     console.error('Page errors:', errors);

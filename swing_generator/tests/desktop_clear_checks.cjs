@@ -85,7 +85,8 @@ module.exports = async function checkDesktopClear(page) {
   assert.equal(await side.isVisible(), true);
   const sb = await side.boundingBox(), cb = await full.boundingBox();
   assert.deepEqual([cb.x, cb.width], [0, 1440], 'the chart keeps the whole width');
-  assert.ok(sb.x > 700 && 1440 - sb.x - sb.width >= 70, 'chart on both sides, the price scale in view: ' + JSON.stringify(sb));
+  const gap = 1440 - sb.x - sb.width;
+  assert.ok(sb.x > 700 && gap >= 10 && gap <= 24, 'over the prices, clear of the screen edge: ' + JSON.stringify(sb));
   const hf = await look();
   const tools = await full.locator('.cf-actions').boundingBox(), top = sb.y - tools.y - tools.height, bottom = hf.foot[1] - sb.y - sb.height;
   assert.ok(top >= 2 && top <= 14 && bottom >= 0 && bottom <= 10, `from under the tools to the footer: ${top} / ${bottom}`);
@@ -113,7 +114,7 @@ module.exports = async function checkDesktopClear(page) {
   await side.locator('[data-desktop-toggle]').click(); await drawn();
   assert.equal(await side.isVisible(), false);
   await full.locator('[data-act="desktop-expand"]').click(); await drawn();
-  assert.equal(await p.locator('#desktopChartWorkspace #desktopChartWatchlist').isVisible(), true, 'the workspace has its list back');
+  assert.equal(await p.locator('#desktopChartWorkspace > #pane-watchlist').isVisible(), true, 'the workspace has its list back');
   assert.deepEqual(errors, []);
   await context.close();
   console.log('PASS: laptop / iPad chart behind a clear header and footer, dates between lines, side watchlist, arrow keys, Term on 6H');
