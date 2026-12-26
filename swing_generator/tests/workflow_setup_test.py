@@ -141,4 +141,25 @@ class WorkflowTests(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 validate(d)
 
+    def test_track_record_is_kept_for_its_rules_only(self):
+        import json
+        from datetime import datetime, timedelta, timezone
+        import backtest
+        old=lambda days,engine:{'overall':{'total_trades':5},'params':{'engine':engine},
+            'generated_at':(datetime.now(timezone.utc)-timedelta(days=days)).strftime('%Y-%m-%d %H:%M UTC')}
+        with tempfile.TemporaryDirectory() as d, patch.object(backtest,'CACHE_DIR',d), \
+                patch.object(backtest,'_cache_path',lambda t:str(Path(d,'none'))):
+            keep=Path(d,backtest.REPORT_FILE)
+            keep.write_text(json.dumps(old(1,RULE_VERSION)))
+            self.assertEqual(backtest.track_record()['params']['engine'],RULE_VERSION)
+            for days,engine in ((1,'daily500-4h-v1'),(8,RULE_VERSION)):
+                keep.write_text(json.dumps(old(days,engine)))
+                self.assertIsNone(backtest.track_record(),'old rules or old age: rebuilt, and with no prices none')
+
+    def test_a_frozen_price_is_not_a_trade(self):
+        from backtest import simulate_trade
+        f=self.frame([100.0]*40).assign(High=100.0,Low=100.0,atr=0.0001)
+        self.assertIsNone(simulate_trade(f,5,'long','D'))
+        self.assertIsNotNone(simulate_trade(f.assign(atr=1.0),5,'long','D'))
+
 if __name__=='__main__':unittest.main()

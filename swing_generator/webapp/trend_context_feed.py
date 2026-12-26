@@ -46,6 +46,15 @@ def frame_context(frame, tf, now=None):
     times = pd.to_datetime(frame.index, utc=True)
     duration = pd.Timedelta(days=1) if tf == 'D' else pd.Timedelta(hours=_tf_hours(tf))
     closed = frame.loc[times + duration <= now]
+    # A futures contract change is taken out before anything is judged
+    # (data_fetcher.on_daily_contract); a past price is then reported on the
+    # contract its own candle is drawn on.
+    drawn = lambda stamp, price: price      # noqa: E731
+    if 'Roll' in closed.columns and len(closed):
+        from data_fetcher import continuous
+        back = closed['Roll'] / closed['Roll'].iloc[-1]
+        drawn = lambda stamp, price: price / float(back.loc[stamp])      # noqa: E731
+        closed = continuous(closed)
     if closed.empty:
         return {'direction': UNKNOWN, 'asOf': None, 'mas': {}, 'events': []}
     close = closed['Close']
@@ -62,7 +71,7 @@ def frame_context(frame, tf, now=None):
             since = pd.Timestamp(stamp).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M')
             if direction != UNKNOWN:
                 events.append({'at': since, 'code': 'B1' if next_direction == UP else 'S1',
-                               'price': float(price), 'ma500': float(average)})
+                               'price': float(drawn(stamp, price)), 'ma500': float(drawn(stamp, average))})
             direction = next_direction
     values = {str(p): _num(s.iloc[-1]) for p, s in mas.items() if pd.notna(s.iloc[-1])}
     if pd.isna(close.iloc[-1]) or '500' not in values:
@@ -95,7 +104,7 @@ def frame_context(frame, tf, now=None):
             for code in (row.primary_signal, row.swing_signal):
                 if not code:
                     continue
-                e = {'at': pd.Timestamp(stamp).strftime(fmt), 'code': code, 'price': float(row.Close)}
+                e = {'at': pd.Timestamp(stamp).strftime(fmt), 'code': code, 'price': float(drawn(stamp, row.Close))}
                 # A B1/S1 is known when its window has passed (`at`); the chart
                 # puts its label on the candle that crossed MA500 (`from`).
                 if code in ('B1', 'S1') and pd.notna(row.trend_cross_at):
@@ -110,7 +119,7 @@ def frame_context(frame, tf, now=None):
                 since = pd.Timestamp(crossed.iloc[-1]).strftime(fmt)
             direction = engine_dir
         swings = [{'at': pd.Timestamp(s['at']).strftime(fmt), 'kind': s['kind'], 'n': s['n'],
-                   'price': s['price'], 'retest': s['retest']} for s in extras.get('swings', [])[-16:]]
+                   'price': float(drawn(s['at'], s['price'])), 'retest': s['retest']} for s in extras.get('swings', [])[-16:]]
         coming = extras.get('coming', [])
         # `provisional`: a close past MA500 is waiting out its window, so the
         # direction may differ from the side of MA500 the close is on.

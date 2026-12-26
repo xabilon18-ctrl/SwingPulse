@@ -45,7 +45,7 @@ from _active_config import (
 PROFILE = ACTIVE_PROFILE
 from instruments   import (load_instruments, instruments_by_ticker, asset_class_of,
                            find_stale)
-from data_fetcher  import (fetch_all, fetch_all_5m, fetch_all_1h, drop_unfinished_1h, drop_unfinished_4h,
+from data_fetcher  import (continuous, fetch_all, fetch_all_5m, fetch_all_1h, drop_unfinished_1h, drop_unfinished_4h,
                            drop_unfinished_5m,
                            drop_unfinished_30m, drop_unfinished_15m)
 from indicators    import add_all_indicators, price_decimals
@@ -491,6 +491,23 @@ def _resample_4h(df_hourly: pd.DataFrame, hours: int = 4, *, completed_only: boo
     keeps its 6 bars a day. The last group of a short session can hold fewer
     than four hours, exactly as the last clock bucket of one could.
     """
+    if 'Roll' in df_hourly.columns:
+        # A bar that spans a change of futures contract is built from its hours
+        # on ONE contract, then put on the contract of its last hour.
+        roll = df_hourly['Roll'] / df_hourly['Roll'].iloc[-1]
+        out = _resample_4h(continuous(df_hourly), hours, completed_only=completed_only)
+        if out.empty:
+            return out
+        r = roll.set_axis(roll.index.tz_localize(None) if roll.index.tz is not None else roll.index)
+        r = r[~r.index.duplicated(keep='last')].sort_index()
+        starts = _resample_4h(continuous(df_hourly), hours, completed_only=False).index
+        ends = pd.Series(np.append(starts[1:].to_numpy(), np.datetime64('2262-01-01')), index=starts)
+        last = r.index.searchsorted(ends.reindex(out.index).to_numpy(), side='left') - 1
+        factor = r.to_numpy()[last]
+        for c in ('Open', 'High', 'Low', 'Close'):
+            out[c] = out[c].to_numpy(dtype=float) / factor
+        out['Roll'] = factor
+        return out
     ohlcv_cols = ['Open', 'High', 'Low', 'Close', 'Volume']
     # Keep only standard columns
     available = [c for c in ohlcv_cols if c in df_hourly.columns]
@@ -549,7 +566,7 @@ def _frame_5m(df_5m: pd.DataFrame) -> pd.DataFrame:
     rows dropped and the still-open bar removed. No resampling — Yahoo's own 5m
     bars ARE the chart (2026-09-24, replaced the 10m chart resampled from them).
     """
-    cols = [c for c in ('Open', 'High', 'Low', 'Close', 'Volume') if c in df_5m.columns]
+    cols = [c for c in ('Open', 'High', 'Low', 'Close', 'Volume', 'Roll') if c in df_5m.columns]
     df = df_5m[cols].copy()
     if df.index.tz is not None:
         df.index = df.index.tz_localize(None)
@@ -593,6 +610,8 @@ def _frame_15m(df_5m: pd.DataFrame, *, completed_only: bool = True) -> pd.DataFr
     agg = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'}
     if 'Volume' in five.columns:
         agg['Volume'] = 'sum'
+    if 'Roll' in five.columns:
+        agg['Roll'] = 'last'
     out = five.resample(FIFTEEN_MIN_RULE).agg(agg).dropna(subset=['Close'])
     return drop_unfinished_15m(out) if completed_only else out
 
@@ -702,7 +721,7 @@ def _h1_frame(hourly: pd.DataFrame) -> pd.DataFrame:
     timeframe costs no extra download. Timezone is stripped to match every other
     frame in the pipeline.
     """
-    cols = [c for c in ('Open', 'High', 'Low', 'Close', 'Volume') if c in hourly.columns]
+    cols = [c for c in ('Open', 'High', 'Low', 'Close', 'Volume', 'Roll') if c in hourly.columns]
     h1 = hourly[cols].copy()
     if h1.index.tz is not None:
         h1.index = h1.index.tz_localize(None)
@@ -811,6 +830,7 @@ def _intraday_signal_frame(frame: pd.DataFrame, tf: str,
     """30m/1H: the legacy engine, B1/S1 only, or None if the ribbon is too short."""
     if frame.empty:
         return None
+    frame = continuous(frame)    # a change of futures contract is not a cross
     periods = [p for p in MA_PERIODS if p <= len(frame)]
     if len(periods) < 2:
         return None

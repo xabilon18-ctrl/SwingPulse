@@ -48,7 +48,7 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
 from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
-                          scale_daily, _utc_now, align_hourly_level, fix_hundredfold)
+                          scale_daily, _utc_now, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP)
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
                   _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_15m, _frame_1h, _m1h_ma_periods)
@@ -222,9 +222,19 @@ def _round(v, digits=6):
 
 
 def _ma_frame(df: pd.DataFrame, periods: list[int]) -> dict[int, pd.Series]:
-    """Rolling means over the FULL series, so the tail is not warming up."""
-    close = df['Close']
-    return {p: close.rolling(p, min_periods=p).mean() for p in periods}
+    """Rolling means over the FULL series, so the tail is not warming up. On a
+    futures chart that changed contract the mean runs on one contract and each
+    point is given on its own bar's, so price against its MA is never moved by
+    the change (data_fetcher.on_daily_contract)."""
+    close = continuous(df)['Close'] if 'Roll' in df.columns else df['Close']
+    back = _roll_of(df)
+    mas = {p: close.rolling(p, min_periods=p).mean() for p in periods}
+    return mas if back is None else {p: s / back for p, s in mas.items()}
+
+
+def _roll_of(df: pd.DataFrame) -> pd.Series | None:
+    """Each bar's factor onto the newest bar's futures contract, or None."""
+    return df['Roll'] / df['Roll'].iloc[-1] if 'Roll' in df.columns else None
 
 
 def _bundle(df: pd.DataFrame, periods: list[int], date_fmt: str,
@@ -265,6 +275,10 @@ def _bundle(df: pd.DataFrame, periods: list[int], date_fmt: str,
         'ms': MA_STRIDE,
         'mi': keep,
         'm':  [[_round(v) for v in mas[p].tail(bars).iloc[keep]] for p in periods],
+        # Futures contract changes inside the last MA500: the app multiplies a
+        # close by this before averaging it for the live candle's MA points.
+        **({'rf': [_round(v, 8) for v in _roll_of(tail)]}
+           if 'Roll' in tail.columns and tail['Roll'].tail(500).nunique() > 1 else {}),
         # Signal calculations need each completed day's value. Interpolating
         # the display ribbon between sampled points would read future days.
         **({'am': [[_round(v, 12) for v in mas[p].tail(bars)] for p in periods]}
@@ -312,6 +326,8 @@ def _attach_deep(bundle: dict) -> dict:
     for k in ('t', 'o', 'h', 'l', 'c', 'v'):
         if k in bundle and k in d:
             bundle[k] = d[k] + bundle[k]
+    if 'rf' in bundle:
+        bundle['rf'] = [None] * n + bundle['rf']     # only the last MA500 is ever read
     bundle['m'] = [dm + bm for dm, bm in zip(d['m'], bundle['m'])]
     bundle['mi'] = d['mi'] + [i + n for i in bundle['mi']]
     for k in ('sg', 'xm'):
@@ -453,11 +469,18 @@ def _forming_bar(bundle: dict, raw: pd.DataFrame, frame: pd.DataFrame, completed
               [('o', 'Open'), ('h', 'High'), ('l', 'Low'), ('c', 'Close')]}
     if any(value is None for value in values.values()):
         return bundle
+    closes_for_ma = completed['Close']
+    if 'Roll' in completed.columns and 'Roll' in frame.columns:
+        closes_for_ma = closes_for_ma * completed['Roll'] / row['Roll']
+        if abs(row['Roll'] / completed['Roll'].iloc[-1] - 1) > 1e-9:
+            # The contract changed with this very candle.
+            k = row['Roll'] / completed['Roll'].iloc[-1]
+            bundle['rf'] = [_round((v or 1.0) / k, 8) for v in bundle.get('rf') or [1.0] * len(bundle['t'])]
     bundle['forming'] = {
         't': start.strftime('%Y-%m-%d %H:%M'),
         'closes_at': closes.strftime('%Y-%m-%dT%H:%M:%SZ'),
         **values,
-        'm': [_round((completed['Close'].tail(p - 1).sum() + row['Close']) / p)
+        'm': [_round((closes_for_ma.tail(p - 1).sum() + row['Close']) / p)
               for p in bundle['p']],
     }
     return bundle
@@ -849,6 +872,14 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
         except Exception:
             pass
         out['yc'] = ref
+    elif srcname == '5m' and len(five) and 'y' in out and 'Roll' in five.columns:
+        # A future whose intraday feed is on another contract than its Daily:
+        # the live poll reads that feed, so it takes the same shift.
+        raw = _read_5m_raw(src)
+        if raw is not None and ts in raw.index:
+            b = float(raw['Close'].loc[ts]) - last
+            if abs(b) > abs(last) * CONTRACT_GAP / 2:
+                out['b'] = _round(b)
     return out
 
 

@@ -208,12 +208,12 @@ def _load_tf_frame(ticker: str, tf: str, rule_version: str = ''):
     # while those were the only timeframes and would have silently graded every
     # weekly fire against 4H bars the moment a third one existed.
     if rule_version == RULE_VERSION and tf == '4H':
-        from data_fetcher import load_1h
+        from data_fetcher import continuous, load_1h
         from main import _frame_4h
         hourly = load_1h(ticker)
         if hourly is None or hourly.empty:
             return None
-        df = _frame_4h(hourly)
+        df = continuous(_frame_4h(hourly))
     elif tf == 'D':
         path = _cache_path(ticker)
         if not os.path.exists(path):

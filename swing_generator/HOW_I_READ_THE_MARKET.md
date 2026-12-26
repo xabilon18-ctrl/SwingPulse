@@ -93,7 +93,7 @@ signal in between starts a new count, and a B2 just after the active signal show
 - **Presidential terms.** Whether an instrument tends to run part of a term up and part down. Few terms of data exist,
   so this is context only.
 
-## 6. Known limits (as of 2026-12-23)
+## 6. Known limits (as of 2026-12-26)
 
 - **B3 misses the strongest bounces.** A candle that touches MA250 and closes above all three MAs gets no B3 (it is a B2
   if price had closed below MA50 before it). S3 mirrors this.
@@ -102,5 +102,6 @@ signal in between starts a new count, and a B2 just after the active signal show
   different definitions from the ones above. The app sets no targets or stops for them.
 - **B1 and S1 are known late.** In the tests most of the move after an MA500 cross came in the first 10 days, before the
   cross is confirmed.
-- **The 3H columns in the Watchlist table** still use an older rule (B1 / S1 when price closes past all three MAs). The 3H
-  chart labels and the Alerts list use the rules above.
+- **Futures change contract month.** The 3H and 1H charts are held on the same contract as Daily, and their averages and
+  signals ignore the price step between contracts. The **Daily** chart still shows that step, as Yahoo publishes it, so a
+  Daily MA cross or signal on a future within days of a contract change needs a second look.
