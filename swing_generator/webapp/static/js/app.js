@@ -144,7 +144,7 @@
   const isIPad = /iPad/.test(navigator.userAgent)
     || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const desktopChartMedia = window.matchMedia(isIPad ? '(min-width: 700px)' : '(min-width: 1024px)');
-  const desktopChart = { active: false, expanded: false, collapsed: false, sideList: false, name: null, tf: null, frame: 0,
+  const desktopChart = { active: false, expanded: false, sideList: false, name: null, tf: null, frame: 0,
     split: '', hold: true, notifs: false };   // split: the tab whose list is the workspace's left card (desktopSplit...)
   // The tabs as a floating strip down the left side (user, 2026-12-26: "I like the
   // side idea"), wherever the screen is a laptop's or an iPad's. A phone turned
@@ -8213,7 +8213,8 @@
   // picked by the user from four side by side (a little smaller than
   // TradingView's 1.5 / 2.5). Line thickness and colour are untouched.
   // See style.css "Close-set dots".
-  const REEL_DOT_TIERS = { s: [1.2, 2], m: [1.6, 2], l: [2.4, 2] };
+  // cd: every Dashed drawn line; cm: a Dashed channel's middle (user, 2026-12-26).
+  const REEL_DOT_TIERS = { s: [1.2, 2], m: [1.6, 2], l: [2.4, 2], cd: [3.1, 3.1], cm: [1.8, 3.1] };
   function reelDotVars(L) {
     const u = L && L.u > 0 ? L.u : 1, f = v => +(v * u).toFixed(2);
     return Object.entries(REEL_DOT_TIERS).map(([t, [dot, gap]]) => `--dd-${t}:${f(dot)} ${f(gap)}`).join(';');
@@ -13036,21 +13037,17 @@
       });
       desktopSplitWire(workspace);
     }
-    if (!desktopChart.active) {
-      desktopChart.active = true;
-      try { desktopChart.collapsed = localStorage.getItem(sk('sp-desktop-watchlist')) === 'collapsed'; } catch (_) {}
-    }
+    desktopChart.active = true;
     document.getElementById('pane-charts').classList.add('desktop-workspace-active');
     document.body.classList.add('desktop-workspace-open');
     const filters = document.getElementById('desktopChartFilters'), bar = document.getElementById('reelFilterBar');
     if (bar.parentNode !== filters) filters.appendChild(bar);
-    workspace.classList.toggle('watchlist-collapsed', desktopChart.collapsed);
     desktopSplitMount(workspace);
     return workspace;
   }
   function desktopChartControls() {
     if (!desktopChartEligible()) return '';
-    return '<button class="dc-action" data-act="desktop-list-toggle" aria-controls="desktopChartWatchlist" aria-expanded="' + !desktopChart.collapsed + '" title="Show or hide watchlist">'
+    return '<button class="dc-action" data-act="desktop-list-toggle" aria-controls="desktopChartWatchlist" aria-expanded="' + desktopChart.sideList + '" title="Show or hide watchlist">'
       + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M16 4v16"/></svg><span>Watchlist</span></button>'
       + (desktopChart.split ? '<button class="dc-action dc-bell" data-act="dc-notifs" aria-label="Notifications" title="Notifications">' + DC_BELL + '<span data-dc-count></span></button>' : '')
       + '<button class="dc-action dc-expand" data-act="desktop-expand" aria-label="' + (desktopChart.expanded ? 'Restore workspace' : 'Expand chart') + '">'
@@ -13071,7 +13068,9 @@
     }
     const list = el.querySelector('[data-act="desktop-list-toggle"]');
     if (list) {
-      list.setAttribute('aria-expanded', String(desktopChart.expanded ? desktopChart.sideList : !desktopChart.collapsed));
+      // Beside its own list card the button has nothing to open.
+      list.hidden = !!desktopChart.split && !desktopChart.expanded;
+      list.setAttribute('aria-expanded', String(desktopChart.sideList));
     }
     desktopChartSideList(el);
   }
@@ -13081,12 +13080,14 @@
   // while expanded, floating over the chart ("like it pops up floating ... I
   // should be able to see both sides"): the chart keeps the full width, and the
   // list floats over the prices, from under the tools down to the footer.
-  // Closed until opened, then kept for the visit.
+  // Closed until opened, then kept for the visit. The same on a chart that is not
+  // expanded ("it pushes the chart to the right. I don't need that ... it needs to
+  // float across all charts"): the chart's size never depends on the list.
   function desktopChartSideList(el) {
     const aside = document.getElementById('desktopChartWatchlist'), workspace = document.getElementById('desktopChartWorkspace');
     if (!aside || !workspace) return;
     dcNotifsRender();
-    const show = desktopChart.expanded && desktopChart.sideList;
+    const show = desktopChart.sideList && !!chartFullName && (desktopChart.expanded || !desktopChart.split);
     el.classList.toggle('dc-with-list', show);
     const home = show ? document.body : workspace;
     if (aside.parentNode !== home) home.appendChild(aside);
@@ -13095,8 +13096,9 @@
     // From just under the tools to just above the footer, over the dates
     // ("it should start from the top, to the bottom ... it can float over the date").
     const box = el.getBoundingClientRect(), tools = el.querySelector('.cf-actions')?.getBoundingClientRect(), foot = el.querySelector('.reel-foot')?.getBoundingClientRect();
-    if (tools?.height) aside.style.setProperty('--dc-top', Math.round(tools.bottom - box.top) + 8 + 'px');
-    if (foot?.height) aside.style.setProperty('--dc-bottom', Math.round(box.bottom - foot.top) + 2 + 'px');
+    if (tools?.height) aside.style.setProperty('--dc-top', Math.round(tools.bottom) + 8 + 'px');
+    if (foot?.height) aside.style.setProperty('--dc-bottom', Math.round(innerHeight - foot.top) + 2 + 'px');
+    aside.style.setProperty('--dc-right', Math.round(innerWidth - box.right) + 16 + 'px');
   }
   function desktopChartToggleExpand(force) {
     if (!desktopChart.active) return;
@@ -13113,17 +13115,9 @@
   }
   function desktopChartToggleList() {
     if (!desktopChart.active) return;
-    if (desktopChart.expanded) {
-      desktopChart.sideList = !desktopChart.sideList;
-      desktopChartPlace(chartFullEl());
-      desktopChartHighlight();
-      return;
-    }
-    desktopChart.collapsed = !desktopChart.collapsed;
-    try { localStorage.setItem(sk('sp-desktop-watchlist'), desktopChart.collapsed ? 'collapsed' : 'open'); } catch (_) {}
-    document.getElementById('desktopChartWorkspace').classList.toggle('watchlist-collapsed', desktopChart.collapsed);
+    desktopChart.sideList = !desktopChart.sideList;
     desktopChartPlace(chartFullEl());
-    if (desktopChart.split) dcSetWidth();
+    desktopChartHighlight();
   }
   function desktopChartHighlight() {
     desktopSplitHighlight();
@@ -13138,7 +13132,7 @@
   function desktopChartSelect(name, force = false) {
     // Beside the Watchlist any instrument can be on screen: a notification's, or
     // the chart you were on when the list changed.
-    if (!desktopChartEligible() || !(desktopChart.split ? allData : reel.list || []).some(d => d.instrument_name === name)) return;
+    if (!desktopChartEligible() || !allData.some(d => d.instrument_name === name)) return;
     desktopChart.name = name;
     desktopChartMount();
     const el = chartFullEl();
@@ -13165,20 +13159,13 @@
     const kept = desktopChart.split && desktopChart.hold && allData.find(d => d.instrument_name === desktopChart.name);
     desktopChart.hold = true;
     if (kept && !(desktopChart.expanded && !reel.list.length)) { desktopChartSelect(kept.instrument_name); return; }
-    if (!reel.list.length && desktopChart.expanded && desktopChart.sideList && chartFullName) {
-      // A search in the side list that finds nothing leaves the chart where it is.
-      list.innerHTML = '<div class="dc-empty">No instruments match.</div>';
-      return;
-    }
     if (!reel.list.length) {
-      if (desktopChart.expanded) desktopChartToggleExpand(false);
-      if (chartFullName) chartFullClose();
-      desktopChart.collapsed = false;
-      document.getElementById('desktopChartWorkspace').classList.remove('watchlist-collapsed');
-      document.getElementById('desktopChartStage').innerHTML = '<div class="dc-empty">No instruments match these filters.</div>';
+      // A search that finds nothing leaves the chart where it is.
+      list.innerHTML = '<div class="dc-empty">No instruments match.</div>';
+      const last = allData.find(d => d.instrument_name === desktopChart.name) || allData[0];
+      if (!chartFullName && last) desktopChartSelect(last.instrument_name);
       return;
     }
-    document.querySelector('#desktopChartStage > .dc-empty')?.remove();
     const name = reel.list.some(d => d.instrument_name === desktopChart.name) ? desktopChart.name : reel.list[0].instrument_name;
     desktopChartSelect(name);
   }
@@ -13330,20 +13317,22 @@
     const mine = new Set(wlShown), items = notifItems();
     const all = wlUi.list === 'all' && wlShownSet().full;
     const own = items.filter(d => mine.has(d.instrument_name)), rest = items.filter(d => !mine.has(d.instrument_name));
+    // The number of the top bar's badge, which this card takes over (user, 2026-12-26).
+    const count = items.length > 99 ? '99+' : items.length || '';
     const open = desktopChart.notifs;
     ws.classList.toggle('dc-notifs-open', open);
     ws.classList.toggle('dc-compact', dcCompact.matches);
     const bell = chartFullEl()?.querySelector('.dc-bell');
     if (bell) {
-      bell.querySelector('[data-dc-count]').textContent = own.length || '';
+      bell.querySelector('[data-dc-count]').textContent = count;
       bell.setAttribute('aria-expanded', String(open)); bell.classList.toggle('on', open);
     }
     const row = d => `<button type="button" class="notif-item" data-dc-notif="${escText(d.instrument_name)}"><span class="notif-sig ${d.primary_signal[0] === 'B' ? 'notif-buy' : 'notif-sell'}">${sigStack(d.primary_signal)}</span><span class="notif-body"><span class="notif-name">${escText(d.instrument_name)}</span><span class="notif-detail">${escText(d.confirmation_status || instName(d.instrument_name) || '')}</span></span></button>`;
     const part = (title, list) => list.length ? `<h4>${title} · ${list.length}</h4>${list.map(row).join('')}` : '';
     const html = open
-      ? `<div class="dc-list-head"><strong>Notifications</strong><button type="button" data-dc-notifs aria-label="Fold notifications" title="Fold">›</button></div><div class="dc-notif-list">${
+      ? `<div class="dc-list-head"><strong>Notifications${count ? ` <b>${count}</b>` : ''}</strong><button type="button" data-dc-notifs aria-label="Fold notifications" title="Fold">›</button></div><div class="dc-notif-list">${
         all ? part('All markets', items) : (own.length ? part('Your list', own) : '<h4>Your list</h4><p>No signals today.</p>') + part('Other markets', rest)}${items.length ? '' : '<p>No signals fired today.</p>'}</div>`
-      : `<button type="button" class="dc-notif-strip" data-dc-notifs aria-label="Notifications: ${own.length} on this list" title="Notifications">${DC_BELL}${own.length ? `<b>${own.length}</b>` : ''}<span>Notifications</span></button>`;
+      : `<button type="button" class="dc-notif-strip" data-dc-notifs aria-label="Notifications: ${items.length} today, ${own.length} on this list" title="${items.length} today, ${own.length} on this list">${DC_BELL}${count ? `<b>${count}</b>` : ''}<span>Notifications</span></button>`;
     if (box._html === html) return;
     const top = box.querySelector('.dc-notif-list')?.scrollTop || 0;
     box._html = html; box.innerHTML = html;
@@ -13351,7 +13340,10 @@
     box.querySelectorAll('[data-dc-notif]').forEach(b => b.classList.toggle('on', b.dataset.dcNotif === chartFullName));
   }
   dcCompact.addEventListener('change', () => { if (desktopChart.split) { if (dcCompact.matches) desktopChart.notifs = false; dcNotifsRender(); dcSetWidth(); } });
-  window.addEventListener('resize', () => { if (desktopChart.split) dcSetWidth(); });
+  window.addEventListener('resize', () => {
+    if (desktopChart.split) dcSetWidth();
+    if (desktopChart.active && chartFullName) desktopChartSideList(chartFullEl());
+  });
   function desktopChartExit() {
     if (!desktopChart.active) return;
     cancelAnimationFrame(desktopChart.frame);

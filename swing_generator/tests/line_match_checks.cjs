@@ -27,6 +27,7 @@ module.exports = async function checkLineMatch(browser, name = 'TEST', url = 'ht
           const list = [
             { kind: 'channel', ...base, p1: c * .97, p2: c, up: c * .02, dn: -c * .02 },
             { kind: 'trend', ...base, p1: c * .95, p2: c * .98 }, { kind: 'hline', p: c * 1.01, strokeWeight: v },
+            { kind: 'vline', t: t(20), strokeWeight: v }, { kind: 'triangle', ...base, p1: c * .97, p2: c * 1.02, t3: t(30), p3: c * .99 },
             { kind: 'ladder', p1: c * .9, p4: c * 1.1, strokeWeight: v }];
           return { list, n };
         }, [name, v]);
@@ -39,18 +40,39 @@ module.exports = async function checkLineMatch(browser, name = 'TEST', url = 'ht
           return [...svg.querySelectorAll('.reel-draw :is(.reel-ch-edge,.reel-ch-mid,.reel-ladder,.reel-ladder-sub)')].map(e => {
             const s = getComputedStyle(e), g = e.closest('.reel-draw');
             return { kind: g.dataset.strokeKind, cls: e.getAttribute('class'), w: parseFloat(s.strokeWidth), c: s.stroke, o: +s.strokeOpacity,
+              dots: s.strokeDasharray, grid: getComputedStyle(svg.querySelector('.reel-tgrid:not([class*="reel-tgrid-"])') || svg).strokeDasharray,
               key: /ladder-(key|bold)/.test(e.getAttribute('class')), k: svg.viewBox.baseVal.width > 1000 ? 360 / 520 : 1 };
           });
         });
         const at = `${w}px weight ${v}: `, want = [1, 1.7, 2.6][v - 1];
-        for (const kind of ['channel', 'trend', 'hline', 'ladder']) assert.ok(got.some(x => x.kind === kind), at + kind + ' is drawn');
+        for (const kind of ['channel', 'trend', 'hline', 'vline', 'triangle', 'ladder']) assert.ok(got.some(x => x.kind === kind), at + kind + ' is drawn');
         for (const x of got.filter(x => !x.key)) {
           assert.ok(Math.abs(x.w - want * x.k) < 0.01, at + 'the grid\'s thickness: ' + JSON.stringify(x));
           assert.equal(x.o, 1, at + 'solid, not see-through: ' + JSON.stringify(x));
+          if (x.grid !== 'none') assert.equal(x.dots, x.grid, at + 'the grid\'s own dots: ' + JSON.stringify(x));
           assert.equal(x.c, 'rgb(0, 0, 0)', at + 'black: ' + JSON.stringify(x));
         }
         assert.ok(got.filter(x => x.key).every(x => x.w > want * x.k * 1.5), at + 'a ladder\'s ends stay bold');
       }
+      // Dashed: a channel's sides are short, even dashes near the grid's dots and
+      // its middle a little smaller, the same on every screen (2026-12-26).
+      await page.evaluate(n => {
+        const all = JSON.parse(localStorage.getItem('sp-channels'));
+        all[n].D.forEach(d => { d.dash = true; });
+        localStorage.setItem('sp-channels', JSON.stringify(all));
+      }, name);
+      await page.reload({ waitUntil: 'networkidle' });
+      if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
+      await openChart(page, name, 'D');
+      const dash = await page.evaluate(() => {
+        const svg = document.querySelector('#chartFullHost svg.reel-svg'), px = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+        const f = q => [...svg.querySelectorAll(q)].map(e => getComputedStyle(e).strokeDasharray.split(',').map(v => parseFloat(v) * px));
+        return { edge: f('[data-stroke-kind="channel"] .reel-ch-edge.is-dash'), mid: f('.reel-ch-mid.is-dash'), hline: f('[data-stroke-kind="hline"] .reel-ch-edge.is-dash'),
+          ladder: f('.reel-ladder.is-dash:not(.reel-ladder-key):not(.reel-ladder-bold), .reel-ladder-sub.is-dash') };
+      });
+      const near = (list, a, b) => list.length && list.every(([d, g]) => Math.abs(d - a) < 0.25 && Math.abs(g - b) < 0.25);
+      assert.ok(dash.edge.length === 2 && near(dash.edge, 3.1, 3.1) && near(dash.mid, 1.8, 3.1), `${w}px: dashed channel: ` + JSON.stringify(dash));
+      assert.ok(near(dash.hline, 3.1, 3.1) && near(dash.ladder, 3.1, 3.1), `${w}px: Horizontal and ladder lines take the same dash: ` + JSON.stringify([dash.hline, dash.ladder.slice(0, 2)]));
     } finally { await cx.close(); }
   }
   console.log('PASS: drawn lines match the time grid in thickness and black, on phone, iPad and laptop');

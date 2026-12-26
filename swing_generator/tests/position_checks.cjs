@@ -52,6 +52,8 @@ module.exports = async function checkPositions(page0) {
   const xs = await lines().evaluateAll(els => els.map(e => +e.getAttribute('x1')));
   assert.ok(xs.every(x => x === xs[0]) && xs[0] < 20, 'the lines run across the whole plot: x1 = ' + xs.join(', '));
   const dash = await full.locator('.reel-chart .reel-pos-line.is-tp').first().evaluate(e => getComputedStyle(e).strokeDasharray);
+  const grid = await full.locator('.reel-chart .reel-last-line').first().evaluate(e => { const c = getComputedStyle(e); return [c.strokeDasharray, c.strokeWidth]; });
+  assert.deepEqual(await full.locator('.reel-chart .reel-pos-line.is-tp').first().evaluate(e => { const c = getComputedStyle(e); return [c.strokeDasharray, c.strokeWidth]; }), grid, 'the same dots and size as the other dotted lines');
   assert.ok(dash && dash !== 'none', 'the lines are dotted: ' + dash);
   assert.ok((await full.locator('.reel-draw.is-sel [data-h="pt"]').count()) >= 1, 'the target has a drag handle');
 

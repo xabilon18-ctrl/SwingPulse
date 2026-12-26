@@ -46,7 +46,7 @@ module.exports = async function checkLadderDash(page, name = 'TEST') {
   assert.equal(l.stroke, '2', 'a new ladder opens on Medium');
   assert.equal(await tb.locator('[data-act="draw-weight"][data-v="2"]').getAttribute('aria-pressed'), 'true', 'the Medium button is on');
   l = await look();
-  assert.ok(same(l.inner, x => x.dash && x.da.startsWith('10') && Math.abs(x.w - 1.7) < 0.01), 'Medium dashed 10% lines: ' + JSON.stringify(l.inner.slice(0, 2)));
+  assert.ok(same(l.inner, x => x.dash && Math.abs(x.w - 1.7) < 0.01), 'Medium dashed 10% lines: ' + JSON.stringify(l.inner.slice(0, 2)));
   assert.ok(same(l.key, x => !x.dash && x.da.startsWith('14')), 'the 0% / 100% ends keep their own dash: ' + JSON.stringify(l.key));
   // Bolder 0% / 100% / 200%... (2026-11-07): Medium ends are 5.5 on the home chart.
   assert.ok(same(l.key, x => Math.abs(x.w - 5.5) < 0.01), 'Medium ends are 5.5: ' + JSON.stringify(l.key));

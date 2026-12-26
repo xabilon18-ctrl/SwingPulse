@@ -97,9 +97,8 @@ async function layout(page) {
     const priceFrame=()=>page.locator('#chartFullHost').evaluate(h=>({lo:h._reelCtx.sc.lo,hi:h._reelCtx.sc.hi}));
     const prices=await priceFrame();
     const before=await layout(page);
-    await page.locator('[data-act="desktop-list-toggle"]').click(); await ready(page);
-    assert.equal(await page.locator('#pane-watchlist').isVisible(),false);
-    assert.ok((await layout(page)).host.w>before.host.w+150,'collapse gives chart more room');
+    // Beside its own list the Watchlist button has nothing to open.
+    assert.equal(await page.locator('[data-act="desktop-list-toggle"]').isVisible(),false);
     await page.locator('[data-act="desktop-expand"]').click();await ready(page);
     assert.equal(await page.locator('.topbar-stack').isVisible(),false);
     assert.equal(await page.locator('#bottomNav').isVisible(),false);
@@ -112,8 +111,8 @@ async function layout(page) {
     assert.equal(await page.locator('.topbar-stack').isVisible(),true);
     assert.equal(await page.evaluate(()=>localStorage.getItem('sp-views')),savedFrame,'saved view survives expand/restore');
     assert.deepEqual(await priceFrame(),prices,'absolute saved prices survive resizing');
-    assert.equal(await page.locator('#pane-watchlist').isVisible(),false,'restore remembers collapsed list');
-    await page.locator('[data-act="desktop-list-toggle"]').click();
+    assert.equal(await page.locator('#pane-watchlist').isVisible(),true,'restore brings the list card back');
+    assert.equal((await layout(page)).host.w,before.host.w,'at the same size');
     for(const tf of ['D','3H']) {   // 4H removed 2026-11-04; 1H hidden 2026-12-12
       await page.evaluate(tf => window.SP.setTimeframe(tf), tf);await ready(page);
       assert.ok((await page.locator('#chartFull .cf-title').innerText()).includes(tf==='D'?'Daily':tf));
@@ -187,7 +186,7 @@ async function layout(page) {
     assert.equal(errors.length,0,errors.join('\n'));
     assert.deepEqual(writes,[],'no production user-data writes');
     fs.writeFileSync(output+'/layout.json',JSON.stringify(report,null,2));
-    console.log('PASS desktop layout, sizes, collapse, expand/restore, timeframes, filters, phone transitions, leaving and coming back, production-write isolation');
+    console.log('PASS desktop layout, sizes, expand/restore, timeframes, filters, phone transitions, leaving and coming back, production-write isolation');
   } catch(error) {
     await page.screenshot({path:output+'/failure.png'}).catch(()=>{});
     console.error('Page errors:', errors);
