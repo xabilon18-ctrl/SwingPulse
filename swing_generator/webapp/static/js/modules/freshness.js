@@ -128,6 +128,8 @@
     return { state: 'recent', label: 'Recent quote', detail };
   }
   function dataset(value, failed = false, now = Date.now()) {
+    // This device could not load the data; the hourly update itself may be fine.
+    if (failed === 'load') return { state: 'failed', short: "Couldn't load", label: "Couldn't load the latest data on this device", detail: 'Showing the last loaded data · trying again every minute' };
     if (failed) return { state: 'failed', label: 'Data update failed', detail: 'Showing the last available data' };
     const elapsed = age(value, now);
     if (elapsed == null) return { state: 'unknown', label: 'Data update time unavailable', detail: '' };

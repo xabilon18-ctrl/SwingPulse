@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): no space under the tabs; "Couldn't load" is not "Update failed" (app v799, style v545)
+
+- User: "Are you gonna kill the space?" The laptop header's second line now sits right
+  under the first, with tabs or without: 71 pixels, was 86. With more tabs than fit, the
+  tab in front is kept in sight (it was not when it was the last).
+- User: "the 1 hour update ... says update failed". The 19:25 update had worked: the app
+  used the same words when the device itself could not load the data, and did not try
+  again. It now says "Couldn't load", and tries each minute and when the network is back.
+  "Update failed" is only for a failed hourly update (`status.json`).
+- Tests: `tests/chart_window_checks.cjs`, `tests/load_failure_checks.cjs`.
+
 ### 2026-12-26 (SAST): chart tabs take no height from the chart (app v798, style v544)
 
 - User: the tabs' own line drove "what was previously there" down, "which now defeats

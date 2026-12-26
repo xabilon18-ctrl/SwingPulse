@@ -508,6 +508,7 @@ let debugPage;
   if (!live) await require('./desktop_clear_checks.cjs')(page);
   if (!live) await require('./watchlist_cards_checks.cjs')(page);
   if (!live) await require('./chart_window_checks.cjs')(page);
+  if (!live) await require('./load_failure_checks.cjs')(page);
   if (!live) await require('./line_match_checks.cjs')(browser);
   if (!live) await require('./draw_hidden_copy_checks.cjs')(page);
   if (!live) await require('./ladder_offset_checks.cjs')(page);

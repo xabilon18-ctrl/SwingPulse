@@ -4525,12 +4525,12 @@
   function paintChartFreshness(box, name) {
     if (!box._barTime) return;
     const bar = freshness.chart(box._barTime, box._barTf, Date.now(), box._forming);
-    const data = freshness.dataset(summaryData.fetched_at, !!box._updateFailed);
+    const data = freshness.dataset(summaryData.fetched_at, box._updateFailed);
     const q = wlQuote(name), quote = q ? freshness.quote(q.t, quoteInfo(name)) : null;
     const fullLabel = (bar.state ? bar.state + ' · ' : '') + (bar.basis === 'local' ? 'Bar start ' + bar.time + ' local' : 'Bar ' + bar.time) + ' · ' + data.label;
     const compact = box.querySelector('[data-compact-freshness]');
     if (compact) {
-      compact.textContent = data.state === 'stale' ? 'Update overdue' : data.state === 'failed' ? 'Update failed' : data.state === 'unknown' ? 'Time unavailable' : data.label.replace(/^Data updated /, 'Updated ');
+      compact.textContent = data.state === 'stale' ? 'Update overdue' : data.state === 'failed' ? data.short || 'Update failed' : data.state === 'unknown' ? 'Time unavailable' : data.label.replace(/^Data updated /, 'Updated ');
       compact.dataset.state = data.state;
       compact.title = fullLabel;
       compact.setAttribute('aria-label', fullLabel);
@@ -4548,9 +4548,9 @@
       `<div><strong>Published chart and signal data</strong><span>${escText(data.detail)}</span></div>` +
       (bar.state ? '<p>Hourly snapshot. This candle can change; signals use completed candles.</p>' : '<p>Quotes can change before a new completed bar is published.</p>');
   }
-  let dataUpdateFailed = false;
+  let dataUpdateFailed = false;   // true: the hourly update failed; 'load': this device could not load the data
   function refreshFreshnessLabels(failed) {
-    if (typeof failed === 'boolean') dataUpdateFailed = failed;
+    if (failed !== undefined) dataUpdateFailed = failed;
     const data = freshness.dataset(summaryData.fetched_at, dataUpdateFailed);
     const line = document.getElementById('dataHealth');
     const stamp = freshness.timestamp(summaryData.fetched_at);
@@ -4561,7 +4561,7 @@
     if (line) { line.textContent = detail; line.dataset.state = data.state; }
     const badge = document.getElementById('dateBadge');
     if (badge) {
-      badge.textContent = data.state === 'failed' ? 'Update failed' : date
+      badge.textContent = data.state === 'failed' ? data.short || 'Update failed' : date
         ? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' + date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
         : 'No update';
       badge.title = detail;
@@ -4677,7 +4677,8 @@
     }, 10 * 60 * 1000);                         // every 10 minutes
   }
 
-  let _dataLoadInFlight = false;
+  let _dataLoadInFlight = false, _loadRetryTimer = 0;
+  window.addEventListener('online', () => { if (dataUpdateFailed === 'load') loadAll(); });
   let _lastDataRefreshAt = 0;
   async function loadAll() {
     if (_dataLoadInFlight) return;
@@ -4832,8 +4833,13 @@
       _lastDataRefreshAt = Date.now();
     } catch (e) {
       console.error('Failed to load data:', e);
-      refreshFreshnessLabels(true);
-      reportFailure('load data', e, "Couldn't load the latest data. Check your connection; the app shows what it last loaded.");
+      // Not "Update failed" (user, 2026-12-26: the hourly update was fine, the
+      // connection was not). Tried again each minute and when the network is back.
+      const again = dataUpdateFailed === 'load';
+      refreshFreshnessLabels('load');
+      if (!again) reportFailure('load data', e, "Couldn't load the latest data. Check your connection; the app shows what it last loaded.");
+      clearTimeout(_loadRetryTimer);
+      _loadRetryTimer = setTimeout(loadAll, 60000);
     } finally {
       _dataLoadInFlight = false;
     }
@@ -13299,8 +13305,9 @@
       for (const t of ['pointermove', 'pointerup', 'pointercancel', 'keydown']) window.removeEventListener(t, t === 'pointermove' ? move : end, true);
       if (!ghost) return;
       ghost.remove(); tab.classList.remove('ct-held');
-      // The click that ends a drag opens nothing.
-      const eat = c => { c.stopPropagation(); c.preventDefault(); };
+      // The click that ends a drag opens nothing. A real press on another button straight
+      // after it still counts (+ was lost, release check 2026-12-26).
+      const eat = c => { if (c.target.closest?.('[data-act]') && !c.target.closest('.ct-tab')) return; c.stopPropagation(); c.preventDefault(); };
       window.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', eat, true), 60);
       const i = +tab.dataset.ct;
       if (ev.type !== 'pointerup') { chartTabsShow(); return; }
@@ -13797,6 +13804,7 @@
     el.dataset.name = name;
     el.innerHTML = chartFullHtml(item);
     chartTabsFit(el);
+    requestAnimationFrame(() => chartTabsFit(el));   // and once the chart has its width
     // Stepped to a chart not yet priced this session: price it now.
     if (livePrices.running && !wlLive[name]) wlPollLive();
     chartAutoAdopt();

@@ -6941,7 +6941,8 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 /* Wide enough: name, full name, sector and indices on one line. */
 @media (min-width: 1200px) {
   #chartFull.desktop-chart > .cf-head {
-    display: grid; align-items: center; column-gap: 12px;
+    /* No space between the lines (user, 2026-12-26: "kill the space"). */
+    display: grid; align-items: center; gap: 0 12px;
     grid-template-columns: auto minmax(0, auto) minmax(0, auto) minmax(0, auto) 1fr auto;
   }
   #chartFull.desktop-chart .cf-main-row { display: contents; }
@@ -6952,6 +6953,7 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
   #chartFull.desktop-chart .cf-indices { grid-area: 1 / 4; min-width: 0; flex-wrap: nowrap; overflow: hidden; margin: 0; }
   #chartFull.desktop-chart .cf-actions { grid-area: 1 / 6; }
   #chartFull.desktop-chart .cf-info { grid-area: 2 / 1 / 3 / -1; }
+  #chartFull.desktop-chart .cf-info > summary { min-height: 22px; }
 }
 /* THE WATCHLIST FLOATING OVER THE EXPANDED CHART (user, 2026-12-26: "a nice
    frame ... to see the separation of the list from the chart", then "look like
