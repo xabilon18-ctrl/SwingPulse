@@ -504,6 +504,7 @@ let debugPage;
   if (!live) await require('./ladder_yearly_checks.cjs')(page, { ccy: true });
   if (!live) await require('./ladder_yearly_hourly_checks.cjs')(page);
   if (!live) await require('./channel_daily_6h_checks.cjs')(page);
+  if (!live) await require('./six_hour_shade_checks.cjs')(page);
   if (!live) await require('./draw_hidden_copy_checks.cjs')(page);
   if (!live) await require('./ladder_offset_checks.cjs')(page);
   if (!live) await require('./theme_checks.cjs')(page);

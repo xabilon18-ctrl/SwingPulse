@@ -6976,7 +6976,19 @@
   // that strong color"). Light / Medium / Strong ~21 / 39 / 60% fill. The
   // bars are drawn on top.
   const RIB_MAX = 0.6;        // Strong = 60% fill
+  // 6H draws none of its own three trend MAs, and its shade lies on the DAILY
+  // overlay lines instead (user, 2026-12-26: "Remove them from the 6 hour time
+  // frame just the trend moving averages ... for the daily overlay, the blue
+  // ones ... put the shading over there"). The shade has no setting of its own
+  // there: on when another chart's is on, at that chart's strength ("work hand
+  // in hand with shades from the other time frame"), Daily's first.
+  const NO_TREND_MA_TFS = new Set(['6H']);
+  const RIB_LEADERS = ['D', '3H', '2H', '1H', '15m', 'M', 'Y'];
   function ribShade(tf) {
+    if (NO_TREND_MA_TFS.has(tf)) {
+      const lead = RIB_LEADERS.find(t => tabTfs('charts').includes(t) && ribShade(t).on);
+      return { on: !!lead, lvl: ribShade(lead || 'D').lvl, lead };
+    }
     const all = tfOverlay.rib || (tfOverlay.rib = {});
     const g = all[tf] || (all[tf] = {});
     if (!GRID_BAND_STEPS.some(([v]) => v === g.lvl)) g.lvl = 35;
@@ -7859,7 +7871,22 @@
       const dWide = wW * 1.6;
       under += `<g class="reel-ov" ${ovLayerStyle('oD', 'ma')}>${ribbonSvg(ot, mi, ps, ms, 'D', dWide, `${Math.round(dWide * 2.4)} ${Math.round(dWide * 1.1)}`, true, OV_COLOUR.D)}${projG(proj)}</g>`;
     }
-    return { under, draw: '' };
+    // A shipped Daily MA (by its place in the bundle) read at chart positions
+    // `xs`, along the line as drawn: straight between its points, its last value
+    // held to the newest bar. For the 6H shade.
+    const dailyAt = ob && ob.m && ob.m.length > 1 ? (k, xs) => {
+      const { ot, mi } = ovDailyLines(ob);
+      const P = [];
+      ob.m[k].forEach((v, j) => { const x = v == null ? null : xT(ot[mi[j]] + OV_TF_MS.D); if (x != null) P.push([x, v]); });
+      let j = 0;
+      return xs.map(x => {
+        if (!P.length || x < P[0][0]) return null;
+        while (j < P.length - 1 && P[j + 1][0] <= x) j++;
+        const a = P[j], z = P[j + 1];
+        return z && z[0] > a[0] ? a[1] + (z[1] - a[1]) * (x - a[0]) / (z[0] - a[0]) : a[1];
+      });
+    } : null;
+    return { under, draw: '', dailyAt };
   }
 
   // The switched-on Daily MA lines of a Daily bundle: times, sample indices,
@@ -7918,7 +7945,8 @@
       const v = ovLayer(tf)[k];
       return `<label class="reel-ov-row"><span>${lbl}</span><input type="range" min="0" max="100" step="5" value="${v}" data-ov-tf="${tf}" data-ov-part="${k}" aria-label="${name} ${lbl} contrast"><b>${v}%</b></label>`;
     };
-    let h = reelWeightMenu('nativeW', 'Chart MAs') + reelWeightMenu('gridW', 'Grid lines') + `<div class="reel-ov-sep"></div>
+    const noMas = NO_TREND_MA_TFS.has(timeframe);
+    let h = (noMas ? '' : reelWeightMenu('nativeW', 'Chart MAs')) + reelWeightMenu('gridW', 'Grid lines') + `<div class="reel-ov-sep"></div>
       <div class="reel-ov-block"><label class="reel-ov-row"><span>Grid</span><input type="range" min="0" max="100" step="5" value="${g}" data-ov-tf="${timeframe}" data-ov-part="grid" aria-label="${TF_BY_CODE[timeframe].label} grid line contrast"><b>${g}%</b></label></div>
       <div class="reel-ov-block"><div class="reel-ov-title">Overlay MAs<span>on every ${TF_BY_CODE[timeframe].label} chart</span></div>
         <div class="reel-ov-row reel-ov-maw"><span>MA set</span><div class="reel-ov-sets">${Object.entries(OV_SETS).map(([k, ps]) =>
@@ -7944,7 +7972,7 @@
           `<button class="reel-tf-opt reel-ov-maw-btn${pj.w === v ? ' on' : ''}" data-act="ov-pjw" data-v="${v}">${lbl}</button>`).join('')}</div></div>` : '') + '</div>';
     const shown = TF_BY_CODE[timeframe].label;
     h += `<div class="reel-ov-block"><div class="reel-ov-title">${shown}<span>shown · editable</span></div>` +
-      OV_PARTS.map(([k, lbl]) => slider(timeframe, k, lbl, shown)).join('') + '</div>';
+      OV_PARTS.filter(([k]) => !(noMas && k === 'ma')).map(([k, lbl]) => slider(timeframe, k, lbl, shown)).join('') + '</div>';
     return h;
   }
 
@@ -12212,7 +12240,8 @@
     }
 
     let ribbon = '';
-    for (let k = nMa - 1; k >= 0; k--) {          // slowest first, fast on top
+    const ownMas = !NO_TREND_MA_TFS.has(timeframe);
+    for (let k = ownMas ? nMa - 1 : -1; k >= 0; k--) {          // slowest first, fast on top
       const series = b.m[k];
       const isAnchor = k === nMa - 1;
       const isKey    = isAnchor || k === 0 || k === midIdx;
@@ -12272,8 +12301,8 @@
     // samples the MAs every b.ms bars, so they are interpolated between
     // samples. Colour and strength are CSS variables (no repaint); on/off is
     // geometry.
-    let ribFill = '';
-    if (nMa >= 2 && ribShade(timeframe).on) {
+    // On 6H the MA50 and MA500 here are the Daily overlay's (NO_TREND_MA_TFS).
+    const ribShadeSvg = (slowAt, fastAt) => {
       const segs = { up: [], dn: [] };
       // One band: its top and bottom points, run by run. A run ends ON the bar
       // where its colour changes and the next starts there, so it has no gap.
@@ -12288,22 +12317,6 @@
         return { add, cut };
       };
       const trend = band(), react = band();
-      const fast = b.m[0], slow = b.m[nMa - 1];
-      // Each series at every bar: linear between its samples, null outside
-      // them or across a gap.
-      const atBars = series => {
-        const out = new Array(n).fill(null);
-        for (let j = 0; j < series.length; j++) {
-          const v = series[j], i0 = mIdx[j];
-          if (v == null) continue;
-          out[i0] = v;
-          const w = series[j + 1], i1 = mIdx[j + 1];
-          if (w == null || i1 == null || i1 <= i0 + 1) continue;
-          for (let i = i0 + 1; i < i1 && i < n; i++) out[i] = v + (w - v) * (i - i0) / (i1 - i0);
-        }
-        return out;
-      };
-      const slowAt = atBars(slow), fastAt = atBars(fast);
       for (let i = 0; i < n; i++) {
         const m = slowAt[i], f = fastAt[i], c = b.c[i];
         if (m == null || f == null || c == null) { trend.cut(); react.cut(); continue; }
@@ -12322,10 +12335,26 @@
       }
       trend.cut(); react.cut();
       const poly = list => list.map(pts => `<polygon points="${pts}"/>`).join('');
-      if (segs.up.length || segs.dn.length) ribFill = `<g class="reel-rib-g" style="opacity:var(--ov-${timeframe}-rib,0)">` +
+      return !segs.up.length && !segs.dn.length ? '' : `<g class="reel-rib-g" style="opacity:var(--ov-${timeframe}-rib,0)">` +
         (segs.up.length ? `<g class="reel-rib up">${poly(segs.up)}</g>` : '') +
         (segs.dn.length ? `<g class="reel-rib dn">${poly(segs.dn)}</g>` : '') + '</g>';
-    }
+    };
+    // Each series at every bar: linear between its samples, null outside
+    // them or across a gap.
+    const atBars = series => {
+      const out = new Array(n).fill(null);
+      for (let j = 0; j < series.length; j++) {
+        const v = series[j], i0 = mIdx[j];
+        if (v == null) continue;
+        out[i0] = v;
+        const w = series[j + 1], i1 = mIdx[j + 1];
+        if (w == null || i1 == null || i1 <= i0 + 1) continue;
+        for (let i = i0 + 1; i < i1 && i < n; i++) out[i] = v + (w - v) * (i - i0) / (i1 - i0);
+      }
+      return out;
+    };
+    const ribOn = ribShade(timeframe).on;
+    let ribFill = ownMas && ribOn && nMa >= 2 ? ribShadeSvg(atBars(b.m[nMa - 1]), atBars(b.m[0])) : '';
 
     // ── OHLC bars ──
     // One neutral colour. Direction is the ribbon's job here, not the bars'.
@@ -12415,7 +12444,7 @@
     // Clipped-ribbon tag — says which way the ribbon ran off and by how much,
     // so a capped scale never silently hides where the anchor is.
     let clipTag = '';
-    if (sc.clipped) {
+    if (sc.clipped && ownMas) {
       const above = sc.maHi > sc.hi;
       const dist  = above ? (sc.maHi / last - 1) : (sc.maLo / last - 1);
       clipTag = `<text x="${L.x1 - 6}" y="${above ? L.py0 + 16 : L.py1 - 6}" class="reel-clip-tag" text-anchor="end">ribbon ${above ? '↑' : '↓'} ${Math.abs(dist * 100).toFixed(0)}%</text>`;
@@ -12598,6 +12627,10 @@
                                     _editing, activeIdx(name), name);
     let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
+    if (!ownMas && ribOn && ov && ov.dailyAt) {
+      const xs = Array.from({ length: n }, (_, i) => xOf(i));
+      ribFill = ribShadeSvg(ov.dailyAt(_ovB.m.length - 1, xs), ov.dailyAt(0, xs));
+    }
     if (ov) {
       ribbon = `<g ${ovLayerStyle(timeframe, 'ma')}>${ribbon}</g>`;
       if (channel && !_editing) channel = `<g ${ovLayerStyle(timeframe, 'draw')}>${channel}</g>`;
@@ -12745,12 +12778,16 @@
         <button class="reel-tool reel-grid-opt reel-grid-swap" data-act="grid-set" data-part="flip">⇄ Swap shaded gaps · ${GRID_SCOPE_LABELS[scope]}</button>`;
     }
     const r = ribShade(timeframe);
+    if (NO_TREND_MA_TFS.has(timeframe)) h += `<div class="reel-grid-sep"></div>
+      <div class="reel-grid-note reel-rib-follow">Shade from the Daily MA500 to price: ${r.on ? `on, same as ${escText(TF_BY_CODE[r.lead].label)}` : 'off, no other chart has it on'}${ovHtfOn('D') ? '' : '. Needs the Daily overlay on'}</div>`;
+    else {
     h += `<div class="reel-grid-sep"></div>
       <button class="reel-tool reel-grid-switch${r.on ? ' on' : ''}" data-act="rib-set" data-part="on" role="menuitemcheckbox" aria-checked="${r.on}">
         <span>Shade from the MA500 to price<em>green up · red down · a pullback past the 50 in the other colour</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     if (r.on) {
       h += `<div class="reel-grid-row">${GRID_BAND_STEPS.map(([v, lbl]) =>
           `<button class="reel-tool reel-grid-opt${v === r.lvl ? ' on' : ''}" data-act="rib-set" data-part="band" data-v="${v}">${lbl}</button>`).join('')}</div>`;
+    }
     }
     if (VOL_BLUE_TFS.has(timeframe)) {
       const vb = volBlue();
