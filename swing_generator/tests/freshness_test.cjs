@@ -17,6 +17,8 @@ for (const clock of [now,weekend,Date.parse('2026-10-12T01:00:00Z')]) {
   assert.ok(!f.dataset(clock-30*60000,false,clock).detail.includes('Between scheduled runs'));
 }
 assert.equal(f.dataset(now,true,now).state,'failed');
+assert.equal(f.dataset(now,true,now).short,undefined);
+assert.equal(f.dataset(now,'load',now).short,"Couldn't load",'a device that cannot load is not a failed update');
 assert.equal(f.chart('2026-10-09 10:00','1H',now).label,'Last completed 1H bar');
 const forming={t:'2026-10-10 15:00',closes_at:'2026-10-10T16:00:00Z'};
 assert.equal(f.chart(forming.t,'1H',Date.parse('2026-10-10T15:05Z'),forming).state,'Still forming');

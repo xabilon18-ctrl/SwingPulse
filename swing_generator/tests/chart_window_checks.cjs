@@ -76,6 +76,16 @@ module.exports = async function checkChartWindow(page) {
   const cut = q => q.locator('.ct-tab b').evaluateAll(bs => bs.filter(b => b.scrollWidth > b.clientWidth).map(b => b.textContent));
   assert.deepEqual(await cut(app), [], 'every tab says its whole name');
   assert.ok(await chartTop(app) <= topOne + 1, `tabs take no height from the chart: ${topOne} to ${await chartTop(app)}`);
+  // The line under the tabs is right under them.
+  const gap = await app.evaluate(() => document.querySelector('#chartFull .cf-info > summary').getBoundingClientRect().top - document.querySelector('.ct-tab').getBoundingClientRect().bottom);
+  assert.ok(gap >= 0 && gap <= 4, `space under the tabs: ${gap}`);
+  // Twelve: the header keeps its height, the front tab and the + stay in sight.
+  const twoTop = await chartTop(app);
+  for (let n = 3; n <= 12; n++) { await add(app); await app.waitForFunction(k => document.querySelectorAll('.ct-tab').length === k, n); }
+  await app.locator('.ct-tab').last().locator('.ct-name').click(); await app.waitForTimeout(400);
+  const many = await app.evaluate(() => { const b = s => document.querySelector(s).getBoundingClientRect(), t = b('.ct-tabs'), o = b('.ct-tab.on'), p = b('.ct-add'), a = b('#chartFull .cf-actions'); return { front: o.left >= t.left - 1 && o.right <= t.right + 1, plus: p.right <= a.left, last: document.querySelector('.ct-tab:last-child').classList.contains('on') }; });
+  assert.deepEqual(many, { front: true, plus: true, last: true }); assert.equal(await chartTop(app), twoTop, 'twelve tabs push nothing down');
+  await app.evaluate(() => localStorage.setItem('sp-chart-tabs', '1|TEST2~3H|TEST~D'));
   await app.reload(); await drawn(app, 'TEST');
   if (await app.locator('.up-skip').isVisible().catch(() => false)) await app.locator('.up-skip').click();
   assert.deepEqual(await tabs(app), ['TEST2 3H', '*TEST Daily'], 'the tabs are back after a restart');
