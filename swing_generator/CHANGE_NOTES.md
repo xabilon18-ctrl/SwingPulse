@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (laptop and iPad chart, SAST) A FRAME ROUND THE WATCHLIST BESIDE THE EXPANDED CHART (style.css v536). User:
+"a nice frame to it that can allow me to see the separation of the list from the chart ... It almost looks like it's now
+part of the chart".
+- `#desktopChartWatchlist.dc-side` has a dark line all the way round, rounded corners, a soft shadow and a gap from the
+  chart and the screen's edges. The chart keeps the same width. Test: `tests/desktop_clear_checks.cjs`.
+
 2026-12-26 (all charts, SAST) DRAWN LINES AT THE TIME GRID'S THICKNESS AND BLACK (app.js v788, style.css v535). User:
 "the dash lines for the time grids, the light ones, and then ... the channel, and ... the ladders. They should be the
 same size ... and the same color black ... for the laptop, the iPad, the phone view"; measured first and shown to the

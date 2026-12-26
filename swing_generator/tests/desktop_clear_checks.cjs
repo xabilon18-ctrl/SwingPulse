@@ -85,6 +85,9 @@ module.exports = async function checkDesktopClear(page) {
   assert.equal(await side.isVisible(), true);
   const sb = await side.boundingBox(), cb = await full.boundingBox();
   assert.ok(cb.x + cb.width <= sb.x + 1, 'the list does not cover the price scale');
+  const edge = await side.evaluate(e => { const c = getComputedStyle(e), b = e.getBoundingClientRect();
+    return { w: ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['border' + k + 'Width'])), gap: [b.top, innerWidth - b.right, innerHeight - b.bottom] }; });
+  assert.ok(edge.w.every(w => w >= 1) && edge.gap.every(g => g >= 4), 'a frame all the way round the list ' + JSON.stringify(edge));
   await side.locator('[data-desktop-name="TEST2"]').click(); await drawn();
   let l = await look();
   assert.equal(l.name, 'TEST2', 'a tap in the list opens that chart');
