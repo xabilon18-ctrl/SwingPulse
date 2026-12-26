@@ -6035,9 +6035,8 @@ button, [role="button"] { touch-action: manipulation; }
 }
 [data-theme="light"] .card:hover { border-color: rgba(0,0,0,.12); }
 [data-theme="light"] .logo-text {
-  background: linear-gradient(120deg, #d97706, #b45309 60%, #92400e);
-  -webkit-background-clip: text;
-  background-clip: text;
+  /* Black (user, 2026-12-26: "write Swing Pulse in black"); gold on the dark theme. */
+  background: none; -webkit-text-fill-color: currentColor; color: #111;
 }
 [data-theme="light"] .nav-tab:not(.active) svg { opacity: .6; }
 [data-theme="light"] .nav-tab:not(.active) .nav-tab-label { opacity: .8; }
@@ -6924,3 +6923,48 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
   #chartFull:not(.desktop-chart) .reel-draw-tabs { gap: 2px; }
   #chartFull:not(.desktop-chart) .reel-draw-tab { flex: 1 0 auto; padding: 0 7px; font-size: 13px; }
 }
+
+/* LAPTOP AND iPAD CHART: NO WHITE STRIPS (user, 2026-12-26: "make it like clear
+   see through ... almost as if they are part of the chart ... give me the space.
+   So that I'm able to see the chart all the way"). The chart fills its box; the
+   header and footer lie on it with no panel, only a white halo on the words.
+   reelLayout measures them, so the opening frame and the date row stay clear
+   of both. The empty part of each strip lets the chart be dragged through it. */
+#chartFull.desktop-chart > .reel-chart { position: absolute; inset: 0; margin: 0; }
+#chartFull.desktop-chart > .cf-head,
+#chartFull.desktop-chart > .reel-foot {
+  position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none;
+  background: transparent; border: 0; box-shadow: none;
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 8px rgba(255,255,255,.95);
+}
+#chartFull.desktop-chart > .cf-head { top: 0; }
+#chartFull.desktop-chart > .reel-foot { bottom: 0; }
+#chartFull.desktop-chart > .reel-foot > *,
+#chartFull.desktop-chart > .cf-head :is(.cf-actions, .cf-info > summary, .cf-info-panel, button, a) { pointer-events: auto; }
+#chartFull.desktop-chart .cf-info > summary { width: fit-content; max-width: 100%; }
+#chartFull.desktop-chart .cf-info-panel { max-width: 460px; }
+#chartFull.desktop-chart :is(.dc-action, .cf-step, .cf-pos, .reel-tf-tag, .reel-capsule, .reel-capsule > .reel-act):not(:hover):not(.on) { background: transparent; }
+#chartFull.desktop-chart > .cf-head .cf-main-row svg,
+#chartFull.desktop-chart > .reel-foot svg { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #fff); }
+/* Wide enough: name, full name, sector and indices on one line. */
+@media (min-width: 1200px) {
+  #chartFull.desktop-chart > .cf-head {
+    display: grid; align-items: center; column-gap: 12px;
+    grid-template-columns: auto minmax(0, auto) minmax(0, auto) minmax(0, auto) 1fr auto;
+  }
+  #chartFull.desktop-chart .cf-main-row { display: contents; }
+  #chartFull.desktop-chart .cf-title { grid-area: 1 / 1; }
+  #chartFull.desktop-chart .cf-sub { grid-area: 1 / 2; min-width: 0; }
+  #chartFull.desktop-chart .cf-fullname { margin: 0; }
+  #chartFull.desktop-chart .cf-sector { grid-area: 1 / 3; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chartFull.desktop-chart .cf-indices { grid-area: 1 / 4; min-width: 0; flex-wrap: nowrap; overflow: hidden; margin: 0; }
+  #chartFull.desktop-chart .cf-actions { grid-area: 1 / 6; }
+  #chartFull.desktop-chart .cf-info { grid-area: 2 / 1 / 3 / -1; }
+}
+/* The watchlist beside the expanded chart. */
+#desktopChartWatchlist.dc-side {
+  position: fixed; top: 0; right: 0; bottom: 0; width: clamp(240px, 23vw, 324px); z-index: 4001;
+  border-width: 0 0 0 1px; border-radius: 0;
+}
+[data-theme="light"] #desktopChartWatchlist.dc-side { background: #fff; }
+#chartFull.desktop-expanded.dc-with-list { right: clamp(240px, 23vw, 324px); }

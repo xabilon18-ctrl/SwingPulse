@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-26 (laptop and iPad chart, SAST) LAPTOP AND iPAD: CLEAR HEADER AND FOOTER, DATES BETWEEN THE LINES, SIDE
+WATCHLIST, ARROW KEYS; TERM ON 6H (app.js v787, style.css v534, grid-geometry.js v30). User: "make it like clear see
+through ... almost as if they are part of the chart ... give me the space", "it shouldn't be white white".
+- `#chartFull.desktop-chart`: the chart fills its box; header and footer lie on it with no panel, a white halo on the
+  words. From 1200px wide the header takes two lines instead of five. Its empty part lets the chart be dragged. This
+  replaces the in-flow header / footer kept there since 2026-11-05. The phone is unchanged.
+- Dates between the grid lines, same row and size, for every grid (`gridGeometry.innerDates`): months on a quarter,
+  half, nine months or year, years on longer ones, days in a month or week, hours in a day. The finest step that fits
+  is drawn, so more appear on zooming in. Laptop and iPad only.
+- "when the screen is expanded ... shows me the current watch list that I'm on": the Watchlist button now works while
+  expanded and opens the list on the right; the chart makes room (`desktopChartSideList`).
+- Left / right arrow keys go to the previous / next chart of the list (up / down did already).
+- 6H's time grid offers Term after Year ("add a term there"). A term line keeps its own name on an hourly chart.
+- The SwingPulse name in the top bar is black (gold on the dark theme).
+
 2026-12-26 (6H shade on the Daily overlay, SAST) 6H: NO TREND MAs OF ITS OWN, THE SHADE LIES ON THE DAILY OVERLAY
 (app.js v786). User: "Remove them from the 6 hour time frame just the trend moving averages ... only for the daily
 overlay, the blue ones ... put the shading over there", and it must "work hand in hand with shades from the other time
