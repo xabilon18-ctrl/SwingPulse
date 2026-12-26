@@ -153,11 +153,12 @@
   const railSync = () => document.documentElement.classList.toggle('sp-rail', railMedia.matches);
   railSync(); railMedia.addEventListener('change', railSync);
   // Tabs shown as list + chart + notifications on a laptop / iPad, and their pane.
-  const DC_SPLIT = { watchlist: 'pane-watchlist' };
+  const DC_SPLIT = { watchlist: 'pane-watchlist', scanner: 'pane-scanner' };
   const wlOnScreen = () => currentTab === 'watchlist' || desktopChart.split === 'watchlist';
-  // The Watchlist's own scroll: the page, or its card in the workspace.
+  const alOnScreen = () => currentTab === 'scanner' || desktopChart.split === 'scanner';
+  // The list's own scroll: the page, or its card in the workspace.
   const wlPaneEl = () => document.getElementById('pane-watchlist');
-  const wlScrollY = () => desktopChart.split === 'watchlist' ? wlPaneEl().scrollTop : window.scrollY || 0;
+  const wlScrollY = () => desktopChart.split ? document.getElementById(DC_SPLIT[desktopChart.split]).scrollTop : window.scrollY || 0;
   let chartFullName = null;      // the chart open full screen / in the workspace (declared early: doTabSwitch reads it at start-up)
   let currentTab = 'watchlist';   // first visit opens on the Watchlist; after that, where you left off (resumePlace)
   let activeHmLegendFilter = ''; // legend click hard-filter: 'buy','sell','neutral','watch'
@@ -1809,7 +1810,7 @@
   }
   const livePrices = modules.livePrices.create({
     url: WL_LIVE_URL, getQuotes: () => quotesData,
-    getVisibleNames: () => currentTab === 'charts' ? [...new Set([...chartVisibleNames(), ...(desktopChart.split === 'watchlist' ? wlVisibleNames() : [])])].slice(0, 90) : currentTab === 'scanner' ? alVisibleNames() : wlVisibleNames(),
+    getVisibleNames: () => currentTab === 'charts' ? [...new Set([...chartVisibleNames(), ...(desktopChart.split === 'watchlist' ? wlVisibleNames() : desktopChart.split === 'scanner' ? alVisibleNames() : [])])].slice(0, 90) : currentTab === 'scanner' ? alVisibleNames() : wlVisibleNames(),
     isActive: () => ['watchlist', 'charts', 'scanner'].includes(currentTab) && !document.hidden,
     onUpdate: (names, at) => { wlLiveAt = at; livePriceDot(true); livePaint(names); quotesWake(false); },
     onUnavailable: names => { livePriceDot(false); livePaint(names); quotesWake(false); },
@@ -1831,7 +1832,7 @@
     document.body.classList.toggle('quotes-waking', on);
     if (on) quotesWakeT = setTimeout(() => quotesWake(false), QUOTES_WAKE_MAX_MS);
   }
-  function livePaint(names) { if (currentTab === 'charts') { chartPaintLive(names); if (desktopChart.split === 'watchlist') wlPaintLive(names); } else if (currentTab === 'scanner') alPaintLive(names); else wlPaintLive(names); }
+  function livePaint(names) { if (currentTab === 'charts') { chartPaintLive(names); if (desktopChart.split === 'watchlist') wlPaintLive(names); else if (desktopChart.split === 'scanner') alPaintLive(names); } else if (currentTab === 'scanner') alPaintLive(names); else wlPaintLive(names); }
   const wlLive = livePrices.quotes;
   function wlVisibleNames() {
     const h = window.innerHeight || 800;
@@ -2072,10 +2073,10 @@
     wlTopSync();
     clearTimeout(wlScrollT); wlScrollT = setTimeout(wlPollLive, 700);
   }, { passive: true });
-  wlPaneEl()?.addEventListener('scroll', () => {
-    if (desktopChart.split !== 'watchlist') return;
+  Object.values(DC_SPLIT).forEach(id => document.getElementById(id)?.addEventListener('scroll', () => {
+    if (!desktopChart.split) return;
     clearTimeout(wlScrollT); wlScrollT = setTimeout(wlPollLive, 700);
-  }, { passive: true });
+  }, { passive: true }));
 
 
   // ── ACTIVE AT LAST CLOSE (2026-10-28) ─────────────────────────────────
@@ -3107,7 +3108,7 @@
   function dashFold() {
     // The Signal Feed card has no id in the markup; name it, and give it a
     // route to the tab it previews.
-    const feed = [...document.querySelectorAll('#pane-dashboard > .card')]
+    const feed = [...document.querySelectorAll('#pane-dashboard .card')]
       .find(c => !c.id && /Signal Feed/.test((c.querySelector('h3') || {}).textContent || ''));
     if (feed) {
       feed.id = 'dashSignalFeed';
@@ -3325,7 +3326,7 @@
     scLoading = fetchJson('/api/signal-clusters', null)
       .then(d => { scData = d && d.tf ? d : { min: {}, tf: {}, failed: !d }; })
       .catch(err => { scData = { min: {}, tf: {}, failed: true }; reportFailure('loading signal clusters', err); })
-      .finally(() => { scLoading = null; if (currentTab === 'scanner') renderAlerts(); });
+      .finally(() => { scLoading = null; if (alOnScreen()) renderAlerts(); });
     return scLoading;
   }
   const scTfKey = () => (alUi.tf === 'D' ? 'D' : SIGNAL_TF);
@@ -3630,7 +3631,9 @@
       && AL_TFS.includes(e[1])
       && (alUi.tf === 'all' || e[1] === alUi.tf)
       && (alUi.kind === 'all' || (alUi.kind === 'sig' ? /^[BS][1-4]$/.test(e[2]) : false));
-    const shown = alUi.kind === 'lines' ? [] : ev.filter(keep);
+    // Newest first (user, 2026-12-26: "dates in proper order"): the feed puts Daily
+    // B1 / S1 before everything else, which stays the order within one time.
+    const shown = alUi.kind === 'lines' ? [] : ev.filter(keep).sort((a, b) => (a[5] < b[5]) - (a[5] > b[5]));
     const lim = AL_PAGE * (1 + alUi.more);
     if (!scData) scLoad();   // the Filter's Signal clusters (counts, and the list when picked)
     if (alUi.sigc && !alSignalClusterCodes().includes(alUi.sigc)) alUi.sigc = '';
@@ -3653,6 +3656,7 @@
     if (alUi.sigc) {
       // A signal-cluster pick works alone (user, 2026-12-18): its list only.
       host.innerHTML = h + scListHtml();
+      desktopSplitSync();
       return;
     }
     if (!alertsData?.workflow_version) {
@@ -3677,6 +3681,7 @@
     if (alUi.kind === 'ma' && !entryContextCards(lists, scope) && !minorSwingCards(lists, scope) && !levelContextCards(lists, scope)) h += '<div class="al-empty">No recent setup or entry context matches these filters.</div>';
     h += alStatsHtml();
     host.innerHTML = h;
+    desktopSplitSync();
 
     // Drawn lines: needs bundles for sloped lines, so filled in after.
     const box = document.getElementById('alLines');
@@ -3720,6 +3725,19 @@
       <table><thead><tr><th></th><th>1 hour</th><th>1 day</th><th>1 week</th></tr></thead><tbody>${body}</tbody></table></details>`;
   }
 
+  // The charts follow the filter (user, 2026-12-18): a swipe moves through the
+  // instruments the Alerts tab shows now, in its order.
+  function alShownSet() {
+    const names = [...new Set([...document.querySelectorAll('#alertsPane .al-row[data-al-open]')].map(x => x.dataset.alOpen).filter(Boolean))];
+    const tfName = alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
+    const label = alUi.sigc ? `${alUi.sigc} clusters · ${tfName}`
+      : `Alerts · ${tfName}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
+    return { label, names, kind: 'al' };
+  }
+  // The alert whose chart is open beside the list: an instrument can have several.
+  const alRowKey = r => [r.dataset.alOpen, r.dataset.alTf, r.dataset.alAt].join('|');
+  let alPicked = '';
+
   (function alWire() {
     const pane = document.getElementById('pane-scanner');
     if (!pane) return;
@@ -3758,13 +3776,8 @@
       const r = e.target.closest('.al-row');
       if (r && r.dataset.alOpen) {
         const at = r.dataset.alAt ? r.dataset.alAt.replace(' ', 'T') : '';
-        // The charts follow the filter (user, 2026-12-18): a swipe moves
-        // through the instruments the Alerts tab shows now, in its order.
-        const names = [...new Set([...pane.querySelectorAll('.al-row[data-al-open]')].map(x => x.dataset.alOpen).filter(Boolean))];
-        const tfName = alUi.tf === 'D' ? 'Daily' : SIGNAL_TF;
-        const label = alUi.sigc ? `${alUi.sigc} clusters · ${tfName}`
-          : `Alerts · ${tfName}${alActiveCount(Object.keys(alListIndex()).length > 0) ? ' · filtered' : ''}`;
-        openChartAt(r.dataset.alOpen, r.dataset.alTf, at, { label, names });
+        alPicked = alRowKey(r);
+        openChartAt(r.dataset.alOpen, r.dataset.alTf, at, alShownSet());
       }
     });
   })();
@@ -4171,7 +4184,7 @@
     renderDashboard();
     dashHub();
     renderSection('the Market summary', renderMarketToday, 'marketToday');
-    if (currentTab === 'scanner') renderAlerts();
+    if (alOnScreen()) renderAlerts();
     updateNotifBell();
     // Mark lazy tabs dirty so they re-render on next visit
     tabDirty.trends = true;
@@ -13226,12 +13239,18 @@
   function desktopSplitOpen() {
     if (!desktopChartMedia.matches || !DC_SPLIT[currentTab] || !allData.length) return;
     const has = n => n && allData.some(d => d.instrument_name === n);
+    if (currentTab === 'scanner') {
+      // The chart last looked at when it has an alert, else the newest alert's.
+      const set = alShownSet(), on = n => has(n) && set.names.includes(n);
+      openChartFor([reelLastSeen, set.names[0], reelLastSeen, wlWorking].find((n, i) => i < 2 ? on(n) : has(n)) || allData[0].instrument_name, set.names.length ? set : null);
+      return;
+    }
     const name = [reelLastSeen, wlWorking, wlShown[0]].find(has) || allData[0].instrument_name;
     openChartFor(name, wlShownSet());
   }
   function desktopSplitAgain() {
     if (desktopChart.expanded) desktopChartToggleExpand(false);
-    renderWatchlist();
+    if (desktopChart.split === 'scanner') renderAlerts(); else renderWatchlist();
     document.getElementById(DC_SPLIT[desktopChart.split]).scrollTop = 0;
   }
   function desktopSplitMount(workspace) {
@@ -13262,8 +13281,13 @@
   }
   // The list was drawn again: the arrows follow it, the chart stays.
   function desktopSplitSync() {
-    if (desktopChart.split !== 'watchlist' || !desktopChart.active) return;
-    if (reelFollowWatchlist()) buildReel();
+    if (!desktopChart.split || !desktopChart.active) return;
+    if (desktopChart.split === 'scanner') {
+      const set = alShownSet(), was = reel.listSet;
+      if (set.names.length && !(was && was.kind === 'al' && was.label === set.label && was.names.join() === set.names.join())) {
+        reel.similarTo = ''; reel.listSet = set; reelFiltersOff(); reelHoldSet(); buildReel();
+      }
+    } else if (reelFollowWatchlist()) buildReel();
     dcNotifsRender(); desktopSplitHighlight();
   }
   let dcMarked = '';
@@ -13276,11 +13300,17 @@
       row.classList.toggle('wl2-working', on);
       if (on) { row.setAttribute('aria-current', 'true'); at = at || row; } else row.removeAttribute('aria-current');
     });
+    const mine = [...document.querySelectorAll('.dc-list-pane .al-row[data-al-open]')].filter(row => row.dataset.alOpen === chartFullName);
+    const pick = mine.find(row => alRowKey(row) === alPicked) || mine[0];
+    document.querySelectorAll('.dc-list-pane .al-row').forEach(row => {
+      row.classList.toggle('on', row === pick);
+      if (row === pick) { row.setAttribute('aria-current', 'true'); at = row; } else row.removeAttribute('aria-current');
+    });
     document.querySelectorAll('#dcNotifs [data-dc-notif]').forEach(row => row.classList.toggle('on', row.dataset.dcNotif === chartFullName));
     if (!at || !(moved || show)) return;
     // Stepped past the edge of the list: bring the row into view.
     const pane = at.closest('.dc-list-pane'), p = pane.getBoundingClientRect(), b = at.getBoundingClientRect();
-    const head = pane.querySelector('.wl2-head')?.offsetHeight || 0;
+    const head = pane.querySelector('.wl2-head, .al-top')?.offsetHeight || 0;
     if (b.top < p.top + head || b.bottom > p.bottom) pane.scrollTop += b.top - p.top - head - (p.height - head - b.height) / 2;
   }
   function desktopSplitPos() {

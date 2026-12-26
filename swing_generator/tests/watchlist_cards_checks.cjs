@@ -37,6 +37,12 @@ module.exports = async function checkWatchlistCards(page) {
         }
         body = Buffer.from(JSON.stringify(q));
       }
+      // Alerts as the feed sends them: Daily B1 / S1 first, whatever their day.
+      if (rel === 'alerts.json') {
+        const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+        body = Buffer.from(JSON.stringify({ ev: [], linked_entries: {}, workflow_version: 1,
+          workflow_ev: [['TEST3', 'B1', 3], ['TEST', 'B2', 1], ['TEST2', 'S2', 2]].map(([n, code, ago]) => [n, 'D', code, 0, code[0] === 'B' ? 1 : -1, day(ago), 100, null, null, null]) }));
+      }
       await route.fulfill({ contentType: 'application/json', body });
     });
     await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
@@ -123,7 +129,7 @@ module.exports = async function checkWatchlistCards(page) {
     // A chart opened from another tab: the Watchlist button floats the list over
     // it and never moves it (user, 2026-12-26: "it pushes the chart to the right.
     // I don't need that ... it needs to float across all charts").
-    await p.evaluate(() => { document.querySelector('.nav-tab[data-tab="scanner"]').click(); window.SP.navigateToTab('charts'); });
+    await p.evaluate(() => { document.querySelector('.nav-tab[data-tab="dashboard"]').click(); window.SP.navigateToTab('charts'); });
     await p.waitForFunction(() => document.querySelector('#desktopChartStage #chartFullHost')?._reelCtx);
     assert.equal(await p.locator('body.dc-split').count(), 0);
     const side = p.locator('#desktopChartWatchlist'), frame = () => p.locator('#chartFullHost').boundingBox();
@@ -146,9 +152,32 @@ module.exports = async function checkWatchlistCards(page) {
     await p.locator('.nav-tab[data-tab="watchlist"]').click(); await p.waitForFunction(() => document.querySelector('body.dc-split #chartFullHost')?._reelCtx);
     await row(p, 'TEST').click(); await drawn(p, 'TEST');
     // Other tabs, and back.
+    // Alerts, in the same cards (user, 2026-12-26: "you also need to put this in a
+    // floater"): newest first, an alert's chart beside the list, the arrows follow it.
     await p.locator('.nav-tab[data-tab="scanner"]').click();
+    await p.waitForFunction(() => document.querySelector('body.dc-split #pane-scanner.dc-list-pane .al-row.on') && document.querySelector('#desktopChartStage #chartFullHost')?._reelCtx);
+    const al = await p.evaluate(() => ({ on: document.querySelector('.al-row.on').dataset.alOpen, chart: document.querySelector('#chartFull').dataset.name,
+      tab: [...document.querySelectorAll('.nav-tab.active')].map(b => b.dataset.tab).join(), ats: [...document.querySelectorAll('#alertsPane .al-row[data-al-at]')].map(r => r.dataset.alAt).filter(Boolean),
+      names: [...new Set([...document.querySelectorAll('#alertsPane .al-row[data-al-open]')].map(r => r.dataset.alOpen))] }));
+    assert.equal(al.on, al.chart, 'the alert on the chart is marked'); assert.equal(al.tab, 'scanner');
+    assert.equal(al.ats.length, 3); assert.deepEqual(al.ats, [...al.ats].sort().reverse(), 'alerts newest first');
+    {
+      const other = al.names.find(n => n !== al.chart);
+      await p.locator(`#alertsPane .al-row[data-al-open="${other}"]`).first().click(); await drawn(p, other);
+      assert.equal(await p.locator('.al-row.on').getAttribute('data-al-open'), other);
+      assert.match(await p.locator('#chartFull .cf-pos').innerText(), new RegExp('/' + al.names.length + '$'), 'the arrows step through the alerts');
+    }
+    const alBox = await p.locator('#pane-scanner').boundingBox(), alChart = await p.locator('#desktopChartStage').boundingBox();
+    assert.ok(alBox.x + alBox.width <= alChart.x && Math.abs(alBox.y - alChart.y) <= 1, 'side by side');
+    // Market: two boxes side by side, each scrolling on its own; every floater has the shadow.
+    await p.locator('.nav-tab[data-tab="dashboard"]').click();
     assert.equal(await p.locator('#desktopChartWorkspace').count(), 0);
-    for (const t of ['dashboard', 'scanner']) {
+    const one = await p.locator('#marketToday').boundingBox(), two = await p.locator('#marketMore').boundingBox();
+    assert.ok(one.x + one.width < two.x && Math.abs(one.y - two.y) <= 1 && Math.abs(one.width - two.width) <= 1 && one.y + one.height <= 900, 'two boxes: ' + JSON.stringify([one, two]));
+    const shadow = q => p.locator(q).evaluate(e => getComputedStyle(e).boxShadow);
+    const black = await shadow('#bottomNav');
+    for (const q of ['#marketToday', '#marketMore', '#tabNotifs']) assert.equal(await shadow(q), black, q + ': the same shadow');
+    for (const t of ['dashboard']) {
       await p.locator(`.nav-tab[data-tab="${t}"]`).click();
       const pane = await p.locator('.tab-pane.active').boundingBox();
       // The notifications strip stays on every tab (user, 2026-12-26).

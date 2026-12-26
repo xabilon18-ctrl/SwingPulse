@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): Alerts and Market in floating cards, one shadow (app v795, style v541)
+
+- User, on laptop and iPad: "you also need to put this in a floater ... in an oval box".
+  Alerts uses the Watchlist's layout (`DC_SPLIT.scanner`): the alerts in a card, the
+  chart of the one you pick beside it (marked yellow; the arrows step through the
+  alerts), notifications on the right. On every device the alerts are newest first
+  ("dates in proper order"): the feed puts Daily B1 / S1 on top.
+- Market: "two box ... like a table". `#marketToday` (main trends, clusters, currencies,
+  range) and the new `#marketMore` (movers, sectors, ranking) are two cards side by side,
+  one above the other on an upright iPad; each scrolls on its own.
+- "The shadow should be across all the floaters", "also ... the floaters that are on the
+  chart": timeframe, Save / Draw, magnifier, Expand, menus, drawing bar, floating list.
+
 ### 2026-12-26 (SAST): a ladder is really black on laptop and iPad (app v794)
 
 - User: "On the phone it seems to be okay, but on the laptop it doesn't really look like
