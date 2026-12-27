@@ -359,6 +359,13 @@
   // exactly how 3D got added to one place and not another last week.
   const CHANNEL_TFS = TIMEFRAMES.map(t => t.code);
 
+  // DRAWINGS OF THE DELETED CHARTS (user, 2026-12-27: "they must go"): whatever was
+  // drawn on 6H or 3D goes, Buy / Sell markers included. expandChannelStore is the
+  // one way saved drawings come in (this device, a sync, a restored backup), so it
+  // drops them there; the sync Worker drops them from every save.
+  const DELETED_DRAW_TFS = ['6H', '3D'];
+  const hasDeletedDrawings = raw => Object.values(raw || {}).some(v => v && typeof v === 'object' && DELETED_DRAW_TFS.some(tf => tf in v));
+
   function expandChannelStore(raw) {
     const out = {};
     for (const name of Object.keys(raw || {})) {
@@ -372,6 +379,7 @@
       } else {
         const per = {};
         for (const tf of Object.keys(v)) {
+          if (DELETED_DRAW_TFS.includes(tf)) continue;
           // A single object is the pre-list shape; a list is current.
           const src  = v[tf];
           const list = (Array.isArray(src) ? src : [src])
@@ -390,10 +398,22 @@
     return out;
   }
 
-  let instChannels = (() => {
-    try { return expandChannelStore(JSON.parse(localStorage.getItem(sk('sp-channels')) || '{}')); }
-    catch (_) { return {}; }
-  })();
+  // This device's drawings. Any from a deleted chart are taken out of its storage
+  // too, and 'sp-draw-dirty' has the next sync save without them.
+  function loadChannelStore() {
+    let raw;
+    try { raw = JSON.parse(localStorage.getItem(sk('sp-channels')) || '{}'); } catch (_) { return {}; }
+    const out = expandChannelStore(raw);
+    if (hasDeletedDrawings(raw)) try {
+      const mods = JSON.parse(localStorage.getItem(sk('sp-channels-mod')) || '{}') || {};
+      for (const k of Object.keys(mods)) if (DELETED_DRAW_TFS.includes(k.slice(k.lastIndexOf('|') + 1))) delete mods[k];
+      localStorage.setItem(sk('sp-channels'), JSON.stringify(out));
+      localStorage.setItem(sk('sp-channels-mod'), JSON.stringify(mods));
+      localStorage.setItem(sk('sp-draw-dirty'), '1');
+    } catch (_) {}
+    return out;
+  }
+  let instChannels = loadChannelStore();
 
   // ── Drawing sync: one edit time per chart ──────────────────────────
   // Drawings used to sync as ONE blob, last writer wins. So a device that had
@@ -544,6 +564,7 @@
     const prefsChanged = !local && chartPreferences.mergeRemote(remote && remote.chartPrefs);
     if (!remote || !remote.channels || typeof remote.channels !== 'object') return prefsChanged;
     const rCh  = expandChannelStore(remote.channels);
+    if (!local && hasDeletedDrawings(remote.channels)) try { localStorage.setItem(sk(SYNC_DRAW_DIRTY), '1'); } catch (_) {}
     const rMod = (remote.channelsMod && typeof remote.channelsMod === 'object') ? remote.channelsMod : {};
     let editingName = null;
     try { editingName = reel.editing; } catch (_) {}
@@ -992,8 +1013,7 @@
     userStarred    = new Set(JSON.parse(localStorage.getItem(sk('swingpulse-starred')) || '[]'));
     instrumentNotes = JSON.parse(localStorage.getItem(sk('sp-notes')) || '{}');
     try { notesMod = JSON.parse(localStorage.getItem(sk('sp-notes-mod')) || '{}') || {}; } catch (_) { notesMod = {}; }
-    try { instChannels = expandChannelStore(JSON.parse(localStorage.getItem(sk('sp-channels')) || '{}')); }
-    catch (_) { instChannels = {}; }
+    instChannels = loadChannelStore();
     try { channelMod = JSON.parse(localStorage.getItem(sk('sp-channels-mod')) || '{}') || {}; }
     catch (_) { channelMod = {}; }
     chartPreferences.reload();

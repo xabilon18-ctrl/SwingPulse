@@ -86,6 +86,9 @@ export function mergeOverlay(previous, incoming) {
   if (Object.keys(rows).length) out.htf = rows;
   return Object.keys(out).length ? out : null;
 }
+// Charts the user deleted with everything drawn on them (2026-12-27: "they must
+// go"). Dropped from every save, so a device on an old copy cannot bring them back.
+const DELETED_DRAW_TFS = ['6H', '3D'];
 export function mergeSavedWork(previous, incoming) {
   const merged = { ...previous, ...incoming };
   merged.chartPrefs = { version: 2 };
@@ -125,6 +128,13 @@ export function mergeSavedWork(previous, incoming) {
       mods[key] = nextAt;
     }
   }
+  for (const name of Object.keys(channels)) {
+    if (!object(channels[name])) continue;
+    let dropped = false;
+    for (const tf of DELETED_DRAW_TFS) if (tf in channels[name]) { delete channels[name][tf]; dropped = true; }
+    if (dropped && !Object.keys(channels[name]).length) delete channels[name];
+  }
+  for (const k of Object.keys(mods)) if (DELETED_DRAW_TFS.includes(k.slice(k.lastIndexOf('|') + 1))) delete mods[k];
   merged.channels = channels; merged.channelsMod = mods;
   if (!object(incoming.watchlists) || stamp(previous.watchlists?.mod) > stamp(incoming.watchlists.mod)) merged.watchlists = previous.watchlists;
   Object.assign(merged, mergeNotes(previous, incoming));

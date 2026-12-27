@@ -12,6 +12,13 @@ assert.deepEqual(deleted.channels.A.D,[]);
 assert.deepEqual(mergeSavedWork(deleted,incoming).channels.A.D,[],'Older device cannot resurrect a deleted drawing');
 const stale=mergeSavedWork(old,{lastModified:10,notes:{A:'older'},watchlists:{lists:[],mod:10}});
 assert.equal(stale.notes.A,'note');assert.equal(stale.watchlists.mod,30);
+// Drawings on the deleted 6H and 3D charts go, stored or sent; Daily's stay.
+{
+  const both={'6H':[{p1:1}],'3D':[{p1:2}],D:[{p1:3,tfs:['6H','D','3D']}]};
+  const gone=mergeSavedWork({channels:{A:both,B:{'3D':[{p1:4}]}},channelsMod:{'A|6H':5,'A|D':5}},{lastModified:9,channels:{C:both},channelsMod:{'C|3D':9,'C|D':9}});
+  assert.deepEqual(gone.channels,{A:{D:both.D},C:{D:both.D}});
+  assert.deepEqual(gone.channelsMod,{'A|D':5,'C|D':9});
+}
 // Exercise the actual authenticated handler and retained backup.
 const disk=new Map(),env={USER_DATA:{get:async k=>disk.get(k)??null,put:async(k,v)=>disk.set(k,v),delete:async k=>disk.delete(k),list:async({prefix})=>({keys:[...disk.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name}))})}};
 async function put(body){return worker.fetch(new Request('https://worker/sync?user=zabs',{method:'PUT',headers:{Authorization:'Bearer test-token'},body:JSON.stringify(body)}),env);}

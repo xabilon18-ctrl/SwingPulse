@@ -1007,6 +1007,56 @@ def _history_mismatch(existing: pd.DataFrame, probe: pd.DataFrame,
             f'(x{bad.iloc[-1]:.2f} on {str(bad.index[-1])[:10]}), likely a split')
 
 
+CUT_HISTORY_DAYS = 10    # a history starting this much later than expected has lost its older bars
+CUT_ACCEPT_AFTER = 10    # ...and is taken anyway once the cache itself is this many days old
+
+
+def _replace_history(existing: pd.DataFrame, df: pd.DataFrame, path: str, ticker: str,
+                     asked_from: datetime) -> pd.DataFrame:
+    """Save a full download over `existing`, unless it lost the older bars.
+
+    SITM (2026-12-07 02:26 UTC): two hours after its 3-for-1 split Yahoo
+    answered a full-history request with ONE bar, which replaced 1,769 good
+    ones; every run after it only appended. A download that starts later than
+    the cache does (within the window asked for) is refused: the cache stays
+    as it is, nothing is appended to it (its prices are the old ones), and the
+    next run asks again. A symbol whose history really was replaced is taken
+    once the cache has had no new bar for CUT_ACCEPT_AFTER days.
+    """
+    naive = lambda t: pd.Timestamp(t).tz_localize(None)      # noqa: E731
+    if df.empty:
+        print(f'    WARN [{ticker}] full download came back empty — cache kept')
+        return existing
+    want = max(naive(existing.index[0]), pd.Timestamp(asked_from))
+    late = (naive(df.index[0]) - want).days
+    idle = (naive(df.index[-1]) - naive(existing.index[-1])).days
+    if late > CUT_HISTORY_DAYS and idle <= CUT_ACCEPT_AFTER:
+        print(f'    WARN [{ticker}] full download starts {str(df.index[0])[:10]}, {late} days late '
+              f'({len(df)} bars for {len(existing)}) — cache kept, asking again next run')
+        return existing
+    return _save_cache(df, path, ticker)
+
+
+def _cut_history(ticker: str, daily: pd.DataFrame) -> str | None:
+    """Describe a daily cache that starts after the ticker's own hourly one, else
+    None. The hourly feed reaches ~2 years back and the daily 13, so that only
+    happens when the daily lost its older bars (_replace_history). Only a
+    daily cache younger than the hourly window can show it."""
+    path = _cache_path(ticker, suffix='1h')
+    if not len(daily) or daily.index[0] < _utc_now() - pd.Timedelta(days=HOURLY_HISTORY_DAYS) or not os.path.exists(path):
+        return None
+    try:
+        hourly = pd.read_parquet(path, columns=['Close']).index
+    except Exception:
+        return None
+    if not len(hourly):
+        return None
+    first = pd.Timestamp(hourly[0]).tz_localize(None)
+    if (daily.index[0] - first).days <= CUT_HISTORY_DAYS:
+        return None
+    return f'daily history starts {str(daily.index[0])[:10]}, its hourly one {str(first)[:10]}: older bars lost'
+
+
 def _append_new_bars(path: str, new_df: pd.DataFrame, keep_days: int | None = None) -> pd.DataFrame:
     """Append new_df rows to the parquet file, deduplicate, and save.
     `keep_days` trims anything older (the 5m cache only — see FIVE_MIN_KEEP_DAYS)."""
@@ -1067,20 +1117,20 @@ def fetch(ticker: str, force_refresh: bool = False) -> pd.DataFrame | None:
                 return _read_cache(path)
             return None
 
-    # ── A split the cache never adjusted: replace the whole history ───────
+    # ── A split the cache never adjusted, or older bars lost: replace the
+    #    whole history ─────────────────────────────────────────────────────
     try:
-        problem = _unadjusted_split(_read_cache(path))
+        cached = _read_cache(path)
+        problem = _unadjusted_split(cached) or _cut_history(ticker, cached)
     except Exception:
         problem = None
     if problem:
         print(f'    WARN [{ticker}] {problem} — re-downloading full history')
         try:
-            df = _full_download(ticker, end - timedelta(days=int(HISTORY_YEARS * 365.25)), end)
-            if not df.empty:
-                _save_cache(df, path, ticker)
-                return df
+            start = end - timedelta(days=int(HISTORY_YEARS * 365.25))
+            return _replace_history(_read_cache(path), _full_download(ticker, start, end), path, ticker, start)
         except Exception as exc:
-            print(f'    WARN [{ticker}] split re-download failed: {exc}')
+            print(f'    WARN [{ticker}] full re-download failed: {exc}')
 
     # ── Incremental: fetch only new bars ─────────────────────────────────
     try:
@@ -1122,9 +1172,8 @@ def fetch(ticker: str, force_refresh: bool = False) -> pd.DataFrame | None:
         problem = _history_mismatch(existing, probe, last_date)
         if problem:
             print(f'    WARN [{ticker}] {problem} — re-downloading full history')
-            df = _full_download(ticker, end - timedelta(days=int(HISTORY_YEARS * 365.25)), end)
-            _save_cache(df, path, ticker)
-            return df
+            start_full = end - timedelta(days=int(HISTORY_YEARS * 365.25))
+            return _replace_history(existing, _full_download(ticker, start_full, end), path, ticker, start_full)
         new_df = probe[probe.index >= last_date]
 
         # Every bar on offer was priceless (Yahoo serving NaN OHLC for a session
@@ -1150,9 +1199,7 @@ def fetch(ticker: str, force_refresh: bool = False) -> pd.DataFrame | None:
             print(f'    WARN [{ticker}] discontinuity (gap {gap_days}d, '
                   f'jump ×{ratio:.2f}) — re-downloading full history')
             start_full = end - timedelta(days=int(HISTORY_YEARS * 365.25))
-            df = _full_download(ticker, start_full, end)
-            _save_cache(df, path, ticker)
-            return df
+            return _replace_history(existing, _full_download(ticker, start_full, end), path, ticker, start_full)
 
         return _append_new_bars(path, new_df)
 
@@ -1235,10 +1282,9 @@ def fetch_hourly(ticker: str, force_refresh: bool = False,
         problem = _history_mismatch(existing, new_df, existing.index[-1])   # tz-aware, as the cache
         if problem:
             print(f'    WARN [{ticker}] hourly {problem} — re-downloading full hourly history')
-            df = _full_download(ticker, end - timedelta(days=HOURLY_HISTORY_DAYS), end, interval='1h')
-            if not df.empty:
-                _save_cache(df, path, ticker)
-                return df
+            start_full = end - timedelta(days=HOURLY_HISTORY_DAYS)
+            return _replace_history(existing, _full_download(ticker, start_full, end, interval='1h'),
+                                    path, ticker, start_full)
 
         # Sanity guard (same as daily): an absurd discontinuity between the
         # cached series and the new bars means the cache holds bad data —
@@ -1252,9 +1298,8 @@ def fetch_hourly(ticker: str, force_refresh: bool = False,
             print(f'    WARN [{ticker}] hourly discontinuity (jump ×{ratio:.2f}) '
                   f'— re-downloading full hourly history')
             start_full = end - timedelta(days=HOURLY_HISTORY_DAYS)
-            df = _full_download(ticker, start_full, end, interval='1h')
-            _save_cache(df, path, ticker)
-            return df
+            return _replace_history(existing, _full_download(ticker, start_full, end, interval='1h'),
+                                    path, ticker, start_full)
 
         return _append_new_bars(path, new_df)
 

@@ -160,5 +160,52 @@ class RoutingTests(unittest.TestCase):
             self.assertFalse(os.path.exists(path + '.source'))
 
 
+class CutHistoryTests(unittest.TestCase):
+    """SITM, 2026-12-07: one bar replaced 1,769 after its 3-for-1 split."""
+
+    @staticmethod
+    def bars(start, end, close, tz=None):
+        i = pd.bdate_range(start, end, tz=tz, name='date')
+        return pd.DataFrame({k: close for k in ('Open', 'High', 'Low', 'Close')} | {'Volume': 1.0}, index=i)
+
+    def run_fetch(self, cached, replies, hourly=None):
+        with tempfile.TemporaryDirectory() as cache, \
+             patch.object(data_fetcher, 'CACHE_DIR', cache), \
+             patch.object(data_fetcher, '_is_fresh', return_value=False), \
+             patch.object(data_fetcher, '_full_download', side_effect=replies):
+            path = data_fetcher._cache_path('SITM')
+            cached.to_parquet(path)
+            if hourly is not None:
+                hourly.to_parquet(data_fetcher._cache_path('SITM', suffix='1h'))
+            got = data_fetcher.fetch('SITM')
+            return got, pd.read_parquet(path)
+
+    def setUp(self):
+        self.end = pd.Timestamp.now().normalize()
+        self.old = self.bars(self.end - pd.Timedelta(days=2000), self.end, 471.0)
+        self.whole = self.bars(self.end - pd.Timedelta(days=2000), self.end, 157.0)
+
+    def test_one_bar_never_replaces_the_history(self):
+        got, saved = self.run_fetch(self.old, [self.whole.iloc[-20:], self.whole.iloc[-1:]])
+        self.assertEqual((len(got), len(saved)), (len(self.old),) * 2)
+        self.assertTrue((saved['Close'] == 471.0).all(), 'old prices and new are not mixed')
+
+    def test_the_whole_history_does(self):
+        got, saved = self.run_fetch(self.old, [self.whole.iloc[-20:], self.whole])
+        self.assertEqual(len(saved), len(self.whole))
+        self.assertTrue((got['Close'] == 157.0).all())
+
+    def test_a_cut_cache_heals_from_what_its_hourly_shows(self):
+        hourly = self.bars(self.end - pd.Timedelta(days=700), self.end, 157.0, tz='UTC')
+        got, saved = self.run_fetch(self.whole.iloc[-15:], [self.whole], hourly)
+        self.assertEqual((len(got), len(saved)), (len(self.whole),) * 2)
+
+    def test_a_new_listing_is_left_alone(self):
+        new = self.whole.iloc[-15:]
+        hourly = self.bars(new.index[0], self.end, 157.0, tz='UTC')
+        got, _ = self.run_fetch(new, [new], hourly)
+        self.assertEqual(len(got), 15)
+
+
 if __name__ == '__main__':
     unittest.main()
