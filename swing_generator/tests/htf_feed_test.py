@@ -20,7 +20,6 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'webapp'), str(ROOT / 'tools')]
 import chart_feed
-import data_fetcher
 import publish_htf
 
 FIXTURES = ROOT / 'tests' / 'fixtures'
@@ -128,70 +127,6 @@ class BuildTests(unittest.TestCase):
         # bars and ribbon only).
         self.assertNotIn('mo', self.built['W']['Apple'])
         self.assertNotIn('mo', self.built['M']['Apple'])
-
-
-class ThreeDayTests(unittest.TestCase):
-    """3D (user, 2026-12-27): finished Daily bars in groups of three business
-    days from a fixed epoch, stamped on their first day."""
-
-    @staticmethod
-    def build(daily, now):
-        with patch.object(chart_feed, '_read_daily', return_value=daily), \
-             patch.object(data_fetcher, '_utc_now', return_value=pd.Timestamp(now)):
-            return chart_feed.build_3d('', 'TEST')
-
-    def test_bars_group_three_finished_days(self):
-        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
-        b = self.build(daily, '2026-12-27')
-        self.assertEqual(b['p'], [50, 250, 500])
-        for key in ('context', 'sg', 'xm', 'v'):
-            self.assertNotIn(key, b)
-        days = pd.bdate_range(b['t'][-1], periods=3)
-        part = daily.loc[days]
-        self.assertAlmostEqual(b['o'][-1], part['Open'].iloc[0], places=3)
-        self.assertAlmostEqual(b['c'][-1], part['Close'].iloc[-1], places=3)
-        self.assertAlmostEqual(b['h'][-1], part['High'].max(), places=3)
-        self.assertAlmostEqual(b['l'][-1], part['Low'].min(), places=3)
-
-    def test_a_group_is_a_bar_only_once_its_last_day_has_ended(self):
-        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
-        last = pd.Timestamp(self.build(daily, '2026-12-27')['t'][-1])
-        closing = last + pd.offsets.BDay(2)
-        upto = daily.loc[:closing]
-        # The closing day is in the cache but still trading, then ended.
-        self.assertLess(pd.Timestamp(self.build(upto, closing + pd.Timedelta(hours=15))['t'][-1]), last)
-        self.assertEqual(pd.Timestamp(self.build(upto, closing + pd.Timedelta(days=1))['t'][-1]), last)
-
-    def test_the_days_in_progress_are_a_live_forming_candle(self):
-        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
-        start = pd.Timestamp(self.build(daily, '2026-12-27')['t'][-1])
-        for n in (1, 2, 3):   # days of the group so far, the last one still trading
-            days = pd.bdate_range(start, periods=n)
-            b = self.build(daily.loc[:days[-1]], days[-1] + pd.Timedelta(hours=15))
-            f, part = b['forming'], daily.loc[days]
-            self.assertLess(b['t'][-1], f['t'])
-            self.assertEqual((f['t'], f['asof'], f['live']), (str(start.date()), str(days[-1].date()), True))
-            closing = start + pd.offsets.BDay(2) + pd.Timedelta(days=1)
-            self.assertEqual(f['closes_at'], f'{closing.date()}T00:00:00Z')
-            self.assertAlmostEqual(f['o'], part['Open'].iloc[0], places=3)
-            self.assertAlmostEqual(f['h'], part['High'].max(), places=3)
-            self.assertAlmostEqual(f['c'], part['Close'].iloc[-1], places=3)
-            self.assertEqual(len(f['m']), 3)
-        self.assertNotIn('forming', self.build(daily.loc[:start + pd.offsets.BDay(2)], closing), 'ended: a closed bar')
-
-    def test_a_holiday_closing_day_leaves_the_candle_forming(self):
-        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
-        start = pd.Timestamp(self.build(daily, '2026-12-27')['t'][-1])
-        two = daily.loc[:start + pd.offsets.BDay(1)]
-        b = self.build(two, start + pd.offsets.BDay(4))
-        self.assertAlmostEqual(b['forming']['c'], two['Close'].iloc[-1], places=3)
-
-    def test_older_history_never_moves_a_bar(self):
-        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
-        whole, cut = self.build(daily, '2026-12-27'), self.build(daily.iloc[100:], '2026-12-27')
-        at = dict(zip(whole['t'], zip(whole['o'], whole['h'], whole['l'], whole['c'])))
-        for row in list(zip(cut['t'], cut['o'], cut['h'], cut['l'], cut['c']))[1:]:
-            self.assertEqual(at[row[0]], row[1:], row[0])
 
 
 class YearlyTests(unittest.TestCase):
@@ -624,15 +559,15 @@ class TimeframeTableTests(unittest.TestCase):
         import config
         self.assertEqual(config.TIMEFRAMES, (('1H', 'h1_'), ('3H', 'h3_'), ('D', '')))
         self.assertEqual(config.RUN_CHART_BUILDERS,
-                         {'15m': 'build_15m', '1H': 'build_1h', '2H': 'build_2h', '3H': 'build_3h', '6H': 'build_6h', 'D': 'build_daily', '3D': 'build_3d'})
+                         {'15m': 'build_15m', '1H': 'build_1h', '2H': 'build_2h', '3H': 'build_3h', 'D': 'build_daily'})
         # Weekly's chart was removed on 2026-11-16, and its row on the same day.
         # Yearly added 2026-11-23. 2H back as a chart only on 2026-12-11.
         # 3H added as a chart only on 2026-12-16, and given 2H's signals the
         # same day (2H a chart only since).
-        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['15m', '1H', '2H', '3H', '6H', 'D', '3D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['15m', '1H', '2H', '3H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
         # 1H hidden on 2026-12-12, 2H on 2026-12-16: built, not in the app's list.
-        self.assertEqual([t['code'] for t in config.app_timeframes()], ['15m', '3H', '6H', 'D', '3D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.app_timeframes()], ['15m', '3H', 'D', 'M', 'Y'])
         for t in config.TIMEFRAME_TABLE:
             self.assertTrue(hasattr(chart_feed, t['builder']), t['builder'])
 
@@ -643,13 +578,13 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('M', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('1H'))
         self.assertEqual(d['signal'], (('3H', 'h3_'), ('D', '')))
-        self.assertEqual(d['run_charts'], {'15m': 'build_15m', '2H': 'build_2h', '3H': 'build_3h', '6H': 'build_6h', 'D': 'build_daily', '3D': 'build_3d'})
+        self.assertEqual(d['run_charts'], {'15m': 'build_15m', '2H': 'build_2h', '3H': 'build_3h', 'D': 'build_daily'})
         self.assertNotIn('1H', [t['code'] for t in d['app']])
         d = config.derive_timeframes(self._without('2H'))
-        self.assertEqual(d['run_charts'], {'15m': 'build_15m', '1H': 'build_1h', '3H': 'build_3h', '6H': 'build_6h', 'D': 'build_daily', '3D': 'build_3d'})
+        self.assertEqual(d['run_charts'], {'15m': 'build_15m', '1H': 'build_1h', '3H': 'build_3h', 'D': 'build_daily'})
         self.assertEqual(d['shown_signal'], ('3H', 'D'))
         d = config.derive_timeframes(self._without('3H'))
-        self.assertEqual(d['run_charts'], {'15m': 'build_15m', '1H': 'build_1h', '2H': 'build_2h', '6H': 'build_6h', 'D': 'build_daily', '3D': 'build_3d'})
+        self.assertEqual(d['run_charts'], {'15m': 'build_15m', '1H': 'build_1h', '2H': 'build_2h', 'D': 'build_daily'})
         self.assertEqual(d['shown_signal'], ('D',))
         self.assertNotIn('3H', [t['code'] for t in d['app']])
         # Un-hiding 1H puts it back in the app's list and its shown signals.
@@ -696,29 +631,6 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertEqual([t['code'] for t in shown][:3], ['15m', '2H', '3H'])
         self.assertTrue(next(t for t in shown if t['code'] == '2H')['chartOnly'])
 
-    def test_six_hours_is_a_chart_only(self):
-        # User, 2026-12-26: the 3H chart copied to 6H; signals stay on 3H.
-        import config
-        import publish
-        row = next(t for t in config.app_timeframes() if t['code'] == '6H')
-        self.assertTrue(row['chartOnly'])
-        self.assertTrue(row['intraday'])
-        self.assertNotIn('6H', dict(config.TIMEFRAMES))
-        self.assertNotIn('6H', chart_feed.SIGNAL_CHART_TFS)
-        self.assertEqual(config.SIGNAL_TF_INTRADAY, '3H')
-        self.assertNotIn('6H', publish.RETIRED_CHART_TFS)
-
-    def test_three_days_is_a_chart_only(self):
-        # User, 2026-12-27: a 3-day chart to look at for some time; no signals.
-        import config
-        import publish
-        row = next(t for t in config.app_timeframes() if t['code'] == '3D')
-        self.assertTrue(row['chartOnly'])
-        self.assertFalse(row['intraday'])
-        self.assertNotIn('3D', dict(config.TIMEFRAMES))
-        self.assertNotIn('3D', chart_feed.SIGNAL_CHART_TFS)
-        self.assertNotIn('3D', publish.RETIRED_CHART_TFS)
-
     def test_fifteen_minutes_is_a_chart_only(self):
         # User, 2026-12-22, asked by name: a chart with live candles, no signals.
         import config
@@ -746,8 +658,8 @@ class TimeframeTableTests(unittest.TestCase):
     def test_app_and_server_read_the_table(self):
         import publish
         import server
-        self.assertEqual(sorted(server._CHART_BUILDERS), ['15m', '1H', '2H', '3D', '3H', '6H', 'D', 'M', 'Y'])
-        self.assertEqual(set(publish._LIVE_CHART_TFS), {'15m', '1H', '2H', '3H', '6H', 'D', '3D', 'M', 'Y'})
+        self.assertEqual(sorted(server._CHART_BUILDERS), ['15m', '1H', '2H', '3H', 'D', 'M', 'Y'])
+        self.assertEqual(set(publish._LIVE_CHART_TFS), {'15m', '1H', '2H', '3H', 'D', 'M', 'Y'})
         self.assertNotIn('Y', publish.RETIRED_CHART_TFS)
         self.assertNotIn('2H', publish.RETIRED_CHART_TFS)
         self.assertNotIn('3H', publish.RETIRED_CHART_TFS)

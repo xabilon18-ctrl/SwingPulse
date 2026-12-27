@@ -12,7 +12,7 @@
   // 160 ... For yearly"; 20 was there). A Yearly 50/100 choice saved on
   // 2026-11-23/24 is no longer valid and reads as the default, 10Y.
   // M9 = nine months (user, 2026-12-16: "add 9 months ... divided into 3",
-  // asked: counted from January 2000, on 3H, Daily and Monthly; 6H since 2026-12-26): a line every
+  // asked: counted from January 2000, on 3H, Daily and Monthly): a line every
   // nine months from Jan 2000 (Jan 2000, Oct 2000, Jul 2001, Apr 2002, Jan
   // 2003, ...). Its thirds switch, like the quarter's, adds light lines at
   // months 3 and 6 of each block.
@@ -22,14 +22,12 @@
   // five"). Each grid's split (15m's month too) is ON
   // unless switched off, on its own switch: the row's `splitsOff` lists the
   // grids whose parts are hidden.
-  // T8 = two terms, eight years (2009, 2017, 2025, 2033; user, 2026-12-27, for
-  // the 3-day chart: "a term, two terms, 10 years, 20 and 40").
-  const choices = [{ code: 'DY', name: 'Day', parts: 365, label: 'Day', split: 4 }, { code: 'WK', name: 'Week', parts: 52, label: 'Week', split: 5 }, { code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'M9', name: 'Nine months', parts: 4 / 3, label: '9M' }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'T8', name: 'Two terms', parts: 0.125, label: '2T' }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
+  const choices = [{ code: 'DY', name: 'Day', parts: 365, label: 'Day', split: 4 }, { code: 'WK', name: 'Week', parts: 52, label: 'Week', split: 5 }, { code: 'M', name: 'Month', parts: 12 }, { code: 'Q', name: 'Quarter', parts: 4 }, { code: 'H', name: 'Half-year', parts: 2 }, { code: 'M9', name: 'Nine months', parts: 4 / 3, label: '9M' }, { code: 'Y', name: 'Year', parts: 1 }, { code: 'T2', name: 'Half term', parts: 0.5, label: '½T' }, { code: 'T', name: 'Term', parts: 0.25 }, { code: 'Y10', name: 'Ten years', parts: 0.1, label: '10Y' }, { code: 'Y20', name: 'Twenty years', parts: 0.05, label: '20Y' }, { code: 'Y40', name: 'Forty years', parts: 0.025, label: '40Y' }, { code: 'Y80', name: 'Eighty years', parts: 0.0125, label: '80Y' }, { code: 'Y160', name: 'A hundred and sixty years', parts: 0.00625, label: '160Y' }];
   // Monthly is divided by administration term, every line equal (user,
   // 2026-10-19: "divided by administration and not by year. All must be
   // equal").
   // Yearly opens on ten-year lines (user, 2026-11-24: "10 and 20 only").
-  const defaults = { '15m': 'DY', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', '6H': 'M', '3D': 'T', M: 'T', Y: 'Y10' };
+  const defaults = { '15m': 'DY', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
   // Index groups (user, 2026-12-19: changing an EU index's grid or shading
   // must not touch the other indices): each reads the 'indices' choice until
   // it is set, so nothing moved on the split (fromIndices).
@@ -43,8 +41,7 @@
   // reads the 'other' choice, so nothing moved on the split.
   const fromOther = new Set(['energy', 'commodities', 'crypto', 'currency']);
   const valid = code => choices.some(c => c.code === code);
-  // The long grids are split on 3D alone (app.js reelGridDivision).
-  const SPLIT_GRIDS = ['DY', 'WK', 'M', 'T', 'T8', 'Y10', 'Y20', 'Y40'];
+  const SPLIT_GRIDS = ['DY', 'WK', 'M'];
   // `split: false` was one switch for all, live for an hour on 2026-12-22: it
   // hides the parts of the grid it was saved with.
   const splitsOff = row => SPLIT_GRIDS.filter(code => (Array.isArray(row?.splitsOff) && row.splitsOff.includes(code))
@@ -148,18 +145,6 @@
       if (off.length) rows[tf].splitsOff = off;
       save(); onChange(); return true;
     }
-    // Start `to` as a copy of `from`: every market's grid and split switches,
-    // except where `to` already has its own. The two are apart from then on.
-    function copyTf(from, to) {
-      let n = 0;
-      for (const field of Object.values(scopes)) {
-        const row = state[field][from];
-        if (!row || state[field][to]) continue;
-        state[field][to] = { ...cleanRows({ [to]: row })[to], modifiedAt: now() }; n++;
-      }
-      if (n) { save(); onChange(); }
-      return n;
-    }
     const setThirds = (tf, on, scope) => setSplit('thirds', tf, on, scope);
     const setFourths = (tf, on, scope) => setSplit('fourths', tf, on, scope);
     const setPartSplit = (tf, on, scope) => setSplit('split', tf, on, scope);
@@ -179,7 +164,7 @@
     }
     function restore(value) { state = previewRestore(value); save(); onChange(); }
     reload();
-    return { reload, snapshot, division, thirds, fourths, split, set, setThirds, setFourths, setPartSplit, copyTf, mergeRemote, pending, restore, previewRestore };
+    return { reload, snapshot, division, thirds, fourths, split, set, setThirds, setFourths, setPartSplit, mergeRemote, pending, restore, previewRestore };
   }
   const api = Object.freeze({ choices, defaults, scopes, fromOther, fromIndices, clean, migrate, merge, create });
   (root.SwingPulseModules ||= {}).chartPreferences = api;

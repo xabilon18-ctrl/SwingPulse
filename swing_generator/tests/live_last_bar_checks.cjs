@@ -46,17 +46,12 @@ module.exports = async browser => {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: { TEST: {
           p: s.dailyClose, pc: s.dailyClose, t: new Date(Date.now() - 600e3).toISOString(), y: 'TEST-Y' } } }) });
       let body = read(rel);
-      if (/^chart\/(D|3D|3H)\/\d+\.json$/.test(rel)) {
+      if (/^chart\/(D|3H)\/\d+\.json$/.test(rel)) {
         const chunk = JSON.parse(body), b = chunk.data && chunk.data.TEST;
         if (b) {
           const n = b.t.length;
           if (rel.startsWith('chart/D/')) {
             b.t[n - 1] = lastDay;
-          } else if (rel.startsWith('chart/3D/')) {   // 2026-12-27: the days in progress
-            const c = s.d3Close = b.c[n - 1];
-            b.t[n - 1] = new Date(now.getTime() - 5 * 864e5).toISOString().slice(0, 10);
-            b.forming = { t: today, closes_at: new Date(Date.parse(today) + 3 * 864e5).toISOString().replace('.000', ''),
-              o: c, h: c, l: c, c, m: b.m.map(x => x[x.length - 1]), asof: today, live: true };
           } else {
             s.hourClose = b.c[n - 1];
             b.forming = { t: fmtHour(hour), closes_at: new Date(hour.getTime() + 108e5).toISOString().replace('.000', ''),
@@ -119,20 +114,6 @@ module.exports = async browser => {
   await poll(s.page);
   await waitClose(s.page, down, '#chartFull .reel-chart');
   assert.equal((await lastBar(s.page, '#chartFull .reel-chart')).t, today);
-
-  // 3D: the days in progress follow it too (user, 2026-12-27).
-  await s.page.evaluate(tf => window.SP.setTimeframe(tf), '3D');
-  await s.page.waitForFunction(() => {
-    const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b, f = b && (b._src || b).forming;
-    return f && f.live && document.body.dataset.tf === '3D' && b.t[b.t.length - 1] === f.t;
-  }, null, { timeout: 60000 });
-  const d3 = +(s.d3Close * 1.02).toFixed(4);
-  s.live = d3;
-  await poll(s.page);
-  await waitClose(s.page, d3);
-  const b3 = await lastBar(s.page);
-  assert.deepEqual([b3.t, b3.h, b3.base], [today, d3, s.d3Close], 'the 3D candle in progress is last and follows; the closed ones do not');
-  assert.equal(await s.page.locator('#chartFull .reel-live-mark').count() > 0, true, 'the 3D candle has its pulse');
 
   // 3H: the forming bar follows the live price.
   await s.page.evaluate(tf => window.SP.setTimeframe(tf), '3H');

@@ -661,7 +661,7 @@ def _resample_weekly(df_daily: pd.DataFrame) -> pd.DataFrame:
     return weekly[pd.DatetimeIndex(weekly.index).normalize() <= last_daily]
 
 
-def _resample_3d(df_daily: pd.DataFrame, keep_open: bool = False) -> pd.DataFrame:
+def _resample_3d(df_daily: pd.DataFrame) -> pd.DataFrame:
     """Resample finished daily bars to 3-day bars, dropping the one in progress.
 
     Bars are groups of THREE BUSINESS DAYS counted from a FIXED EPOCH
@@ -683,7 +683,6 @@ def _resample_3d(df_daily: pd.DataFrame, keep_open: bool = False) -> pd.DataFram
     same rule (Important Rule 10): a bar is not a bar until it has ended. A
     holiday closing day makes a bar wait one extra day for admission, which is
     the behaviour _resample_weekly already has when a Friday is a holiday.
-    `keep_open` keeps it, for the chart's forming candle only.
     """
     ohlcv = ['Open', 'High', 'Low', 'Close', 'Volume']
     cols  = [c for c in ohlcv if c in df_daily.columns]
@@ -711,8 +710,6 @@ def _resample_3d(df_daily: pd.DataFrame, keep_open: bool = False) -> pd.DataFram
                                roll='forward')
     out.index = pd.DatetimeIndex(closing)
 
-    if keep_open:
-        return out
     last_daily = pd.Timestamp(d.index.max()).normalize()
     return out[pd.DatetimeIndex(out.index).normalize() <= last_daily]
 

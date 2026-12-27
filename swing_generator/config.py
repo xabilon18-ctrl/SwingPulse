@@ -503,7 +503,7 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h3_', 'h4_'}
 # on other charts come from the Daily bundle's `w` block.
 #
 # A timeframe whose builder or signal code no longer exists (5m, 10m,
-# 30m, 4H, 12H, W were deleted) cannot be switched back on here alone:
+# 30m, 2H, 4H, 12H, 3D, W were deleted) cannot be switched back on here alone:
 # restore its code from git history first. History: CHANGE_NOTES.md.
 TIMEFRAME_TABLE = (
     # 15m (user, 2026-12-22, asked by name; chart only, "no signals"): built
@@ -534,19 +534,8 @@ TIMEFRAME_TABLE = (
     # app's intraday signal timeframe (SIGNAL_TF_INTRADAY).
     {'code': '3H', 'prefix': 'h3_', 'label': '3H', 'name': '3-hour', 'bar': '3-hour bars', 'bar_short': '25-bar',
      'signals': True, 'intraday': True, 'chart': 'run', 'builder': 'build_3h', 'enabled': True, 'hours': 3},
-    # 6H (user, 2026-12-26: "you copy the 3 hour ... the time grids, the
-    # shading, and all that"): the 3H chart in 6-hour bars counted from each
-    # session's open (chart_feed.build_6h). Chart only: signals stay on 3H.
-    {'code': '6H', 'prefix': '', 'label': '6H', 'name': '6-hour', 'bar': '6-hour bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'run', 'builder': 'build_6h', 'enabled': True, 'hours': 6},
     {'code': 'D', 'prefix': '', 'label': 'Daily', 'name': 'Daily', 'bar': 'days', 'bar_short': '25-day',
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
-    # 3D (user, 2026-12-27: "let's just build a 3 day chart ... have a look at
-    # the 3 day chart for some time"): the finished Daily bars in groups of three
-    # business days (chart_feed.build_3d), and a live forming bar. Chart only. On
-    # trial: `enabled: False` here takes it away again.
-    {'code': '3D', 'prefix': '', 'label': '3D', 'name': '3-day', 'bar': '3-day bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': False, 'chart': 'run', 'builder': 'build_3d', 'enabled': True},
     {'code': 'M', 'prefix': '', 'label': 'Monthly', 'name': 'Monthly', 'bar': 'months', 'bar_short': '25-month',
      'signals': False, 'intraday': False, 'chart': 'htf', 'builder': 'build_monthly', 'enabled': True},
     # Yearly (user, 2026-11-23): candles only, no MA lines. Built with Monthly

@@ -36,19 +36,18 @@ module.exports = async function checkLadderYearlyHourly(page) {
     localStorage.setItem('sp-channels', JSON.stringify(s));
   }, { TEST: per });
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
-  await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-all-2026-12-12') && localStorage.getItem('sp-ladder-yearly-15m-2026-12-22') && localStorage.getItem('sp-ladder-yearly-6h-2026-12-26') && localStorage.getItem('sp-ladder-yearly-3d-2026-12-27') && localStorage.getItem('sp-ladder-md-delete-2026-12-12'), null, { timeout: 60000 });
+  await p.waitForFunction(() => localStorage.getItem('sp-ladder-yearly-all-2026-12-12') && localStorage.getItem('sp-ladder-yearly-15m-2026-12-22') && localStorage.getItem('sp-ladder-md-delete-2026-12-12'), null, { timeout: 60000 });
   const got = await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   const tfsOf = (tf, link) => ((got[tf] || []).find(d => d && d.link === link) || {}).tfs;
   for (const tf of ['1H', 'D', 'M', 'Y']) {
     // Every timeframe the app shows: 1H is hidden since 2026-12-12.
-    assert.deepEqual(tfsOf(tf, 'Lyr'), ['15m', '3H', '6H', 'D', '3D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
-    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['15m', '3H', '6H', 'D', '3D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
+    assert.deepEqual(tfsOf(tf, 'Lyr'), ['15m', '3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder is on every timeframe');
+    assert.deepEqual(tfsOf(tf, 'Lyroff'), ['15m', '3H', 'D', 'M', 'Y'], tf + ': a Yearly ladder with a timeframe off is switched back on everywhere');
     assert.equal(tfsOf(tf, 'Lmon'), undefined, tf + ': a Monthly ladder is not made Yearly (it is deleted)');
     assert.equal(tfsOf(tf, 'Lday'), undefined, tf + ': a Daily ladder is not made Yearly (it is deleted)');
   }
   assert.ok((got['3H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 2H: ' + JSON.stringify(got['3H']));
   assert.ok((got['3H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 3H: ' + JSON.stringify(got['3H']));
-  assert.ok((got['6H'] || []).some(d => d && d.link === 'Lyr'), 'the Yearly ladder is copied onto 6H: ' + JSON.stringify(got['6H']));
   // On the small timeframes its 10% lines stand out from the division lines at
   // every size (user, 2026-12-26: "10, 20, 30, 40, 50 ... are a little bit bolder").
   for (const width of [390, 1440]) {
@@ -61,7 +60,7 @@ module.exports = async function checkLadderYearlyHourly(page) {
       }, weight);
       await p.reload({ waitUntil: 'networkidle' });
       if (await p.locator('.up-skip').isVisible()) await p.locator('.up-skip').click();
-      for (const tf of ['D', '6H', '3H']) {
+      for (const tf of ['D', '3H']) {
         // Measure this timeframe's own chart: the last one stays up for a moment,
         // then a placeholder while the bars load.
         await p.evaluate(tf => { if (document.body.dataset.tf !== tf) document.querySelector('#chartFullHost svg.reel-svg')?.setAttribute('data-before', ''); }, tf);

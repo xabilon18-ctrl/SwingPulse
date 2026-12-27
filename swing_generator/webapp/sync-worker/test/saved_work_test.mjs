@@ -89,8 +89,6 @@ assert.equal(legacy.notes.A,'phone edit','but cannot erase stamped ones');
 assert.equal(mergeSavedWork(laptop,{lastModified:999}).notes.C,'laptop note','A save without notes keeps them');
 assert.ok(!Object.hasOwn(mergeSavedWork({},{notes:{constructor:'bad'},notesMod:{constructor:5}}).notes,'constructor'),'Prototype keys are refused');
 for(const division of ['Y10','Y20','Y40','Y80','Y160'])assert.equal(mergeSavedWork({},{chartPrefs:{version:2,grids:{M:{division,modifiedAt:5}}}}).chartPrefs.grids.M.division,division,'Monthly ten and twenty years sync');
-assert.equal(mergeSavedWork({},{chartPrefs:{version:2,grids:{'3D':{division:'T8',modifiedAt:5}}}}).chartPrefs.grids['3D'].division,'T8','3D two terms sync');
-assert.deepEqual(mergeSavedWork({},{chartPrefs:{version:2,grids:{'3D':{division:'T',modifiedAt:5,splitsOff:['T','Y40']}}}}).chartPrefs.grids['3D'].splitsOff,['T','Y40'],'3D divisions switched off sync');
 // Nine months with its thirds switch (2026-12-16) syncs like the quarter.
 {const g=mergeSavedWork({},{chartPrefs:{version:2,grids:{D:{division:'M9',modifiedAt:5,thirds:true}}}}).chartPrefs.grids.D;assert.equal(g.division,'M9','9M syncs');assert.equal(g.thirds,true,'9M thirds sync');}
 console.log('PASS: authenticated saved-work merging, newer charts and grids, deletion tombstones, retained server backup');
