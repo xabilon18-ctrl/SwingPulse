@@ -144,7 +144,7 @@ class ThreeDayTests(unittest.TestCase):
         daily = YearlyTests.daily('2016-01-04', '2026-12-25')
         b = self.build(daily, '2026-12-27')
         self.assertEqual(b['p'], [50, 250, 500])
-        for key in ('context', 'sg', 'xm', 'forming', 'v'):
+        for key in ('context', 'sg', 'xm', 'v'):
             self.assertNotIn(key, b)
         days = pd.bdate_range(b['t'][-1], periods=3)
         part = daily.loc[days]
@@ -161,6 +161,30 @@ class ThreeDayTests(unittest.TestCase):
         # The closing day is in the cache but still trading, then ended.
         self.assertLess(pd.Timestamp(self.build(upto, closing + pd.Timedelta(hours=15))['t'][-1]), last)
         self.assertEqual(pd.Timestamp(self.build(upto, closing + pd.Timedelta(days=1))['t'][-1]), last)
+
+    def test_the_days_in_progress_are_a_live_forming_candle(self):
+        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
+        start = pd.Timestamp(self.build(daily, '2026-12-27')['t'][-1])
+        for n in (1, 2, 3):   # days of the group so far, the last one still trading
+            days = pd.bdate_range(start, periods=n)
+            b = self.build(daily.loc[:days[-1]], days[-1] + pd.Timedelta(hours=15))
+            f, part = b['forming'], daily.loc[days]
+            self.assertLess(b['t'][-1], f['t'])
+            self.assertEqual((f['t'], f['asof'], f['live']), (str(start.date()), str(days[-1].date()), True))
+            closing = start + pd.offsets.BDay(2) + pd.Timedelta(days=1)
+            self.assertEqual(f['closes_at'], f'{closing.date()}T00:00:00Z')
+            self.assertAlmostEqual(f['o'], part['Open'].iloc[0], places=3)
+            self.assertAlmostEqual(f['h'], part['High'].max(), places=3)
+            self.assertAlmostEqual(f['c'], part['Close'].iloc[-1], places=3)
+            self.assertEqual(len(f['m']), 3)
+        self.assertNotIn('forming', self.build(daily.loc[:start + pd.offsets.BDay(2)], closing), 'ended: a closed bar')
+
+    def test_a_holiday_closing_day_leaves_the_candle_forming(self):
+        daily = YearlyTests.daily('2016-01-04', '2026-12-25')
+        start = pd.Timestamp(self.build(daily, '2026-12-27')['t'][-1])
+        two = daily.loc[:start + pd.offsets.BDay(1)]
+        b = self.build(two, start + pd.offsets.BDay(4))
+        self.assertAlmostEqual(b['forming']['c'], two['Close'].iloc[-1], places=3)
 
     def test_older_history_never_moves_a_bar(self):
         daily = YearlyTests.daily('2016-01-04', '2026-12-25')

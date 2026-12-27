@@ -613,20 +613,41 @@ def _read_daily(cache_dir: str, ticker: str) -> pd.DataFrame | None:
 
 def build_3d(cache_dir: str, ticker: str) -> dict | None:
     """3D chart (back 2026-12-27, chart only): the Daily chart's finished bars
-    in groups of three business days, EXACT 50/250/500, no trend context. The
-    group in progress is not drawn. Each bar is stamped on its FIRST business
-    day, as Weekly and Monthly are on their start: the client places a day's
-    overlay point or drawing inside the bar that holds it."""
+    in groups of three business days, EXACT 50/250/500, no trend context. Each
+    bar is stamped on its FIRST business day, as Weekly and Monthly are on
+    their start: the client places a day's overlay point or drawing inside the
+    bar that holds it. The group in progress, today's open bar included, rides
+    apart as `forming` in yearly_bundle's shape and follows the live price
+    (user, 2026-12-27, asked: "Yes, yes, I need that")."""
     df = _read_daily(cache_dir, ticker)
     if df is None:
         return None
-    frame = _resample_3d(drop_unfinished_daily(scale_daily(ticker, df)))
+    scaled = scale_daily(ticker, df)
+    frame = _resample_3d(drop_unfinished_daily(scaled))
     if len(frame) < 2:
         return None
-    frame.index = frame.index - pd.offsets.BDay(THREE_DAY_SIZE - 1)
+    every = _resample_3d(scaled, keep_open=True)
+    first_day = pd.offsets.BDay(THREE_DAY_SIZE - 1)
+    closed_to = frame.index[-1]
+    frame.index = frame.index - first_day
     periods = [p for p in MA_PERIODS if p <= len(frame)]
     build = _bundle if periods else _candles_only   # Daily's own rule
-    return build(frame, periods, '%Y-%m-%d', bars=BARS_BY_TF['3D'])
+    out = build(frame, periods, '%Y-%m-%d', bars=BARS_BY_TF['3D'])
+    row, closing = every.iloc[-1], every.index[-1]
+    values = {key: _round(row[col]) for key, col in
+              [('o', 'Open'), ('h', 'High'), ('l', 'Low'), ('c', 'Close')]}
+    if out is None or closing <= closed_to or any(v is None for v in values.values()):
+        return out
+    last = pd.Timestamp(scaled['Close'].dropna().index.max())
+    out['forming'] = {
+        't': (closing - first_day).strftime('%Y-%m-%d'),
+        'closes_at': (closing + pd.Timedelta(days=1)).strftime('%Y-%m-%dT00:00:00Z'),
+        **values,
+        'm': [_round((frame['Close'].tail(p - 1).sum() + row['Close']) / p) for p in periods],
+        'asof': last.strftime('%Y-%m-%d'),
+        'live': True,
+    }
+    return out
 
 
 def build_weekly(cache_dir: str, ticker: str) -> dict | None:

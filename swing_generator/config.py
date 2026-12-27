@@ -543,7 +543,7 @@ TIMEFRAME_TABLE = (
      'signals': True, 'intraday': False, 'chart': 'run', 'builder': 'build_daily', 'enabled': True},
     # 3D (user, 2026-12-27: "let's just build a 3 day chart ... have a look at
     # the 3 day chart for some time"): the finished Daily bars in groups of three
-    # business days (chart_feed.build_3d). Chart only, closed bars only. On
+    # business days (chart_feed.build_3d), and a live forming bar. Chart only. On
     # trial: `enabled: False` here takes it away again.
     {'code': '3D', 'prefix': '', 'label': '3D', 'name': '3-day', 'bar': '3-day bars', 'bar_short': '25-bar',
      'signals': False, 'intraday': False, 'chart': 'run', 'builder': 'build_3d', 'enabled': True},

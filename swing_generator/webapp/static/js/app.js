@@ -7657,10 +7657,10 @@
   // D/W/M overlay switches. After it each timeframe is set on its own. What
   // syncs (grids, switches) is left alone where another device already set 6H.
   const TF_6H_KEY = 'sp-tf-6h-from-3h-2026-12-26';
-  function tfCopyOnce(from, to, key) {
+  function tfCopyOnce(from, to, key, grids = true) {
     try { if (localStorage.getItem(sk(key))) return 0; } catch (_) { return 0; }
     if (!isTf(to) || !isTf(from)) return 0;
-    let n = chartPreferences.copyTf(from, to);
+    let n = grids ? chartPreferences.copyTf(from, to) : 0;
     for (const part of ['layers', 'shade', 'rib', 'gridW', 'nativeW']) {
       const own = (tfOverlay[part] || {})[from];
       if (own == null) continue;
@@ -7677,8 +7677,9 @@
     return n;
   }
   const tf6hFrom3hOnce = () => tfCopyOnce('3H', '6H', TF_6H_KEY);
-  // 3D (2026-12-27) starts as a copy of DAILY the same way.
-  const tf3dFromDailyOnce = () => tfCopyOnce('D', '3D', 'sp-tf-3d-from-d-2026-12-27');
+  // 3D (2026-12-27) starts as a copy of DAILY the same way, less its time
+  // grid: 3D has grids of its own (ONLY_GRID_CODES).
+  const tf3dFromDailyOnce = () => tfCopyOnce('D', '3D', 'sp-tf-3d-from-d-2026-12-27', false);
   // What the overlay draws (user, 2026-09-28): MOVING AVERAGES ONLY, from the
   // higher timeframes, each one its own switch — "if i only want daily alone
   // or weekly alone or them all i can switch on". The 15m and 1H offer Daily,
@@ -11910,21 +11911,23 @@
   // One equal grid for every chart in a market group/timeframe, saved and synced.
   const GRID_DIVISIONS = modules.chartPreferences.choices;
   // The Term and Half-term divisions (four- and two-year) are offered on the slow charts only.
-  const TERM_GRID_TFS = new Set(['D', '3D', 'M']);
+  const TERM_GRID_TFS = new Set(['D', 'M']);
   // 6H has the term too, after its year (user, 2026-12-26).
   const TERM_GRID_CODES = new Set(['T', 'T2']);
   // Ten and twenty years on Monthly only (Weekly also had ten until its chart
   // was removed, 2026-11-16).
   // Nine months on 3H, Daily and Monthly (user, 2026-12-16), and 6H, 3H's copy.
   const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']), Y40: new Set(), Y80: new Set(), Y160: new Set(),
-    M9: new Set(['3H', '6H', 'D', '3D', 'M']) };
+    M9: new Set(['3H', '6H', 'D', 'M']), T8: new Set() };
   // Yearly offers ten and twenty years and nothing else (user, 2026-11-24:
   // "Make yearly time grid 10 and 20 only"; 40/50/80/100 from 2026-11-23
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
   // 40, 80 and 160 years added on Yearly only (user, 2026-11-29).
   // 15m: a day, a week or a month (user, 2026-12-22); two months of bars hold
   // nothing longer. Day and week are 15m's alone (gridOffered).
-  const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
+  // 3D: a term, two terms, 10, 20 and 40 years (user, 2026-12-27), nothing
+  // shorter. Two terms is 3D's alone.
+  const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), '3D': new Set(['T', 'T8', 'Y10', 'Y20', 'Y40']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
     : !['DY', 'WK'].includes(code) && (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf) || (code === 'T' && tf === '6H'))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
@@ -11975,6 +11978,9 @@
   }
   function reelGridDivision(tf, scope = 'other') {
     const d = chartPreferences.division(tf, scope);
+    // 3D's five grids are each in four (user, 2026-12-27): 1, 2, 2.5, 5 and
+    // 10 years. On unless switched off, as on 15m.
+    if (tf === '3D') return { ...d, split: 4 };
     // 15m's month is in four, like its day (user, 2026-12-22). 15m only.
     return tf === '15m' && d.code === 'M' ? { ...d, split: 4 } : d;
   }
@@ -11988,6 +11994,7 @@
       + GRID_DIVISIONS.filter(d => gridOffered(d.code, timeframe)).map(d => {
         const what = d.code === 'T' ? 'one equal part per four-year administration term'
           : d.code === 'T2' ? 'two equal parts per administration term, two years each'
+          : d.code === 'T8' ? 'one equal part per two administration terms, eight years'
           : d.code === 'DY' ? 'one block per day, from midnight SAST'
           : d.code === 'WK' ? 'one block per week, from Monday'
           : d.code === 'M9' ? 'one equal part per nine months, counted from January 2000'
@@ -12123,6 +12130,8 @@
   //   Daily  today's bar, the last one in the bundle while it is still open
   //          (final once the next UTC day begins, drop_unfinished_daily's
   //          rule), for a price dated that UTC day.
+  //   3D     the three days in progress (`live`, chart_feed.build_3d; user,
+  //          2026-12-27), as Monthly below.
   //   Monthly the forming month and Yearly the forming year (`live`,
   //          chart_feed.forming_feed via reelWithFeedForming, user 2026-11-26),
   //          for a price newer than the daily bar it was built from.
@@ -12168,7 +12177,7 @@
   // 2026-12-12: "keep the 2h active bar updated"), and still does as a chart
   // only (2026-12-16). 3H's too (user, 2026-12-16, asked: "Yes, follow live").
   // Named, not SIGNAL_TF: moving the signals must not stop a chart following.
-  const LIVE_CHART_TFS = new Set(['15m', '1H', '2H', '3H', '6H', 'D', 'M', 'Y']);
+  const LIVE_CHART_TFS = new Set(['15m', '1H', '2H', '3H', '6H', 'D', '3D', 'M', 'Y']);
   // Redraw the charts in view after a live price (chartPaintLive). Not one a
   // finger or the mouse is on: a pan or a drag is not cut short by a
   // repaint; it is redrawn on the next poll.
@@ -13032,9 +13041,10 @@
         <span>Split each term into 4<em>three light lines per term, one a year</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     // Day into 4, week into 5, month into 4 (user, 2026-12-22): on unless switched off.
     const div = reelGridDivision(timeframe, scope), partedOn = chartPreferences.split(timeframe, scope);
+    const LONG_SPLIT_TEXT = { T: 'year', T8: '2 years', Y10: '2.5 years', Y20: '5 years', Y40: '10 years' };
     const parted = !div.split ? ''
       : `<button class="reel-tool reel-grid-switch${partedOn ? ' on' : ''}" data-act="time-grid-split" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${partedOn}">
-        <span>Split each ${div.name.toLowerCase()} into ${div.split}<em>${div.split - 1} light lines, equal parts</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+        <span>${timeframe === '3D' ? `Split into ${div.split}, a line every ${LONG_SPLIT_TEXT[div.code]}` : `Split each ${div.name.toLowerCase()} into ${div.split}`}<em>${div.split - 1} light lines, equal parts</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     let h = `${reelTimeGridSwitch(name)}
       ${thirds}${fourths}${parted}
       ${reelRangeSwitch()}

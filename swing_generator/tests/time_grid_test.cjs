@@ -389,12 +389,33 @@ console.log('PASS: term fourths switch');
   const shape = tf => c.reelTimeGrid(b, tf).map(l => [l.fi, l.label, !!l.annual]);
   assert.deepEqual(shape('6H'), shape('3H'), '6H draws the lines 3H draws');
 }
-// 3D (2026-12-27) takes Daily's lines, the bold term ones included.
+// 3D (user, 2026-12-27: "a term, two terms, 10 years, 20 and 40"): those five
+// and nothing else, opening on the term; two terms on no other chart.
 {
-  const c = context(), shape = tf => c.reelTimeGrid(b, tf).map(l => [l.fi, l.label, !!l.admin]);
-  for (const tf of ['D', '3D']) c.reelSetGridDivision(tf, 'Y');
-  assert.deepEqual(shape('3D'), shape('D'));
-  assert.ok(shape('3D').some(l => l[2]));
+  storage.clear();
+  const c = context();
+  const codes = tf => { c.timeframe = tf; return [...c.reelTimeGridSwitchHtml().matchAll(/data-division="(\w+)"/g)].map(m => m[1]); };
+  assert.deepEqual(codes('3D'), ['T', 'T8', 'Y10', 'Y20', 'Y40']);
+  assert.equal(c.reelGridDivision('3D', 'stocks').code, 'T');
+  for (const tf of ['15m', '3H', '6H', 'D', 'M', 'Y']) assert.ok(!codes(tf).includes('T8'), `no two terms on ${tf}`);
+  assert.equal(c.reelSetGridDivision('3D', 'T8'), true);
+  const long = []; for (let ms = Date.UTC(2013, 0, 1); ms < Date.UTC(2026, 11, 1); ms += 4.2 * 864e5) long.push(new Date(ms).toISOString());
+  // Each in four (same day: 1, 2, 2.5, 5 and 10 years), until switched off.
+  const perYear = geometry.yearFrame({ t: long }, x => x.t.map(Date.parse)).yearBars;
+  for (const [code, years] of [['T', 1], ['T8', 2], ['Y10', 2.5], ['Y20', 5], ['Y40', 10]]) {
+    c.reelSetGridDivision('3D', code);
+    const all = c.reelTimeGrid({ t: long }, '3D');
+    all.slice(1).forEach((l, i) => assert.ok(Math.abs(l.fi - all[i].fi - years * perYear) < 1e-6 || l.fi > 3000 || all[i].fi < -3000, `${code}: a line every ${years} years`));
+    assert.equal(all.filter(l => l.partLine).length, 3 * all.filter(l => !l.partLine).length, `${code}: three light lines each`);
+  }
+  assert.ok(!c.reelTimeGrid({ t: long }, 'M').some(l => l.partLine), 'Monthly terms are not split');
+  c.reelSetGridDivision('3D', 'T8');
+  assert.equal(c.chartPreferences.setPartSplit('3D', false, 'other'), true);
+  const lines = c.reelTimeGrid({ t: long }, '3D');
+  assert.ok(!lines.some(l => l.partLine), 'switched off');
+  assert.deepEqual(lines.filter(l => l.year >= 2009 && l.year <= 2033).map(l => l.label), ['2009 · Obama I', '2017 · Trump I', '2025 · Trump II', '2033']);
+  assert.ok(lines.every(l => !l.admin && !l.annual), 'every line alike, as on Monthly');
+  lines.slice(1).forEach((l, i) => assert.notEqual(l.par, lines[i].par, 'two-term shading alternates'));
 }
 // Nine months (user, 2026-12-16: "add 9 months ... divide 9 months into 3,
 // which means 3 months each"; asked: from January 2000, on 3H, Daily and
@@ -402,7 +423,7 @@ console.log('PASS: term fourths switch');
 // at months 3 and 6 of each block.
 {
   const q = context();
-  for (const tf of ['3H', '6H', 'D', '3D', 'M']) {
+  for (const tf of ['3H', '6H', 'D', 'M']) {
     q.timeframe = tf;
     const html = q.reelTimeGridSwitchHtml();
     assert.match(html, /data-division="M9"[^>]*>9M</, `9M offered on ${tf}`);
