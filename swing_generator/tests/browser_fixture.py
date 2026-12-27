@@ -53,7 +53,13 @@ def _fixture_build_6h(cache_dir, ticker):
 _five_idx = pd.date_range(end=pd.Timestamp.now('UTC').floor('15min') - pd.Timedelta(minutes=5), periods=9000, freq='5min').tz_localize(None)
 _five_c = 100 + 15 * np.sin(np.arange(len(_five_idx)) / 400)
 m5_src = pd.DataFrame({'Open': _five_c, 'High': _five_c + 0.2, 'Low': _five_c - 0.2, 'Close': _five_c, 'Volume': 1000}, index=_five_idx)
+# 3D (chart only, 2026-12-27) needs three times Daily's days: the same line, further back.
+_d3_idx = pd.bdate_range(end=d.index[0] - pd.Timedelta(days=1), periods=2400)
+_d3_c = 100 + 15 * np.sin(np.arange(-len(_d3_idx), 0) / 70)
+d3_src = pd.concat([pd.DataFrame({'Open': _d3_c, 'High': _d3_c + 1, 'Low': _d3_c - 1, 'Close': _d3_c,
+                                  'Volume': 1000}, index=_d3_idx), d])
 with patch.object(chart_feed, 'load_1h', return_value=h1), \
+     patch.object(chart_feed, '_read_daily', return_value=d3_src), \
      patch.object(chart_feed, 'load_5m', return_value=m5_src), \
      patch.object(chart_feed, 'build_3h', _fixture_build_3h), \
      patch.object(chart_feed, 'build_6h', _fixture_build_6h), \

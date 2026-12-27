@@ -157,7 +157,7 @@ class HourlyTests(unittest.TestCase):
         # User, 2026-12-21: "Show new listings with candles and no MAs".
         # NEWCO has 21 daily bars and 147 hourly ones (ANTHROPIC a month after
         # its 2026-11-19 listing): below every ribbon floor, so it had no chart
-        # at all. It now gets candles on D, 1H, 2H, 3H and 6H with only the MAs its
+        # at all. It now gets candles on D, 1H, 2H, 3H, 6H and 3D with only the MAs its
         # history warms, flagged candles_only, and every after-step publishes
         # exactly what it published without it.
         mature, young = hourly_frame(2000, jump=5), hourly_frame(147)
@@ -181,11 +181,13 @@ class HourlyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as before_dir, tempfile.TemporaryDirectory() as after_dir:
             _, before = publish(before_dir, ['TEST'])
             stats, after = publish(after_dir, ['TEST', 'NEWCO'])
-            self.assertEqual(stats['candles_only'], 5)
-            for tf in ('D', '1H', '2H', '3H', '6H'):
+            self.assertEqual(stats['candles_only'], 6)
+            for tf in ('D', '1H', '2H', '3H', '6H', '3D'):
                 self.assertEqual(stats[tf], 1, f'{tf}: the signal charts are TEST alone')
                 chunk = after(f'chart/{tf}/0.json')['data']
                 new = chunk['NEWCO']
+                if tf == '3D':   # chart only, 2026-12-27
+                    self.assertFalse(any(k in chunk['TEST'] for k in ('context', 'sg', 'xm')))
                 self.assertTrue(new['candles_only'], tf)
                 self.assertGreater(len(new['c']), 1, tf)
                 self.assertTrue(all(len(new[k]) == len(new['c']) for k in 'tohl'), tf)

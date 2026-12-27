@@ -7,6 +7,30 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-27 (SAST): a 3-day chart after Daily, on trial; 6H stays (app v805, chart-preferences v25, grid-geometry v31, freshness v11)
+User: "instead of maybe deleting it, let's just build a 3 day chart. I just wanna have a look at the 3 day chart for
+some time". Asked for by name; it was a chart until 2026-09-24.
+- `config.TIMEFRAME_TABLE` has a 3D row between Daily and Monthly: chart only, no signals, alerts or volume strip.
+  `enabled: False` takes it away again.
+- `chart_feed.build_3d`: finished Daily bars in groups of three business days from the fixed epoch (`_resample_3d`),
+  50/250/500, all of the 13-year Daily cache, each bar stamped on its first day. No extra download.
+- The three days in progress are a forming candle that follows the live price (`LIVE_CHART_TFS`), as on Monthly (user,
+  asked: "Yes, yes, I need that"). It holds today's open Daily bar. Display only.
+- Yearly ladder's 10% gap: 3, on a currency 5 (user: "on the 3 day chart. The split for 10% should be three", then "three
+  and five, we say"). Alerts unchanged.
+- Time grids: Term (the default), Two terms (new, `T8`: 2009, 2017, 2025, 2033; 3D only), 10, 20 and 40 years, nothing
+  shorter (user: "a term, two terms, 10 years, 20 and 40"). Every line alike, as on Monthly. The candles start in 2013,
+  so the 40-year lines (2000, 2040) fall outside them. The sync worker accepts `T8`.
+- Each is divided in four by light lines: 1, 2, 2.5, 5 and 10 years apart (user: "if it's a term, you give me the
+  divisions by four ... two terms ... 2 years ... 10 years ... 2.5 ... 20, it's 5 ... 40 years, it's 10"). On unless
+  switched off, per grid and market, the 15m grids' own switch (`splitsOff`).
+- It opens on the term before this one as well (2021 to 2030).
+- Its own MA50 / MA250 / MA500, the D / W / M overlays, shade and drawings work as on the other charts. Test:
+  `tests/three_day_checks.cjs`.
+- Once per device: it starts from the reader's own Daily shading, contrast and overlay switches
+  (`tf3dFromDailyOnce`), saved Yearly ladders show on it (`ladderYearly3dOnce`), and so do channels on Daily
+  (`channelsDailyOn3dOnce`; new ones too).
+
 ### 2026-12-27 (SAST): the shared picture: one price, and a small header sideways (app v804)
 
 - User, of the laptop's picture: "The headings look bigger than the chart ... Those should

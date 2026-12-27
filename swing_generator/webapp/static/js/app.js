@@ -1261,6 +1261,7 @@
   }
   function barsLabel(n) {
     const per = { '15m': 15, '1H': 60, '2H': 120, '3H': 180, '6H': 360 }[timeframe];
+    if (timeframe === '3D') return `${n * 3}d`;
     if (timeframe === 'M') return `${n}mo`;
     if (timeframe === 'Y') return `${n}y`;
     if (!per) return `${n}d`;
@@ -1485,7 +1486,7 @@
   // Where an instrument's Buy / Sell markers are: one entry per timeframe.
   // A timeframe the app no longer charts (4H, 30m) still counts, and is named
   // as an old chart: a marker there cannot be reached from any chart.
-  const WL_TF_NAME = { '15m': '15m', '1H': '1H', '2H': '2H', '3H': '3H', '6H': '6H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
+  const WL_TF_NAME = { '15m': '15m', '1H': '1H', '2H': '2H', '3H': '3H', '6H': '6H', D: 'Daily', '3D': '3D', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
   function wlTradeMarks(name) {
     const live = new Set(tabTfs('charts'));
     const out = [];
@@ -6927,7 +6928,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 6H', ladderYearly6hOnce], ['6H starts as 3H', tf6hFrom3hOnce], ['Daily channels on 6H', channelsDailyOn6hOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 6H', ladderYearly6hOnce], ['6H starts as 3H', tf6hFrom3hOnce], ['Yearly ladders on 3D', ladderYearly3dOnce], ['3D starts as Daily', tf3dFromDailyOnce], ['Daily channels on 3D', channelsDailyOn3dOnce], ['Daily channels on 6H', channelsDailyOn6hOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -7066,6 +7067,7 @@
   // opacity, applied through CSS custom properties so a slider moves without a
   // repaint. Device-only, like saved views.
   const OV_TF_MS = { '15m': 9e5, '1H': 36e5, '2H': 2 * 36e5, '3H': 3 * 36e5, '6H': 6 * 36e5, 'D': 864e5,
+                     '3D': 5 * 864e5,   // three business days, a weekend inside most of them
                      'M': 31 * 864e5, 'Y': 366 * 864e5 };
   const OV_PARTS = [['bars', 'Bars'], ['ma', 'MAs'], ['draw', 'Drawings']];
   // Grid contrast (user, 2026-09-26: "remember i need to be able to contrast the
@@ -7655,25 +7657,29 @@
   // D/W/M overlay switches. After it each timeframe is set on its own. What
   // syncs (grids, switches) is left alone where another device already set 6H.
   const TF_6H_KEY = 'sp-tf-6h-from-3h-2026-12-26';
-  function tf6hFrom3hOnce() {
-    try { if (localStorage.getItem(sk(TF_6H_KEY))) return 0; } catch (_) { return 0; }
-    if (!isTf('6H') || !isTf('3H')) return 0;
-    let n = chartPreferences.copyTf('3H', '6H');
+  function tfCopyOnce(from, to, key, grids = true) {
+    try { if (localStorage.getItem(sk(key))) return 0; } catch (_) { return 0; }
+    if (!isTf(to) || !isTf(from)) return 0;
+    let n = grids ? chartPreferences.copyTf(from, to) : 0;
     for (const part of ['layers', 'shade', 'rib', 'gridW', 'nativeW']) {
-      const own = (tfOverlay[part] || {})['3H'];
+      const own = (tfOverlay[part] || {})[from];
       if (own == null) continue;
-      tfOverlay[part]['6H'] = JSON.parse(JSON.stringify(own)); n++;
+      tfOverlay[part][to] = JSON.parse(JSON.stringify(own)); n++;
     }
-    const row = ovHtfRow('3H');
-    if (!(tfOverlay.htfMod || {})['6H'] && Object.values(row).some(Boolean)) {
-      tfOverlay.htf['6H'] = Object.fromEntries(Object.entries(row).filter(([, v]) => v));
-      ovHtfStamp('6H'); n++;
+    const row = ovHtfRow(from);
+    if (!(tfOverlay.htfMod || {})[to] && Object.values(row).some(Boolean)) {
+      tfOverlay.htf[to] = Object.fromEntries(Object.entries(row).filter(([, v]) => v));
+      ovHtfStamp(to); n++;
     }
     if (n) ovSave();
-    try { localStorage.setItem(sk(TF_6H_KEY), String(Date.now())); } catch (_) {}
+    try { localStorage.setItem(sk(key), String(Date.now())); } catch (_) {}
     if (n) { ovApplyVars(); try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
+  const tf6hFrom3hOnce = () => tfCopyOnce('3H', '6H', TF_6H_KEY);
+  // 3D (2026-12-27) starts as a copy of DAILY the same way, less its time
+  // grid: 3D has grids of its own (ONLY_GRID_CODES).
+  const tf3dFromDailyOnce = () => tfCopyOnce('D', '3D', 'sp-tf-3d-from-d-2026-12-27', false);
   // What the overlay draws (user, 2026-09-28): MOVING AVERAGES ONLY, from the
   // higher timeframes, each one its own switch — "if i only want daily alone
   // or weekly alone or them all i can switch on". The 15m and 1H offer Daily,
@@ -8735,6 +8741,8 @@
   //   3H — the same month frame (2026-12-16, chart only): candles three
   //        times as wide as 1H's.
   //   6H — the same month frame (2026-12-26, a copy of 3H, chart only).
+  //   3D — Daily's frame with the whole term before it too (2026-12-27): the
+  //        longer view is what it is for.
   // They replace per-market frames: 1H was a quarter on stocks, ~3 weeks before the quarter line on indices and
   // 30 days back / 35 ahead on crypto, forex and commodities; Daily the
   // 2025-2029 term on stocks (0 at the bottom) and indices, with 0 forced onto
@@ -8745,6 +8753,7 @@
     '3H': { unit: 1 / 12,  fit: 'centre' },
     '6H': { unit: 1 / 12,  fit: 'centre' },
     'D':  { term: 4, before: 1.5, after: 1, fit: 'all' },
+    '3D': { term: 4, before: 4, after: 1, fit: 'all' },
   };
   // MONTHLY (back 2026-10-19), the same on every market, ending on the
   // current term's closing line, on ALL its history (user: "M all"). Price 'all'.
@@ -10256,18 +10265,20 @@
   const ladderYearly3hOnce = () => ladderYearlyAddTfOnce('3H', LADDER_Y_3H_KEY);
   // The same for 6H (added 2026-12-26) and 15m (added 2026-12-22).
   const ladderYearly6hOnce = () => ladderYearlyAddTfOnce('6H', 'sp-ladder-yearly-6h-2026-12-26');
+  const ladderYearly3dOnce = () => ladderYearlyAddTfOnce('3D', 'sp-ladder-yearly-3d-2026-12-27');
   const ladderYearly15mOnce = () => ladderYearlyAddTfOnce('15m', 'sp-ladder-yearly-15m-2026-12-22');
   // DAILY CHANNELS ON 6H AS STANDARD (user, 2026-12-26: "The channels that I
   // place on the daily. They should show on the 6 hour. As a standard"): a
   // channel shown on Daily shows on 6H too, one drawing moved from either
   // chart. Its chips still turn 6H off. Returns whether it changed `d`.
-  function channelDailyOn6h(d, linkId) {
+  // 3D too since 2026-12-27.
+  function channelDailyOn(tf, d, linkId) {
     const all = tabTfs('charts');
-    if (!d || d.kind !== 'channel' || d.seed || !all.includes('6H')) return false;
-    if (d.link && (!Array.isArray(d.tfs) || !d.tfs.includes('D') || d.tfs.includes('6H'))) return false;
+    if (!d || d.kind !== 'channel' || d.seed || !all.includes(tf)) return false;
+    if (d.link && (!Array.isArray(d.tfs) || !d.tfs.includes('D') || d.tfs.includes(tf))) return false;
     const on = d.link ? d.tfs : ['D'];
     if (!d.link) d.link = linkId || drawLinkId();
-    d.tfs = all.filter(t => t === '6H' || on.includes(t));
+    d.tfs = all.filter(t => t === tf || on.includes(t));
     return true;
   }
   // The channels already saved ("the current daily channels that I've placed
@@ -10275,9 +10286,9 @@
   // itself, so two devices that both run this agree on it and sync cannot
   // leave a chart with the same channel twice.
   const CHANNEL_D6H_KEY = 'sp-channels-daily-6h-2026-12-26';
-  function channelsDailyOn6hOnce() {
-    try { if (localStorage.getItem(sk(CHANNEL_D6H_KEY))) return 0; } catch (_) { return 0; }
-    if (!tabTfs('charts').includes('6H')) return 0;
+  function channelsDailyOnOnce(tf, key) {
+    try { if (localStorage.getItem(sk(key))) return 0; } catch (_) { return 0; }
+    if (!tabTfs('charts').includes(tf)) return 0;
     let n = 0;
     for (const name of Object.keys(instChannels)) {
       const list = (instChannels[name] || {}).D;
@@ -10289,14 +10300,16 @@
         for (const ch of [d.made, d.t1, d.p1, d.t2, d.p2, d.up, d.dn].join('|')) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0;
         let id = 'L6h' + h.toString(36);
         while (!d.link && used.has(id)) id += 'x';     // an exact duplicate on the same chart
-        if (channelDailyOn6h(d, id)) { used.add(d.link); n++; }
+        if (channelDailyOn(tf, d, id)) { used.add(d.link); n++; }
       }
     }
     if (n) channelSave();
-    try { localStorage.setItem(sk(CHANNEL_D6H_KEY), String(Date.now())); } catch (_) {}
+    try { localStorage.setItem(sk(key), String(Date.now())); } catch (_) {}
     if (n) { try { reelRepaintVisible(); } catch (e) { reportFailure('repaint charts', e); } }
     return n;
   }
+  const channelsDailyOn6hOnce = () => channelsDailyOnOnce('6H', CHANNEL_D6H_KEY);
+  const channelsDailyOn3dOnce = () => channelsDailyOnOnce('3D', 'sp-channels-daily-3d-2026-12-27');
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
@@ -10506,7 +10519,7 @@
       def.home = timeframe;
       def.tfs = tabTfs('charts').filter(t => t === timeframe || (LADDER_HOME_SUB[timeframe][t] || []).length);
     }
-    if (timeframe === 'D') channelDailyOn6h(def);
+    if (timeframe === 'D') ['6H', '3D'].forEach(tf => channelDailyOn(tf, def));
     // A new circle starts ROUND on screen, about a quarter of the plot tall,
     // centred where the default put it — its price box alone came out as a
     // thin oval on a two-year view.
@@ -11065,14 +11078,17 @@
   // currency indices and USDX (ladderIsCurrency). When the user asks to
   // change "the ladder", ask which set they mean (user, same message: "when i
   // ask you to adjust the ladder you must ask which one").
-  const LADDER_HOME_SUB = { M: { D: [3], '1H': [10] }, Y: { M: [2], D: [4], '1H': [12] } };
+  // 3D is THREE (user, 2026-12-27: "on the 3 day chart. The split for 10%
+  // should be three"), between Monthly's two and Daily's four, and FIVE on a currency
+  // (asked, "three and five, we say"), between three and six.
+  const LADDER_HOME_SUB = { M: { D: [3], '1H': [10] }, Y: { M: [2], '3D': [3], D: [4], '1H': [12] } };
   // CURRENCY: a Yearly ladder's 10% gap in THREE on Monthly (3.3%), SIX on
   // Daily (1.67%) and EIGHTEEN on 1H (0.56%) (user, 2026-11-27: "10% yearly -
   // M/3, D/6, H/12", then "Divide currency ladder by 18 for the 1h chart";
   // 1H was twelve, 0.83%, for a day). A home missing here takes the standard set (Monthly
   // ladders on currency are unchanged). Keep sync-worker ladder-alerts.js
   // HOME_SUB_CCY equal to the 1H tiers.
-  const LADDER_HOME_SUB_CCY = { Y: { M: [3], D: [6], '1H': [18] } };
+  const LADDER_HOME_SUB_CCY = { Y: { M: [3], '3D': [5], D: [6], '1H': [18] } };
   // Every hourly timeframe takes 1H's Yearly split, in each set (user,
   // 2026-12-12: "The 1h split for 10% yearly should apply across all hourly
   // time frames"): 2H in twelve, on a currency in eighteen. Daily and Monthly
@@ -11902,14 +11918,16 @@
   // was removed, 2026-11-16).
   // Nine months on 3H, Daily and Monthly (user, 2026-12-16), and 6H, 3H's copy.
   const LONG_GRID_TFS = { Y10: new Set(['M']), Y20: new Set(['M']), Y40: new Set(), Y80: new Set(), Y160: new Set(),
-    M9: new Set(['3H', '6H', 'D', 'M']) };
+    M9: new Set(['3H', '6H', 'D', 'M']), T8: new Set() };
   // Yearly offers ten and twenty years and nothing else (user, 2026-11-24:
   // "Make yearly time grid 10 and 20 only"; 40/50/80/100 from 2026-11-23
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
   // 40, 80 and 160 years added on Yearly only (user, 2026-11-29).
   // 15m: a day, a week or a month (user, 2026-12-22); two months of bars hold
   // nothing longer. Day and week are 15m's alone (gridOffered).
-  const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
+  // 3D: a term, two terms, 10, 20 and 40 years (user, 2026-12-27), nothing
+  // shorter. Two terms is 3D's alone.
+  const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), '3D': new Set(['T', 'T8', 'Y10', 'Y20', 'Y40']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
     : !['DY', 'WK'].includes(code) && (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf) || (code === 'T' && tf === '6H'))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
@@ -11960,6 +11978,9 @@
   }
   function reelGridDivision(tf, scope = 'other') {
     const d = chartPreferences.division(tf, scope);
+    // 3D's five grids are each in four (user, 2026-12-27): 1, 2, 2.5, 5 and
+    // 10 years. On unless switched off, as on 15m.
+    if (tf === '3D') return { ...d, split: 4 };
     // 15m's month is in four, like its day (user, 2026-12-22). 15m only.
     return tf === '15m' && d.code === 'M' ? { ...d, split: 4 } : d;
   }
@@ -11973,6 +11994,7 @@
       + GRID_DIVISIONS.filter(d => gridOffered(d.code, timeframe)).map(d => {
         const what = d.code === 'T' ? 'one equal part per four-year administration term'
           : d.code === 'T2' ? 'two equal parts per administration term, two years each'
+          : d.code === 'T8' ? 'one equal part per two administration terms, eight years'
           : d.code === 'DY' ? 'one block per day, from midnight SAST'
           : d.code === 'WK' ? 'one block per week, from Monday'
           : d.code === 'M9' ? 'one equal part per nine months, counted from January 2000'
@@ -12108,6 +12130,8 @@
   //   Daily  today's bar, the last one in the bundle while it is still open
   //          (final once the next UTC day begins, drop_unfinished_daily's
   //          rule), for a price dated that UTC day.
+  //   3D     the three days in progress (`live`, chart_feed.build_3d; user,
+  //          2026-12-27), as Monthly below.
   //   Monthly the forming month and Yearly the forming year (`live`,
   //          chart_feed.forming_feed via reelWithFeedForming, user 2026-11-26),
   //          for a price newer than the daily bar it was built from.
@@ -12153,7 +12177,7 @@
   // 2026-12-12: "keep the 2h active bar updated"), and still does as a chart
   // only (2026-12-16). 3H's too (user, 2026-12-16, asked: "Yes, follow live").
   // Named, not SIGNAL_TF: moving the signals must not stop a chart following.
-  const LIVE_CHART_TFS = new Set(['15m', '1H', '2H', '3H', '6H', 'D', 'M', 'Y']);
+  const LIVE_CHART_TFS = new Set(['15m', '1H', '2H', '3H', '6H', 'D', '3D', 'M', 'Y']);
   // Redraw the charts in view after a live price (chartPaintLive). Not one a
   // finger or the mouse is on: a pan or a drag is not cut short by a
   // repaint; it is redrawn on the next poll.
@@ -13017,9 +13041,10 @@
         <span>Split each term into 4<em>three light lines per term, one a year</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     // Day into 4, week into 5, month into 4 (user, 2026-12-22): on unless switched off.
     const div = reelGridDivision(timeframe, scope), partedOn = chartPreferences.split(timeframe, scope);
+    const LONG_SPLIT_TEXT = { T: 'year', T8: '2 years', Y10: '2.5 years', Y20: '5 years', Y40: '10 years' };
     const parted = !div.split ? ''
       : `<button class="reel-tool reel-grid-switch${partedOn ? ' on' : ''}" data-act="time-grid-split" data-grid-scope="${scope}" role="menuitemcheckbox" aria-checked="${partedOn}">
-        <span>Split each ${div.name.toLowerCase()} into ${div.split}<em>${div.split - 1} light lines, equal parts</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
+        <span>${timeframe === '3D' ? `Split into ${div.split}, a line every ${LONG_SPLIT_TEXT[div.code]}` : `Split each ${div.name.toLowerCase()} into ${div.split}`}<em>${div.split - 1} light lines, equal parts</em></span><i class="reel-ov-knob" aria-hidden="true"></i></button>`;
     let h = `${reelTimeGridSwitch(name)}
       ${thirds}${fourths}${parted}
       ${reelRangeSwitch()}

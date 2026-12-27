@@ -39,20 +39,25 @@ module.exports = async function checkChannelDaily6h(page) {
   }, { TEST: { D: [ch(0.98), ch(0.98), linked, { kind: 'hline', p: c }], M: [ch(0.9), linked], '3H': [ch(0.95)] } });
   const load = async () => {
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
-    await p.waitForFunction(() => localStorage.getItem('sp-channels-daily-6h-2026-12-26'), null, { timeout: 60000 });
+    await p.waitForFunction(() => localStorage.getItem('sp-channels-daily-6h-2026-12-26') && localStorage.getItem('sp-channels-daily-3d-2026-12-27'), null, { timeout: 60000 });
   };
   const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {});
   const shown = (got, tf) => (got[tf] || []).filter(d => !d.link || d.tfs.includes(tf));
   await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
   await load();
   let got = await stored();
-  assert.deepEqual(got.D.map(d => d.tfs), [['6H', 'D'], ['6H', 'D'], ['6H', 'D', 'M'], undefined], 'saved Daily channels gain 6H and keep the rest; a line does not');
+  assert.deepEqual(got.D.map(d => d.tfs), [['6H', 'D', '3D'], ['6H', 'D', '3D'], ['6H', 'D', '3D', 'M'], undefined], 'saved Daily channels gain 6H and 3D and keep the rest; a line does not');
   assert.equal(new Set(got.D.slice(0, 3).map(d => d.link)).size, 3, 'each channel has its own link, exact duplicates too');
   assert.equal(shown(got, '6H').length, 3, '6H shows the three Daily channels only: ' + JSON.stringify(got['6H']));
+  assert.equal(shown(got, '3D').length, 3, '3D shows the three Daily channels (2026-12-27)');
   assert.equal(shown(got, '3H').length, 1, '3H is unchanged');
   assert.equal(shown(got, 'M').length, 2, 'Monthly is unchanged');
   await openChart(p, 'TEST', '6H');
   assert.equal(await p.locator('#chartFull .reel-draw').count(), 3, 'the 6H chart draws them');
+  await p.locator('#chartFull [data-act="chart-full-close"]').click();
+  await openChart(p, 'TEST', '3D');
+  assert.equal(await p.locator('#chartFull .reel-draw').count(), 3, 'the 3D chart draws them');
+  if (process.env.SHOT_3D) await p.screenshot({ path: process.env.SHOT_3D });
   await p.locator('#chartFull [data-act="chart-full-close"]').click();
   // A new one, drawn on Daily; then one drawn on 6H, which stays there.
   for (const tf of ['D', '6H']) {
@@ -64,6 +69,7 @@ module.exports = async function checkChannelDaily6h(page) {
   got = await stored();
   assert.equal(shown(got, 'D').length, 5, 'the 6H channel is not on Daily');
   assert.equal(shown(got, '6H').length, 5, 'the new Daily channel is on 6H, beside the one drawn there');
+  assert.equal(shown(got, '3D').length, 4, 'the new Daily channel is on 3D, the 6H one is not');
   // Switched off by hand, it stays off: the update runs once.
   await p.evaluate(() => {
     const all = JSON.parse(localStorage.getItem('sp-channels'));

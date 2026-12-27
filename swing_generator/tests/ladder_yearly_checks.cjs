@@ -18,7 +18,7 @@ const zlib = require('zlib');
 // each set (user, 2026-12-12: "The 1h split for 10% yearly should apply
 // across all hourly time frames"); 15m twice that (user, 2026-12-22).
 module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
-  const parts = ccy ? { M: 3, D: 6, '6H': 6, '3H': 18, '1H': 18, '15m': 36 } : { M: 2, D: 4, '6H': 4, '3H': 12, '1H': 12, '15m': 24 };
+  const parts = ccy ? { M: 3, D: 6, '3D': 5, '6H': 6, '3H': 18, '1H': 18, '15m': 36 } : { M: 2, D: 4, '3D': 3, '6H': 4, '3H': 12, '1H': 12, '15m': 24 };
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const p = await context.newPage();
   const errors = [];
@@ -85,7 +85,7 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
     await p.reload({ waitUntil: 'networkidle' });
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
   };
-  for (const tf of ['M', 'D', '6H', '3H', '15m']) {
+  for (const tf of ['M', '3D', 'D', '6H', '3H', '15m']) {
     await fitTo(tf);
     await openFull(tf);
     const b = await between();
@@ -99,7 +99,7 @@ module.exports = async function checkLadderYearly(page, { ccy = false } = {}) {
   await p.locator('#chartFull .reel-toolbar [data-kind="ladder"]').click();
   got = await stored();
   const fresh = (got.Y || []).filter(d => d && d.kind === 'ladder' && d.made);
-  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['15m', '3H', '6H', 'D', 'M', 'Y'].join(),
+  assert.ok(fresh.length === 1 && fresh[0].home === 'Y' && fresh[0].link && fresh[0].tfs.join() === ['15m', '3H', '6H', 'D', '3D', 'M', 'Y'].join(),
     'a new Yearly ladder is home Y on Yearly, Monthly, Daily, 3H and 2H: ' + JSON.stringify(fresh));
   assert.ok((got.D || []).some(d => d && d.link === fresh[0].link), 'its copy is on Daily');
   assert.deepEqual(errors, []);

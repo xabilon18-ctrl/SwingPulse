@@ -48,14 +48,14 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
 from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
-                          scale_daily, _utc_now, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP)
+                          scale_daily, _utc_now, drop_unfinished_daily, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP)
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
-                  _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_15m, _frame_1h, _m1h_ma_periods)
+                  _resample_3d, _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_15m, _frame_1h, _m1h_ma_periods)
 from trend_context_feed import frame_context, workflow_context, workflow_alerts
 from setup_context import reference_history, attach_setup_context
 from chart_cache import Store, recording
-from _active_config import MA_PERIODS, RUN_CHART_BUILDERS, SHOWN_SIGNAL_TFS, SIGNAL_TF_INTRADAY, SIGNAL_CLUSTER_MIN  # noqa: E402
+from _active_config import MA_PERIODS, RUN_CHART_BUILDERS, SHOWN_SIGNAL_TFS, SIGNAL_TF_INTRADAY, SIGNAL_CLUSTER_MIN, THREE_DAY_SIZE  # noqa: E402
 
 # A chart needs at least two ribbon lines to be worth drawing. This was 3 until
 # 2026-09-09; with the ribbon cut to [50, 250, 500] a short-history instrument
@@ -162,7 +162,7 @@ BARS_BY_TF = {
     '30m': 7400,   # 5 months of a 24/7 instrument (48 bars x ~153 days), 2026-09-30
     '15m': 6000,   # two months of a 24/7 instrument
     'D':  1300,   # ~5 years   (93% of instruments have this much daily history)
-    '3D': 1040,   # ~8.5 years
+    '3D': 1200,   # ~14 years: all of the 13-year Daily cache (back 2026-12-27)
     # Weekly and Monthly are built from each instrument's WHOLE Yahoo history
     # (tools/publish_htf.py), not the 13-year Daily cache. Monthly carries
     # every month there is (^GSPC goes back to 1927). Weekly has no chart
@@ -609,6 +609,45 @@ def _read_daily(cache_dir: str, ticker: str) -> pd.DataFrame | None:
         return None
     df = pd.read_parquet(path)
     return None if df.empty else df
+
+
+def build_3d(cache_dir: str, ticker: str) -> dict | None:
+    """3D chart (back 2026-12-27, chart only): the Daily chart's finished bars
+    in groups of three business days, EXACT 50/250/500, no trend context. Each
+    bar is stamped on its FIRST business day, as Weekly and Monthly are on
+    their start: the client places a day's overlay point or drawing inside the
+    bar that holds it. The group in progress, today's open bar included, rides
+    apart as `forming` in yearly_bundle's shape and follows the live price
+    (user, 2026-12-27, asked: "Yes, yes, I need that")."""
+    df = _read_daily(cache_dir, ticker)
+    if df is None:
+        return None
+    scaled = scale_daily(ticker, df)
+    frame = _resample_3d(drop_unfinished_daily(scaled))
+    if len(frame) < 2:
+        return None
+    every = _resample_3d(scaled, keep_open=True)
+    first_day = pd.offsets.BDay(THREE_DAY_SIZE - 1)
+    closed_to = frame.index[-1]
+    frame.index = frame.index - first_day
+    periods = [p for p in MA_PERIODS if p <= len(frame)]
+    build = _bundle if periods else _candles_only   # Daily's own rule
+    out = build(frame, periods, '%Y-%m-%d', bars=BARS_BY_TF['3D'])
+    row, closing = every.iloc[-1], every.index[-1]
+    values = {key: _round(row[col]) for key, col in
+              [('o', 'Open'), ('h', 'High'), ('l', 'Low'), ('c', 'Close')]}
+    if out is None or closing <= closed_to or any(v is None for v in values.values()):
+        return out
+    last = pd.Timestamp(scaled['Close'].dropna().index.max())
+    out['forming'] = {
+        't': (closing - first_day).strftime('%Y-%m-%d'),
+        'closes_at': (closing + pd.Timedelta(days=1)).strftime('%Y-%m-%dT00:00:00Z'),
+        **values,
+        'm': [_round((frame['Close'].tail(p - 1).sum() + row['Close']) / p) for p in periods],
+        'asof': last.strftime('%Y-%m-%d'),
+        'live': True,
+    }
+    return out
 
 
 def build_weekly(cache_dir: str, ticker: str) -> dict | None:
