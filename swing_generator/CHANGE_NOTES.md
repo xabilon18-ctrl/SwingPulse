@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-27 (SAST): SITM's Daily history restored; drawings on 6H and 3D deleted (app v807)
+- SITM had 15 Daily bars of 1,783. At 02:26 UTC on 2026-12-07, just after its 3-for-1 split, Yahoo answered the
+  full-history request with ONE bar and `fetch` saved it over 1,769; every later run only appended. The only one of 860.
+  `_replace_history` now refuses a download that starts over 10 days later than the cache (daily and hourly): the cache
+  stays as it is and the next run asks again. `_cut_history` heals a daily cache that starts after its own hourly one,
+  which is how SITM's comes back. Tests: `CutHistoryTests` in `tests/exchange_feed_test.py`.
+- User, on drawings made only on 6H or 3D: "they must go". `expandChannelStore` drops them (device, sync, restored
+  backup), `mergeSavedWork` in the sync Worker drops them from every save. Channels also shown on Daily stay on Daily.
+  Replaces "Saved drawings are not touched" below.
+
 ### 2026-12-27 (SAST): the 6H and 3-day charts removed (app v806, chart-preferences v26)
 User: "delete the 6 hour and the 3 day ... No questions asked". 3D had been live since that evening (#452, reverted
 whole: its live candle, `T8` grid, splits and `tf3dFromDailyOnce`); 6H since 2026-12-26.
