@@ -290,7 +290,7 @@ let debugPage;
       return im.naturalWidth + 'x' + im.naturalHeight;
     });
     assert.equal(shape, '2000x4000', `${scope} shares a 1:2 picture`);
-    // White with black writing, no yellow (user, 2026-12-26: "Kill that yellow thing").
+    // Black with white writing, no yellow (user, 2026-12-26: "Kill that yellow thing").
     const ink = await page.evaluate(() => {
       const im = document.querySelector('.share-prev img'), c = document.createElement('canvas'), n = { yellow: 0, black: 0, white: 0, all: 0 };
       c.width = im.naturalWidth; c.height = im.naturalHeight;
@@ -306,7 +306,7 @@ let debugPage;
       }
       return n;
     });
-    assert.ok(ink.yellow === 0 && ink.black > 3000 && ink.white > ink.all * .8, 'the shared picture is white and black: ' + JSON.stringify(ink));
+    assert.ok(ink.yellow === 0 && ink.white > 3000 && ink.black > ink.all * .8, 'the shared picture is black and white: ' + JSON.stringify(ink));
     await page.locator('.share-prev [data-sp="cancel"]').click();
     assert.equal(await live(), before, `${scope} chart is unchanged by sharing it`);
   }

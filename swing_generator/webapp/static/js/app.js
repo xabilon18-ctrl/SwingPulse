@@ -14553,7 +14553,7 @@
 
     const vb = (svg.getAttribute('viewBox') || '0 0 1000 800').split(/\s+/).map(Number);
     const W = vb[2] || 1000, H = vb[3] || 800;
-    // The picture is a white card: header band, the plot inset with rounded
+    // The picture is a black card: header band, the plot inset with rounded
     // corners on its own ground, footer band. The plot keeps its
     // aspect — it is scaled into the inset, never stretched.
     // K enlarges the header and footer as a whole: they are laid out in a
@@ -14594,7 +14594,7 @@
     //
     // Reading the live host's own computed value instead means the picture
     // cannot drift from the chart again. The header and footer are a separate
-    // matter: they sit on the picture's own white (below), whatever the theme.
+    // matter: they sit on the picture's own black (below), whatever the theme.
     // Read here, before the first await: the off-screen stage is removed below.
     const hcs    = getComputedStyle(host);
     ground = (hcs.backgroundColor && !/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(hcs.backgroundColor))
@@ -14629,10 +14629,10 @@
       ? effectiveTrend(item) : '';
     const full  = instName(name);
 
-    // The app's look in both themes: white, black ink, the chart in a black line
-    // (user, 2026-12-26: "Kill that yellow thing ... make it complement the new
-    // look", then "I like the white"). Green and red only say up or down.
-    const PAPER = '#ffffff', TXT = '#000000', MUTED = '#6b6b70', BUY = '#15803d', SELL = '#c81e1e';
+    // Black with white writing in both themes (user, 2026-12-26: "Kill that yellow
+    // thing, man. Make it all black"; black over white from two pictures, 2026-12-27).
+    // Green and red only say up or down.
+    const PAPER = '#000000', TXT = '#ffffff', MUTED = '#a1a1aa', BUY = '#22c55e', SELL = '#ff5252';
     const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif';   // the app's
     const sideCol = _sig.startsWith('B') ? BUY : _sig.startsWith('S') ? SELL : TXT;
 
@@ -14724,8 +14724,6 @@
     ctx.fillRect(PAD, HEAD, CW, CH);
     ctx.drawImage(img, PAD, HEAD, CW, CH);
     ctx.restore();
-    rr(PAD + 0.5, HEAD + 0.5, CW - 1, CH - 1, 16);
-    ctx.strokeStyle = '#1c1c1e'; ctx.lineWidth = 3; ctx.stroke();
 
     // Footer: the app's mark and name on the left, the moment on the right.
     ctx.save();

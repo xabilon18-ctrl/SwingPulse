@@ -4616,7 +4616,7 @@ button.wl2-group { display: flex; align-items: center; gap: 8px; width: 100%; ba
 #marketPulse.card { padding: 12px 14px 10px 16px; }
 
 /* Share preview (app.js showSharePreview): the rendered PNG shown before it is
-   shared or saved. Dark in both themes, so the white picture stands out. Above #chartFull
+   shared or saved. Dark in both themes, like the picture. Above #chartFull
    (4000) so sharing from the full-screen chart shows it too. */
 .share-prev {
   position: fixed; inset: 0; z-index: 9000;
