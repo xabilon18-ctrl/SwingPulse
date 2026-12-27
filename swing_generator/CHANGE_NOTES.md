@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-26 (SAST): the shared chart picture is white and black (app v801, style v547)
+
+- User: "Kill that yellow thing, man ... make it complement the new look", and of the
+  two pictures shown, "I like the white". The picture (app.js `chartToPngBlob`) is white
+  with black writing, the chart in a rounded black line, the app's own mark beside a
+  one-colour SwingPulse, in Apple's font. The amber stripe, glow, trace, pill and Share
+  button are gone; green and red stay for up and down. Every device shares the same one.
+- User: "let it be a little bit more" in length: upright it is 1:2 (2000 x 4000), was 9:16.
+  Sideways stays 16:9.
+- Test: `tests/app_smoke.cjs` (white, and no yellow, in the picture's header and footer).
+
 ### 2026-12-26 (SAST): Alerts has its own layout and its own sizes (app v800, style v546)
 
 - User: "whatever I do in the alerts tab ... when I drag the blocks, it affects this one
