@@ -79,9 +79,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 | `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence; **hidden in the app since 2026-12-12** (still computed: `h1_` columns, `h1_fires.json`, its chart is built) | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
 | `2H` | none (chart only again since 2026-12-16; it held the signals 2026-12-12 to 2026-12-16): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | — | `chart_feed.build_2h`, every hourly run |
 | `3H` | B1/S1, **the app's intraday signal timeframe** since 2026-12-16 (`config.SIGNAL_TF_INTRADAY`): alerts, setups, trend read, chart markers; 72-hour signal lifetime. The 1H feed in 3-hour bars counted from each session's open, 50/250/500, a live forming bar. Listed after 2H | `h3_` | `main._compute_3h_state`; chart `chart_feed.build_3h`, every hourly run |
-| `6H` | none (chart only, 2026-12-26, user asked by name): 3H's copy in 6-hour bars counted from each session's open, 50/250/500, a live forming bar; its settings started once per device from the reader's 3H ones (`tf6hFrom3hOnce`) | — | `chart_feed.build_6h`, every hourly run |
 | `D`  | full B1–S4 set | *(none)* | `main.py`; chart `chart_feed.build_daily` |
-| `3D` | none (chart only, on trial, 2026-12-27, user asked by name): Daily bars in groups of three business days from a fixed epoch, 50/250/500, a live forming bar. Yearly ladder gap in 3, currency 5. Time grids T / 2T / 10Y / 20Y / 40Y only, each in four | — | `chart_feed.build_3d`, every hourly run |
 | `W`  | none; no chart and no table row (removed 2026-11-16). Built only for the Watchlist strip's Week row (`activity/W.json`) | — | `tools/publish_htf.py` (`publish-htf.yml`, Mondays) |
 | `M`  | none (chart only): closed months, plus the month in progress as a live forming candle (2026-11-26) | — | `tools/publish_htf.py` (`publish-htf.yml`, 3rd–5th of the month); the month in progress from every hourly run (`chart_feed.forming_feed` → `chart/M/forming.json`) |
 | `Y`  | none (chart only): candles, MA10 where 10 closed years exist, the year in progress as a live forming candle, 10- and 20-year grids (2026-11-24) | — | `chart_feed.yearly_bundle`, built with every `M` run (`publish_htf.RIDES_WITH`); the year in progress refreshed every hourly run (`chart/Y/forming.json`) |
@@ -97,13 +95,13 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   table.
 - Hourly entries are NOT added to the Daily performance ledger.
 - **Removed, and not to be brought back unless the user asks by name:**
-  5m/10m/30m/4H/12H charts and 15m/30m/4H signals. 15m came back as a
+  5m/10m/30m/4H/6H/12H/3D charts and 15m/30m/4H signals. 15m came back as a
   chart only on 2026-12-22 (user asked by name). 2H came back as a
   chart only on 2026-12-11 (user asked by name; it had been removed on
   2026-11-02 and 2026-11-20) and took 1H's signals on 2026-12-12. 3H was
   added as a chart only on 2026-12-16 and took 2H's signals the same day
-  (2H a chart only since). 6H was added as a chart only on 2026-12-26.
-  3D came back as a chart only on 2026-12-27 (user asked by name). The 5m download
+  (2H a chart only since). 6H (a chart only from 2026-12-26) and
+  3D (back for a few hours) were both removed on 2026-12-27 at the user's word. The 5m download
   stays for `quotes.json`, the currency indices and the 15m chart. Their old R2 folders are
   deleted by `publish.prune_retired_chart_folders`.
 - **Finished bars only.** No timeframe is computed on a bar whose session is
@@ -113,14 +111,13 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   **Display exceptions (charts only; no signal, alert or ledger reads them):**
   the Daily chart's last bar is today's bar in progress (`build_daily` reads
   the cache, which keeps the raw bar); 1H carries the forming hour
-  (`chart_feed._attach_forming`), and so do 2H, 3H and 6H; 3D the three days in progress
-  (`build_3d`; user, 2026-12-27, asked: "Yes, yes, I need that"); Monthly and Yearly the month and year in
+  (`chart_feed._attach_forming`), and so do 2H and 3H; Monthly and Yearly the month and year in
   progress (user, 2026-11-26: "Yes monthly can also show progress"):
   `chart_feed.forming_feed` writes them, with the period before (`prev`), to
   `chart/M|Y/forming.json` every hourly run from the Daily bundles, and
   `app.js reelWithFeedForming` puts them on the M/Y chunks (Yearly keeps its
   own `yearly_bundle` copy when that is newer). On screen, they all follow
-  the live price every 30s (`LIVE_CHART_TFS`: 15m, 1H, 2H, 3H, 6H, D, 3D, M, Y) (user, 2026-11-23: "price feed changes must happen
+  the live price every 30s (`LIVE_CHART_TFS`: 15m, 1H, 2H, 3H, D, M, Y) (user, 2026-11-23: "price feed changes must happen
   on open chart"; `app.js reelDisplayBundle`, `reelLiveLastBar`,
   `LIVE_CHART_TFS`, 25% band). 15m also adds whole new bars between runs
   (`LIVE_BARS_TFS`, `reelWithLiveBars`; no signal reads them). Do not extend this to another timeframe
@@ -163,7 +160,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 - **Weekly/Monthly charts:** `publish-htf.yml`. **Watchdog:** `publish-watchdog.yml`.
 - **Non-US index intraday prices (2026-12-21):** the indices in
   `config.CAPITAL_SOURCE` (DAX, EU50EUR, UK100, FRA40, SPAIN35, NETH25, IT40,
-  SW20, HANGSENG, AUS200, CHINA50) take their 1H/2H/3H/6H bars and 5m quotes from the
+  SW20, HANGSENG, AUS200, CHINA50) take their 1H/2H/3H bars and 5m quotes from the
   user's Capital.com DEMO account (`capital_feed.py`), as the US indices take
   theirs from futures. Daily stays Yahoo. It is on only when the
   `CAPITAL_API_KEY`, `CAPITAL_API_PASSWORD` and `CAPITAL_IDENTIFIER` secrets
