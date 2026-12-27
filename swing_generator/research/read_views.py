@@ -68,10 +68,12 @@ def rows_of(views: dict) -> list[dict]:
         # was on (app.js VIEW_FRAME_SUFFIX, 2026-11-16): its dates are the
         # shared frame's, only its prices are the chart's own.
         shared = key.endswith('|F')
-        key = key[:-2] if shared else key
+        # A trailing |A is the Alerts tab's own view (app.js viewPlace, 2026-12-27).
+        alerts = key.endswith('|A')
+        key = key[:-2] if shared or alerts else key
         device = 'computer' if key.endswith('|L') else 'phone'
         name, tf = (key[:-2] if device == 'computer' else key).rsplit('|', 1)
-        row = {'name': name, 'tf': tf, 'device': device, 'shared_frame': shared,
+        row = {'name': name, 'tf': tf, 'device': device, 'shared_frame': shared, 'alerts': alerts,
                'class': classes.get(name, '?'), 'version': v.get('v', 1)}
         if v.get('v') == 3:
             # Copied from another chart of the market (app.js viewCopyApply,

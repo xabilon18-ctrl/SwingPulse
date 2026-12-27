@@ -7,6 +7,28 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-27 (SAST): Alerts keeps its own saved charts (app v802)
+
+- User: in Alerts "each and every time I have to adjust ... price gets pinched, even
+  though I have saved some of these", and a save there "might affect how it looks on the
+  other". It did: one saved view served both, so the Watchlist's price window was squeezed
+  into the shorter chart, and Save in Alerts replaced it (Saved removed it).
+- Alerts saves under its own key (`NAME|TF|L|A`, app.js `viewPlace`), with its own zoom
+  and pan. A chart not saved there opens on the dates saved for the Watchlist with its
+  prices fitted to the space. Views saved before stay the Watchlist's.
+- Test: `tests/watchlist_cards_checks.cjs`.
+
+### 2026-12-27 (SAST): crypto on top while every other market is shut (app v802)
+
+- User: at the weekend "I don't want the other instruments hidden, but I would want to
+  see ... the crypto instruments on top ... come Monday, everything goes back to normal".
+  The Watchlist shows the list's crypto first, under "Crypto · open now", from the forex
+  close on Friday to its open on Sunday (17:00 New York: midnight SAST, 23:00 in the US
+  summer), and on Christmas and New Year's Day (app.js `wlOnlyCryptoOpen`). The saved
+  order is not touched, and the chart arrows follow what is shown. Not in a search, nor
+  in a filter that ranks its own matches.
+- Test: `tests/watchlist_cards_checks.cjs`.
+
 ### 2026-12-27 (SAST): the shared chart picture is black and white (app v801, style v547)
 
 - User: "Kill that yellow thing, man ... make it all black", and after seeing
