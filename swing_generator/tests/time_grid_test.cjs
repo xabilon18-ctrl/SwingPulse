@@ -14,7 +14,7 @@ const context = () => {
     modules, window: { SwingPulseModules: modules },
     chartPreferences: preferences.create({ storage: disk, key: () => 'test-chart-preferences' }),
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
-    TF_BY_CODE: { '15m': {}, '1H': {}, '3H': {}, '6H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
+    TF_BY_CODE: { '15m': {}, '1H': {}, '3H': {}, '6H': {}, D: {}, '3D': {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
     tfMeta: () => ({ label: '1H' }),
     assetClassOf: item => item.asset_class,
     ladderIsCurrency: name => name === 'USDX' || name === 'EUR_IDX',
@@ -389,13 +389,20 @@ console.log('PASS: term fourths switch');
   const shape = tf => c.reelTimeGrid(b, tf).map(l => [l.fi, l.label, !!l.annual]);
   assert.deepEqual(shape('6H'), shape('3H'), '6H draws the lines 3H draws');
 }
+// 3D (2026-12-27) takes Daily's lines, the bold term ones included.
+{
+  const c = context(), shape = tf => c.reelTimeGrid(b, tf).map(l => [l.fi, l.label, !!l.admin]);
+  for (const tf of ['D', '3D']) c.reelSetGridDivision(tf, 'Y');
+  assert.deepEqual(shape('3D'), shape('D'));
+  assert.ok(shape('3D').some(l => l[2]));
+}
 // Nine months (user, 2026-12-16: "add 9 months ... divide 9 months into 3,
 // which means 3 months each"; asked: from January 2000, on 3H, Daily and
 // Monthly): a line every nine months, and the thirds switch adds light lines
 // at months 3 and 6 of each block.
 {
   const q = context();
-  for (const tf of ['3H', '6H', 'D', 'M']) {
+  for (const tf of ['3H', '6H', 'D', '3D', 'M']) {
     q.timeframe = tf;
     const html = q.reelTimeGridSwitchHtml();
     assert.match(html, /data-division="M9"[^>]*>9M</, `9M offered on ${tf}`);

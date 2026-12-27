@@ -232,6 +232,22 @@ floating new thing", and, from two pictures, "I like the side idea".
 - Alerts and Market keep their layout until the user has tried this one.
 - Test: `tests/watchlist_cards_checks.cjs`.
 
+2026-12-27 (3D chart, SAST) 3D CHART ADDED AFTER DAILY, ON TRIAL; 6H STAYS (app.js v805, grid-geometry.js v31).
+User: "instead of maybe deleting it, let's just build a 3 day chart. I just wanna have a look at the 3 day chart for
+some time". Asked for by name; it was a chart until 2026-09-24.
+- `config.TIMEFRAME_TABLE` has a 3D row between Daily and Monthly: chart only, no signals, alerts or volume strip.
+  `enabled: False` takes it away again.
+- `chart_feed.build_3d`: finished Daily bars in groups of three business days from the fixed epoch (`_resample_3d`),
+  50/250/500, all of the 13-year Daily cache, each bar stamped on its first day. No extra download. Closed bars only:
+  the group in progress is not drawn, and the price tag is the last closed bar's.
+- Yearly ladder's 10% gap: 3, on a currency 5 (user: "on the 3 day chart. The split for 10% should be three", then "three
+  and five, we say"). Alerts unchanged.
+- App, as Daily: year grid by default, Term and 9M offered, bold term lines. It opens on the term before this one as
+  well (2021 to 2030).
+- Once per device: it starts from the reader's own Daily grid, shading, contrast and overlay switches
+  (`tf3dFromDailyOnce`), saved Yearly ladders show on it (`ladderYearly3dOnce`), and so do channels on Daily
+  (`channelsDailyOn3dOnce`; new ones too).
+
 2026-12-26 (laptop and iPad chart, SAST) THE EXPANDED CHART'S WATCHLIST FLOATS OVER IT (app.js v789, style.css v536).
 User: "a nice frame ... to see the separation of the list from the chart", "look like it's floating over the chart ... I
 should be able to see both sides", "smooth, like curvy corners. Like capsules. But not too capsule".
