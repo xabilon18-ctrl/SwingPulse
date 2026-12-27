@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-27 (SAST): the 6H and 3-day charts removed (app v806, chart-preferences v26)
+User: "delete the 6 hour and the 3 day ... No questions asked". 3D had been live since that evening (#452, reverted
+whole: its live candle, `T8` grid, splits and `tf3dFromDailyOnce`); 6H since 2026-12-26.
+- Gone with 6H: `build_6h`, `CARRY_MONTHS_6H`, `_build_nh(warm=)`, `NO_TREND_MA_TFS` and the shade on the Daily overlay,
+  Term on 6H, Daily channels linked to 6H, `copyTf`, its once-per-device passes. A new Daily channel is on Daily alone.
+- Both are in `publish.RETIRED_CHART_TFS`: the next data publish deletes `chart/6H/` and `chart/3D/` on R2.
+- A device last left on either opens on Daily. Saved drawings are not touched: one drawn only on 6H or 3D stays in
+  storage, unseen; a Buy / Sell marker there is listed as "old chart" and can be deleted from the Watchlist.
+- Test: `tests/retired_timeframes_checks.cjs`.
+
 ### 2026-12-27 (SAST): a 3-day chart after Daily, on trial; 6H stays (app v805, chart-preferences v25, grid-geometry v31, freshness v11)
 User: "instead of maybe deleting it, let's just build a 3 day chart. I just wanna have a look at the 3 day chart for
 some time". Asked for by name; it was a chart until 2026-09-24.

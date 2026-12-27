@@ -8,7 +8,7 @@
   function halfTermLabel(year) { return isTermYear(year) ? termLabel(year) : `${year} · 2nd half`; }
   function partLabel(year, part, division) {
     if (/^Y\d*$/.test(division)) return String(year);
-    if (division === 'T' || division === 'T8') return termLabel(year);
+    if (division === 'T') return termLabel(year);
     if (division === 'T2') return halfTermLabel(year);
     if (division === 'M') return new Date(Date.UTC(year, part, 1))
       .toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }) + (part === 0 ? ' ' + year : '');
@@ -171,7 +171,7 @@
     // 2000, 2020, 2040.
     // 40, 80 and 160 count from 2000, so each holds the one before it (2000
     // is a 10Y, 20Y, 40Y, 80Y and 160Y line alike).
-    const multi = { T: [4, 2025], T2: [2, 2025], T8: [8, 2025], Y10: [10, 2020], Y20: [20, 2020],
+    const multi = { T: [4, 2025], T2: [2, 2025], Y10: [10, 2020], Y20: [20, 2020],
                     Y40: [40, 2000], Y80: [80, 2000], Y160: [160, 2000] }[division.code];
     const termly = !!multi;
     // Nine months (2026-12-16): a line on every month that is a multiple of
@@ -205,11 +205,6 @@
         const ord = (y - base) / span;
         out.push({ fi, label: partLabel(y, 0, division.code), future: fi > n - 1 - from,
           par: (ord % 2 + 2) % 2, ord, year: y, part: 0, division: division.code });
-        // Its equal parts (3D, user 2026-12-27): light, unlabelled, outside the shading.
-        for (let p = 1; division.parted && p < division.split; p++) {
-          const at = fi + span * yearBars * p / division.split;
-          out.push({ fi: at, future: at > n - 1 - from, fixedOnly: true, partLine: true, year: y, part: p });
-        }
       }
     }
     for (let y = firstYear; !termly && !ninths && y <= year + ahead(4); y++) {
@@ -282,7 +277,7 @@
   // `span` is the bar range on screen. Months and years stand on the same
   // equal-year geometry as the lines. Inside a month, week or day the label is
   // the real date (or SAST time) of the bar there.
-  const INNER_MONTHS = { Q: [1], H: [1, 3], M9: [1, 3], Y: [1, 3, 6], T2: [1, 3, 6, 12], T: [1, 3, 6, 12], T8: [3, 6, 12, 24],
+  const INNER_MONTHS = { Q: [1], H: [1, 3], M9: [1, 3], Y: [1, 3, 6], T2: [1, 3, 6, 12], T: [1, 3, 6, 12],
     Y10: [12, 24, 60], Y20: [12, 24, 60, 120], Y40: [24, 60, 120, 240], Y80: [60, 120, 240, 480], Y160: [120, 240, 480, 960] };
   function innerDates(b, tf, { barTimes, getDivision, lines, span }) {
     const src = b._src || b, from = b._from || 0, times = barTimes(src), n = times.length;

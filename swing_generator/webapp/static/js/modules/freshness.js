@@ -161,7 +161,7 @@
     const end = provisional ? timestamp(forming.closes_at) : null;
     const state = provisional ? (end != null && now >= end ? 'Awaiting final update' : 'Still forming') : '';
     // Monthly bars are dated like Daily ones, by their first day.
-    const dated = { D: 'daily', '3D': '3-day', M: 'monthly', Y: 'yearly' }[tf];
+    const dated = { D: 'daily', M: 'monthly', Y: 'yearly' }[tf];
     return { label: provisional ? tf + ' candle · ' + state : 'Last completed ' + (dated || tf) + ' bar', state,
       time: chartTime(value, tf), detailTime: chartTime(value, tf, false, true),
       basis: dated ? 'session date' : 'local', age: ago(value, now) };

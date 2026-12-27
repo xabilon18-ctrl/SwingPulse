@@ -6,7 +6,7 @@ const openChart = require('./chart_open.cjs');
 
 // Laptop / iPad chart (user, 2026-12-26): the chart fills its box behind a
 // clear header and footer; dates between the grid lines; the watchlist beside
-// the expanded chart; left / right arrow keys step through it; Term on 6H.
+// the expanded chart; left / right arrow keys step through it.
 module.exports = async function checkDesktopClear(page) {
   const context = await page.context().browser().newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
   const p = await context.newPage();
@@ -66,17 +66,11 @@ module.exports = async function checkDesktopClear(page) {
     const l = await grid(code); clear(l, 'Daily ' + code);
     assert.ok(l.subs.length > 2, `Daily ${code}: dates between the lines ${JSON.stringify(l.subs)}`);
   }
-  await p.evaluate(() => window.SP.setTimeframe('6H')); await drawn();
-  const q = await grid('Q'); clear(q, '6H Q');
+  await p.evaluate(() => window.SP.setTimeframe('3H')); await drawn();
+  const q = await grid('Q'); clear(q, '3H Q');
   assert.ok(q.subs.length && q.subs.every(t => /^(Feb|Mar|May|Jun|Aug|Sept?|Nov|Dec)$/.test(t)), 'a quarter shows its other months: ' + JSON.stringify(q.subs));
-  const m = await grid('M'); clear(m, '6H M');
+  const m = await grid('M'); clear(m, '3H M');
   assert.ok(m.subs.length > 2 && m.subs.every(t => /^\d{1,2} [A-Z][a-z]{2,3}$/.test(t)), 'a month shows days: ' + JSON.stringify(m.subs));
-  const term = await grid('T'); clear(term, '6H T');
-  assert.equal(await p.evaluate(() => document.querySelector('#chartFull [data-cf-grid]').textContent.includes('T')), true, '6H takes the term grid');
-  await full.locator('[data-act="grid-menu"]').first().click();
-  const codes = await p.locator('.reel-grid-menu [data-act="time-grid-set"]').evaluateAll(b => b.map(e => e.dataset.division));
-  assert.equal(codes.indexOf('T'), codes.indexOf('Y') + 1, 'Term sits right after Year: ' + codes);
-  await p.locator('.reel-grid-menu .reel-grid-x').click();
 
   // The watchlist floats over the expanded chart; the chart keeps the screen.
   const side = p.locator('#desktopChartWatchlist');
@@ -117,5 +111,5 @@ module.exports = async function checkDesktopClear(page) {
   assert.equal(await p.locator('#desktopChartWorkspace > #pane-watchlist').isVisible(), true, 'the workspace has its list back');
   assert.deepEqual(errors, []);
   await context.close();
-  console.log('PASS: laptop / iPad chart behind a clear header and footer, dates between lines, side watchlist, arrow keys, Term on 6H');
+  console.log('PASS: laptop / iPad chart behind a clear header and footer, dates between lines, side watchlist, arrow keys');
 };

@@ -121,8 +121,8 @@ module.exports = async function checkWatchlistCards(page) {
     await p.waitForFunction(() => document.querySelector('#chartFull .cf-pos').textContent === '1/4');
     assert.equal(await p.locator('#chartFull').getAttribute('data-name'), 'TEST');
     // A timeframe change keeps all of it.
-    await p.evaluate(() => window.SP.setTimeframe('6H'));
-    await p.waitForFunction(() => document.body.dataset.tf === '6H'); await drawn(p, 'TEST');
+    await p.evaluate(() => window.SP.setTimeframe('3H'));
+    await p.waitForFunction(() => document.body.dataset.tf === '3H'); await drawn(p, 'TEST');
     assert.equal(await row(p, 'TEST4').isVisible(), true);
     // Expand hides the tabs; Restore brings them back beside the chart.
     const expand = p.locator('#chartFull [data-act="desktop-expand"]');
