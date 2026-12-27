@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-27 (SAST): the shared picture: one price, and a small header sideways (app v804)
+
+- User, of the laptop's picture: "The headings look bigger than the chart ... Those should
+  be small, and the chart should be maximized". Sideways the header is one small row and
+  the footer is smaller (app.js `shareFrame`): the chart has 90% of the height, was 72%.
+- User: "They should match". The price and 5-bar change at the top came from the last
+  data run, the tag on the chart from the live price. Both now read the chart's newest
+  candle (app.js `chartToPngBlob`).
+- Test: `tests/app_smoke.cjs`.
+
 ### 2026-12-27 (SAST): the shared chart is drawn at full size (app v803)
 
 - User, on the black picture: "low quality, looks a little bit blurry". The chart went

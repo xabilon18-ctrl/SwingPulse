@@ -14549,10 +14549,12 @@
   // Landscape: the box is twice that, a 2000-unit layout (reelLayout widens
   // the viewBox past a phone card rather than scaling text up) and a
   // 2000 x 1125 picture (4000 x 2250 PNG). Header and footer keep their size
-  // in units, so the plot takes the extra width. H is what is left of TOTAL
+  // in units (smaller sideways), so the plot takes the extra width. H is what is left of TOTAL
   // after the header and footer bands, taken back through the plot's inset.
   function shareFrame(landscape) {
-    const K = 1.4, HEAD = Math.round(150 * K), FOOT = Math.round(76 * K), PAD = 18;
+    // Sideways the header is ONE small row (user, 2026-12-27, of the laptop's: "the
+    // headings look bigger than the chart ... the chart should be maximized").
+    const K = landscape ? .8 : 1.4, HEAD = Math.round((landscape ? 72 : 150) * K), FOOT = Math.round((landscape ? 60 : 76) * K), PAD = 18;
     const W = landscape ? 2000 : 1000;
     const TOTAL = landscape ? Math.round(W * 9 / 16) : W * 2;
     return { landscape, K, HEAD, FOOT, PAD, W, TOTAL,
@@ -14610,19 +14612,20 @@
     // The picture is a black card: header band, the plot inset with rounded
     // corners on its own ground, footer band. The plot keeps its
     // aspect — it is scaled into the inset, never stretched.
-    // K enlarges the header and footer as a whole: they are laid out in a
-    // 150- and 76-unit logical band and drawn under ctx.scale(K), so every
+    // K sizes the header and footer as a whole: they are laid out in a
+    // 150- and 76-unit logical band (72 and 60 sideways) and drawn under ctx.scale(K), so every
     // font, pill and gap grows together and the plot keeps its full width.
     // From the stage, the picture is exactly the frame's shape: the stage's
     // box is whole CSS pixels, so its viewBox height can land a unit off the
     // frame's, and the plot takes up that sub-pixel difference (never the
     // picture). The fallback live chart keeps its own aspect.
-    const { K, HEAD, FOOT, PAD } = frame, SCALE = 2;
+    const { landscape, K, HEAD, FOOT, PAD } = frame, SCALE = 2;
     const CW = W - 2 * PAD;
     const CH = stage && W === frame.W ? frame.TOTAL - HEAD - FOOT : Math.round(H * CW / W);
     const TOTAL = HEAD + CH + FOOT;
 
     const clone = svg.cloneNode(true);
+    const closes = (host._reelCtx && host._reelCtx.bundle.c || []).filter(c => c > 0);
     let ground;
     try {
     inlineSvgStyles(svg, clone);
@@ -14715,24 +14718,30 @@
     ctx.save();
     ctx.scale(K, K);
     const X0 = (PAD + 8) / K, XR = (W - PAD - 8) / K;
+    const Y0 = landscape ? 52 : 62;   // the row's baseline; upright a second row follows
 
-    // Right block: last price and its 5-bar change.
+    // Right block: last price and its 5-bar change, off the chart's own newest
+    // candle, which follows the live price. They used to be the last data run's:
+    // BTC read 49,303.86 above a chart tagged 49,677 (user, 2026-12-27: "They
+    // should match").
     ctx.textBaseline = 'alphabetic';
-    const priceStr = formatPrice(item[f('close')]);
-    const roc      = parseFloat(item[f('roc')]);
+    const n = closes.length, now = closes[n - 1];
+    const priceStr = formatPrice(now || item[f('close')]);
+    const roc      = n > 5 ? (now / closes[n - 6] - 1) * 100 : NaN;
     let rightW = 0;
     if (priceStr !== '--') {
       ctx.textAlign = 'right';
       ctx.fillStyle = TXT;
       ctx.font = `700 40px ${FONT}`;
-      ctx.fillText(priceStr, XR, 62);
+      ctx.fillText(priceStr, XR, Y0);
       rightW = ctx.measureText(priceStr).width;
       if (!isNaN(roc)) {
         ctx.fillStyle = roc >= 0 ? BUY : SELL;
         ctx.font = `600 22px ${FONT}`;
         const rs = `${roc >= 0 ? '▲ +' : '▼ '}${roc.toFixed(1)}%  5 bars`;
-        ctx.fillText(rs, XR, 96);
-        rightW = Math.max(rightW, ctx.measureText(rs).width);
+        ctx.fillText(rs, landscape ? XR - rightW - 18 : XR, landscape ? Y0 : 96);
+        const rsW = ctx.measureText(rs).width;
+        rightW = landscape ? rightW + 18 + rsW : Math.max(rightW, rsW);
       }
       ctx.textAlign = 'left';
     }
@@ -14740,21 +14749,22 @@
     // Ticker, then the full name dimmed beside it — cut to fit the price block.
     ctx.fillStyle = TXT;
     ctx.font = `800 46px ${FONT}`;
-    ctx.fillText(name, X0, 64);
+    ctx.fillText(name, X0, Y0 + 2);
     const nameW = ctx.measureText(name).width;
+    let chipX = X0 + nameW + 24;   // sideways the chips follow the name on its row
     if (full && full !== name) {
       ctx.fillStyle = MUTED;
       ctx.font = `400 24px ${FONT}`;
-      const room = XR - rightW - 28 - (X0 + nameW + 14);
+      const room = XR - rightW - 28 - (X0 + nameW + 14) - (landscape ? 560 : 0);
       let t = full;
       while (t.length > 1 && ctx.measureText(t).width > room) t = t.slice(0, -2) + '…';
-      if (room > 40) ctx.fillText(t, X0 + nameW + 14, 62);
+      if (room > 40) { ctx.fillText(t, X0 + nameW + 14, Y0); chipX = X0 + nameW + 38 + ctx.measureText(t).width; }
     }
 
     // Chip row: timeframe · trend · signal.
     const pill = (x, text, o) => {
       ctx.font = `700 19px ${FONT}`;
-      const w = ctx.measureText(text).width + 30, y = 100, h = 34;
+      const w = ctx.measureText(text).width + 30, y = landscape ? Y0 - 28 : 100, h = 34;
       rr(x, y, w, h, h / 2);
       ctx.fillStyle = o.fill; ctx.fill();
       if (o.stroke) { rr(x + 0.75, y + 0.75, w - 1.5, h - 1.5, h / 2); ctx.strokeStyle = o.stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
@@ -14763,7 +14773,7 @@
       ctx.fillText(text, x + 15, y + 24);
       return x + w + 10;
     };
-    let px = X0;
+    let px = landscape ? chipX : X0;
     px = pill(px, tfMeta().label.toUpperCase(), { fill: TXT, color: PAPER });
     if (trend) {
       const tc = trend === 'UPTREND' ? BUY : trend === 'DOWNTREND' ? SELL : MUTED;
@@ -14786,7 +14796,7 @@
     // Footer: the app's mark and name on the left, the moment on the right.
     ctx.save();
     ctx.scale(K, K);
-    const fy = (HEAD + CH) / K + 76 / 2 + 2;
+    const fy = (HEAD + CH) / K + (landscape ? 60 : 76) / 2 + 2;
     rr(X0, fy - 18, 36, 36, 10); ctx.fillStyle = TXT; ctx.fill();
     ctx.beginPath(); ctx.moveTo(X0 + 8, fy + 6); ctx.lineTo(X0 + 14.5, fy - 2); ctx.lineTo(X0 + 19.5, fy + 3); ctx.lineTo(X0 + 28, fy - 7);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = PAPER; ctx.lineWidth = 3.2; ctx.stroke();
