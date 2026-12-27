@@ -299,7 +299,7 @@ let debugPage;
         const d = g.getImageData(0, y, c.width, h).data;
         for (let i = 0; i < d.length; i += 4) {
           const [r, gr, b] = [d[i], d[i + 1], d[i + 2]]; n.all++;
-          if (r > 170 && gr > 110 && r - b > 90) n.yellow++;
+          if (r > 60 && r - b > 40 && gr - b > 30) n.yellow++;   // the soft edge of red has as little green as blue
           if (r + gr + b < 60) n.black++;
           if (r + gr + b > 750) n.white++;
         }
