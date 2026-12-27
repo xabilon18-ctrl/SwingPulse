@@ -276,7 +276,7 @@ let debugPage;
   await page.evaluate(tf => window.SP.setTimeframe(tf), '3H');
   await page.waitForFunction(() => document.body.dataset.tf === '3H');
   await page.locator('#chartFull .reel-chart svg').waitFor({ timeout: 60000 });
-  // The shared picture is 9:16 from the tall full-screen chart and from the
+  // The shared picture is 1:2 (9:16 until 2026-12-26) from the tall full-screen chart and from the
   // card alike (2026-11-12: it used to copy the screen's shape, 1 : 2.5 here),
   // and making it leaves the chart on screen exactly as it was.
   for (const scope of ['#chartFull']) {
@@ -289,7 +289,24 @@ let debugPage;
       await im.decode();
       return im.naturalWidth + 'x' + im.naturalHeight;
     });
-    assert.equal(shape, '2000x3556', `${scope} shares a 9:16 picture`);
+    assert.equal(shape, '2000x4000', `${scope} shares a 1:2 picture`);
+    // Black with white writing, no yellow (user, 2026-12-26: "Kill that yellow thing").
+    const ink = await page.evaluate(() => {
+      const im = document.querySelector('.share-prev img'), c = document.createElement('canvas'), n = { yellow: 0, black: 0, white: 0, all: 0 };
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      for (const [y, h] of [[0, 410], [c.height - 200, 200]]) {   // the header, the footer
+        const d = g.getImageData(0, y, c.width, h).data;
+        for (let i = 0; i < d.length; i += 4) {
+          const [r, gr, b] = [d[i], d[i + 1], d[i + 2]]; n.all++;
+          if (r > 60 && r - b > 40 && gr - b > 30) n.yellow++;   // the soft edge of red has as little green as blue
+          if (r + gr + b < 60) n.black++;
+          if (r + gr + b > 750) n.white++;
+        }
+      }
+      return n;
+    });
+    assert.ok(ink.yellow === 0 && ink.white > 3000 && ink.black > ink.all * .8, 'the shared picture is black and white: ' + JSON.stringify(ink));
     await page.locator('.share-prev [data-sp="cancel"]').click();
     assert.equal(await live(), before, `${scope} chart is unchanged by sharing it`);
   }

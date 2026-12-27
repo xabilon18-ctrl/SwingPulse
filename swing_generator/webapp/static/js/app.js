@@ -14479,8 +14479,9 @@
 
   // THE PICTURE FOLLOWS THE SCREEN'S ORIENTATION (user, 2026-11-14: "The
   // share button for the iPad if i am on land scape i should be able to share
-  // it the landscape. Apply across"). Held upright, every device shares 9:16
-  // portrait, a phone screen's shape (user, 2026-11-12: "make that a standard
+  // it the landscape. Apply across"). Held upright, every device shares 1:2
+  // portrait, near a phone screen's shape: 9:16 until 2026-12-26 (user: "let it be
+  // a little bit more" in length) (user, 2026-11-12: "make that a standard
   // screen size"; 4:5 was tried first and undone the same day — opened on a
   // phone it filled only half the screen). Turned sideways — an iPad or phone
   // in landscape, and a laptop, whose window is wider than tall — it shares
@@ -14490,7 +14491,7 @@
   // in a box that makes header + plot + footer come to the target shape.
   //
   // Portrait: the box is REEL_PHONE_CARD_PX wide, so reelLayout() gives the
-  // 1000-unit phone layout and a 1000 x 1778 picture (2000 x 3556 PNG).
+  // 1000-unit phone layout and a 1000 x 2000 picture (2000 x 4000 PNG).
   // Landscape: the box is twice that, a 2000-unit layout (reelLayout widens
   // the viewBox past a phone card rather than scaling text up) and a
   // 2000 x 1125 picture (4000 x 2250 PNG). Header and footer keep their size
@@ -14499,7 +14500,7 @@
   function shareFrame(landscape) {
     const K = 1.4, HEAD = Math.round(150 * K), FOOT = Math.round(76 * K), PAD = 18;
     const W = landscape ? 2000 : 1000;
-    const TOTAL = landscape ? Math.round(W * 9 / 16) : Math.round(W * 16 / 9);
+    const TOTAL = landscape ? Math.round(W * 9 / 16) : W * 2;
     return { landscape, K, HEAD, FOOT, PAD, W, TOTAL,
              H: Math.round((TOTAL - HEAD - FOOT) * W / (W - 2 * PAD)) };
   }
@@ -14552,8 +14553,8 @@
 
     const vb = (svg.getAttribute('viewBox') || '0 0 1000 800').split(/\s+/).map(Number);
     const W = vb[2] || 1000, H = vb[3] || 800;
-    // The picture is a dark branded card: header band, the plot inset with
-    // rounded corners on its own ground, footer band. The plot keeps its
+    // The picture is a black card: header band, the plot inset with rounded
+    // corners on its own ground, footer band. The plot keeps its
     // aspect — it is scaled into the inset, never stretched.
     // K enlarges the header and footer as a whole: they are laid out in a
     // 150- and 76-unit logical band and drawn under ctx.scale(K), so every
@@ -14593,8 +14594,7 @@
     //
     // Reading the live host's own computed value instead means the picture
     // cannot drift from the chart again. The header and footer are a separate
-    // matter: they sit on the picture's own dark frame (below), never on the
-    // plot ground, so they carry fixed brand colours.
+    // matter: they sit on the picture's own black (below), whatever the theme.
     // Read here, before the first await: the off-screen stage is removed below.
     const hcs    = getComputedStyle(host);
     ground = (hcs.backgroundColor && !/^rgba\(0, 0, 0, 0\)$|^transparent$/.test(hcs.backgroundColor))
@@ -14629,11 +14629,12 @@
       ? effectiveTrend(item) : '';
     const full  = instName(name);
 
-    // Brand colours, fixed: the frame is dark in both app themes.
-    const AMBER = '#fbbf24', BUY = '#10b981', SELL = '#ef4444';
-    const TXT = '#f5f5f4', MUTED = '#a1a1aa';
-    const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-    const sideCol = _sig.startsWith('B') ? BUY : _sig.startsWith('S') ? SELL : AMBER;
+    // Black with white writing in both themes (user, 2026-12-26: "Kill that yellow
+    // thing, man. Make it all black"; black over white from two pictures, 2026-12-27).
+    // Green and red only say up or down.
+    const PAPER = '#000000', TXT = '#ffffff', MUTED = '#a1a1aa', BUY = '#22c55e', SELL = '#ff5252';
+    const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif';   // the app's
+    const sideCol = _sig.startsWith('B') ? BUY : _sig.startsWith('S') ? SELL : TXT;
 
     const rr = (x, y, w, h, r) => {
       ctx.beginPath();
@@ -14648,21 +14649,8 @@
       return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
     };
 
-    // Frame: near-black with a glow in the signal's colour (amber when none).
-    const bg = ctx.createLinearGradient(0, 0, 0, TOTAL);
-    bg.addColorStop(0, '#1c1c1a'); bg.addColorStop(1, '#0c0c0b');
-    ctx.fillStyle = bg;
+    ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, W, TOTAL);
-    const glow = ctx.createRadialGradient(W * 0.85, 0, 0, W * 0.85, 0, W * 0.6);
-    glow.addColorStop(0, hexA(sideCol, 0.28)); glow.addColorStop(1, hexA(sideCol, 0));
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, TOTAL);   // the gradient fades itself; a shorter rect leaves a hard edge beside the plot
-
-    // Top stripe: signal colour running into amber.
-    const stripe = ctx.createLinearGradient(0, 0, W, 0);
-    stripe.addColorStop(0, sideCol); stripe.addColorStop(0.6, AMBER); stripe.addColorStop(1, hexA(AMBER, 0));
-    ctx.fillStyle = stripe;
-    ctx.fillRect(0, 0, W, 6);
 
     // Header band, in logical units under K. X0/XR still line up with the
     // plot's edges once scaled.
@@ -14709,11 +14697,8 @@
     const pill = (x, text, o) => {
       ctx.font = `700 19px ${FONT}`;
       const w = ctx.measureText(text).width + 30, y = 100, h = 34;
-      ctx.save();
-      if (o.glow) { ctx.shadowColor = hexA(o.glow, 0.7); ctx.shadowBlur = 16; }
       rr(x, y, w, h, h / 2);
       ctx.fillStyle = o.fill; ctx.fill();
-      ctx.restore();
       if (o.stroke) { rr(x + 0.75, y + 0.75, w - 1.5, h - 1.5, h / 2); ctx.strokeStyle = o.stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
       ctx.fillStyle = o.color;
       ctx.font = `700 19px ${FONT}`;
@@ -14721,14 +14706,14 @@
       return x + w + 10;
     };
     let px = X0;
-    px = pill(px, tfMeta().label.toUpperCase(), { fill: hexA(AMBER, 0.1), stroke: hexA(AMBER, 0.6), color: AMBER });
+    px = pill(px, tfMeta().label.toUpperCase(), { fill: TXT, color: PAPER });
     if (trend) {
       const tc = trend === 'UPTREND' ? BUY : trend === 'DOWNTREND' ? SELL : MUTED;
       const arrow = trend === 'UPTREND' ? '▲ ' : trend === 'DOWNTREND' ? '▼ ' : '◆ ';
       px = pill(px, arrow + trend.charAt(0) + trend.slice(1).toLowerCase(),
                 { fill: hexA(tc, 0.14), stroke: hexA(tc, 0.5), color: tc });
     }
-    if (sig) pill(px, sig, { fill: sideCol, color: '#0c0c0b', glow: sideCol });
+    if (sig) pill(px, sig, { fill: sideCol, color: PAPER });
     ctx.restore();
 
     // The plot, inset on its own ground with rounded corners.
@@ -14739,35 +14724,17 @@
     ctx.fillRect(PAD, HEAD, CW, CH);
     ctx.drawImage(img, PAD, HEAD, CW, CH);
     ctx.restore();
-    rr(PAD + 0.5, HEAD + 0.5, CW - 1, CH - 1, 16);
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1; ctx.stroke();
 
-    // Footer: a heartbeat mark + wordmark on the left, the moment on the
-    // right, and a faint pulse trace running between them.
+    // Footer: the app's mark and name on the left, the moment on the right.
     ctx.save();
     ctx.scale(K, K);
     const fy = (HEAD + CH) / K + 76 / 2 + 2;
-    const beat = (x, y, s) => {
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + 8 * s, y);  ctx.lineTo(x + 12 * s, y - 6 * s);
-      ctx.lineTo(x + 17 * s, y + 12 * s); ctx.lineTo(x + 23 * s, y - 16 * s);
-      ctx.lineTo(x + 28 * s, y + 5 * s);  ctx.lineTo(x + 31 * s, y);
-      ctx.lineTo(x + 40 * s, y);
-    };
-    ctx.save();
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.shadowColor = hexA(AMBER, 0.8); ctx.shadowBlur = 10;
-    beat(X0, fy, 1); ctx.strokeStyle = AMBER; ctx.lineWidth = 3; ctx.stroke();
-    ctx.restore();
-
+    rr(X0, fy - 18, 36, 36, 10); ctx.fillStyle = TXT; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(X0 + 8, fy + 6); ctx.lineTo(X0 + 14.5, fy - 2); ctx.lineTo(X0 + 19.5, fy + 3); ctx.lineTo(X0 + 28, fy - 7);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = PAPER; ctx.lineWidth = 3.2; ctx.stroke();
     ctx.fillStyle = TXT;
-    ctx.font = `800 26px ${FONT}`;
-    ctx.fillText('Swing', X0 + 50, fy + 9);
-    const sw = ctx.measureText('Swing').width;
-    ctx.fillStyle = AMBER;
-    ctx.fillText('Pulse', X0 + 50 + sw, fy + 9);
-    const brandEnd = X0 + 50 + sw + ctx.measureText('Pulse').width;
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('SwingPulse', X0 + 48, fy + 9);
 
     const d = new Date(), MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const pad2 = n => String(n).padStart(2, '0');
@@ -14776,21 +14743,6 @@
     ctx.fillStyle = MUTED;
     ctx.font = `500 20px ${FONT}`;
     ctx.fillText(stamp, XR, fy + 7);
-    const stampW = ctx.measureText(stamp).width;
-    ctx.textAlign = 'left';
-
-    const t0 = brandEnd + 24, t1 = XR - stampW - 24;
-    if (t1 - t0 > 80) {
-      const trace = ctx.createLinearGradient(t0, 0, t1, 0);
-      trace.addColorStop(0, hexA(AMBER, 0)); trace.addColorStop(0.5, hexA(AMBER, 0.35)); trace.addColorStop(1, hexA(AMBER, 0));
-      ctx.strokeStyle = trace; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
-      const mid = (t0 + t1) / 2;
-      ctx.beginPath(); ctx.moveTo(t0, fy); ctx.lineTo(mid - 20, fy);
-      ctx.lineTo(mid - 12, fy); ctx.lineTo(mid - 8, fy - 6); ctx.lineTo(mid - 3, fy + 12);
-      ctx.lineTo(mid + 3, fy - 16); ctx.lineTo(mid + 8, fy + 5); ctx.lineTo(mid + 11, fy);
-      ctx.lineTo(t1, fy);
-      ctx.stroke();
-    }
     ctx.restore();
 
     return await new Promise(res => cv.toBlob(res, 'image/png'));
