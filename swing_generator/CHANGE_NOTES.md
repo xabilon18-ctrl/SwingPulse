@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-27 (SAST): the shared chart is drawn at full size (app v803)
+
+- User, on the black picture: "low quality, looks a little bit blurry". The chart went
+  into the picture as an SVG of half its pixels, which Safari may stretch. It is now the
+  size it fills (app.js `chartToPngBlob`). Sharp in Chromium before and after; Safari
+  could not be tested here.
+
 ### 2026-12-27 (SAST): Alerts keeps its own saved charts (app v802)
 
 - User: in Alerts "each and every time I have to adjust ... price gets pinched, even

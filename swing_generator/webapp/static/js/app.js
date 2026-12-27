@@ -14632,8 +14632,12 @@
     // live and cloned children by position.
     clone.querySelectorAll('.reel-ch-h, .reel-ch-grab, .reel-ch-hit, .reel-ch-note')
          .forEach(el => el.remove());
-    clone.setAttribute('width', W);
-    clone.setAttribute('height', H);
+    // Its own size is the pixels it fills in the picture. At W x H it was half
+    // that, and Safari may draw an SVG at its own size and stretch it: soft
+    // lines and prices (user, 2026-12-27: "low quality, a little bit blurry").
+    clone.setAttribute('width', CW * SCALE);
+    clone.setAttribute('height', CH * SCALE);
+    clone.setAttribute('preserveAspectRatio', 'none');
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
 
     // GROUND AND INK COME FROM THE CHART BOX ITSELF, never from :root.
