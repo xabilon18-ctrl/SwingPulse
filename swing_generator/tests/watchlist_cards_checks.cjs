@@ -9,7 +9,7 @@ const zlib = require('zlib');
 module.exports = async function checkWatchlistCards(page) {
   const browser = page.context().browser(), dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
   const NAMES = ['TEST', 'TEST2', 'TEST3', 'TEST4'];
-  const open = async (options, list = ['TEST', '§Two', 'TEST2', 'TEST3']) => {
+  const open = async (options, list = ['TEST', '§Two', 'TEST2', 'TEST3'], classes = {}) => {
     const context = await browser.newContext({ serviceWorkers: 'block', ...options });
     const p = await context.newPage(), errors = [];
     p.on('pageerror', e => errors.push(e.message));
@@ -25,7 +25,7 @@ module.exports = async function checkWatchlistCards(page) {
       if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
       if (/^signals\.json$|^trend_channels\.json$|^chart\/.*\.json$/.test(rel)) {
         const q = JSON.parse(body);
-        if (rel === 'signals.json' && q) q.data = NAMES.map(n => ({ ...q.data[0], instrument_name: n }));
+        if (rel === 'signals.json' && q) q.data = NAMES.map(n => ({ ...q.data[0], instrument_name: n, asset_class: classes[n] || 'Index' }));
         // Today's marks come from the Daily events of the published trend.
         if (rel === 'trend_channels.json') for (const day of [q.workflow.D]) for (const n of NAMES) {
           const t = day.TEST, code = { TEST2: 'B2', TEST4: 'S1' }[n];
@@ -52,6 +52,22 @@ module.exports = async function checkWatchlistCards(page) {
   const drawn = (p, name) => p.waitForFunction(n => { const e = document.getElementById('chartFull'), h = e && e.querySelector('.reel-chart'); return e && e.dataset.name === n && h && h._reelCtx && h._reelCtx.name === n; }, name, { timeout: 30000 });
   const row = (p, n) => p.locator(`#pane-watchlist [data-wl-row="${n}"]`);
   const counter = p => p.locator('#chartFull .cf-pos').innerText();
+
+  // ── Crypto on top while every other market is shut (user, 2026-12-27) ──
+  {
+    const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4'], { TEST3: 'Crypto', TEST4: 'Crypto' });
+    const shown = at => p.evaluate(at => { const real = Date.now; Date.now = () => Date.parse(at);
+      document.querySelector('[data-wl-list="x1"]').click(); Date.now = real;
+      return [...document.querySelectorAll('#pane-watchlist .wl2-gname, #pane-watchlist [data-wl-row]')].map(e => e.dataset.wlRow || '§' + e.textContent).join(' '); }, at);
+    const usual = 'TEST §Two TEST2 TEST3 TEST4', first = '§Crypto · open now TEST3 TEST4 §Rest of the list TEST §Two TEST2';
+    for (const [at, want, why] of [
+      ['2027-01-08T23:30+02:00', usual, 'Friday, forex still open'], ['2027-01-09T00:30+02:00', first, 'Saturday, just after midnight'],
+      ['2027-01-10T23:30+02:00', first, 'late on Sunday'], ['2027-01-11T00:30+02:00', usual, 'Monday: back to normal'],
+      ['2027-07-11T23:30+02:00', usual, 'US summer: forex opens an hour earlier'],
+      ['2026-12-25T12:00+02:00', first, 'Christmas Day'], ['2026-12-28T12:00+02:00', usual, 'the Monday after']]) assert.equal(await shown(at), want, why);
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('sp-watchlists')).lists[0].items), ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4'], 'the saved order is not touched');
+    assert.deepEqual(errors, []); await context.close();
+  }
 
   // ── Laptop ──
   {
@@ -166,6 +182,29 @@ module.exports = async function checkWatchlistCards(page) {
       await p.locator(`#alertsPane .al-row[data-al-open="${other}"]`).first().click(); await drawn(p, other);
       assert.equal(await p.locator('.al-row.on').getAttribute('data-al-open'), other);
       assert.match(await p.locator('#chartFull .cf-pos').innerText(), new RegExp('/' + al.names.length + '$'), 'the arrows step through the alerts');
+    }
+    // Alerts keeps its own saved views (user, 2026-12-27): a chart saved in the
+    // Watchlist opens on its dates, its prices fitted; Save here leaves that one alone.
+    {
+      const save = p.locator('#chartFull [data-act="chart-view-save"]'), views = () => p.evaluate(() => JSON.parse(localStorage.getItem('sp-views') || '{}'));
+      const frame = () => p.evaluate(() => { const c = document.querySelector('#chartFullHost')._reelCtx, ok = v => v.filter(x => x != null);
+        return { start: c.b.t[0], lo: c.sc.lo, hi: c.sc.hi, fill: (Math.max(...ok(c.b.h)) - Math.min(...ok(c.b.l))) / (c.sc.hi - c.sc.lo), saved: document.querySelector('#chartFull [data-act="chart-view-save"]').getAttribute('aria-pressed') }; });
+      const go = async (tab, pane) => { await p.locator(`.nav-tab[data-tab="${tab}"]`).click(); await p.waitForFunction(id => document.querySelector(id + '.dc-list-pane') && document.querySelector('#desktopChartStage #chartFullHost')?._reelCtx, pane); await p.waitForTimeout(300); };
+      const squeeze = async () => { const b = await p.locator('#chartFullHost').boundingBox(), x = b.x + b.width - 20, y = b.y + b.height * .3;
+        await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + 120, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(200); };
+      await go('watchlist', '#pane-watchlist'); await squeeze(); await save.click();
+      const main = await frame(), kept = await views(), key = Object.keys(kept)[0];
+      assert.equal(main.saved, 'true'); assert.ok(main.fill < .85, 'squeezed for the test: ' + main.fill);
+      await go('scanner', '#pane-scanner');
+      const here = await frame();
+      assert.equal(here.start, main.start, 'the saved dates'); assert.ok(here.fill > .88, 'prices fitted to the space: ' + here.fill); assert.equal(here.saved, 'false');
+      await squeeze(); await save.click();
+      const own = await frame(), both = await views();
+      assert.deepEqual(both[key], kept[key], 'the Watchlist view is not touched'); assert.deepEqual(Object.keys(both).sort(), [key, key + '|A']);
+      await go('watchlist', '#pane-watchlist'); assert.deepEqual(await frame(), main, 'the Watchlist opens as it was saved');
+      await go('scanner', '#pane-scanner'); assert.deepEqual(await frame(), own, 'and Alerts as saved there');
+      await save.click(); assert.deepEqual(await views(), kept, 'forgotten in Alerts only');
+      await go('watchlist', '#pane-watchlist'); await save.click(); await go('scanner', '#pane-scanner');
     }
     // ... and it does not look like the Watchlist: a wide chart, the 3-hour and
     // Daily alerts in a box each under it. Its sizes are its own ("when I drag the

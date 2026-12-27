@@ -2571,6 +2571,7 @@
       });
     }
     sections = sections.filter(sec => sec.rows.length);
+    if (!q && !(filt.ranked && wlUi.sort === 'group')) sections = wlCryptoFirst(sections, !!view);
     sections.forEach(sec => {
       if (byMove) sortByMove(sec.rows, wlUi.sort, pctOf);
       else if (wlUi.sort === 'name') sec.rows.sort((a, b) => a.instrument_name.localeCompare(b.instrument_name));
@@ -2623,6 +2624,29 @@
     wlHeadSync();
     desktopSplitSync();
     if (livePrices.running) { clearTimeout(wlScrollT); wlScrollT = setTimeout(wlPollLive, 300); }
+  }
+
+  // CRYPTO FIRST WHILE NOTHING ELSE TRADES (user, 2026-12-27: "I don't want the
+  // other instruments hidden, but I would want to see ... the crypto instruments on
+  // top. But only on weekends ... come Monday, everything goes back to normal").
+  // Only what is shown: the saved list keeps its order. In a list its crypto comes
+  // out of every division into one block; All markets moves its crypto groups up.
+  // Crypto shares (COIN, MSTR) are shares: closed too.
+  // Forex is the last market to shut and the first to open: 17:00 New York, Friday
+  // to Sunday, and the days of 25 December and 1 January. Its day runs from 17:00
+  // to 17:00, so seven hours on, the date says which day it is.
+  function wlOnlyCryptoOpen(now = Date.now()) {
+    const day = new Date(new Date(now).toLocaleString('en-US', { timeZone: 'America/New_York' }));
+    day.setHours(day.getHours() + 7);
+    return [0, 6].includes(day.getDay()) || ['11-25', '0-1'].includes(`${day.getMonth()}-${day.getDate()}`);
+  }
+  function wlCryptoFirst(sections, isList) {
+    const crypto = d => d.asset_class === 'Crypto', all = sections.flatMap(sec => sec.rows), top = all.filter(crypto);
+    if (!wlOnlyCryptoOpen() || !top.length || top.length === all.length) return sections;
+    if (!isList) return [...sections.filter(sec => sec.rows.some(crypto)), ...sections.filter(sec => !sec.rows.some(crypto))];
+    const rest = sections.map(sec => ({ ...sec, rows: sec.rows.filter(d => !crypto(d)) })).filter(sec => sec.rows.length);
+    if (rest[0].title === null) rest[0].title = 'Rest of the list';
+    return [{ title: 'Crypto · open now', rows: top }, ...rest];
   }
 
   // The rows the Watchlist is showing, in its order — what the Charts reel
@@ -4311,6 +4335,7 @@
     // Where the chart screen goes back to, and the page scroll there.
     if (tab === 'charts' && currentTab !== 'charts') {
       desktopChart.split = !CHART_WIN && desktopChartMedia.matches && DC_SPLIT[currentTab] ? currentTab : '';
+      viewPlaceSync();
       desktopChart.hold = true;
       chartReturn = { tab: currentTab, y: Math.round(window.scrollY || 0), first: '' };
     }
@@ -8973,7 +8998,26 @@
   })();
   // NAME|TF[|L]|F keys left in saved views by the "Same frame" switch
   // (2026-11-16 to 2026-11-25, removed) are no longer read.
-  const viewKey = (name, tf) => name + '|' + (tf || timeframe) + (viewOnComputer ? VIEW_COMPUTER_SUFFIX : '');
+  //
+  // ALERTS KEEPS ITS OWN TOO (user, 2026-12-27: "each and every time I have to
+  // adjust ... price gets pinched ... it might affect how it looks on the other").
+  // Its chart is wide and short, so the Watchlist's price window is squeezed in it,
+  // and Save / Saved there replaced or removed the Watchlist's view. Under |A now,
+  // with its own zoom and pan. A chart not saved in Alerts opens there on the dates
+  // saved for the Watchlist, its prices fitted to the space (reelViewSeedTime).
+  let viewPlace = '', viewElsewhere = null;
+  const viewKeyMain = (name, tf) => name + '|' + (tf || timeframe) + (viewOnComputer ? VIEW_COMPUTER_SUFFIX : '');
+  const viewKey = (name, tf) => viewKeyMain(name, tf) + viewPlace;
+  // The chart screen opens beside another tab's list: that place's zoom and pan.
+  function viewPlaceSync() {
+    const place = desktopChart.split === 'scanner' ? '|A' : '';
+    if (place === viewPlace) return;
+    viewPlace = place;
+    const back = viewElsewhere || { pan: new Map(), back: new Set(), tzoom: new Map(), lockY: new Map() };
+    viewElsewhere = {};
+    for (const k of Object.keys(back)) { viewElsewhere[k] = reel[k]; reel[k] = back[k]; }
+    viewPricePending.clear();
+  }
   function viewStoreSave() {
     scheduleWorkBackup();
     storeWork(sk(VIEW_STORE), JSON.stringify(savedViews), 'saved views')
@@ -9024,7 +9068,7 @@
   // reader's own this session — the saved view is where it OPENS.
   function reelViewSeedTime(name, bundle) {
     if (reel.pan.has(name) || reel.tzoom.has(name) || reel.lockY.has(name)) return false;
-    const v = savedViews[viewKey(name)];
+    const v = savedViews[viewKey(name)] || savedViews[viewKeyMain(name)];
     if (!v) return false;
     if (v.v === VIEW_COPY_V) {
       // A copied frame (viewCopyApply) is DATES, first to last slot, so the
@@ -9064,9 +9108,18 @@
   // blocked any retry: "the save only saves the time scale but not the price".
   // A version 2 view is absolute prices and needs no height.
   const viewPricePending = new Set();
-  function reelViewSeedPrice(name, bundle, host, L) {
+  function reelViewSeedPrice(name, bundle, host, L, b) {
     const v = savedViews[viewKey(name)];
-    if (!v) return true;
+    if (!v) {
+      // The Watchlist's dates in Alerts (reelViewSeedTime): the candles in view
+      // fill the height, with the 'all' fit's margin.
+      const ok = a => a.filter(x => x != null), lows = ok(b.l), highs = ok(b.h);
+      if (lows.length) {
+        const lo = Math.min(...lows), hi = Math.max(...highs), pad = (hi - lo) * REEL_ALL_FIT_PAD;
+        if (hi > lo) reel.lockY.set(name, { lo: lo - pad, hi: hi + pad, _saved: true });
+      }
+      return true;
+    }
     if (v.v === VIEW_COPY_V) {
       // No prices travel with a copied frame. Its SPACING does (user,
       // 2026-12-19, BTC Yearly "the way I want to see it", ETH "way too
@@ -9408,7 +9461,7 @@
 
   // A range change or a timeframe switch invalidates every pan offset — the
   // window is a different width, so "12 bars back" means something else.
-  function reelResetPan() { reel.pan.clear(); reel.back.clear(); reel.lockY.clear(); reel.tzoom.clear(); }
+  function reelResetPan() { reel.pan.clear(); reel.back.clear(); reel.lockY.clear(); reel.tzoom.clear(); viewElsewhere = null; }
 
   // A drag MOVES THE WINDOW. It never resizes it: the amount of chart on screen
   // is the Range pill's business, and a drag that silently re-zoomed made
@@ -12345,7 +12398,7 @@
       if (_seeded) viewPricePending.add(nm);
       if (viewPricePending.has(nm)) {
         // A price window the reader set in the meantime wins over the saved one.
-        if (reel.lockY.has(nm) || reelViewSeedPrice(nm, bundle, host, L)) viewPricePending.delete(nm);
+        if (reel.lockY.has(nm) || reelViewSeedPrice(nm, bundle, host, L, b)) viewPricePending.delete(nm);
       }
     }
     // Price scale. It fits the visible slice, EXCEPT while this card is being
@@ -13769,12 +13822,13 @@
     if (currentTab !== 'charts') { desktopSplitOpen(); return; }
     const name = chartFullName || desktopChart.name;
     if (!desktopChartMedia.matches) {
-      desktopChartExit();
+      desktopChartExit(); viewPlaceSync();
       reelRebuildKeepingPlace(name);
       if (name) chartFullOpen(name); else chartScreenEnsure();
     } else {
       desktopChart.name = name;
       desktopChart.split = !CHART_WIN && chartReturn && DC_SPLIT[chartReturn.tab] ? chartReturn.tab : '';
+      viewPlaceSync();
       if (alOnScreen()) renderAlerts();
       desktopChartRender();
       if (wlOnScreen()) renderWatchlist();
