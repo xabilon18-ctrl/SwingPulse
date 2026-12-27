@@ -319,6 +319,18 @@ let debugPage;
     const real = window.matchMedia.bind(window);
     window.__realMatchMedia = real;
     window.matchMedia = q => (/orientation:\s*landscape/.test(q) ? { matches: true, media: q } : real(q));
+    // The price on top is the one tagged on the chart, moved on since the data run.
+    const b = document.querySelector('#chartFull .reel-chart')._reelCtx.bundle, moved = [];
+    for (const x of new Set([b, b._base].filter(Boolean))) {
+      moved.push([x.c, x.c.length - 1]);
+      if (x.forming) moved.push([x.forming, 'c']);
+    }
+    const was = moved.map(([o, k]) => o[k]); moved.forEach(([o, k]) => { o[k] *= 1.01; });
+    const draw = CanvasRenderingContext2D.prototype.fillText, write = XMLSerializer.prototype.serializeToString;
+    const said = window.__shared = { texts: [], run: was[0] };
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { said.texts.push(String(t)); return draw.call(this, t, ...a); };
+    XMLSerializer.prototype.serializeToString = function (el) { said.tag = el.querySelector('.reel-axis-last')?.textContent; return write.call(this, el); };
+    window.__sharedUndo = () => { moved.forEach(([o, k], n) => { o[k] = was[n]; }); CanvasRenderingContext2D.prototype.fillText = draw; XMLSerializer.prototype.serializeToString = write; };
     document.querySelector('#chartFull [data-act="chart-share"]').click();
   });
   await page.locator('.share-prev img').waitFor();
@@ -328,6 +340,9 @@ let debugPage;
     return im.naturalWidth + 'x' + im.naturalHeight;
   });
   assert.equal(wide, '4000x2250', 'landscape shares a 16:9 picture');
+  const said = await page.evaluate(() => { window.__sharedUndo(); return window.__shared; });
+  const num = t => parseFloat(String(t).replace(/,/g, ''));
+  assert.ok(Math.abs(num(said.texts[0]) / num(said.tag) - 1) < .001 && num(said.texts[0]) > said.run * 1.005, 'one price in the picture: ' + JSON.stringify(said));
   assert.equal(await page.locator('.share-prev [data-sp="save"]').count(), 1, 'landscape preview offers Save');
   await page.locator('.share-prev [data-sp="cancel"]').click();
   await page.evaluate(() => { window.matchMedia = window.__realMatchMedia; delete window.__realMatchMedia; });
