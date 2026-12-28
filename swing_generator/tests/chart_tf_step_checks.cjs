@@ -15,7 +15,8 @@ module.exports = async function checkChartTfStep(page, name = 'TEST') {
   const labels = await page.evaluate(() => Object.fromEntries((window.SP_TIMEFRAMES || []).map(t => [t.code, t.label])));
   const step = async dir => {
     await page.locator(`#chartFull [data-act="chart-tf-step"][data-dir="${dir}"]`).click();
-    await page.locator('#chartFull .reel-chart svg').waitFor();
+    // 1m and 5m have no bars offline (the cron Worker's /hist): the chart says so.
+    await page.locator('#chartFull .reel-chart svg, #chartFull .reel-nodata').first().waitFor();
   };
   let at = order.indexOf('D');
   for (let k = 0; k < order.length; k++) {

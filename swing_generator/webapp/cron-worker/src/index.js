@@ -219,6 +219,45 @@ async function liveBars(url) {
     headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS } });
 }
 
+/**
+ * GET /hist?s=SYM&i=1m|5m[&from=unixSeconds]  → the source's own answer
+ *
+ * The bars of one 1m or 5m chart (2026-12-28), which the hourly run does not
+ * build. A week of 1m or a month of 5m, or only the bars since `from` (the
+ * app's refresh). Yahoo's body is passed through and exchange pages are joined
+ * as text: a week of 1m bars is ~600 KB, too much to parse on the free plan's
+ * CPU allowance. modules/live-prices.js parseHist reads both shapes.
+ */
+const HIST = { '1m': [60, 7 * 86400], '5m': [300, 30 * 86400] };
+async function histBars(url) {
+  const sym = url.searchParams.get('s') || '', i = url.searchParams.get('i') || '';
+  const headers = { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS };
+  const fail = status => new Response('{}', { status, headers });
+  if (!Object.hasOwn(HIST, i) || !/^(?:(?:BINANCE|COINBASE):[A-Z0-9]{5,20}|[A-Za-z0-9^=.\-]{1,24})$/.test(sym)) return fail(400);
+  const [len, back] = HIST[i], now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from')) || 0;
+  const from = Math.min(now, Math.max(now - back, asked));
+  // Exchange pages, newest first: `size` bars each, `max` pages at most.
+  const pages = (size, max) => {
+    const out = [];
+    for (let end = now; end > from && out.length < max; end -= size * len) out.push([Math.max(from, end - (size - 1) * len), end]);
+    return out;
+  };
+  let urls;
+  if (sym.startsWith('BINANCE:')) urls = pages(1000, 3).map(([a, b]) =>
+    `https://data-api.binance.vision/api/v3/klines?symbol=${sym.slice(8)}&interval=${i}&startTime=${a * 1000}&endTime=${b * 1000}&limit=1000`);
+  else if (sym.startsWith('COINBASE:')) {
+    const pair = sym.slice(9), iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
+    urls = pages(300, 6).map(([a, b]) => `${COINBASE_PRODUCTS}${pair.slice(0, -3)}-${pair.slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(b)}`);
+  } else urls = ['https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym)
+    + `?interval=${i}&period1=${from}&period2=${now + 60}&includePrePost=false`];
+  try {
+    const got = await Promise.all(urls.map(u => fetch(u, { headers: { 'User-Agent': sym.includes(':') ? 'SwingPulse/1.0' : 'Mozilla/5.0' } })));
+    if (got.some(r => !r.ok)) return fail(502);
+    if (!sym.includes(':')) return new Response(got[0].body, { headers });
+    return new Response('[' + (await Promise.all(got.map(r => r.text()))).join(',') + ']', { headers });
+  } catch (_) { return fail(502); }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     if (!env.GH_TOKEN) { console.error('GH_TOKEN secret is not set'); return; }
@@ -229,6 +268,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (url.pathname === '/live') return livePrices(url);
     if (url.pathname === '/bars') return liveBars(url);
+    if (url.pathname === '/hist') return histBars(url);
     return new Response('swingpulse-cron: dispatches publish.yml at :25 every hour, 24/7 including weekends\n',
                         { headers: { 'content-type': 'text/plain' } });
   },

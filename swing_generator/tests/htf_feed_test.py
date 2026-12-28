@@ -525,9 +525,9 @@ class RetiredChartPruneTests(unittest.TestCase):
 
     def test_only_retired_folders_go_and_only_once(self):
         self.bucket.add('ma500/activity/W.json')   # the Week strip row is not a chart folder
-        self.assertEqual(self.run_prune(), 12)
+        self.assertEqual(self.run_prune(), 9)
         left = {k.split('/')[2] for k in self.bucket if k.count('/') == 3}
-        self.assertEqual(left, {'1H', 'D', 'M'})
+        self.assertEqual(left, {'1H', 'D', 'M', '5m'})
         self.assertIn('ma500/activity/W.json', self.bucket)
         self.assertIn('ma500/chart/index.json', self.bucket)
         self.calls.clear()
@@ -564,11 +564,14 @@ class TimeframeTableTests(unittest.TestCase):
         # Yearly added 2026-11-23. 2H back as a chart only on 2026-12-11.
         # 3H added as a chart only on 2026-12-16, and given 2H's signals the
         # same day (2H a chart only since).
-        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['15m', '1H', '2H', '3H', 'D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1m', '5m', '15m', '1H', '2H', '3H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
         # 1H hidden on 2026-12-12, 2H on 2026-12-16: built, not in the app's list.
-        self.assertEqual([t['code'] for t in config.app_timeframes()], ['15m', '3H', 'D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.app_timeframes()], ['1m', '5m', '15m', '3H', 'D', 'M', 'Y'])
         for t in config.TIMEFRAME_TABLE:
+            if t['chart'] == 'live':   # 1m, 5m: the app fetches them (2026-12-28)
+                self.assertNotIn('builder', t)
+                continue
             self.assertTrue(hasattr(chart_feed, t['builder']), t['builder'])
 
     def test_switching_a_row_off_removes_it_everywhere(self):
@@ -589,7 +592,7 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('3H', [t['code'] for t in d['app']])
         # Un-hiding 1H puts it back in the app's list and its shown signals.
         d = config.derive_timeframes(tuple({**t, 'hidden': False} for t in config.TIMEFRAME_TABLE))
-        self.assertEqual([t['code'] for t in d['app']][:3], ['15m', '1H', '2H'])
+        self.assertEqual([t['code'] for t in d['app']][:5], ['1m', '5m', '15m', '1H', '2H'])
         self.assertEqual(d['shown_signal'], ('1H', '3H', 'D'))
 
     def test_three_hour_signals_and_hidden_one_hour(self):
@@ -618,7 +621,7 @@ class TimeframeTableTests(unittest.TestCase):
         import config
         app = [t['code'] for t in config.app_timeframes()]
         self.assertNotIn('2H', app)
-        self.assertEqual(app[:2], ['15m', '3H'])
+        self.assertEqual(app[:4], ['1m', '5m', '15m', '3H'])
         two = next(t for t in config.TIMEFRAME_TABLE if t['code'] == '2H')
         self.assertTrue(two['hidden'])
         self.assertTrue(two['enabled'])
@@ -628,7 +631,7 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('2H', chart_feed.SIGNAL_CHART_TFS)
         shown = config.derive_timeframes(tuple({**t, 'hidden': False} if t['code'] == '2H' else t
                                                for t in config.TIMEFRAME_TABLE))['app']
-        self.assertEqual([t['code'] for t in shown][:3], ['15m', '2H', '3H'])
+        self.assertEqual([t['code'] for t in shown][:5], ['1m', '5m', '15m', '2H', '3H'])
         self.assertTrue(next(t for t in shown if t['code'] == '2H')['chartOnly'])
 
     def test_fifteen_minutes_is_a_chart_only(self):
@@ -659,7 +662,7 @@ class TimeframeTableTests(unittest.TestCase):
         import publish
         import server
         self.assertEqual(sorted(server._CHART_BUILDERS), ['15m', '1H', '2H', '3H', 'D', 'M', 'Y'])
-        self.assertEqual(set(publish._LIVE_CHART_TFS), {'15m', '1H', '2H', '3H', 'D', 'M', 'Y'})
+        self.assertEqual(set(publish._LIVE_CHART_TFS), {'1m', '5m', '15m', '1H', '2H', '3H', 'D', 'M', 'Y'})
         self.assertNotIn('Y', publish.RETIRED_CHART_TFS)
         self.assertNotIn('2H', publish.RETIRED_CHART_TFS)
         self.assertNotIn('3H', publish.RETIRED_CHART_TFS)

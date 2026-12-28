@@ -7,15 +7,35 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-### 2026-12-28 (SAST): the live bar keeps its wicks (app v808)
+### 2026-12-28 (SAST): the live bar keeps its wicks (app v810)
 User: "Manage how to update with live prices", meaning the bar. A redraw starts from the published candle and took only
 the newest live price, so a spike that fell back lost its wick on the next 30s poll.
 - `reelSeen` keeps every polled price since the run's own quote, on any tab that polls. The forming bar and today's
-  Daily bar take their high and low from all of them (`reelSeenRange`; same 25% band). This page only.
+  Daily bar take their high and low from all of them (`reelSeenRange`). A price off the level (25% band) is left out alone.
+  This page only.
 - An intraday bar that closes before the next run keeps its last seen price and wick (`ended`) instead of going back to
   the run's copy, and the next bar opens there. A closed Daily bar still shows its published values.
 - A new run drops the prices older than its quote, so its bars correct the chart. Display only: no signal or alert.
 - Tests: `chart_refresh_test`, `live_last_bar_checks`.
+
+### 2026-12-28 (SAST): 1m and 5m charts, on trial (app v809, live-prices v2, chart-preferences v27, grid-geometry v31)
+User, who misses pullbacks while following 3H: "seeing it sooner and where it turns", "on the moving averages", then "Add
+the 5 minute and the 1 minute. Let's have a look and see". Charts only: no signals, alerts or volume strip.
+- `config.TIMEFRAME_TABLE` rows `1m` and `5m` with `chart: 'live'`: no builder, no R2 folder, nothing added to the hourly
+  run. `enabled: False` takes either away again. 5m is off `publish.RETIRED_CHART_TFS`.
+- The cron Worker's `GET /hist?s=&i=1m|5m[&from=]` passes on Yahoo's, Binance's or Coinbase's bars: a week of 1m or a
+  month of 5m on opening, then only the newest (every 30s on 1m, every minute on 5m). `parseHist` and `histBundle`
+  (`modules/live-prices.js`) make the bundle: quotes.json's level (`b`), exact 50/250/500. `reelFillLiveBars` adds bars.
+- 1m: `/live` stamps Yahoo prices with their 5m bar, so only an exchange's price moves the open 1m bar.
+- Opens on the last 240 bars (1m) or 288 (5m). Time grids on both: Day in four (the default), Week in
+  five (user's numbers) and Month in four, as on 15m.
+- Yearly ladder on 5m and 1m: each 10% gap in 36, currencies too (user: "for the 24 ... let's make it 36"; forex 40, then
+  "also make it a 36"). 15m keeps 24 and 36. Saved ladders are switched on there once per device
+  (`ladderYearlyShortOnce`). Alerts unchanged.
+- Limits, measured this day: forex is under a minute behind, gold and the US index futures 10. Yahoo's EURUSD 1m bars are a
+  single price each (no wicks). Capital.com indices follow their cash index, so exchange hours only; no CHINA50 or SING25.
+- Removed: the 2026-09-25 copy of 5m drawings onto 15m, which would have copied each new 5m drawing.
+- Tests: `short_chart_checks.cjs`, `/hist` in `live_worker_test.mjs`.
 
 ### 2026-12-27 (SAST): SITM's Daily history restored; drawings on 6H and 3D deleted (app v807)
 - SITM had 15 Daily bars of 1,783. At 02:26 UTC on 2026-12-07, just after its 3-for-1 split, Yahoo answered the
