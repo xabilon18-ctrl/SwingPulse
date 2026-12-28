@@ -1,0 +1,83 @@
+// 1m and 5m charts (user, 2026-12-28): charts only, their bars from the cron
+// Worker's /hist. Opened from Yahoo-shaped bars on the app's level with exact
+// MAs; a new bar arrives on the next poll; a failure says so and a second
+// opening asks again. Run from app_smoke.cjs with its browser.
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const assert = require('node:assert/strict');
+const openChart = require('./chart_open.cjs');
+
+module.exports = async browser => {
+  const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
+  const read = rel => {
+    const file = path.join(dataDir, rel);
+    const body = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from('null');
+    return body[0] === 0x1f && body[1] === 0x8b ? zlib.gunzipSync(body) : body;
+  };
+  const stamp = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
+  for (const [tf, len, ccy] of [['1m', 60, true], ['1m', 60, false], ['5m', 300, true], ['5m', 300, false]]) {
+    const errors = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    const B = 4, now = Math.floor(Date.now() / 1000 / len) * len, N = 1500;
+    const close = t => 100 + Math.sin(t / len / 40) * 2 + B;    // the feed trades 4 above the app's level
+    let newest = now - len, down = true;
+    const asked = [];
+    await page.route('**/ma500/**', route => {
+      const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
+      if (ccy && rel === 'signals.json') {
+        const j = JSON.parse(read(rel));
+        for (const r of j.data || []) if (r.instrument_name === 'TEST') Object.assign(r, { group: 'Currency', sector: 'Currency', asset_class: 'Currency' });
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(j) });
+      }
+      return route.fulfill({ contentType: 'application/json', body: rel === 'quotes.json'
+        ? JSON.stringify({ q: { TEST: { p: 100, pc: 100, t: new Date(Date.now() - 36e5).toISOString(), y: 'TEST-Y', b: B } } }) : read(rel) });
+    });
+    await page.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
+      const u = new URL(route.request().url()), headers = { 'access-control-allow-origin': '*' };
+      if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers, body: '{}' });
+      asked.push(u.search);
+      if (down) return route.fulfill({ status: 502, headers, body: '{}' });
+      const from = +u.searchParams.get('from') || newest - (N - 1) * len, t = [];
+      for (let x = from; x <= newest; x += len) t.push(x);
+      const c = t.map(close);
+      return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
+        indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
+    });
+    // A Yearly ladder saved before 5m existed: 10% lines at 98.2 and 101.7.
+    await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 98.2, p4: 108.7, strokeWeight: 2 }] } })));
+    await page.clock.install();
+    await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
+    if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
+    await openChart(page, 'TEST', 'D');
+    const go = to => page.evaluate(x => window.SP.setTimeframe(x), to);
+    await go(tf);
+    await page.waitForFunction(() => /No chart data/.test(document.querySelector('#chartFull').textContent), null, { timeout: 15000 });
+    down = false;
+    await go('D'); await go(tf);                                   // asks again
+    const last = () => page.evaluate(() => { const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b;
+      return b && { t: b.t.at(-1), c: b.c.at(-1), p: b.p, m: b.m.map(s => s.at(-1)), n: b.t.length }; });
+    const waitBar = t => page.waitForFunction(x => document.querySelector('#chartFull .reel-chart')?._reelCtx?.b?.t.at(-1) === x, t, { timeout: 15000 });
+    await waitBar(stamp(newest));
+    const mean = per => { let s = 0; for (let i = 0; i < per; i++) s += close(newest - i * len) - B; return s / per; };
+    let got = await last();
+    assert.ok(Math.abs(got.c - (close(newest) - B)) < 1e-6, "on the app's price level");
+    assert.deepEqual(got.p, [50, 250, 500]);
+    got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
+    // Its 10% gaps in 36, on a currency too (user, 2026-12-28).
+    const lines = await page.evaluate(() => { const ys = s => [...document.querySelectorAll('#chartFull .reel-draw ' + s)].map(e => +e.getAttribute('y1')).sort((a, b) => a - b);
+      const own = ys('.reel-ladder.reel-ladder-daily'), sub = ys('.reel-ladder-sub');
+      return { own: own.length, n: sub.filter(v => v > own[own.length - 2] + 0.5 && v < own[own.length - 1] - 0.5).length }; });
+    assert.equal(lines.n, 35, `${tf}${ccy ? ' currency' : ''}: ` + JSON.stringify(lines));
+    newest = now;                                                  // a bar later
+    await page.clock.fastForward(61000);
+    await waitBar(stamp(newest));
+    got = await last();
+    got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per} after the new bar`));
+    assert.match(asked.at(-1), /&from=\d+$/, 'a refresh asks only for the newest bars');
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  console.log('PASS: 1m and 5m charts from /hist: level, MAs, new bars, and a retry after a failure');
+};

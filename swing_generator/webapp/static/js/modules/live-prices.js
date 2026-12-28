@@ -42,7 +42,49 @@
     function stop() { if (timer) clearInterval(timer); timer = 0; }
     return { quotes, poll, start, stop, get running() { return !!timer; }, get busy() { return busy; }, get lastReceivedAt() { return lastReceivedAt; } };
   }
-  const api = Object.freeze({ create });
+  // The cron Worker's /hist answer for a 1m or 5m chart as [unix s, o, h, l, c]
+  // rows, oldest first: Yahoo's chart body, or a list of exchange pages.
+  function parseHist(sym, body, len) {
+    const rows = new Map();
+    const add = (t, ...v) => { if (Number.isFinite(t) && v.every(x => Number.isFinite(x) && x > 0)) rows.set(t - t % len, [t - t % len, ...v]); };
+    if (/^BINANCE:/.test(sym)) (body || []).flat().forEach(k => add(k[0] / 1000, +k[1], +k[2], +k[3], +k[4]));
+    // Coinbase: [time, low, high, open, close, volume].
+    else if (/^COINBASE:/.test(sym)) (body || []).flat().forEach(k => add(k[0], k[3], k[2], k[1], k[4]));
+    else {
+      const res = body?.chart?.result?.[0], q = res?.indicators?.quote?.[0];
+      if (!q || !Array.isArray(res.timestamp)) return [];
+      // A session market's closing print is an extra row stamped at the close.
+      const reg = res.meta?.currentTradingPeriod?.regular, n = res.timestamp.length, last = res.timestamp[n - 1];
+      const skip = reg && reg.end - reg.start < 80000 && last % 86400 === reg.end % 86400 ? n - 1 : n;
+      // Yahoo stamps the newest row with the time of the last trade, inside
+      // the bar it belongs to: joined to that bar.
+      res.timestamp.slice(0, skip).forEach((t, i) => {
+        const v = [q.open?.[i], q.high?.[i], q.low?.[i], q.close?.[i]], b = rows.get(t - t % len);
+        if (b && v.every(x => Number.isFinite(x) && x > 0)) { b[2] = Math.max(b[2], v[1]); b[3] = Math.min(b[3], v[2]); b[4] = v[3]; }
+        else if (!b) add(t, ...v);
+      });
+    }
+    return [...rows.values()].sort((a, b) => a[0] - b[0]);
+  }
+  // Those rows as a chart bundle (chart_feed._bundle's shape): moved by
+  // `shift` onto the app's price level, MAs exact on every bar, the last row as
+  // the forming bar. The oldest bars are left out once MA500 can be warm.
+  function histBundle(rows, len, shift = 0, keep = 3000) {
+    const n = rows.length - 1;
+    if (n < 2) return null;
+    const label = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
+    const p = [50, 250, 500].filter(per => n >= per), cut = Math.max(n - keep, n >= 1000 ? 500 : 0);
+    const col = k => rows.map(r => r[k] - shift), c = col(4);
+    const mas = p.map(per => {
+      let sum = 0;
+      return c.map((v, i) => { sum += v; if (i >= per) sum -= c[i - per]; return i >= per - 1 ? sum / per : null; });
+    });
+    const f = rows[n], [o, h, l] = [col(1), col(2), col(3)];
+    return { t: rows.slice(cut, n).map(r => label(r[0])), o: o.slice(cut, n), h: h.slice(cut, n), l: l.slice(cut, n), c: c.slice(cut, n),
+      p, ms: 1, mi: rows.slice(cut, n).map((_, i) => i), m: mas.map(s => s.slice(cut, n)),
+      forming: { t: label(f[0]), closes_at: new Date((f[0] + len) * 1000).toISOString(), o: o[n], h: h[n], l: l[n], c: c[n], m: mas.map(s => s[n]) } };
+  }
+  const api = Object.freeze({ create, parseHist, histBundle });
   (root.SwingPulseModules ||= {}).livePrices = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

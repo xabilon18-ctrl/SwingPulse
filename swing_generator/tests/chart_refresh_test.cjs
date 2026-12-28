@@ -74,7 +74,7 @@ async function main() {
   assert.equal(fill(pub15, rows(900).slice(3)), pub15, 'off the level with nothing shared: not used');
   // Through the display: repaints redo it from the published bundle.
   Object.assign(live, { quotesData: { q: { X: {} } }, document: { hidden: false } });
-  live.__rows = rows(0); vm.runInContext("liveBars.set('X', { at: 1, bars: __rows })", live);
+  live.__rows = rows(0); vm.runInContext("liveBars.set('15m|X', { at: 1, bars: __rows })", live);
   price = null;
   let d15 = live.reelDisplayBundle(pub15, 'X', '15m');
   assert.equal(d15.t.at(-1), '2026-12-22 10:15');

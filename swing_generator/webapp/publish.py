@@ -1002,7 +1002,8 @@ def upload_to_r2(data_dir, max_workers=8, retries=2, r2_prefix='', skip_unchange
 # strip (activity/W.json) is a different folder and stays.
 # 2H left the list on 2026-12-11: it is a chart again (4H stays retired).
 # 6H joined on 2026-12-27; 3D, a chart again for that day, is back on it.
-RETIRED_CHART_TFS = ('5m', '10m', '30m', '4H', '6H', '12H', '3D', 'W')
+# 5m left it on 2026-12-28: a chart again, though it has no folder (config 'live').
+RETIRED_CHART_TFS = ('10m', '30m', '4H', '6H', '12H', '3D', 'W')
 # Every code in the timeframe table, enabled or not: a switched-off timeframe's
 # chart folder is never pruned by accident.
 _LIVE_CHART_TFS = tuple(t['code'] for t in TIMEFRAME_TABLE)

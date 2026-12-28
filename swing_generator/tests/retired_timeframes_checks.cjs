@@ -40,7 +40,7 @@ module.exports = async function checkRetiredTimeframes(page) {
     assert.deepEqual(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('sp-channels')).TEST)), ['D'], 'deleted as the app opens');
     await openChart(p, 'TEST');
     assert.equal(await p.evaluate(() => document.body.dataset.tf), 'D', `left on ${old}, it opens on Daily`);
-    assert.deepEqual(await p.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['15m', '3H', 'D', 'M', 'Y']);
+    assert.deepEqual(await p.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['1m', '5m', '15m', '3H', 'D', 'M', 'Y']);
     assert.equal(await p.locator('#chartFull .reel-draw').count(), 1, 'the linked channel is still on Daily');
     await p.locator('#chartFull [data-act="channel"]').click();
     await p.locator('#chartFull .reel-toolbar [data-kind="channel"]').click();
