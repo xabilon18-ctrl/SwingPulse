@@ -260,7 +260,7 @@ async function histBars(url) {
     if (bad) return fail(502, 'source answered ' + bad.status);
     if (!sym.includes(':')) return new Response(got[0].body, { headers });
     return new Response('[' + (await Promise.all(got.map(r => r.text()))).join(',') + ']', { headers });
-  } catch (err) { return fail(502, String(err && err.message || err)); }
+  } catch (err) { console.error('hist', err); return fail(502, 'source unreachable'); }
 }
 
 export default {

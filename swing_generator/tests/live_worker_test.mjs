@@ -67,5 +67,7 @@ assert.match(asked[0], /BTC-USD\/candles\?granularity=300/);
 const gone = await hist('s=GONE&i=5m');
 assert.equal(gone.status, 502);
 assert.deepEqual(await gone.json(), { error: 'source answered 404' }, "the source's status is passed on");
+globalThis.fetch = async () => { throw new Error('inner detail'); };
+assert.deepEqual(await (await hist('s=AAPL&i=5m')).json(), { error: 'source unreachable' }, 'no error text is passed on');
 for (const bad of ['s=AAPL&i=1d', 's=a/b&i=1m', 's=CAPITAL:SG25&i=1m', 's=BINANCE:X%26a=1&i=1m', 'i=1m']) assert.equal((await hist(bad)).status, 400, bad);
 console.log('PASS: /hist — 1m and 5m bars from Yahoo, Binance and Coinbase; anything else is refused');
