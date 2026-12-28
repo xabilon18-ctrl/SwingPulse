@@ -65,11 +65,11 @@ module.exports = async browser => {
     assert.ok(Math.abs(got.c - (close(newest) - B)) < 1e-6, "on the app's price level");
     assert.deepEqual(got.p, [50, 250, 500]);
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
-    // Its 10% gaps in 36, on a currency too (user, 2026-12-28).
+    // Its 10% gaps: 5m in 36 on both sets, 1m in 48, on a currency 54 (user, 2026-12-28).
     const lines = await page.evaluate(() => { const ys = s => [...document.querySelectorAll('#chartFull .reel-draw ' + s)].map(e => +e.getAttribute('y1')).sort((a, b) => a - b);
       const own = ys('.reel-ladder.reel-ladder-daily'), sub = ys('.reel-ladder-sub');
       return { own: own.length, n: sub.filter(v => v > own[own.length - 2] + 0.5 && v < own[own.length - 1] - 0.5).length }; });
-    assert.equal(lines.n, 35, `${tf}${ccy ? ' currency' : ''}: ` + JSON.stringify(lines));
+    assert.equal(lines.n, (tf === '5m' ? 36 : ccy ? 54 : 48) - 1, `${tf}${ccy ? ' currency' : ''}: ` + JSON.stringify(lines));
     newest = now;                                                  // a bar later
     await page.clock.fastForward(61000);
     await waitBar(stamp(newest));

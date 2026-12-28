@@ -11042,10 +11042,13 @@
   // a currency 36. As two tiers, so a crowded chart drops only the halves and
   // keeps the 3H lines. Alerts are unchanged.
   for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y['15m'] = [...set.Y['1H'], 2];
-  // 5m and 1m in 36 on both sets (user, 2026-12-28: "for the 24 on a 5 minute
-  // and a 1 minute, let's make it 36", then for forex 40, then "also make it a
-  // 36"): on a currency the same lines as 15m.
-  for (const tf of LIVE_ONLY_TFS) { LADDER_HOME_SUB.Y[tf] = [12, 3]; LADDER_HOME_SUB_CCY.Y[tf] = [18, 2]; }
+  // 5m in 36 on both sets (user, 2026-12-28: "for the 24 on a 5 minute and a 1
+  // minute, let's make it 36", then for forex 40, then "also make it a 36"): on
+  // a currency the same lines as 15m. 1m was 36 too, then the same day 48, on
+  // a currency 54 (user: "48 54"; first asked as 42 and 52, which do not line
+  // up): multiples of 12 and 18, so 1m keeps every 3H line.
+  LADDER_HOME_SUB.Y['5m'] = [12, 3]; LADDER_HOME_SUB_CCY.Y['5m'] = [18, 2];
+  LADDER_HOME_SUB.Y['1m'] = [12, 4]; LADDER_HOME_SUB_CCY.Y['1m'] = [18, 3];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency
