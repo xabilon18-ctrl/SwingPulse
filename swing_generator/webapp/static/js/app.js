@@ -6947,7 +6947,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 5m', ladderYearly5mOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 5m and 1m', ladderYearlyShortOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -10255,8 +10255,8 @@
   const ladderYearly3hOnce = () => ladderYearlyAddTfOnce('3H', LADDER_Y_3H_KEY);
   // The same for 15m (added 2026-12-22).
   const ladderYearly15mOnce = () => ladderYearlyAddTfOnce('15m', 'sp-ladder-yearly-15m-2026-12-22');
-  // And for 5m (2026-12-28).
-  const ladderYearly5mOnce = () => ladderYearlyAddTfOnce('5m', 'sp-ladder-yearly-5m-2026-12-28');
+  // And for 5m and 1m (2026-12-28).
+  const ladderYearlyShortOnce = () => ladderYearlyAddTfOnce('5m', 'sp-ladder-yearly-5m-2026-12-28') + ladderYearlyAddTfOnce('1m', 'sp-ladder-yearly-1m-2026-12-28');
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
@@ -11036,16 +11036,16 @@
   // 2026-12-12: "The 1h split for 10% yearly should apply across all hourly
   // time frames"): 2H in twelve, on a currency in eighteen. Daily and Monthly
   // ladders stay off them. Alerts are unchanged (they read the 1H tiers).
-  for (const tf of INTRADAY_TFS) if (tf !== '1H' && !LIVE_ONLY_TFS.has(tf)) for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
+  for (const tf of INTRADAY_TFS) if (tf !== '1H') for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
   // 15m halves each of those (user, 2026-12-22: "everything that's a 12 from
   // the 3 hour, on the 15, make it a 24. And then for 18 ... times 2"): 24, on
   // a currency 36. As two tiers, so a crowded chart drops only the halves and
   // keeps the 3H lines. Alerts are unchanged.
   for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y['15m'] = [...set.Y['1H'], 2];
-  // 5m in 36 (user, 2026-12-28: "The smaller the time frame ... the bigger the
-  // number. Shouldn't it be 36 on 5 minutes?"): 12, 24, 36. The standard set
-  // only; the currency set on 5m, and 1m in both, wait for the user's numbers.
-  LADDER_HOME_SUB.Y['5m'] = [...LADDER_HOME_SUB.Y['1H'], 3];
+  // 5m and 1m in 36 on both sets (user, 2026-12-28: "for the 24 on a 5 minute
+  // and a 1 minute, let's make it 36", then for forex 40, then "also make it a
+  // 36"): on a currency the same lines as 15m.
+  for (const tf of LIVE_ONLY_TFS) { LADDER_HOME_SUB.Y[tf] = [12, 3]; LADDER_HOME_SUB_CCY.Y[tf] = [18, 2]; }
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency

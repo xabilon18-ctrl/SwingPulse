@@ -16,7 +16,7 @@ module.exports = async browser => {
     return body[0] === 0x1f && body[1] === 0x8b ? zlib.gunzipSync(body) : body;
   };
   const stamp = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
-  for (const [tf, len] of [['1m', 60], ['5m', 300]]) {
+  for (const [tf, len, ccy] of [['1m', 60, true], ['1m', 60, false], ['5m', 300, true], ['5m', 300, false]]) {
     const errors = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -26,6 +26,11 @@ module.exports = async browser => {
     const asked = [];
     await page.route('**/ma500/**', route => {
       const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
+      if (ccy && rel === 'signals.json') {
+        const j = JSON.parse(read(rel));
+        for (const r of j.data || []) if (r.instrument_name === 'TEST') Object.assign(r, { group: 'Currency', sector: 'Currency', asset_class: 'Currency' });
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(j) });
+      }
       return route.fulfill({ contentType: 'application/json', body: rel === 'quotes.json'
         ? JSON.stringify({ q: { TEST: { p: 100, pc: 100, t: new Date(Date.now() - 36e5).toISOString(), y: 'TEST-Y', b: B } } }) : read(rel) });
     });
@@ -60,12 +65,11 @@ module.exports = async browser => {
     assert.ok(Math.abs(got.c - (close(newest) - B)) < 1e-6, "on the app's price level");
     assert.deepEqual(got.p, [50, 250, 500]);
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
-    // Its 10% gaps in 36 on 5m (user, 2026-12-28); not on 1m yet.
+    // Its 10% gaps in 36, on a currency too (user, 2026-12-28).
     const lines = await page.evaluate(() => { const ys = s => [...document.querySelectorAll('#chartFull .reel-draw ' + s)].map(e => +e.getAttribute('y1')).sort((a, b) => a - b);
       const own = ys('.reel-ladder.reel-ladder-daily'), sub = ys('.reel-ladder-sub');
       return { own: own.length, n: sub.filter(v => v > own[own.length - 2] + 0.5 && v < own[own.length - 1] - 0.5).length }; });
-    if (tf === '5m') assert.equal(lines.n, 35, '5m: a 10% gap in 36: ' + JSON.stringify(lines));
-    else assert.equal(lines.own, 0, '1m: no Yearly ladder');
+    assert.equal(lines.n, 35, `${tf}${ccy ? ' currency' : ''}: ` + JSON.stringify(lines));
     newest = now;                                                  // a bar later
     await page.clock.fastForward(61000);
     await waitBar(stamp(newest));

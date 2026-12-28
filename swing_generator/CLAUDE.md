@@ -75,7 +75,6 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
-| `1m`, `5m` | none (charts only, on trial, 2026-12-28, user asked by name): not in the hourly run and no R2 folder (`chart: 'live'`); the open chart's bars come from the cron worker's `/hist` (Yahoo, Binance or Coinbase), 50/250/500 worked out in the app. Time grids Day/4, Week/5, Month/4. Yearly ladder: 5m in 36 (standard set only), none on 1m | — | `app.js reelLoadLive`, `modules/live-prices.js` `parseHist` / `histBundle` |
 | `15m` | none (chart only, 2026-12-22, user asked by name): the run's 5m download in 15-minute bars, 50/250/500, up to two months; on the open chart the bars since the last run come from the cron worker's `/bars` | — | `chart_feed.build_15m`, every hourly run |
 | `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence; **hidden in the app since 2026-12-12** (still computed: `h1_` columns, `h1_fires.json`, its chart is built) | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
 | `2H` | none (chart only again since 2026-12-16; it held the signals 2026-12-12 to 2026-12-16): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | — | `chart_feed.build_2h`, every hourly run |
@@ -96,8 +95,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   table.
 - Hourly entries are NOT added to the Daily performance ledger.
 - **Removed, and not to be brought back unless the user asks by name:**
-  10m/30m/4H/6H/12H/3D charts and 15m/30m/4H signals. 5m came back, and 1m
-  was added, as charts only on 2026-12-28 (user asked by name). 15m came back as a
+  5m/10m/30m/4H/6H/12H/3D charts and 15m/30m/4H signals. 15m came back as a
   chart only on 2026-12-22 (user asked by name). 2H came back as a
   chart only on 2026-12-11 (user asked by name; it had been removed on
   2026-11-02 and 2026-11-20) and took 1H's signals on 2026-12-12. 3H was
@@ -119,9 +117,9 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   `chart/M|Y/forming.json` every hourly run from the Daily bundles, and
   `app.js reelWithFeedForming` puts them on the M/Y chunks (Yearly keeps its
   own `yearly_bundle` copy when that is newer). On screen, they all follow
-  the live price every 30s (`LIVE_CHART_TFS`: 1m, 5m, 15m, 1H, 2H, 3H, D, M, Y) (user, 2026-11-23: "price feed changes must happen
+  the live price every 30s (`LIVE_CHART_TFS`: 15m, 1H, 2H, 3H, D, M, Y) (user, 2026-11-23: "price feed changes must happen
   on open chart"; `app.js reelDisplayBundle`, `reelLiveLastBar`,
-  `LIVE_CHART_TFS`, 25% band). 1m, 5m and 15m also add whole new bars between runs
+  `LIVE_CHART_TFS`, 25% band). 15m also adds whole new bars between runs
   (`LIVE_BARS_TFS`, `reelWithLiveBars`; no signal reads them). Do not extend this to another timeframe
   without the user asking.
 

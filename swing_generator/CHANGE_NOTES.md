@@ -18,9 +18,9 @@ the 5 minute and the 1 minute. Let's have a look and see". Charts only: no signa
 - 1m: `/live` stamps Yahoo prices with their 5m bar, so only an exchange's price moves the open 1m bar.
 - Opens on the last 240 bars (1m) or 288 (5m). Time grids on both: Day in four (the default), Week in
   five (user's numbers) and Month in four, as on 15m.
-- Yearly ladder on 5m: each 10% gap in 36 (user: "Shouldn't it be 36 on 5 minutes?"; 3H 12, 15m 24), standard set only.
-  Saved ones are switched on there once per device (`ladderYearly5mOnce`). The currency set's 5m split and 1m in both sets
-  wait for the user's numbers: a currency's 5m shows the 10% lines alone, 1m no Yearly ladder. Alerts unchanged.
+- Yearly ladder on 5m and 1m: each 10% gap in 36, currencies too (user: "for the 24 ... let's make it 36"; forex 40, then
+  "also make it a 36"). 15m keeps 24 and 36. Saved ladders are switched on there once per device
+  (`ladderYearlyShortOnce`). Alerts unchanged.
 - Limits, measured this day: forex is under a minute behind, gold and the US index futures 10. Yahoo's EURUSD 1m bars are a
   single price each (no wicks). Capital.com indices follow their cash index, so exchange hours only; no CHINA50 or SING25.
 - Removed: the 2026-09-25 copy of 5m drawings onto 15m, which would have copied each new 5m drawing.
