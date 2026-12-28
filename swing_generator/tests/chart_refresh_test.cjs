@@ -62,6 +62,7 @@ async function main() {
   tick('2026-11-27 07:30', 95);   // same stamp, another price
   assert.deepEqual(ohlc(tick('2026-11-27 07:35', 104), -1), ['2026-11-27 07:00', 100, 110, 95, 104], 'the wick keeps every price seen');
   tick('2026-11-27 07:40', 200);  // off the level
+  tick('2026-11-27 07:30', 200);  // ...and in the same slot as the spike: only it is left out
   let after = tick('2026-11-27 07:55', 105);
   assert.deepEqual(ohlc(after, -1), ['2026-11-27 07:00', 100, 110, 95, 105], 'a price off the level leaves no wick');
   after = tick('2026-11-27 08:00', 106);

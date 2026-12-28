@@ -12041,8 +12041,9 @@
   // EVERY PRICE SEEN SINCE THE RUN (user, 2026-12-28: how the bar updates with
   // live prices). A redraw starts from the published candle, so with the newest
   // price alone a spike that fell back lost its wick on the next poll. Each poll
-  // is kept here: name -> Map(quote time ms -> [high, low, last]); several polls
-  // can share a time (Yahoo stamps the 5m bar). Prints older than the run's
+  // is kept here: name -> Map(quote time ms -> the prices, in order); several
+  // polls can share a time (Yahoo stamps the 5m bar), so each price is kept:
+  // one off the level is left out alone, not the good ones beside it. Prints older than the run's
   // quote are dropped: the published candle has them, and a new run's bars
   // correct anything kept here. This page only, display only.
   const reelSeen = new Map();
@@ -12054,8 +12055,9 @@
     names.forEach(name => {
       const L = wlLive[name], run = reelSeenRun(name);
       if (!L || !(L.p > 0) || L.t * 1000 < run) return;
-      const seen = reelSeen.get(name) || new Map(), at = L.t * 1000, e = seen.get(at);
-      seen.set(at, e ? [Math.max(e[0], L.p), Math.min(e[1], L.p), L.p] : [L.p, L.p, L.p]);
+      const seen = reelSeen.get(name) || new Map(), at = L.t * 1000, e = seen.get(at) || [];
+      if (e[e.length - 1] !== L.p) e.push(L.p);
+      seen.set(at, e);
       for (const t of seen.keys()) if (t < run) seen.delete(t);
       reelSeen.set(name, seen);
     });
@@ -12064,8 +12066,11 @@
   function reelSeenRange(name, c0, from, until) {
     const run = reelSeenRun(name), ok = v => Math.abs(v / c0 - 1) <= LIVE_FORMING_BAND;
     let out = null, last = -1;
-    (reelSeen.get(name) || []).forEach(([h, l, c], t) => {
-      if (t < run || t < from || (until != null && t >= until) || !ok(h) || !ok(l)) return;
+    (reelSeen.get(name) || []).forEach((prices, t) => {
+      if (t < run || t < from || (until != null && t >= until)) return;
+      const good = prices.filter(ok);
+      if (!good.length) return;
+      const h = Math.max(...good), l = Math.min(...good), c = good[good.length - 1];
       out = out ? { h: Math.max(out.h, h), l: Math.min(out.l, l), c: out.c } : { h, l, c };
       if (t > last) { last = t; out.c = c; }
     });
