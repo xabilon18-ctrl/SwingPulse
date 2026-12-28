@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-28 (SAST): the live bar keeps its wicks (app v810)
+User: "Manage how to update with live prices", meaning the bar. A redraw starts from the published candle and took only
+the newest live price, so a spike that fell back lost its wick on the next 30s poll.
+- `reelSeen` keeps every polled price since the run's own quote, on any tab that polls. The forming bar and today's
+  Daily bar take their high and low from all of them (`reelSeenRange`). A price off the level (25% band) is left out alone.
+  This page only.
+- An intraday bar that closes before the next run keeps its last seen price and wick (`ended`) instead of going back to
+  the run's copy, and the next bar opens there. A closed Daily bar still shows its published values.
+- A new run drops the prices older than its quote, so its bars correct the chart. Display only: no signal or alert.
+- Tests: `chart_refresh_test`, `live_last_bar_checks`.
+
 ### 2026-12-28 (SAST): 1m and 5m charts, on trial (app v809, live-prices v2, chart-preferences v27, grid-geometry v31)
 User, who misses pullbacks while following 3H: "seeing it sooner and where it turns", "on the moving averages", then "Add
 the 5 minute and the 1 minute. Let's have a look and see". Charts only: no signals, alerts or volume strip.

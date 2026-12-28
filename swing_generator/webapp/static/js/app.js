@@ -1899,7 +1899,7 @@
     url: WL_LIVE_URL, getQuotes: () => quotesData,
     getVisibleNames: () => currentTab === 'charts' ? [...new Set([...chartVisibleNames(), ...(desktopChart.split === 'watchlist' ? wlVisibleNames() : desktopChart.split === 'scanner' ? alVisibleNames() : [])])].slice(0, 90) : currentTab === 'scanner' ? alVisibleNames() : wlVisibleNames(),
     isActive: () => ['watchlist', 'charts', 'scanner'].includes(currentTab) && !document.hidden,
-    onUpdate: (names, at) => { wlLiveAt = at; livePriceDot(true); livePaint(names); quotesWake(false); },
+    onUpdate: (names, at) => { wlLiveAt = at; livePriceDot(true); reelSeenAdd(names); livePaint(names); quotesWake(false); },
     onUnavailable: names => { livePriceDot(false); livePaint(names); quotesWake(false); },
   });
   // NO OLD PRICE ON OPENING (user, 2026-12-03: "When app opens it shows old
@@ -12081,25 +12081,71 @@
     if (from == null || at < from || (until != null && at >= until)) return null;
     return Math.abs(p / c0 - 1) > LIVE_FORMING_BAND ? null : p;
   }
+  // EVERY PRICE SEEN SINCE THE RUN (user, 2026-12-28: how the bar updates with
+  // live prices). A redraw starts from the published candle, so with the newest
+  // price alone a spike that fell back lost its wick on the next poll. Each poll
+  // is kept here: name -> Map(quote time ms -> the prices, in order); several
+  // polls can share a time (Yahoo stamps the 5m bar), so each price is kept:
+  // one off the level is left out alone, not the good ones beside it. Prints older than the run's
+  // quote are dropped: the published candle has them, and a new run's bars
+  // correct anything kept here. This page only, display only.
+  const reelSeen = new Map();
+  function reelSeenRun(name) {
+    const q = quotesData && quotesData.q && quotesData.q[name];
+    return (q && freshness.timestamp(q.t)) || 0;
+  }
+  function reelSeenAdd(names) {
+    names.forEach(name => {
+      const L = wlLive[name], run = reelSeenRun(name);
+      if (!L || !(L.p > 0) || L.t * 1000 < run) return;
+      const seen = reelSeen.get(name) || new Map(), at = L.t * 1000, e = seen.get(at) || [];
+      if (e[e.length - 1] !== L.p) e.push(L.p);
+      seen.set(at, e);
+      for (const t of seen.keys()) if (t < run) seen.delete(t);
+      reelSeen.set(name, seen);
+    });
+  }
+  // The high, low and last price seen from `from` to `until`, or null.
+  function reelSeenRange(name, c0, from, until) {
+    const run = reelSeenRun(name), ok = v => Math.abs(v / c0 - 1) <= LIVE_FORMING_BAND;
+    let out = null, last = -1;
+    (reelSeen.get(name) || []).forEach((prices, t) => {
+      if (t < run || t < from || (until != null && t >= until)) return;
+      const good = prices.filter(ok);
+      if (!good.length) return;
+      const h = Math.max(...good), l = Math.min(...good), c = good[good.length - 1];
+      out = out ? { h: Math.max(out.h, h), l: Math.min(out.l, l), c: out.c } : { h, l, c };
+      if (t > last) { last = t; out.c = c; }
+    });
+    return out;
+  }
   function reelLiveForming(bundle, name) {
     const f = bundle.forming, w = reelFormingWindow(f);
-    const p = w && reelLivePrice(name, f.c, w[0], w[1]);
+    const seen = w && reelSeenRange(name, f.c, w[0], w[1]);
+    let p = w && reelLivePrice(name, f.c, w[0], w[1]);
+    // The bar has closed and the next run has not landed: it keeps the last
+    // price seen in it (`ended`: no longer live, the next bar can start).
+    const q = wlQuote(name), ended = p == null && !!seen && w[1] != null && freshness.timestamp(q && q.t) >= w[1];
+    if (ended) p = seen.c;
     if (p == null) return f;
     const c = bundle.c, n = c.length;
     const m = (bundle.p || []).map((per, i) => n >= per - 1
       ? (reelMaCloses(bundle, n - (per - 1)).reduce((a, v) => a + v, 0) + p) / per : (f.m || [])[i]);
-    return { ...f, c: p, h: Math.max(f.h, p), l: Math.min(f.l, p), m };
+    return { ...f, c: p, h: Math.max(f.h, p, seen ? seen.h : p), l: Math.min(f.l, p, seen ? seen.l : p), m, ended };
   }
   // Daily: today's bar is the bundle's last while it is still open.
   function reelLiveLastBar(src, name) {
     const n = src.t.length, from = n ? freshness.timestamp(src.t[n - 1]) : null;
     if (from == null || Date.now() >= from + 864e5) return null;
     const c0 = src.c[n - 1], p = reelLivePrice(name, c0, from, from + 864e5);
-    if (p == null || p === c0) return null;
+    if (p == null) return null;
+    const seen = reelSeenRange(name, c0, from, from + 864e5) || { h: p, l: p };
+    const hi = Math.max(src.h[n - 1], p, seen.h), lo = Math.min(src.l[n - 1], p, seen.l);
+    if (p === c0 && hi === src.h[n - 1] && lo === src.l[n - 1]) return null;
     const out = { ...src, c: [...src.c], h: [...src.h], l: [...src.l] };
     out.c[n - 1] = p;
-    out.h[n - 1] = Math.max(src.h[n - 1], p);
-    out.l[n - 1] = Math.min(src.l[n - 1], p);
+    out.h[n - 1] = hi;
+    out.l[n - 1] = lo;
     // The ribbon's last sample is the last bar's: an N-bar mean moves by
     // the change in its newest close over N.
     out.m = (src.m || []).map((series, i) => {
@@ -12147,7 +12193,7 @@
     let src = base, live = null;
     if (liveForming) {
       const f = reelLiveForming(src, name);
-      if (f !== src.forming) live = true;
+      if (f !== src.forming && !f.ended) live = true;
       src = { ...src, forming: f };
     }
     const f = src.forming, n = src.t.length;

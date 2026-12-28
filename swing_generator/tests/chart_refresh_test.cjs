@@ -50,6 +50,28 @@ async function main() {
   assert.deepEqual([next.t.at(-1), next.o.at(-1), next.c.at(-1)], ['2026-11-27', 61, 63]);
   assert.equal(next._live, true, 'the new day is marked live');
 
+  // EVERY PRICE SEEN SINCE THE RUN (2026-12-28): wicks stay, a closed bar keeps its last price.
+  const seenCode = source.slice(source.indexOf('  const LIVE_FORMING_BAND ='), source.indexOf('  const LIVE_CHART_TFS ='));
+  const wl = {}, qs = { q: { BTC: { p: 102, t: '2026-11-27T07:28:00Z' } } };
+  const sc = vm.createContext({ freshness: { timestamp: v => typeof v === 'number' ? v * 1000 : ts(v) }, wlLive: wl, quotesData: qs,
+    wlQuote: n => { const q = qs.q[n], L = wl[n]; return L && L.t * 1000 >= ts(q.t) ? { p: L.p, t: L.t } : { p: q.p, t: q.t }; } });
+  vm.runInContext(seenCode + stretch, sc);
+  const tick = (at, p) => { wl.BTC = { t: ts(at) / 1000, p }; sc.reelSeenAdd(['BTC']); return sc.reelDisplayBundle(hourly, 'BTC', '1H'); };
+  const ohlc = (b, i) => [b.t, b.o, b.h, b.l, b.c].map(a => a.at(i));
+  tick('2026-11-27 07:30', 110);
+  tick('2026-11-27 07:30', 95);   // same stamp, another price
+  assert.deepEqual(ohlc(tick('2026-11-27 07:35', 104), -1), ['2026-11-27 07:00', 100, 110, 95, 104], 'the wick keeps every price seen');
+  tick('2026-11-27 07:40', 200);  // off the level
+  tick('2026-11-27 07:30', 200);  // ...and in the same slot as the spike: only it is left out
+  let after = tick('2026-11-27 07:55', 105);
+  assert.deepEqual(ohlc(after, -1), ['2026-11-27 07:00', 100, 110, 95, 105], 'a price off the level leaves no wick');
+  after = tick('2026-11-27 08:00', 106);
+  assert.deepEqual(ohlc(after, -2), ['2026-11-27 07:00', 100, 110, 95, 105], 'the closed bar keeps its last price and wick');
+  assert.deepEqual(ohlc(after, -1), ['2026-11-27 08:00', 105, 106, 105, 106], 'the next bar opens where it closed');
+  assert.equal(after._live, true);
+  qs.q.BTC.t = '2026-11-27T07:50:00Z';   // a newer run: its candle has the earlier prices
+  assert.deepEqual(ohlc(tick('2026-11-27 07:58', 103), -1), ['2026-11-27 07:00', 100, 105, 98, 103], 'a new run corrects the wick');
+
   // LIVE BARS ON 15m (2026-12-22): /bars fills the gap since the run.
   const S = v => ts(v) / 1000;
   const mk = t => ({ t, o: t.map(() => 100), h: t.map(() => 101), l: t.map(() => 99), c: t.map((_, i) => 100 + i), p: [2], ms: 1, mi: t.map((_, i) => i), m: [t.map(() => 100)] });

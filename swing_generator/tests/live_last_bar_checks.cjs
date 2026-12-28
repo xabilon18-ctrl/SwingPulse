@@ -75,7 +75,7 @@ module.exports = async browser => {
     const ctx = document.querySelector(sel)?._reelCtx, b = ctx && ctx.b;
     if (!b) return null;
     const n = b.t.length, pub = ctx.bundle && (ctx.bundle._base || ctx.bundle);
-    return { t: b.t[n - 1], c: b.c[n - 1], h: b.h[n - 1], p: b.p, m: b.m.map(x => x[x.length - 1]),
+    return { t: b.t[n - 1], c: b.c[n - 1], h: b.h[n - 1], l: b.l[n - 1], p: b.p, m: b.m.map(x => x[x.length - 1]),
       base: pub ? pub.c[pub.c.length - 1] : null };
   }, sel);
   const waitClose = (page, v, sel = '#chartFull .reel-chart') => page.waitForFunction(([v, sel]) => {
@@ -101,6 +101,12 @@ module.exports = async browser => {
   assert.equal(await s.page.locator('#chartFull .reel-live-mark .reel-live-halo').count() > 0, true, 'the live bar has its pulse');
   // Pulse only (user, 2026-11-29: "remove the dot and leave the pulse").
   assert.equal(await s.page.locator('#chartFull .reel-live-mark circle:not(.reel-live-halo)').count(), 0, '…and no dot in its middle');
+  // The price falls back: the wick it made stays (user, 2026-12-28).
+  const back = +(c0 * 1.01).toFixed(4);
+  s.live = back;
+  await poll(s.page);
+  await waitClose(s.page, back);
+  assert.equal((await lastBar(s.page)).h, Math.max(before.h, up), 'the Daily high keeps the spike');
   // A price off the level (+60%) is not used: back to the published close.
   s.live = +(c0 * 1.6).toFixed(4);
   await poll(s.page);
@@ -133,7 +139,17 @@ module.exports = async browser => {
   await waitClose(s.page, h1);
   const hb = await lastBar(s.page);
   assert.equal(hb.t, fmtHour(hour), 'the forming 3H bar is the last candle');
-  assert.equal(hb.h, h1, 'its high widens to the live price');
+  assert.ok(hb.h >= h1, 'its high widens to the live price');
+  const h2 = +(s.hourClose * 0.99).toFixed(4);
+  s.live = h2;
+  await poll(s.page);
+  await waitClose(s.page, h2);
+  // Seen while on Daily too, so the high may be an earlier, higher print.
+  assert.ok((await lastBar(s.page)).h >= h1, 'the forming bar keeps its high when the price falls back');
+  s.live = h1;
+  await poll(s.page);
+  await waitClose(s.page, h1);
+  assert.ok((await lastBar(s.page)).l <= h2, '…and its low when it recovers');
   // ...with the dot, and no time-left box under the price tag (removed 2026-11-27).
   assert.equal(await s.page.locator('#chartFull .reel-live-mark').count() > 0, true, 'the forming 3H bar has its dot');
   assert.equal(await s.page.locator('#chartFull .reel-live-left, #chartFull [data-live-left]').count(), 0, 'no countdown under the price tag');
