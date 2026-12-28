@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-28 (SAST): 1m, 5m and 15m in one drop-down (app v811, style v548)
+User: "let me have 1 minute, 5 minute and 15 under one thing", "it drops down and I can select instead of adding them side by
+side ... I don't want it to be longer". In the chart's timeframe menu they are one button, "Min ▾" or the one in use
+("15m ▾"); a tap drops a list over the menu (`reelTfRowHtml`). ‹ › still step through every timeframe. Test:
+`tests/tf_minutes_menu_checks.cjs`.
+
 ### 2026-12-28 (SAST): the live bar keeps its wicks (app v810)
 User: "Manage how to update with live prices", meaning the bar. A redraw starts from the published candle and took only
 the newest live price, so a spike that fell back lost its wick on the next 30s poll.
