@@ -18,11 +18,11 @@ const client = require('../webapp/static/js/modules/data-client.js');
     let binance400=false,relayDown=false,exchangeDown=false,asked=[],failed=0;
     const names={BTC:'COINBASE:BTCUSD',SOL:'BINANCE:SOLUSDT',GONE:'BINANCE:GONEUSDT',AAPL:'AAPL'};
     const c=live.create({url:'https://relay.test/live',getQuotes:()=>({q:Object.fromEntries(Object.entries(names).map(([n,y])=>[n,{y}]))}),getVisibleNames:()=>Object.keys(names),isActive:()=>true,onUpdate:()=>{},onUnavailable:()=>failed++,fetcher:async u=>{
-      asked.push(u=decodeURIComponent(u));
+      const host=new URL(u).hostname;asked.push(u=decodeURIComponent(u));
       const ok=j=>({ok:true,status:200,json:async()=>j}),no=status=>({ok:false,status});
-      if(u.startsWith('https://relay.test')){if(relayDown)return no(500);const s=u.split('?s=')[1].split(',');return ok(Object.fromEntries(s.filter(x=>x!=='BINANCE:GONEUSDT').map(x=>[x,[7,3e9]])));}
+      if(host==='relay.test'){if(relayDown)return no(500);const s=u.split('?s=')[1].split(',');return ok(Object.fromEntries(s.filter(x=>x!=='BINANCE:GONEUSDT').map(x=>[x,[7,3e9]])));}
       if(exchangeDown)return no(429);
-      if(u.includes('coinbase'))return ok({price:'50',time:'2026-12-28T04:00:00Z'});
+      if(host==='api.exchange.coinbase.com')return ok({price:'50',time:'2026-12-28T04:00:00Z'});
       if(u.includes('symbols='))return binance400?no(400):ok([{symbol:'SOLUSDT',price:'60'}]);
       return u.endsWith('SOLUSDT')?ok({symbol:'SOLUSDT',price:'61'}):no(400);
     }});
