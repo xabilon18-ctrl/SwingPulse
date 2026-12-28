@@ -302,7 +302,7 @@ _chart_chunk_cache: dict = {}
 
 # From config.TIMEFRAME_TABLE: every enabled timeframe's chart, built from the
 # local cache on demand (W/M from the Daily cache, always fresh).
-_CHART_BUILDERS = {t['code']: getattr(chart_feed, t['builder']) for t in ENABLED_TIMEFRAMES}
+_CHART_BUILDERS = {t['code']: getattr(chart_feed, t['builder']) for t in ENABLED_TIMEFRAMES if t.get('builder')}
 
 
 def _chart_chunk_map() -> dict:

@@ -124,6 +124,8 @@
   if (!Array.isArray(SP_TF_TABLE) || !SP_TF_TABLE.some(t => t.code === 'D')) {
     throw new Error('SwingPulse: timeframe table missing from index.html (window.SP_TIMEFRAMES)');
   }
+  // 1m and 5m (2026-12-28): no published chart, their bars come from the cron Worker (reelLoadLive).
+  const LIVE_ONLY_TFS = new Set(SP_TF_TABLE.filter(t => t.live).map(t => t.code));
   const INTRADAY_TFS = new Set(SP_TF_TABLE.filter(t => t.intraday).map(t => t.code));
   // The intraday signal timeframe: its B1/S1, setups, entries, alerts and
   // Watchlist reads (config.SIGNAL_TF_INTRADAY). 3H since 2026-12-16 (user:
@@ -389,9 +391,6 @@
           // chart has none yet", which is what seeds an untouched chart with two.
           if (list.length || Array.isArray(src)) per[tf] = list;
         }
-        // 5m became 15m (2026-09-25). A drawing is anchored in (date, price),
-        // so one made on the 5m chart sits in the same place on 15m.
-        if (per['5m'] && !per['15m']) per['15m'] = per['5m'].map(c => ({ ...c }));
         if (Object.keys(per).length) out[name] = per;
       }
     }
@@ -1280,7 +1279,7 @@
     return d > 0 && d < 1 ? `${Math.round(d * 24)}h` : `${Math.round(d)}d`;
   }
   function barsLabel(n) {
-    const per = { '15m': 15, '1H': 60, '2H': 120, '3H': 180 }[timeframe];
+    const per = { '1m': 1, '5m': 5, '15m': 15, '1H': 60, '2H': 120, '3H': 180 }[timeframe];
     if (timeframe === 'M') return `${n}mo`;
     if (timeframe === 'Y') return `${n}y`;
     if (!per) return `${n}d`;
@@ -1505,7 +1504,7 @@
   // Where an instrument's Buy / Sell markers are: one entry per timeframe.
   // A timeframe the app no longer charts (4H, 30m) still counts, and is named
   // as an old chart: a marker there cannot be reached from any chart.
-  const WL_TF_NAME = { '15m': '15m', '1H': '1H', '2H': '2H', '3H': '3H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
+  const WL_TF_NAME = { '1m': '1m', '5m': '5m', '15m': '15m', '1H': '1H', '2H': '2H', '3H': '3H', D: 'Daily', W: 'Weekly', M: 'Monthly', Y: 'Yearly' };
   function wlTradeMarks(name) {
     const live = new Set(tabTfs('charts'));
     const out = [];
@@ -1884,6 +1883,7 @@
   // exchanges 15; a market with no print for an hour reads "closed".
   const WL_LIVE_URL = 'https://swingpulse-cron.xabilon18.workers.dev/live';
   const WL_BARS_URL = 'https://swingpulse-cron.xabilon18.workers.dev/bars';   // 15m bars, reelFillLiveBars
+  const WL_HIST_URL = 'https://swingpulse-cron.xabilon18.workers.dev/hist';   // 1m and 5m bars, reelLoadLive
   let wlLiveAt = 0, wlLiveUnavailable = false;
   // The Charts tab polls the same feed for the charts in view, so the price
   // beside each chart's name stays current (2026-11-23, chartPaintLive).
@@ -6947,7 +6947,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 5m', ladderYearly5mOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -7085,7 +7085,7 @@
   // drawings controlled per time frame"): bars, ribbon and drawings each get an
   // opacity, applied through CSS custom properties so a slider moves without a
   // repaint. Device-only, like saved views.
-  const OV_TF_MS = { '15m': 9e5, '1H': 36e5, '2H': 2 * 36e5, '3H': 3 * 36e5, 'D': 864e5,
+  const OV_TF_MS = { '1m': 6e4, '5m': 3e5, '15m': 9e5, '1H': 36e5, '2H': 2 * 36e5, '3H': 3 * 36e5, 'D': 864e5,
                      'M': 31 * 864e5, 'Y': 366 * 864e5 };
   const OV_PARTS = [['bars', 'Bars'], ['ma', 'MAs'], ['draw', 'Drawings']];
   // Grid contrast (user, 2026-09-26: "remember i need to be able to contrast the
@@ -7203,7 +7203,7 @@
     if (!OV_MA_WIDTHS.some(([v]) => v === g.w)) g.w = 0.6;
     return g;
   }
-  const OV_PROJ_DIV = { '15m': 'week', '1H': 'month', '2H': 'month', '3H': 'month', 'D': 'year' };
+  const OV_PROJ_DIV = { '1m': 'week', '5m': 'week', '15m': 'week', '1H': 'month', '2H': 'month', '3H': 'month', 'D': 'year' };
   // The instant the NEXT division after the one holding `t` ends (UTC).
   function ovProjEnd(t) {
     const d = new Date(t), Y = d.getUTCFullYear(), M = d.getUTCMonth();
@@ -7794,6 +7794,7 @@
   // map: chunks grouped differently must not draw as current.
   const OWN_INDEX_TFS = new Set(['M', 'Y']);   // Yearly too (2026-11-23), same job
   function reelChunkId(name, tf) {
+    if (LIVE_ONLY_TFS.has(tf)) return name;   // one instrument each
     const idx = OWN_INDEX_TFS.has(tf) ? reel.tfIndex.get(tf) : reel.index;
     return idx && idx.chunks ? idx.chunks[name] : undefined;
   }
@@ -8211,6 +8212,37 @@
     return { ...b, forming: { ...rest, m: maAt(b.c, f.c) } };
   }
 
+  // 1m AND 5m (user, 2026-12-28): the hourly run does not build them. The
+  // open chart's bars come from the cron Worker's /hist, on quotes.json's level
+  // (`b`), and reelFillLiveBars then adds the new ones. A failure is not kept,
+  // so opening the chart again asks again. Charts only: nothing else reads them.
+  async function reelHistRows(name, tf, from) {
+    const q = quotesData && quotesData.q && quotesData.q[name];
+    if (!q || !q.y) return null;
+    const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(q.y) + '&i=' + tf + (from ? '&from=' + from : ''),
+      { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error('Bars unavailable');
+    return modules.livePrices.parseHist(q.y, await res.json(), LIVE_BARS_TFS[tf] / 1000);
+  }
+  async function reelLoadLive(name, tf, key, ver) {
+    try {
+      // A chart can open before quotes.json has landed.
+      for (let i = 0; i < 80 && !quotesData; i++) await new Promise(r => setTimeout(r, 100));
+      const rows = await reelHistRows(name, tf), q = quotesData && quotesData.q[name];
+      const b = rows && modules.livePrices.histBundle(rows, LIVE_BARS_TFS[tf] / 1000, q.b || 0);
+      if (!b || q.p > 0 && Math.abs(b.forming.c / q.p - 1) > LIVE_FORMING_BAND) return {};
+      liveOwnClock(b, name, tf);
+      const data = { [name]: b };
+      if (ver === reelDataVersion) {
+        reel.chunks.set(key, data);
+        liveBars.set(liveBarsKey(name, tf), { at: Date.now(), bars: rows.slice(-30) });
+        liveBarsAsked.set(liveBarsKey(name, tf), Date.now());
+      }
+      return data;
+    } catch (_) { return {}; }
+    finally { reel.inflight.delete(key); }
+  }
+
   function reelChunkUrl(tf, cid) {
     return reelStamp('/api/chart/' + tf + '/' + cid);
   }
@@ -8265,7 +8297,7 @@
     // belongs to the previous one. Hand it to the caller that asked, but do not
     // re-seed the cache reelInvalidateCache has just emptied.
     const ver = reelDataVersion;
-    const p = Promise.all([fetchJson(reelChunkUrl(tf, cid), null),
+    const p = LIVE_ONLY_TFS.has(tf) ? reelLoadLive(name, tf, key, ver) : Promise.all([fetchJson(reelChunkUrl(tf, cid), null),
                            FORMING_FEED_TFS.has(tf) ? reelLoadFormingFeed(tf) : null])
       .then(([j, feed]) => {
         const data = (j && j.data) || {};
@@ -8668,6 +8700,9 @@
       if (!bundle._defBars) bundle._defBars = reelBarsInSpan(bundle, 2, 0);
       return bundle._defBars;
     }
+    // 1m opens on the last four hours, 5m on the last day: a pullback and its
+    // turn have to be readable without zooming.
+    if (LIVE_ONLY_TFS.has(timeframe)) return Math.min(n, timeframe === '1m' ? 240 : 288);
     if (timeframe === '15m') {
       // The last ten days on a market with sessions, 520 bars (5 to 6 days) on
       // a round-the-clock one, so the day grid's quarters have room.
@@ -10220,6 +10255,8 @@
   const ladderYearly3hOnce = () => ladderYearlyAddTfOnce('3H', LADDER_Y_3H_KEY);
   // The same for 15m (added 2026-12-22).
   const ladderYearly15mOnce = () => ladderYearlyAddTfOnce('15m', 'sp-ladder-yearly-15m-2026-12-22');
+  // And for 5m (2026-12-28).
+  const ladderYearly5mOnce = () => ladderYearlyAddTfOnce('5m', 'sp-ladder-yearly-5m-2026-12-28');
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
@@ -10999,12 +11036,16 @@
   // 2026-12-12: "The 1h split for 10% yearly should apply across all hourly
   // time frames"): 2H in twelve, on a currency in eighteen. Daily and Monthly
   // ladders stay off them. Alerts are unchanged (they read the 1H tiers).
-  for (const tf of INTRADAY_TFS) if (tf !== '1H') for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
+  for (const tf of INTRADAY_TFS) if (tf !== '1H' && !LIVE_ONLY_TFS.has(tf)) for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y[tf] = set.Y['1H'];
   // 15m halves each of those (user, 2026-12-22: "everything that's a 12 from
   // the 3 hour, on the 15, make it a 24. And then for 18 ... times 2"): 24, on
   // a currency 36. As two tiers, so a crowded chart drops only the halves and
   // keeps the 3H lines. Alerts are unchanged.
   for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y['15m'] = [...set.Y['1H'], 2];
+  // 5m in 36 (user, 2026-12-28: "The smaller the time frame ... the bigger the
+  // number. Shouldn't it be 36 on 5 minutes?"): 12, 24, 36. The standard set
+  // only; the currency set on 5m, and 1m in both, wait for the user's numbers.
+  LADDER_HOME_SUB.Y['5m'] = [...LADDER_HOME_SUB.Y['1H'], 3];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency
@@ -11826,8 +11867,10 @@
   // were dropped). Monthly keeps all of its own, 10Y and 20Y included.
   // 40, 80 and 160 years added on Yearly only (user, 2026-11-29).
   // 15m: a day, a week or a month (user, 2026-12-22); two months of bars hold
-  // nothing longer. Day and week are 15m's alone (gridOffered).
-  const ONLY_GRID_CODES = { '15m': new Set(['DY', 'WK', 'M']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
+  // nothing longer. 1m and 5m the same (user, 2026-12-28: "daily, divided
+  // into four", "weekly divided into" five, and monthly). Day and week are
+  // theirs alone (gridOffered).
+  const ONLY_GRID_CODES = { '1m': new Set(['DY', 'WK', 'M']), '5m': new Set(['DY', 'WK', 'M']), '15m': new Set(['DY', 'WK', 'M']), Y: new Set(['Y10', 'Y20', 'Y40', 'Y80', 'Y160']) };
   const gridOffered = (code, tf) => ONLY_GRID_CODES[tf] ? ONLY_GRID_CODES[tf].has(code)
     : !['DY', 'WK'].includes(code) && (!TERM_GRID_CODES.has(code) || TERM_GRID_TFS.has(tf))
       && (!LONG_GRID_TFS[code] || LONG_GRID_TFS[code].has(tf));
@@ -11878,8 +11921,8 @@
   }
   function reelGridDivision(tf, scope = 'other') {
     const d = chartPreferences.division(tf, scope);
-    // 15m's month is in four, like its day (user, 2026-12-22). 15m only.
-    return tf === '15m' && d.code === 'M' ? { ...d, split: 4 } : d;
+    // 15m's month is in four, like its day (user, 2026-12-22); 1m's and 5m's too.
+    return ['1m', '5m', '15m'].includes(tf) && d.code === 'M' ? { ...d, split: 4 } : d;
   }
   function reelSetGridDivision(tf, code, scope = 'other') {
     return !!TF_BY_CODE[tf] && chartPreferences.set(tf, code, scope);
@@ -12071,7 +12114,7 @@
   // 2026-12-12: "keep the 2h active bar updated"), and still does as a chart
   // only (2026-12-16). 3H's too (user, 2026-12-16, asked: "Yes, follow live").
   // Named, not SIGNAL_TF: moving the signals must not stop a chart following.
-  const LIVE_CHART_TFS = new Set(['15m', '1H', '2H', '3H', 'D', 'M', 'Y']);
+  const LIVE_CHART_TFS = new Set(['1m', '5m', '15m', '1H', '2H', '3H', 'D', 'M', 'Y']);
   // Redraw the charts in view after a live price (chartPaintLive). Not one a
   // finger or the mouse is on: a pan or a drag is not cut short by a
   // repaint; it is redrawn on the next poll.
@@ -12140,18 +12183,26 @@
   // Capital.com's), so it is moved by the median gap to the published closes
   // the two share, else by the quote's own basis `b`. A Capital.com index with
   // no shared bar, or a hole between the two, is left as published.
-  const LIVE_BARS_TFS = { '15m': 9e5 };
-  const liveBars = new Map();      // name -> { at, bars: [[unix s, o, h, l, c], ...] }
+  const LIVE_BARS_TFS = { '1m': 6e4, '5m': 3e5, '15m': 9e5 };
+  const liveBarsKey = (name, tf) => tf + '|' + name;
+  // /live stamps Yahoo prices with the 5-minute bar they fall in, too coarse to
+  // place one in a 1m bar: there only an exchange's price moves the open bar,
+  // and the rest follow /hist.
+  function liveOwnClock(b, name, tf) {
+    if (tf === '1m' && b.forming && !/:/.test(((quotesData && quotesData.q[name]) || {}).y || '')) delete b.forming.closes_at;
+    return b;
+  }
+  const liveBars = new Map();      // tf|name -> { at, bars: [[unix s, o, h, l, c], ...] }
   const liveFilled = new WeakMap();   // published bundle -> { got, out }
   function reelFillLiveBars(pub, name, tf) {
     const len = LIVE_BARS_TFS[tf];
     if (!len || !name) return pub;
-    liveBarsWant(name);
-    const got = liveBars.get(name), n = pub.t.length;
+    liveBarsWant(name, tf);
+    const got = liveBars.get(liveBarsKey(name, tf)), n = pub.t.length;
     if (!got || !got.bars.length || !n) return pub;
     const kept = liveFilled.get(pub);
     if (kept && kept.got === got) return kept.out;
-    const out = reelWithLiveBars(pub, got.bars, len, quotesData && quotesData.q && quotesData.q[name] || {});
+    const out = liveOwnClock(reelWithLiveBars(pub, got.bars, len, quotesData && quotesData.q && quotesData.q[name] || {}), name, tf);
     liveFilled.set(pub, { got, out });
     return out;
   }
@@ -12199,16 +12250,30 @@
   const LIVE_BARS_EVERY = 55000;
   const liveBarsAsked = new Map(), liveBarsQueue = new Set();
   let liveBarsT = 0;
-  function liveBarsWant(name) {
+  // 1m asks on every 30s poll: a minute's wait is a whole bar there.
+  function liveBarsWant(name, tf) {
+    const key = liveBarsKey(name, tf);
     const q = quotesData && quotesData.q && quotesData.q[name];
-    if (!q || !q.y || document.hidden || Date.now() - (liveBarsAsked.get(name) || 0) < LIVE_BARS_EVERY) return;
-    liveBarsAsked.set(name, Date.now());
-    liveBarsQueue.add(name);
+    if (!q || !q.y || document.hidden || Date.now() - (liveBarsAsked.get(key) || 0) < (tf === '1m' ? 25000 : LIVE_BARS_EVERY)) return;
+    liveBarsAsked.set(key, Date.now());
+    liveBarsQueue.add(key);
     if (!liveBarsT) liveBarsT = setTimeout(liveBarsFetch, 150);
   }
   async function liveBarsFetch() {
-    const names = [...liveBarsQueue];
+    const asked = [...liveBarsQueue].map(k => k.split(/\|(.*)/s)), names = asked.filter(([tf]) => !LIVE_ONLY_TFS.has(tf)).map(([, n]) => n);
     liveBarsT = 0; liveBarsQueue.clear();
+    // 1m / 5m: only the bars since the last answer, joined to those kept.
+    asked.filter(([tf]) => LIVE_ONLY_TFS.has(tf)).forEach(async ([tf, n]) => {
+      try {
+        const key = liveBarsKey(n, tf), had = liveBars.get(key);
+        if (!had) return;
+        const len = LIVE_BARS_TFS[tf] / 1000, from = had.bars[had.bars.length - 1][0] - 20 * len;
+        const rows = await reelHistRows(n, tf, from);
+        if (!rows || !rows.length) return;
+        liveBars.set(key, { at: Date.now(), bars: [...had.bars.filter(b => b[0] < rows[0][0]), ...rows] });
+        if (timeframe === tf) reelRepaintLiveForming([n]);
+      } catch (_) { /* as it was until the next poll */ }
+    });
     const symOf = n => ((quotesData && quotesData.q[n]) || {}).y;
     for (let i = 0; i < names.length; i += 20) {
       const part = names.slice(i, i + 20);
@@ -12218,7 +12283,7 @@
         if (!res.ok) continue;
         const got = await res.json(), at = Date.now();
         const news = part.filter(n => Array.isArray(got[symOf(n)]) && got[symOf(n)].length);
-        news.forEach(n => liveBars.set(n, { at, bars: got[symOf(n)] }));
+        news.forEach(n => liveBars.set(liveBarsKey(n, '15m'), { at, bars: got[symOf(n)] }));
         if (news.length) reelRepaintLiveForming(news);
       } catch (_) { /* as published until the next poll */ }
     }

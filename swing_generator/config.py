@@ -493,6 +493,8 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h3_', 'h4_'}
 #   builder   the chart_feed function that builds its chart from the local
 #             cache (the hourly run, and server.py for M; publish_htf.py
 #             builds M from the whole Yahoo history instead)
+#             ('live': no builder and no R2 folder; the app asks the cron
+#             Worker's /hist for the bars of the chart on screen)
 #   hidden    computed and built as usual, but not in the app's list (so no
 #             chart button, alerts, setups or trend reads in the app)
 #
@@ -502,10 +504,18 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h3_', 'h4_'}
 # Watchlist strip's Week row only (activity/W.json), and the Weekly MA lines
 # on other charts come from the Daily bundle's `w` block.
 #
-# A timeframe whose builder or signal code no longer exists (5m, 10m,
+# A timeframe whose builder or signal code no longer exists (10m,
 # 30m, 2H, 4H, 12H, 3D, W were deleted) cannot be switched back on here alone:
 # restore its code from git history first. History: CHANGE_NOTES.md.
 TIMEFRAME_TABLE = (
+    # 1m and 5m (user, 2026-12-28, asked by name: "Add the 5 minute and the 1
+    # minute. Let's have a look and see"): charts only, on trial, to see a
+    # pullback on the moving averages early. Not part of the hourly run
+    # (app.js reelLoadLive).
+    {'code': '1m', 'prefix': '', 'label': '1m', 'name': '1-min', 'bar': '1-minute bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
+    {'code': '5m', 'prefix': '', 'label': '5m', 'name': '5-min', 'bar': '5-minute bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
     # 15m (user, 2026-12-22, asked by name; chart only, "no signals"): built
     # each hourly run from the 5m download in 15-minute bars
     # (chart_feed.build_15m). Between runs the app adds the finished bars
@@ -565,6 +575,7 @@ def derive_timeframes(table=TIMEFRAME_TABLE) -> dict:
         'app': [{'code': t['code'], 'prefix': t['prefix'], 'label': t['label'],
                  'name': t.get('name', t['label']), 'bar': t['bar'],
                  'barShort': t['bar_short'], 'signals': t['signals'], 'intraday': t['intraday'],
+                 **({'live': True} if t['chart'] == 'live' else {}),
                  **({} if t['signals'] else {'chartOnly': True})} for t in enabled if not t.get('hidden')],
     }
 

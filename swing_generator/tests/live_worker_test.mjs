@@ -50,3 +50,20 @@ assert.deepEqual(bars, {
   'COINBASE:BTCUSD': [[T, 2, 5, 1, 3], [T + 900, 5, 8, 4, 6]],
 });
 console.log('PASS: /bars — 15-minute bars from Yahoo, Binance and Coinbase; a failed symbol is left out');
+
+// /hist (2026-12-28): one 1m or 5m chart's bars, the source's answer passed on.
+const asked = [];
+globalThis.fetch = async url => { asked.push(String(url)); return String(url).includes('GONE') ? new Response('x', { status: 404 }) : new Response('[[1]]'); };
+const hist = q => worker.fetch(new Request('https://w/hist?' + q));
+assert.equal(await (await hist('s=AAPL&i=1m')).text(), '[[1]]', 'Yahoo passes through as it is');
+assert.match(asked[0], /chart\/AAPL\?interval=1m&period1=\d+/);
+assert.ok(+asked[0].match(/period2=(\d+)/)[1] - +asked[0].match(/period1=(\d+)/)[1] < 8 * 86400, "inside Yahoo's 8-day limit for 1m");
+asked.length = 0;
+assert.equal(await (await hist('s=BINANCE:XRPUSDT&i=1m')).text(), '[[[1]],[[1]],[[1]]]', 'three pages of an exchange, joined');
+asked.length = 0;
+await hist('s=COINBASE:BTCUSD&i=5m&from=' + (Math.floor(Date.now() / 1000) - 3600));
+assert.equal(asked.length, 1, 'a refresh is one page');
+assert.match(asked[0], /BTC-USD\/candles\?granularity=300/);
+assert.equal((await hist('s=GONE&i=5m')).status, 502);
+for (const bad of ['s=AAPL&i=1d', 's=a/b&i=1m', 's=CAPITAL:SG25&i=1m', 's=BINANCE:X%26a=1&i=1m', 'i=1m']) assert.equal((await hist(bad)).status, 400, bad);
+console.log('PASS: /hist — 1m and 5m bars from Yahoo, Binance and Coinbase; anything else is refused');
