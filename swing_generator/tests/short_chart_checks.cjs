@@ -45,8 +45,9 @@ module.exports = async browser => {
       return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
         indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
     });
-    // A Yearly ladder saved before 5m existed: 10% lines at 98.2 and 101.7.
-    await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 98.2, p4: 108.7, strokeWeight: 2 }] } })));
+    // A Yearly ladder saved before 5m existed: 10% lines at 90 and 120, the
+    // chart (98 to 102) inside one gap so its split lines are never too close.
+    await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 90, p4: 180, strokeWeight: 2 }] } })));
     await page.clock.install();
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
     if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
@@ -66,10 +67,13 @@ module.exports = async browser => {
     assert.deepEqual(got.p, [50, 250, 500]);
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
     // Its 10% gaps: 5m in 36 on both sets, 1m in 48, on a currency 54 (user, 2026-12-28).
-    const lines = await page.evaluate(() => { const ys = s => [...document.querySelectorAll('#chartFull .reel-draw ' + s)].map(e => +e.getAttribute('y1')).sort((a, b) => a - b);
-      const own = ys('.reel-ladder.reel-ladder-daily'), sub = ys('.reel-ladder-sub');
-      return { own: own.length, n: sub.filter(v => v > own[own.length - 2] + 0.5 && v < own[own.length - 1] - 0.5).length }; });
-    assert.equal(lines.n, (tf === '5m' ? 36 : ccy ? 54 : 48) - 1, `${tf}${ccy ? ' currency' : ''}: ` + JSON.stringify(lines));
+    // Counted from the price between two neighbouring lines: how many fit on
+    // screen depends on the time of day the wave above is caught at.
+    const parts = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
+      const p = [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sub')].map(e => sc.inv(+e.getAttribute('y1'))).sort((a, b) => a - b);
+      return { lines: p.length, n: p.length > 2 ? 30 / ((p.at(-1) - p[0]) / (p.length - 1)) : 0 }; });
+    const want = tf === '5m' ? 36 : ccy ? 54 : 48;
+    assert.ok(Math.abs(parts.n - want) < 0.5, `${tf}${ccy ? ' currency' : ''}: ${want} parts, got ` + JSON.stringify(parts));
     newest = now;                                                  // a bar later
     await page.clock.fastForward(61000);
     await waitBar(stamp(newest));
