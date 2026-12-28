@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-28 (SAST): the live bar keeps its wicks (app v808)
+User: "Manage how to update with live prices", meaning the bar. A redraw starts from the published candle and took only
+the newest live price, so a spike that fell back lost its wick on the next 30s poll.
+- `reelSeen` keeps every polled price since the run's own quote, on any tab that polls. The forming bar and today's
+  Daily bar take their high and low from all of them (`reelSeenRange`; same 25% band). This page only.
+- An intraday bar that closes before the next run keeps its last seen price and wick (`ended`) instead of going back to
+  the run's copy, and the next bar opens there. A closed Daily bar still shows its published values.
+- A new run drops the prices older than its quote, so its bars correct the chart. Display only: no signal or alert.
+- Tests: `chart_refresh_test`, `live_last_bar_checks`.
+
 ### 2026-12-27 (SAST): SITM's Daily history restored; drawings on 6H and 3D deleted (app v807)
 - SITM had 15 Daily bars of 1,783. At 02:26 UTC on 2026-12-07, just after its 3-for-1 split, Yahoo answered the
   full-history request with ONE bar and `fetch` saved it over 1,769; every later run only appended. The only one of 860.
