@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-28 (SAST): Yearly ladder on 1m in 48, on a currency 54 (app v812)
+User: "48 54" (both were 36; first asked as 42 and 52, which do not divide by the 12 / 18 above them).
+`LADDER_HOME_SUB.Y['1m']` is [12, 4] and `LADDER_HOME_SUB_CCY.Y['1m']` [18, 3], so 1m keeps every 3H line and a crowded
+chart keeps the 12 or the 18. 5m stays at 36. Alerts unchanged (1H tiers). Test: `short_chart_checks.cjs`.
+
 ### 2026-12-28 (SAST): 1m, 5m and 15m in one drop-down (app v811, style v548)
 User: "let me have 1 minute, 5 minute and 15 under one thing", "it drops down and I can select instead of adding them side by
 side ... I don't want it to be longer". In the chart's timeframe menu they are one button, "Min ▾" or the one in use
