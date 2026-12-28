@@ -70,12 +70,27 @@
     });
     return { starts, weekend };
   }
-  function dayWeekGrid(src, from, times, slots, division) {
-    const week = division.code === 'WK', n = times.length;
-    const { starts, weekend } = dayBlocks(times, week);
-    if (!starts.length) return [];
+  // The usual length of a finished block, in bars. A 1m or 5m bundle can hold
+  // no finished one (Coinbase: 21 hours of 1m; user, 2026-12-28: "This doesn't
+  // look right", with tomorrow's line on the live price). Then it is worked
+  // out: a market trading through midnight has a whole day of bars, one with
+  // sessions its longest day so far; a week is seven of those days, or five.
+  function usualBars(times, week, allWeek) {
+    const n = times.length, { starts } = dayBlocks(times, week);
     const done = starts.slice(1, -1).map((s, j) => starts[j + 2].i - s.i).slice(-10).sort((a, b) => a - b);
-    const usual = done.length ? done[done.length >> 1] : n - starts[starts.length - 1].i;
+    if (done.length) return done[done.length >> 1];
+    if (week) return usualBars(times, false, allWeek) * (allWeek ? 7 : 5);
+    const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b), bar = gaps[gaps.length >> 1];
+    const seen = Math.max(...starts.map((s, j) => (j + 1 < starts.length ? starts[j + 1].i : n) - s.i));
+    const cut = starts.length > 1 ? starts[starts.length - 1].i : 0;
+    const through = allWeek || (cut > 0 && times[cut] - times[cut - 1] <= 3 * bar);
+    return bar > 0 && through ? Math.max(seen, Math.round(DAY / bar)) : seen;
+  }
+  function dayWeekGrid(src, from, times, slots, division, allWeek) {
+    const week = division.code === 'WK', n = times.length;
+    const blocksSeen = dayBlocks(times, week), { starts } = blocksSeen, weekend = allWeek || blocksSeen.weekend;
+    if (!starts.length) return [];
+    const usual = usualBars(times, week, allWeek);
     // Next / previous block's key: a market that never trades at the weekend skips it.
     const step = (k, by) => { do k += by; while (!week && !weekend && (k + 3) % 7 > 4); return k; };
     const blocks = starts.map((s, j) => ({ at: s.i, k: s.k, len: j + 1 < starts.length ? starts[j + 1].i - s.i : Math.max(usual, n - s.i) }));
@@ -137,10 +152,12 @@
     return out;
   }
 
-  function timeGrid(b, tf, { barTimes, getDivision, slots = 0 }) {
+  // `allWeek`: the market trades every day (crypto), also when the bundle is too
+  // short to hold a weekend.
+  function timeGrid(b, tf, { barTimes, getDivision, slots = 0, allWeek = false }) {
     const src = b._src || b, from = b._from || 0;
     const chosen = getDivision(tf);
-    if (chosen.code === 'DY' || chosen.code === 'WK') return dayWeekGrid(src, from, barTimes(src), slots, chosen);
+    if (chosen.code === 'DY' || chosen.code === 'WK') return dayWeekGrid(src, from, barTimes(src), slots, chosen, allWeek);
     if (chosen.code === 'M' && ['1m', '5m', '15m'].includes(tf)) return monthGrid(src, from, barTimes(src), slots, chosen);
     // Measure the whole bundle in fractional calendar years. A single year
     // width is used everywhere: holidays and leap years cannot change a gap.

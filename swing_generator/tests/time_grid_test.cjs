@@ -518,3 +518,29 @@ for (const tf of ['1m', '5m']) {
   for (const [code, split] of [['WK', 5], ['M', 4]]) { assert.equal(q.reelSetGridDivision(tf, code), true); assert.equal(q.reelGridDivision(tf).split, split, tf + ' ' + code); }
 }
 console.log('PASS: 1m and 5m grids: day in four, week in five, month in four');
+
+// Too few bars to hold a finished day (user, 2026-12-28, BTCUSD on 1m: tomorrow's
+// line stood on the live price): the day in progress still gets a whole day.
+{
+  const q = context(), span = (a, z, m) => { const t = []; for (let ms = Date.parse(a); ms <= Date.parse(z); ms += m * 6e4) t.push(new Date(ms).toISOString()); return t; };
+  const grid = (t, tf, scope, code) => { const c = { code, split: 4 };
+    return geometry.timeGrid({ t }, tf, { barTimes: b => b.t.map(x => Date.parse(x)), getDivision: () => c, slots: t.length + 3000, allWeek: scope === 'crypto' }).filter(l => !l.fixedOnly); };
+  // Coinbase's 1,293 bars, as on the user's chart at 07:18 on Monday 28 December.
+  const t = span('2026-12-27T07:42:00Z', '2026-12-28T05:18:00Z', 1), g = grid(t, '1m', 'crypto', 'DY');
+  const mon = g.find(l => l.label === 'Mon 28 Dec'), tue = g.find(l => l.label === 'Tue 29 Dec'), sun = g.find(l => l.label === 'Sun 27 Dec');
+  assert.equal(t[mon.fi], '2026-12-27T22:00:00.000Z', 'Monday starts at midnight SAST');
+  assert.deepEqual([tue.fi - mon.fi, mon.fi - sun.fi, tue.future], [1440, 1440, true]);
+  // The same by the market itself, not told it is crypto (forex mid-week).
+  assert.equal(grid(t, '1m', 'other', 'DY').find(l => l.label === 'Tue 29 Dec').fi - mon.fi, 1440);
+  // Crypto has a Saturday though these bars hold no weekend; forex has not.
+  const thu = span('2026-12-30T23:00:00Z', '2026-12-31T23:30:00Z', 1);
+  assert.ok(grid(thu, '1m', 'crypto', 'DY').some(l => l.label === 'Sat 2 Jan'));
+  assert.ok(!grid(thu, '1m', 'other', 'DY').some(l => l.label === 'Sat 2 Jan'));
+  // Weeks on 5m: four and a half days of bars, seven days of 288 to the week.
+  const w = span('2026-12-23T17:10:00Z', '2026-12-28T05:15:00Z', 5), wk = grid(w, '5m', 'crypto', 'WK'), at = wk.findIndex(l => l.label === '28 Dec');
+  assert.equal(wk[at + 1].fi - wk[at].fi, 7 * 288);
+  // A stock's first day here is no whole day of minutes: its session is what there is.
+  const stock = [...span('2026-12-23T14:30:00Z', '2026-12-23T20:59:00Z', 1), ...span('2026-12-24T14:30:00Z', '2026-12-24T15:29:00Z', 1)], st = grid(stock, '1m', 'other', 'DY');
+  assert.equal(st.find(l => l.future).fi - st.find(l => l.label === 'Thu 24 Dec').fi, 390);
+}
+console.log('PASS: a day or week grid with no finished day or week in its bars');

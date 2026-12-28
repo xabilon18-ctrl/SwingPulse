@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-28 (SAST): the day grid on short 1m and 5m charts (app v814, grid-geometry v32)
+User, with BTCUSD on 1m at 07:18 on Monday: "This doesn't look right". "Tue 29 Dec" stood on the live price. A day in
+progress takes the length of the finished days before it, and Coinbase's 21 hours of 1m bars hold none, so it was only as
+long as the hours since midnight. The bars themselves were right.
+- `usualBars`: with no finished day, a market that trades through midnight gets a whole day of bars, one with sessions its
+  longest day so far. Weeks the same: seven days on crypto, else five.
+- Crypto always counts Saturday and Sunday (`allWeek`): a bundle without a weekend in it named Friday's next day Monday.
+- Yearly ladder labels on 1m have two decimals (3.75, 3.96, 4.17), not "3.75, 4, 4.2". Other timeframes keep theirs.
+- Test: `time_grid_test.cjs`.
+
 ### 2026-12-28 (SAST): crypto bars and live prices straight from the exchange (app v813, live-prices v3)
 User: "Crypto have no data. I checked Bitcoin and Ether." The cron Worker's `/hist` answered 502 for every crypto pair
 tried (BTC, ETH on Coinbase, SOL on Binance) while Yahoo's worked and Coinbase answered the same request from elsewhere.

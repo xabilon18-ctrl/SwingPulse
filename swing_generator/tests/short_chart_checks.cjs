@@ -74,6 +74,11 @@ module.exports = async browser => {
       return { lines: p.length, n: p.length > 2 ? 30 / ((p.at(-1) - p[0]) / (p.length - 1)) : 0 }; });
     const want = tf === '5m' ? 36 : ccy ? 54 : 48;
     assert.ok(Math.abs(parts.n - want) < 0.5, `${tf}${ccy ? ' currency' : ''}: ${want} parts, got ` + JSON.stringify(parts));
+    // 1m's labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
+    if (tf === '1m') {
+      const said = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sublbl')].map(e => parseFloat(e.textContent)));
+      assert.ok(said.length > 2 && said.every(v => { const k = v / (10 / want); return Math.abs(k - Math.round(k)) * 10 / want < 0.0051; }), 'labels: ' + said.join(' '));
+    }
     newest = now;                                                  // a bar later
     await page.clock.fastForward(61000);
     await waitBar(stamp(newest));
