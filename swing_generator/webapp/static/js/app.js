@@ -11103,9 +11103,11 @@
   // A step's % label: exact to two decimals when it is (1.25, 3.75 on the
   // Monthly 1H eighths), else one (3.3 for a third). Keep sync-worker
   // ladder-alerts.js pctRound equal.
-  function ladderPctRound(v) {
+  // `step`: the % between two lines. Under 0.25 (1m's 48 and 54) always two
+  // decimals: 3.75, 3.96, 4.17 read "3.75, 4, 4.2" (2026-12-28).
+  function ladderPctRound(v, step = 1) {
     const two = Math.round(v * 100) / 100;
-    return Math.abs(v - two) < 1e-6 ? two : Math.round(v * 10) / 10;
+    return step < 0.25 || Math.abs(v - two) < 1e-6 ? two : Math.round(v * 10) / 10;
   }
 
   // ZERO HOLDS THE LADDER (user, 2026-11-01: "the percentage line not to go
@@ -11193,7 +11195,7 @@
           if (!(px >= LADDER_SUB_LINE_MIN)) continue;
           const p = a.p + (z.p - a.p) * s / LADDER_SUB, y = sc.y(p);
           if (p < -1e-9 || y < L.gTop || y > L.gBot) continue;
-          const pct = ladderPctRound(a.pct + (z.pct - a.pct) * s / LADDER_SUB);
+          const pct = ladderPctRound(a.pct + (z.pct - a.pct) * s / LADDER_SUB, Math.abs(z.pct - a.pct) / LADDER_SUB);
           subDrawn++;
           subSvg += `<line x1="${L.x0}" y1="${y.toFixed(1)}" x2="${L.x1}" y2="${y.toFixed(1)}" class="reel-ladder-sub${mid ? ' reel-ladder-mid' : ''}${d.dash ? ' is-dash' : ''}"/>`
             + (d.hideLabels || px < LADDER_SUB_LBL_MIN ? '' : `<text x="${(L.x0 + 8).toFixed(1)}" y="${(y - 5).toFixed(1)}" class="reel-ladder-sublbl${mid ? ' reel-ladder-midlbl' : ''}">${pct}%</text>`);
@@ -11998,7 +12000,7 @@
   }
   function reelTimeGrid(b, tf, item, slots = 0) {
     const scope = reelGridScope(item);
-    return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, slots, getDivision: code => {
+    return window.SwingPulseModules.gridGeometry.timeGrid(b, tf, { barTimes: reelBarTimes, slots, allWeek: scope === 'crypto', getDivision: code => {
       const d = reelGridDivision(code, scope);
       if (['Q', 'H', 'Y', 'M9'].includes(d.code) && chartPreferences.thirds(code, scope)) return { ...d, thirds: true };
       if (d.split) return { ...d, parted: chartPreferences.split(code, scope) };
