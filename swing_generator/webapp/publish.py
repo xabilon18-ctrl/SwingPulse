@@ -1105,6 +1105,8 @@ def prune_retired_chart_folders(r2_prefix=R2_DATA_PREFIX, max_workers=8):
 # here too, or the browser refuses the request.
 SYNC_WORKER_URL = 'https://swingpulse-sync.xabilon18.workers.dev'
 CRON_WORKER_URL = 'https://swingpulse-cron.xabilon18.workers.dev'
+# Crypto's 1m and 5m bars (2026-12-28, live-prices.js exchangeUrls).
+EXCHANGE_URLS = 'https://api.exchange.coinbase.com https://data-api.binance.vision'
 
 
 def content_security_policy() -> str:
@@ -1114,7 +1116,7 @@ def content_security_policy() -> str:
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' data: https://fonts.gstatic.com",
         "img-src 'self' data: blob:",
-        f"connect-src 'self' {R2_PUBLIC_URL} {SYNC_WORKER_URL} {CRON_WORKER_URL}",
+        f"connect-src 'self' {R2_PUBLIC_URL} {SYNC_WORKER_URL} {CRON_WORKER_URL} {EXCHANGE_URLS}",
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",

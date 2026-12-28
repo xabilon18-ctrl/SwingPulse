@@ -1,6 +1,38 @@
 /* Visible Watchlist quote polling; DOM rendering belongs to the Watchlist. */
 (function (root) {
   'use strict';
+  // Crypto prices straight from the exchanges (2026-12-28: the cron Worker's
+  // /live left Binance pairs out): { sym: [price, unix s] } as /live answers.
+  // Binance in one request; it refuses the whole list for one delisted pair, so
+  // then each is asked alone and the refused ones are left out from then on.
+  // A pair that fails is missing here, and the Worker is asked for it.
+  const EXCHANGE = /^(BINANCE|COINBASE):([A-Z0-9]{5,20})$/, refused = new Set();
+  async function exchangePrices(symbols, fetcher, timeoutMs = 4000) {
+    const out = {}, signal = AbortSignal.timeout(timeoutMs), opts = { cache: 'no-store', signal };
+    const pairs = ex => symbols.filter(s => s.startsWith(ex + ':') && !refused.has(s)).map(s => EXCHANGE.exec(s)[2]);
+    const ticker = 'https://data-api.binance.vision/api/v3/ticker/price?symbol';
+    const keep = (sym, px, t) => { if (px > 0 && t > 0) out[sym] = [px, t]; };
+    const now = () => Math.floor(Date.now() / 1000);
+    const binance = async list => {
+      const r = await fetcher(ticker + 's=' + encodeURIComponent(JSON.stringify(list)), opts);
+      if (r.ok) return (await r.json()).forEach(x => keep('BINANCE:' + x.symbol, +x.price, now()));
+      if (r.status !== 400) return;
+      await Promise.allSettled(list.map(async p => {
+        const one = await fetcher(ticker + '=' + p, opts);
+        if (one.ok) keep('BINANCE:' + p, +(await one.json()).price, now());
+        else if (one.status === 400) refused.add('BINANCE:' + p);
+      }));
+    };
+    const coinbase = async p => {
+      const r = await fetcher(`https://api.exchange.coinbase.com/products/${p.slice(0, -3)}-${p.slice(-3)}/ticker`, opts);
+      if (!r.ok) return;
+      const j = await r.json();
+      keep('COINBASE:' + p, +j.price, Math.floor(Date.parse(j.time) / 1000));
+    };
+    const list = pairs('BINANCE');
+    await Promise.allSettled([...(list.length ? [binance(list)] : []), ...pairs('COINBASE').map(coinbase)]);
+    return out;
+  }
   function create({ url, getQuotes, getVisibleNames, isActive, onUpdate, onUnavailable, fetcher = (...args) => fetch(...args), timeoutMs = 12000, intervalMs = 30000 }) {
     const quotes = {};
     let busy = false, timer = 0, lastReceivedAt = 0;
@@ -15,9 +47,19 @@
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const response = await fetcher(url + '?s=' + [...symbols].map(encodeURIComponent).join(','), { cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error('Price feed unavailable');
-        const got = await response.json();
+        const relay = async syms => {
+          const response = await fetcher(url + '?s=' + syms.map(encodeURIComponent).join(','), { cache: 'no-store', signal: controller.signal });
+          if (!response.ok) throw new Error('Price feed unavailable');
+          return await response.json() || {};
+        };
+        const crypto = [...symbols].filter(s => EXCHANGE.test(s)), rest = [...symbols].filter(s => !EXCHANGE.test(s));
+        // The two sources do not wait on each other's failure: crypto prices
+        // are kept when the relay is down, and the poll still says it failed.
+        let relayFailed = null;
+        const [direct, relayed] = await Promise.all([crypto.length ? exchangePrices(crypto, fetcher) : {},
+          rest.length ? relay(rest).catch(e => { relayFailed = e; return {}; }) : {}]);
+        const missed = crypto.filter(s => !direct[s]);
+        const got = { ...(missed.length ? await relay(missed).catch(() => ({})) : {}), ...relayed, ...direct };
         const valid = v => Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1]) && v[1] > 0;
         let received = 0;
         names.forEach(n => {
@@ -31,6 +73,7 @@
             received++;
           }
         });
+        if (relayFailed) throw relayFailed;
         if (!received) throw new Error('No quotes received');
         lastReceivedAt = Date.now();
         onUpdate(names, lastReceivedAt);
@@ -41,6 +84,27 @@
     function start() { if (!timer) { poll(); timer = setInterval(poll, intervalMs); } }
     function stop() { if (timer) clearInterval(timer); timer = 0; }
     return { quotes, poll, start, stop, get running() { return !!timer; }, get busy() { return busy; }, get lastReceivedAt() { return lastReceivedAt; } };
+  }
+  // Where a crypto pair's 1m, 5m or 15m bars are asked for directly (2026-12-28: the
+  // cron Worker got no bars from the exchanges, so crypto had no such chart):
+  // the page URLs, newest first, or null for anything not on an exchange. Same
+  // spans and pages as the Worker's /hist, which is the backup. 15m: the last
+  // day only, to add to the published chart (backup /bars).
+  const HIST = { '1m': [60, 7 * 86400], '5m': [300, 30 * 86400], '15m': [900, 86400] };
+  function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000)) {
+    const m = EXCHANGE.exec(sym || '');
+    if (!m || !HIST[tf]) return null;
+    const [len, back] = HIST[tf], from = Math.min(now, Math.max(now - back, asked || 0));
+    const [size, max] = m[1] === 'BINANCE' ? [1000, 3] : [300, 6], out = [];
+    for (let end = now; end > from && out.length < max; end -= size * len) {
+      const a = Math.max(from, end - (size - 1) * len);
+      if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
+      else {
+        const iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
+        out.push(`https://api.exchange.coinbase.com/products/${m[2].slice(0, -3)}-${m[2].slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(end)}`);
+      }
+    }
+    return out;
   }
   // The cron Worker's /hist answer for a 1m or 5m chart as [unix s, o, h, l, c]
   // rows, oldest first: Yahoo's chart body, or a list of exchange pages.
@@ -84,7 +148,7 @@
       p, ms: 1, mi: rows.slice(cut, n).map((_, i) => i), m: mas.map(s => s.slice(cut, n)),
       forming: { t: label(f[0]), closes_at: new Date((f[0] + len) * 1000).toISOString(), o: o[n], h: h[n], l: l[n], c: c[n], m: mas.map(s => s[n]) } };
   }
-  const api = Object.freeze({ create, parseHist, histBundle });
+  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle });
   (root.SwingPulseModules ||= {}).livePrices = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

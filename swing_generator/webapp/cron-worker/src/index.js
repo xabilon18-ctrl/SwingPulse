@@ -232,7 +232,11 @@ const HIST = { '1m': [60, 7 * 86400], '5m': [300, 30 * 86400] };
 async function histBars(url) {
   const sym = url.searchParams.get('s') || '', i = url.searchParams.get('i') || '';
   const headers = { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS };
-  const fail = status => new Response('{}', { status, headers });
+  // `why`: the source's own status, so a refusal can be told from an outage.
+  const fail = (status, why) => {
+    if (why) console.error('hist', sym, i, why);
+    return new Response(JSON.stringify(why ? { error: why } : {}), { status, headers });
+  };
   if (!Object.hasOwn(HIST, i) || !/^(?:(?:BINANCE|COINBASE):[A-Z0-9]{5,20}|[A-Za-z0-9^=.\-]{1,24})$/.test(sym)) return fail(400);
   const [len, back] = HIST[i], now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from')) || 0;
   const from = Math.min(now, Math.max(now - back, asked));
@@ -252,10 +256,11 @@ async function histBars(url) {
     + `?interval=${i}&period1=${from}&period2=${now + 60}&includePrePost=false`];
   try {
     const got = await Promise.all(urls.map(u => fetch(u, { headers: { 'User-Agent': sym.includes(':') ? 'SwingPulse/1.0' : 'Mozilla/5.0' } })));
-    if (got.some(r => !r.ok)) return fail(502);
+    const bad = got.find(r => !r.ok);
+    if (bad) return fail(502, 'source answered ' + bad.status);
     if (!sym.includes(':')) return new Response(got[0].body, { headers });
     return new Response('[' + (await Promise.all(got.map(r => r.text()))).join(',') + ']', { headers });
-  } catch (_) { return fail(502); }
+  } catch (err) { console.error('hist', err); return fail(502, 'source unreachable'); }
 }
 
 export default {
