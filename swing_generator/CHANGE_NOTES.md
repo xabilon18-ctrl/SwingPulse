@@ -7,7 +7,7 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-### 2026-12-28 (SAST): 1m and 5m crypto bars straight from the exchange (app v813, live-prices v3)
+### 2026-12-28 (SAST): crypto bars and live prices straight from the exchange (app v813, live-prices v3)
 User: "Crypto have no data. I checked Bitcoin and Ether." The cron Worker's `/hist` answered 502 for every crypto pair
 tried (BTC, ETH on Coinbase, SOL on Binance) while Yahoo's worked and Coinbase answered the same request from elsewhere.
 The tests used made-up exchange answers, so none of this showed.
@@ -15,7 +15,10 @@ The tests used made-up exchange answers, so none of this showed.
   in `publish.content_security_policy`.
 - `/hist` now passes on the source's status (`{"error": "source answered 429"}`) and logs it.
 - Test: `crypto_short_chart_checks.cjs`; on a deployed page it opens BTCUSD and SOLUSDT on 5m and 1m with real bars.
-- Not changed: `/live` and `/bars` still ask the exchanges from the Worker, and were seen to miss crypto the same day.
+- User, next: "fix the crypto live prices and 15m bars too". `/live` left out the Binance pairs and `/bars` failed now and
+  then. The poll (`live-prices.js exchangePrices`) and the 15m chart's added bars (`exchangeBars`) now ask the exchange
+  first, the Worker for the rest and for whatever is missing. Binance refuses a whole list for one delisted pair, so then
+  each is asked alone and the refused one is left out until the page is reloaded.
 
 ### 2026-12-28 (SAST): Yearly ladder on 1m in 48, on a currency 54 (app v812)
 User: "48 54" (both were 36; first asked as 42 and 52, which do not divide by the 12 / 18 above them).

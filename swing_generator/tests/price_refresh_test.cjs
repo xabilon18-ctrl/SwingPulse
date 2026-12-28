@@ -12,6 +12,28 @@ const client = require('../webapp/static/js/modules/data-client.js');
   response={'BTC-USD':[123,1000]};await controller.poll();assert.equal(controller.quotes.Bitcoin.p,123);assert.equal(updates,1);
   response={'BTC-USD':[50,900]};await controller.poll();assert.equal(controller.quotes.Bitcoin.p,123,'Older quote must not replace a newer print');
   response='timeout';await controller.poll();assert.equal(controller.busy,false,'Timeout releases polling lock');
+  // Crypto from its exchange, the relay for the rest and for what the exchange
+  // did not give (2026-12-28).
+  {
+    let binance400=false,relayDown=false,exchangeDown=false,asked=[],failed=0;
+    const names={BTC:'COINBASE:BTCUSD',SOL:'BINANCE:SOLUSDT',GONE:'BINANCE:GONEUSDT',AAPL:'AAPL'};
+    const c=live.create({url:'https://relay.test/live',getQuotes:()=>({q:Object.fromEntries(Object.entries(names).map(([n,y])=>[n,{y}]))}),getVisibleNames:()=>Object.keys(names),isActive:()=>true,onUpdate:()=>{},onUnavailable:()=>failed++,fetcher:async u=>{
+      asked.push(u=decodeURIComponent(u));
+      const ok=j=>({ok:true,status:200,json:async()=>j}),no=status=>({ok:false,status});
+      if(u.startsWith('https://relay.test')){if(relayDown)return no(500);const s=u.split('?s=')[1].split(',');return ok(Object.fromEntries(s.filter(x=>x!=='BINANCE:GONEUSDT').map(x=>[x,[7,3e9]])));}
+      if(exchangeDown)return no(429);
+      if(u.includes('coinbase'))return ok({price:'50',time:'2026-12-28T04:00:00Z'});
+      if(u.includes('symbols='))return binance400?no(400):ok([{symbol:'SOLUSDT',price:'60'}]);
+      return u.endsWith('SOLUSDT')?ok({symbol:'SOLUSDT',price:'61'}):no(400);
+    }});
+    assert.equal(await c.poll(),true);
+    assert.deepEqual([c.quotes.BTC.p,c.quotes.SOL.p,c.quotes.AAPL.p,c.quotes.GONE],[50,60,7,undefined]);
+    assert.ok(asked.includes('https://relay.test/live?s=AAPL')&&asked.includes('https://relay.test/live?s=BINANCE:GONEUSDT'),'the relay is asked for the rest and for what is missing');
+    binance400=true;await c.poll();assert.equal(c.quotes.SOL.p,61,'one delisted pair does not take the others with it');
+    asked=[];await c.poll();assert.ok(asked.some(u=>u.endsWith('symbols=["SOLUSDT"]')),'and is not asked for again');
+    relayDown=true;assert.equal(await c.poll(),false);assert.equal(failed,1,'relay down: the poll says so');
+    relayDown=false;exchangeDown=true;await c.poll();assert.equal(c.quotes.BTC.p,7,'exchange down: the relay answers');
+  }
   const oldFetch=global.fetch;
   try {
     global.fetch=(_,options)=>new Promise((resolve,reject)=>options.signal.addEventListener('abort',()=>reject(new Error('aborted'))));

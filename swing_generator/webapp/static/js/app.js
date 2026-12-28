@@ -1877,6 +1877,7 @@
   // While the Watchlist is on screen and the page is visible, the rows in view
   // (plus a screen either side) are re-priced through the
   // cron Worker's /live relay (Yahoo spark; the browser cannot call Yahoo).
+  // Crypto comes from its exchange, the relay only when that fails (2026-12-28).
   // quotes.json says what to poll: `y` (shifted by `b` to spot/cash) and the
   // unshifted reference `yc`; whichever printed more recently is used. A
   // print's age is shown honestly: futures run 10 min behind, European
@@ -8212,6 +8213,23 @@
     return { ...b, forming: { ...rest, m: maAt(b.c, f.c) } };
   }
 
+  // Crypto straight from its exchange, whose bars the Worker failed to get
+  // (2026-12-28). null: not crypto, or it failed; then the Worker is asked.
+  async function exchangeBars(sym, tf, from) {
+    const urls = modules.livePrices.exchangeUrls(sym, tf, from);
+    if (!urls || !urls.length) return null;
+    try {
+      const signal = AbortSignal.timeout(10000);
+      const pages = await Promise.all(urls.map(async u => {
+        const r = await fetch(u, { cache: 'no-store', signal });
+        if (!r.ok) throw new Error('Exchange answered ' + r.status);
+        return r.json();
+      }));
+      const rows = modules.livePrices.parseHist(sym, pages, LIVE_BARS_TFS[tf] / 1000);
+      return rows.length ? rows : null;
+    } catch (err) { console.warn('[bars] exchange, trying the relay:', sym, err); return null; }
+  }
+
   // 1m AND 5m (user, 2026-12-28): the hourly run does not build them. The
   // open chart's bars come from the cron Worker's /hist (crypto: its exchange), on quotes.json's level
   // (`b`), and reelFillLiveBars then adds the new ones. A failure is not kept,
@@ -8219,19 +8237,8 @@
   async function reelHistRows(name, tf, from) {
     const q = quotesData && quotesData.q && quotesData.q[name];
     if (!q || !q.y) return null;
-    // Crypto straight from its exchange, whose bars the Worker failed to get
-    // (2026-12-28); the Worker is the backup.
-    const urls = modules.livePrices.exchangeUrls(q.y, tf, from);
-    if (urls && urls.length) try {
-      const signal = AbortSignal.timeout(10000);
-      const pages = await Promise.all(urls.map(async u => {
-        const r = await fetch(u, { cache: 'no-store', signal });
-        if (!r.ok) throw new Error('Exchange answered ' + r.status);
-        return r.json();
-      }));
-      const rows = modules.livePrices.parseHist(q.y, pages, LIVE_BARS_TFS[tf] / 1000);
-      if (rows.length) return rows;
-    } catch (err) { console.warn('[hist] exchange, trying the relay:', q.y, err); }
+    const direct = await exchangeBars(q.y, tf, from);
+    if (direct) return direct;
     const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(q.y) + '&i=' + tf + (from ? '&from=' + from : ''),
       { cache: 'no-store', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('Bars unavailable');
@@ -12340,13 +12347,20 @@
     for (let i = 0; i < names.length; i += 20) {
       const part = names.slice(i, i + 20);
       try {
-        const syms = [...new Set(part.map(symOf).filter(Boolean))];
+        // Crypto from its exchange, the rest (and what failed) from the Worker.
+        const all = [...new Set(part.map(symOf).filter(Boolean))], direct = {};
+        await Promise.all(all.map(async s => { const rows = await exchangeBars(s, '15m'); if (rows) direct[s] = rows; }));
+        const take = got => {
+          const at = Date.now(), news = part.filter(n => Array.isArray(got[symOf(n)]) && got[symOf(n)].length);
+          news.forEach(n => liveBars.set(liveBarsKey(n, '15m'), { at, bars: got[symOf(n)] }));
+          if (news.length) reelRepaintLiveForming(news);
+        };
+        take(direct);
+        const syms = all.filter(s => !direct[s]);
+        if (!syms.length) continue;
         const res = await fetch(WL_BARS_URL + '?s=' + syms.map(encodeURIComponent).join(','), { cache: 'no-store', signal: AbortSignal.timeout(12000) });
         if (!res.ok) continue;
-        const got = await res.json(), at = Date.now();
-        const news = part.filter(n => Array.isArray(got[symOf(n)]) && got[symOf(n)].length);
-        news.forEach(n => liveBars.set(liveBarsKey(n, '15m'), { at, bars: got[symOf(n)] }));
-        if (news.length) reelRepaintLiveForming(news);
+        take(await res.json());
       } catch (_) { /* as published until the next poll */ }
     }
   }
