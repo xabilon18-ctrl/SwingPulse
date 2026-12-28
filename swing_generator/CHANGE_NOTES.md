@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-28 (SAST): 1m and 5m crypto bars straight from the exchange (app v813, live-prices v3)
+User: "Crypto have no data. I checked Bitcoin and Ether." The cron Worker's `/hist` answered 502 for every crypto pair
+tried (BTC, ETH on Coinbase, SOL on Binance) while Yahoo's worked and Coinbase answered the same request from elsewhere.
+The tests used made-up exchange answers, so none of this showed.
+- `reelHistRows` asks the exchange itself (`live-prices.js exchangeUrls`), then the Worker if that fails. Both hosts are
+  in `publish.content_security_policy`.
+- `/hist` now passes on the source's status (`{"error": "source answered 429"}`) and logs it.
+- Test: `crypto_short_chart_checks.cjs`; on a deployed page it opens BTCUSD and SOLUSDT on 5m and 1m with real bars.
+- Not changed: `/live` and `/bars` still ask the exchanges from the Worker, and were seen to miss crypto the same day.
+
 ### 2026-12-28 (SAST): Yearly ladder on 1m in 48, on a currency 54 (app v812)
 User: "48 54" (both were 36; first asked as 42 and 52, which do not divide by the 12 / 18 above them).
 `LADDER_HOME_SUB.Y['1m']` is [12, 4] and `LADDER_HOME_SUB_CCY.Y['1m']` [18, 3], so 1m keeps every 3H line and a crowded

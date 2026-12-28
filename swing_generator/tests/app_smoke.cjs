@@ -777,6 +777,7 @@ let debugPage;
   if (!live) await require('./live_last_bar_checks.cjs')(browser);
   if (!live) await require('./fifteen_minute_checks.cjs')(browser);
   if (!live) await require('./short_chart_checks.cjs')(browser);
+  await require('./crypto_short_chart_checks.cjs')(browser, live);
   if (!live) await require('./tf_minutes_menu_checks.cjs')(browser);
   if (!live) await require('./watchlist_recovery_checks.cjs')(browser);
   if (!live) await require('./dollar_index_checks.cjs')(browser);

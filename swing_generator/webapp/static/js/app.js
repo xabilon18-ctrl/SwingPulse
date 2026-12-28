@@ -8213,12 +8213,25 @@
   }
 
   // 1m AND 5m (user, 2026-12-28): the hourly run does not build them. The
-  // open chart's bars come from the cron Worker's /hist, on quotes.json's level
+  // open chart's bars come from the cron Worker's /hist (crypto: its exchange), on quotes.json's level
   // (`b`), and reelFillLiveBars then adds the new ones. A failure is not kept,
   // so opening the chart again asks again. Charts only: nothing else reads them.
   async function reelHistRows(name, tf, from) {
     const q = quotesData && quotesData.q && quotesData.q[name];
     if (!q || !q.y) return null;
+    // Crypto straight from its exchange, whose bars the Worker failed to get
+    // (2026-12-28); the Worker is the backup.
+    const urls = modules.livePrices.exchangeUrls(q.y, tf, from);
+    if (urls && urls.length) try {
+      const signal = AbortSignal.timeout(10000);
+      const pages = await Promise.all(urls.map(async u => {
+        const r = await fetch(u, { cache: 'no-store', signal });
+        if (!r.ok) throw new Error('Exchange answered ' + r.status);
+        return r.json();
+      }));
+      const rows = modules.livePrices.parseHist(q.y, pages, LIVE_BARS_TFS[tf] / 1000);
+      if (rows.length) return rows;
+    } catch (err) { console.warn('[hist] exchange, trying the relay:', q.y, err); }
     const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(q.y) + '&i=' + tf + (from ? '&from=' + from : ''),
       { cache: 'no-store', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('Bars unavailable');

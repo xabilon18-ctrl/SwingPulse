@@ -42,6 +42,26 @@
     function stop() { if (timer) clearInterval(timer); timer = 0; }
     return { quotes, poll, start, stop, get running() { return !!timer; }, get busy() { return busy; }, get lastReceivedAt() { return lastReceivedAt; } };
   }
+  // Where a crypto pair's 1m or 5m bars are asked for directly (2026-12-28: the
+  // cron Worker got no bars from the exchanges, so crypto had no such chart):
+  // the page URLs, newest first, or null for anything not on an exchange. Same
+  // spans and pages as the Worker's /hist, which is the backup.
+  const HIST = { '1m': [60, 7 * 86400], '5m': [300, 30 * 86400] };
+  function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000)) {
+    const m = /^(BINANCE|COINBASE):([A-Z0-9]{5,20})$/.exec(sym || '');
+    if (!m || !HIST[tf]) return null;
+    const [len, back] = HIST[tf], from = Math.min(now, Math.max(now - back, asked || 0));
+    const [size, max] = m[1] === 'BINANCE' ? [1000, 3] : [300, 6], out = [];
+    for (let end = now; end > from && out.length < max; end -= size * len) {
+      const a = Math.max(from, end - (size - 1) * len);
+      if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
+      else {
+        const iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
+        out.push(`https://api.exchange.coinbase.com/products/${m[2].slice(0, -3)}-${m[2].slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(end)}`);
+      }
+    }
+    return out;
+  }
   // The cron Worker's /hist answer for a 1m or 5m chart as [unix s, o, h, l, c]
   // rows, oldest first: Yahoo's chart body, or a list of exchange pages.
   function parseHist(sym, body, len) {
@@ -84,7 +104,7 @@
       p, ms: 1, mi: rows.slice(cut, n).map((_, i) => i), m: mas.map(s => s.slice(cut, n)),
       forming: { t: label(f[0]), closes_at: new Date((f[0] + len) * 1000).toISOString(), o: o[n], h: h[n], l: l[n], c: c[n], m: mas.map(s => s[n]) } };
   }
-  const api = Object.freeze({ create, parseHist, histBundle });
+  const api = Object.freeze({ create, exchangeUrls, parseHist, histBundle });
   (root.SwingPulseModules ||= {}).livePrices = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
