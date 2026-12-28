@@ -13151,6 +13151,21 @@
       .forEach(b => b.setAttribute('aria-expanded', 'false'));
   }
 
+  // 1m, 5m and 15m under one button (user, 2026-12-28: "let me have 1 minute,
+  // 5 minute and 15 under one thing", "if I tap on it, it drops down and I can
+  // select instead of adding them side by side"): a list over the menu, which
+  // keeps its size. The button names the one in use. ‹ › still step through all.
+  function reelTfRowHtml(name) {
+    const opt = code => {
+      const on = code === timeframe;
+      return `<button class="reel-tf-opt${on ? ' on' : ''}" role="menuitemradio" aria-checked="${on}" data-act="tf-set" data-tf="${code}" data-name="${escText(name)}">${escText(TF_BY_CODE[code].label)}</button>`;
+    };
+    const all = tabTfs('charts'), mins = all.filter(code => /^\d+m$/.test(code)), on = mins.includes(timeframe);
+    if (mins.length < 2) return all.map(opt).join('');
+    return `<div class="reel-tf-drop"><button class="reel-tf-opt reel-tf-mins${on ? ' on' : ''}" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-label="Minute charts" data-act="tf-mins" data-name="${escText(name)}">${on ? escText(tfMeta().label) : 'Min'} <span aria-hidden="true">▾</span></button>`
+      + `<div class="reel-tf-sub" role="menu" aria-label="Minute charts" hidden>${mins.map(opt).join('')}</div></div>`
+      + all.filter(code => !mins.includes(code)).map(opt).join('');
+  }
   function reelTfMenuToggle(tag) {
     viewCopyHide();
     const foot = tag.closest('.reel-foot');
@@ -13162,10 +13177,7 @@
     menu.className = 'reel-tf-menu';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = `<div class="reel-grid-hd"><b>Timeframe</b><button type="button" class="reel-grid-x reel-tf-x" aria-label="Close timeframe menu">✕</button></div>`
-      + '<div class="reel-tf-row">' + tabTfs('charts').map(code => {
-      const on = code === timeframe;
-      return `<button class="reel-tf-opt${on ? ' on' : ''}" role="menuitemradio" aria-checked="${on}" data-act="tf-set" data-tf="${code}" data-name="${escText(name)}">${escText(TF_BY_CODE[code].label)}</button>`;
-    }).join('') + `</div><div class="reel-ov-panel">${reelOvMenuHtml()}</div>`;
+      + `<div class="reel-tf-row">${reelTfRowHtml(name)}</div><div class="reel-ov-panel">${reelOvMenuHtml()}</div>`;
     // Sliders move the layer's opacity live (CSS variables, no repaint); the
     // release saves, and repaints only when a drawings layer crosses 0 — at 0
     // this chart's own drawings leave the SVG so they cannot catch a tap.
@@ -16327,6 +16339,12 @@
       if (!btn) return false;
       const name = btn.dataset.name;
       if (btn.dataset.act === 'tf-menu') { reelTfMenuToggle(btn); return true; }
+      if (btn.dataset.act === 'tf-mins') {
+        const sub = btn.parentElement.querySelector('.reel-tf-sub');
+        sub.hidden = !sub.hidden;
+        btn.setAttribute('aria-expanded', String(!sub.hidden));
+        return true;
+      }
       if (btn.dataset.act === 'tf-set')  { reelTfMenuClose(); reelSwitchTf(name, btn.dataset.tf); return true; }
       if (btn.dataset.act === 'grid-menu') { reelGridMenuToggle(btn); return true; }
       if (btn.dataset.act === 'time-grid-set' || btn.dataset.act === 'time-grid-thirds' || btn.dataset.act === 'time-grid-fourths' || btn.dataset.act === 'time-grid-split') {

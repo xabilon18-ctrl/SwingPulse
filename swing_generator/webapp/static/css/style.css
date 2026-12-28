@@ -6842,6 +6842,11 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 
 /* THE FOOTER'S MENUS, the same panel as Chart options (user, 2026-12-25) */
 .reel-tf-row { display: flex; flex-direction: column; }
+/* 1m, 5m and 15m: a list that drops from their button over the menu. */
+.reel-tf-drop { position: relative; display: flex; flex-direction: column; }
+.reel-tf-sub { position: absolute; left: 0; top: calc(100% + 4px); z-index: 3; display: flex; flex-direction: column; min-width: 100%; padding: 4px;
+  box-sizing: border-box; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.35); }
+.reel-tf-sub[hidden] { display: none; }
 .cf-auto-track input::-webkit-slider-runnable-track { height: 40px; background: none; border: 0; }
 .cf-auto-track input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: 7px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(20,20,40,.2), 0 2px 8px rgba(20,20,40,.32); }
 #chartFull:not(.desktop-chart) :is(.reel-tf-menu, .cf-auto-menu) { left: 0; right: 0; bottom: calc(100% + 10px); width: auto; min-width: 0; max-width: none; box-sizing: border-box; padding: 10px 12px 12px; border: 0; border-radius: 26px; color: #14140f; text-shadow: none; background: #fff; box-shadow: 0 0 0 .5px rgba(40,40,60,.18), 0 12px 40px -8px rgba(20,20,40,.4); }
@@ -6849,6 +6854,9 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 #chartFull:not(.desktop-chart) .reel-tf-menu { display: block; max-height: min(62vh, 500px); overflow-y: auto; overscroll-behavior: contain; padding-top: 0; }
 #chartFull:not(.desktop-chart) .reel-tf-menu .reel-grid-hd { position: sticky; top: 0; z-index: 1; margin: 0 -12px; padding: 10px 12px 6px 14px; background: #fff; }
 #chartFull:not(.desktop-chart) .reel-tf-row { flex-direction: row; gap: 5px; margin-bottom: 6px; }
+#chartFull:not(.desktop-chart) .reel-tf-drop { flex: 1; min-width: 0; }
+#chartFull:not(.desktop-chart) .reel-tf-sub { gap: 5px; min-width: 84px; padding: 6px; border-color: transparent; border-radius: 20px; background: #fff; }
+#chartFull:not(.desktop-chart) .reel-tf-drop .reel-tf-opt { flex: none; }
 #chartFull:not(.desktop-chart) .reel-tf-menu :is(.reel-tf-row .reel-tf-opt, .reel-ov-maw-btn, .reel-ov-set) { flex: 1; min-width: 0; min-height: 34px; height: 34px; padding: 0; border: 0; border-radius: 999px; text-align: center; font-size: 13.5px; font-weight: 600; color: #14140f; background: rgba(20,20,40,.06); }
 #chartFull:not(.desktop-chart) .reel-tf-row .reel-tf-opt { min-height: 40px; height: 40px; }
 #chartFull:not(.desktop-chart) .reel-tf-menu :is(.reel-tf-row .reel-tf-opt, .reel-ov-maw-btn, .reel-ov-set).on { color: #14140f; background: linear-gradient(180deg, #fdd366, #f9b81c); }
