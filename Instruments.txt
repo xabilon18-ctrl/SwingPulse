@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (878)
+  GANN SCANNER — FULL INSTRUMENT LIST (877)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -897,12 +897,11 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 686  | MSTR          | MSTR          | Blockchain    | Financial Services        | Software - Application
 
 ═══════════════════════════════════════════════════════════════════════════════
-  SPACE EXPLORATION (4)
+  SPACE EXPLORATION (3)
 ═══════════════════════════════════════════════════════════════════════════════
 687  | RKLB          | RKLB          | Space         | Industrials               | Aerospace & Defense
 688  | ASTS          | ASTS          | Space         | Technology                | Communication Equipment
 689  | LUNR          | LUNR          | Space         | Technology                | Aerospace & Defense
-690  | IRDM          | IRDM          | Space         | Technology                | Telecom Services
 
 ═══════════════════════════════════════════════════════════════════════════════
   QUANTUM COMPUTING (3)
@@ -1215,7 +1214,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   AI Theme ................   6  (C3AI, SOUN, BBAI, CEREBRAS, CRWV, ANTHROPIC — Nasdaq IPO 2026-11-19)
   Blockchain ..............  15  (COIN, MARA, RIOT, MSTR, CLSK, HUT, WULF, IREN, HOOD,
                                  CIRCLE, GALAXY, BULLISH, GEMINI, FIGURE, ETORO — 2026-11-04)
-  Space ...................   8  (RKLB, ASTS, LUNR, IRDM, PLANET, GSAT, VSAT, RDW)
+  Space ...................   7  (RKLB, ASTS, LUNR, PLANET, GSAT, VSAT, RDW)
   Quantum .................   4  (IONQ, RGTI, QBTS, QUBT)
   Robotics ................   6  (PATH, SYM, ROK, CGNX, SERV, GMED)
   AI Energy ...............   7  (VST, NRG, BWXT, OKLO, GEV, TLN, BE)
@@ -1226,5 +1225,5 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   4  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV; CHINA_NET removed 2026-12-22)
   ─────────────────────────────
-  TOTAL .................. 878  (load_instruments() count, 2026-12-22)
+  TOTAL .................. 877  (load_instruments() count, 2026-12-29)
 ═══════════════════════════════════════════════════════════════════════════════
