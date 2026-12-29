@@ -71,7 +71,7 @@ module.exports = async function checkApplyChannels(page) {
     if (!(await apply.isVisible())) await p.locator('#chartFull [data-act="draw-tools-toggle"]').first().click();
     await apply.waitFor({ state: 'visible' });
   };
-  for (const tf of ['D', '3H', '15m', '5m', '1m']) {
+  for (const tf of ['D', '3H', '15m', '5m', '2m', '1m']) {
     await openChart(p, 'TEST', tf);
     await openMenu();
     await apply.click();

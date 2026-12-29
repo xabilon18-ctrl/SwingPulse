@@ -220,7 +220,7 @@ async function liveBars(url) {
 }
 
 /**
- * GET /hist?s=SYM&i=1m|5m[&from=unixSeconds]  → the source's own answer
+ * GET /hist?s=SYM&i=1m|2m|5m[&from=unixSeconds]  → the source's own answer
  *
  * The bars of one 1m or 5m chart (2026-12-28), which the hourly run does not
  * build. A week of 1m or a month of 5m, or only the bars since `from` (the
@@ -228,7 +228,9 @@ async function liveBars(url) {
  * as text: a week of 1m bars is ~600 KB, too much to parse on the free plan's
  * CPU allowance. modules/live-prices.js parseHist reads both shapes.
  */
-const HIST = { '1m': [60, 7 * 86400], '5m': [300, 30 * 86400] };
+// 2m (2026-12-30): two weeks from Yahoo; the exchanges have none, so their 1m
+// bars are sent and the app joins them in pairs.
+const HIST = { '1m': [60, 7 * 86400], '2m': [120, 14 * 86400], '5m': [300, 30 * 86400] };
 async function histBars(url) {
   const sym = url.searchParams.get('s') || '', i = url.searchParams.get('i') || '';
   const headers = { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS };
@@ -238,7 +240,8 @@ async function histBars(url) {
     return new Response(JSON.stringify(why ? { error: why } : {}), { status, headers });
   };
   if (!Object.hasOwn(HIST, i) || !/^(?:(?:BINANCE|COINBASE):[A-Z0-9]{5,20}|[A-Za-z0-9^=.\-]{1,24})$/.test(sym)) return fail(400);
-  const [len, back] = HIST[i], now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from')) || 0;
+  const step = i === '2m' && sym.includes(':') ? '1m' : i;
+  const [len, back] = HIST[step], now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from')) || 0;
   const from = Math.min(now, Math.max(now - back, asked));
   // Exchange pages, newest first: `size` bars each, `max` pages at most.
   const pages = (size, max) => {
@@ -248,7 +251,7 @@ async function histBars(url) {
   };
   let urls;
   if (sym.startsWith('BINANCE:')) urls = pages(1000, 3).map(([a, b]) =>
-    `https://data-api.binance.vision/api/v3/klines?symbol=${sym.slice(8)}&interval=${i}&startTime=${a * 1000}&endTime=${b * 1000}&limit=1000`);
+    `https://data-api.binance.vision/api/v3/klines?symbol=${sym.slice(8)}&interval=${step}&startTime=${a * 1000}&endTime=${b * 1000}&limit=1000`);
   else if (sym.startsWith('COINBASE:')) {
     const pair = sym.slice(9), iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
     urls = pages(300, 6).map(([a, b]) => `${COINBASE_PRODUCTS}${pair.slice(0, -3)}-${pair.slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(b)}`);

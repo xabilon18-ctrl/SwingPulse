@@ -25,12 +25,12 @@ async function liveCheck(browser) {
   if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
   for (const name of ['BTCUSD', 'SOLUSDT']) {
     await openChart(page, name, 'D');
-    for (const tf of ['5m', '1m']) {
+    for (const tf of ['5m', '2m', '1m']) {
       let ok = false;
       for (let go = 0; go < 3 && !ok; go++) {            // an exchange may drop one request
         await page.evaluate(() => window.SP.setTimeframe('D'));
         await page.evaluate(x => window.SP.setTimeframe(x), tf);
-        ok = await page.waitForFunction(FULL, tf === '1m' ? 60 : 300, { timeout: 30000 }).then(() => true, () => false);
+        ok = await page.waitForFunction(FULL, { '1m': 60, '2m': 120, '5m': 300 }[tf], { timeout: 30000 }).then(() => true, () => false);
       }
       assert.ok(ok, `${name} ${tf}: no chart. ` + said.join(' | '));
     }
@@ -67,8 +67,8 @@ module.exports = async (browser, live) => {
     return sym === 'BINANCE' ? out : out.reverse();
   };
   // Straight from each exchange, then with the exchange refusing.
-  for (const [ex, tf, refuse] of [['COINBASE', '5m', false], ['BINANCE', '1m', false], ['COINBASE', '1m', true]]) {
-    const len = tf === '1m' ? 60 : 300, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
+  for (const [ex, tf, refuse] of [['COINBASE', '5m', false], ['BINANCE', '1m', false], ['COINBASE', '2m', false], ['BINANCE', '2m', true], ['COINBASE', '1m', true]]) {
+    const len = { '1m': 60, '2m': 120, '5m': 300 }[tf], step = tf === '2m' ? 60 : len, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
     let quarter = 0;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -91,7 +91,7 @@ module.exports = async (browser, live) => {
       direct.push(u.href);
       if (refuse) return route.fulfill({ status: 429, headers: cors, body: '{}' });
       const [a, b] = ex === 'BINANCE' ? [g('startTime') / 1000, g('endTime') / 1000] : [Date.parse(g('start')) / 1000, Date.parse(g('end')) / 1000];
-      return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(rowsOf(ex, a, b, len)) });
+      return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(rowsOf(ex, a, b, step)) });
     });
     await page.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
       const u = new URL(route.request().url());
@@ -100,7 +100,7 @@ module.exports = async (browser, live) => {
       if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers: cors, body: '{}' });
       relay.push(u.search);
       const now = Math.floor(Date.now() / 1000);
-      return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify([rowsOf(ex, now - 1500 * len, now, len)]) });
+      return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify([rowsOf(ex, now - 1500 * len, now, step)]) });
     });
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
     if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();

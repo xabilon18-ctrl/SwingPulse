@@ -16,7 +16,7 @@ module.exports = async browser => {
     return body[0] === 0x1f && body[1] === 0x8b ? zlib.gunzipSync(body) : body;
   };
   const stamp = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
-  for (const [tf, len, ccy] of [['1m', 60, true], ['1m', 60, false], ['5m', 300, true], ['5m', 300, false]]) {
+  for (const [tf, len, ccy] of [['1m', 60, true], ['1m', 60, false], ['2m', 120, true], ['2m', 120, false], ['5m', 300, true], ['5m', 300, false]]) {
     const errors = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -53,7 +53,7 @@ module.exports = async browser => {
     });
     // A Yearly ladder saved before 5m existed: 10% lines at 90 and 120, the
     // chart (98 to 102) inside one gap so its split lines are never too close.
-    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true }, '5m': { D: true, W: true, M: true } } })));
+    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true }, '2m': { D: true, W: true, M: true }, '5m': { D: true, W: true, M: true } } })));
     await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 90, p4: 180, strokeWeight: 2 }] } })));
     await page.clock.install();
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
@@ -79,7 +79,7 @@ module.exports = async browser => {
     const parts = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
       const p = [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sub')].map(e => sc.inv(+e.getAttribute('y1'))).sort((a, b) => a - b);
       return { lines: p.length, n: p.length > 2 ? 30 / ((p.at(-1) - p[0]) / (p.length - 1)) : 0 }; });
-    const want = tf === '5m' ? 36 : ccy ? 108 : 96;
+    const want = tf === '5m' ? 36 : tf === '2m' ? (ccy ? 54 : 48) : ccy ? 108 : 96;
     assert.ok(Math.abs(parts.n - want) < 0.5, `${tf}${ccy ? ' currency' : ''}: ${want} parts, got ` + JSON.stringify(parts));
     // 1m's labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
     if (tf === '1m') {
