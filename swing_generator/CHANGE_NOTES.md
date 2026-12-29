@@ -7,6 +7,27 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-29 (later still) CHANNELS ROLL FORWARD ON 1m, 5m AND 15m; SAVE COPIES PER
+REGION THERE: app.js v819, trend-channels.js v4. User: "in the one trend that
+happened, it should take out the last trend, and leave the one that was current as
+the last one and the new one as current ... two trends have happened, it must delete
+those two ... Whether touched or not touched".
+- **When** (channelsRoll): a 1m, 5m or 15m chart that already has channels is open and
+  a trend has been confirmed, on a closed candle, since they were last right for it
+  (`seen`; else when they were drawn). Signed in, only after the first sync of the
+  visit, so an old copy never replaces newer work. Not while Draw is open.
+- **One new trend**: the oldest goes. The current one becomes the previous, Thin: one
+  the user drew or moved stays exactly where it is, an untouched one is fitted to the
+  finished trend. **Two or more**: both are replaced.
+- **Locked channels too** (nearly all the user's are locked). Never touched: Thick
+  channels, those shown from another timeframe, every other drawing, a chart with no
+  channels, and Daily and 3H. Undo brings the old pair back for good.
+- **Save's copy strip** on 1m, 5m and 15m reaches one region: US, EU, Asian, Canadian or
+  African indices ("the US and the EU on small time frames, they're not the same").
+  The Nikkei stays with the US (user, 2026-12-19). 3H and longer, the time grid and the
+  shading keep their groups. Frames already copied stay until saved again.
+- Tests: apply_channels_checks.cjs, view_copy_browser.cjs.
+
 2026-12-29 (later) A SAVED FRAME MOVES WITH THE CHART: app.js v818. User: "I need
 the frame to move with the time ... If it moves a day, it should move a day", on
 the minute charts too: "the next day when I go in, I don't want to see it saved

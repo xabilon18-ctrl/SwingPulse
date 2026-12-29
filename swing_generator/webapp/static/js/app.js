@@ -75,6 +75,7 @@
 
   // ── State ────────────────────────────────────────────────────────────
   let savedWork = null, workBackupTimer = 0;
+  let syncPulled = false;   // this visit has taken in the other devices' work
   let syncLastSuccess = 0, syncPending = false, syncUnavailable = false;
   // Size of the synced copy, as last sent to or read from the sync Worker,
   // for the Saved work panel's Storage used line.
@@ -755,7 +756,7 @@
                                                       { cache: 'no-store', headers: syncHeaders() });
       if (syncUser !== user) return false;
       if (remote) syncCopySize = { size: JSON.stringify(remote).length, at: Date.now() };
-      if (!remote || !remote.lastModified) return true;
+      if (!remote || !remote.lastModified) { syncPulled = true; return true; }
       const localMod = parseInt(localStorage.getItem(sk('sp-last-modified')) || '0');
       // Drawings merge chart by chart on EVERY pull, whatever the blob's own
       // timestamp says — see channelMergeRemote.
@@ -784,6 +785,7 @@
         if (badge) { badge.title = `${syncUser} — synced just now`; }
         userMenuStatus('Synced just now');
       }
+      syncPulled = true;
       return true;
     } catch (e) {
       if (syncUser !== user) return false;
@@ -1018,7 +1020,7 @@
     chartPreferences.reload();
     wlReloadForUser();
     savedWork?.reset(); syncCopySize = { size: 0, at: 0 };
-    syncLastSuccess = 0; syncPending = false; syncUnavailable = false;
+    syncLastSuccess = 0; syncPulled = false; syncPending = false; syncUnavailable = false;
     // Saved chart views live in the user's own bucket too.
     try { savedViews = JSON.parse(localStorage.getItem(sk('sp-views')) || '{}') || {}; }
     catch (_) { savedViews = {}; }
@@ -9317,7 +9319,16 @@
   // group (user, 2026-12-19: a copy from US100 reached all 54 indices, the EU
   // ones and the hand-framed currency indices included). The same groups as
   // the time grid and shading (reelGridScope).
-  const viewCopyScope = item => reelGridScope(item);
+  // Not on 1m, 5m and 15m (user, 2026-12-29: "the US and the EU on small time
+  // frames, they're not the same"; 3H and longer stay as they are): there each
+  // region is its own. The Nikkei stays with the US (user, 2026-12-19).
+  const VIEW_COPY_REGIONS = { 'US Index': 'usIndices', 'EU Index': 'euIndices', 'Asia Index': 'asiaIndices',
+    'CA Index': 'caIndices', 'Africa Index': 'africaIndices' };
+  function viewCopyScope(item) {
+    const scope = reelGridScope(item);
+    return ROLL_MS[timeframe] && (scope === 'usIndices' || scope === 'euIndices') && item.instrument_name !== 'NI225'
+      ? VIEW_COPY_REGIONS[(item.group || '').trim()] || scope : scope;
+  }
   const viewCopyLabel = scope => GRID_SCOPE_LABELS[scope] || scope;
   function viewCopyTargets(name, scope) {
     return allData.filter(d => d.instrument_name !== name && viewCopyScope(d) === scope).map(d => d.instrument_name);
@@ -10604,7 +10615,7 @@
     const src = b._src || b, had = trendFits.get(src);
     if (had && had.tf === timeframe) return had;
     const list = trendCh.trends(src.c, trendCh.average(src.c, 500), trendCh.HOLD[timeframe]);
-    const fit = { tf: timeframe, dir: list.length ? list[list.length - 1].d : 0, ...trendCh.place(src, timeframe) };
+    const fit = { tf: timeframe, list, dir: list.length ? list[list.length - 1].d : 0, ...trendCh.place(src, timeframe) };
     trendFits.set(src, fit);
     return fit;
   }
@@ -10629,11 +10640,55 @@
     }
     if (!instChannels[name]) instChannels[name] = {};
     instChannels[name][timeframe] = keep.concat(add.map(c => ({ ...c, made })));
+    channelsSeen(instChannels[name][timeframe], ctx.b);
     clearActiveIdx(name);
     drawToolsCollapsed.add(chKey(name, timeframe));
     channelSave();
     reelRepaint(host);
     reelSyncChannelButtons();
+  }
+
+  // THE PAIR ROLLS FORWARD ON 1m, 5m AND 15m (user, 2026-12-29: "these have many
+  // waves and many trends ... one trend that happened, it should take out the last
+  // trend, and leave the one that was current as the last one and the new one as
+  // current ... two trends have happened, it must delete those two ... Whether
+  // touched or not touched"). When a chart that has channels opens, or a new trend
+  // is confirmed on it. Locked ones too. Never a channel shown here from another
+  // timeframe, a Thick one, any other drawing, or a chart without channels.
+  const ROLL_MS = { '1m': 60e3, '5m': 300e3, '15m': 900e3 };
+  const rollable = d => isTrendChannel(d) && !d.link;
+  // `seen`: the newest candle when the pair was last right for the chart.
+  function channelsSeen(list, b) {
+    const src = b._src || b, seen = String(src.t[src.t.length - 1]);
+    if (ROLL_MS[timeframe]) for (const d of list) if (rollable(d)) d.seen = seen;
+  }
+  function channelsRoll(name, b) {
+    const len = ROLL_MS[timeframe], per = instChannels[name], list = per && per[timeframe];
+    // Signed in, only once this visit has the other devices' drawings.
+    if (!len || !Array.isArray(list) || reel.editing || (syncUser && syncToken() && !syncPulled)) return false;
+    const old = list.filter(rollable);
+    if (!old.length) return false;
+    const fit = trendFit(b), src = b._src || b, times = reelBarTimes(src), n = times.length;
+    const newest = fit.list[fit.list.length - 1];
+    // The first entry is where MA500 begins; a confirming candle must be closed.
+    if (!fit.current || newest.at >= n - 1) return false;
+    const since = Math.max(...old.map(d => d.seen ? reelParseTs(d.seen) : Date.parse(d.made) || +channelMod[chKey(name, timeframe)] || 0));
+    const fresh = since > 0 ? fit.list.slice(1).filter(t => times[t.at] + len > since).length : 0;
+    if (!fresh) return false;
+    // Undo gives the old ones back for good, not to be replaced again.
+    channelsSeen(old, src);
+    channelSnap[chKey(name, timeframe)] = JSON.stringify(list);
+    let prev = fresh === 1 && old.filter(d => trendCh.rising(d) === (newest.d < 0)).pop();
+    // One the user drew or moved stays exactly there, Thin; an untouched one is
+    // fitted to the trend now it has ended.
+    if (prev && !prev.seed) prev = { ...prev, strokeWeight: 1 }; else prev = fit.previous;
+    const made = new Date().toISOString(), stamp = c => c === fit.previous || c === fit.current ? { ...c, made } : c;
+    per[timeframe] = list.filter(d => !rollable(d)).concat([prev, fit.current].filter(Boolean).map(stamp));
+    channelsSeen(per[timeframe], src);
+    clearActiveIdx(name);
+    channelSave();
+    setTimeout(reelSyncChannelButtons, 0);
+    return true;
   }
 
   // Channel widths, edge to edge straight up and down in price (user,
@@ -12581,6 +12636,7 @@
     const _lead    = _back ? Math.max(0, _pan + _winBars - bundle.c.length) : 0;
     const b  = reelSlice(bundle, Math.max(2, _winBars - _future - _lead), Math.max(0, _pan), _lead);
     const L  = reelLayout(host);
+    if (host && host.closest('#chartFull')) try { channelsRoll(item.instrument_name, bundle); } catch (e) { reportFailure('replace old channels', e); }
     {
       const nm = item.instrument_name;
       if (_seeded) viewPricePending.add(nm);

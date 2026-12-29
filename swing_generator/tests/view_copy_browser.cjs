@@ -20,6 +20,10 @@ const EXTRA = {
   CCYI: { group: 'Currency Index', asset_class: 'Index', industry: '' },
   CAN1: { group: 'CA Index', asset_class: 'Index', industry: '' },
   ASIA1: { group: 'Asia Index', asset_class: 'Index', industry: '' },
+  ASIA2: { group: 'Asia Index', asset_class: 'Index', industry: '' },
+  // Round-the-clock ones share the US group on every chart but 1m, 5m and 15m.
+  DAX: { group: 'EU Index', asset_class: 'Index', industry: '' },
+  NI225: { group: 'Asia Index', asset_class: 'Index', industry: '' },
 };
 
 (async () => {
@@ -197,7 +201,7 @@ const EXTRA = {
     await save.click(); await save.click();   // forget, then save that frame again
     assert.match(await strip.innerText(), /Copy to other US indices · Daily charts/, 'the US indices group: ' + await strip.innerText());
     await strip.locator('[data-copy="choose"]').click();
-    assert.match(await strip.innerText(), /Replace all \(1\)/, 'only USA2, not the EU or currency index: ' + await strip.innerText());
+    assert.match(await strip.innerText(), /Replace all \(3\)/, 'USA2, the DAX and the Nikkei, not the EU or currency index: ' + await strip.innerText());
     await strip.locator('[data-copy="all"]').click();
     const vv = await views();
     assert.ok(vv['USA2|D'] && Number.isFinite(vv['USA2|D'].zhi) && Number.isFinite(vv['USA2|D'].zlo), 'zero kept: ' + JSON.stringify(vv['USA2|D']));
@@ -212,6 +216,32 @@ const EXTRA = {
       `zero and the high at the same heights: ${JSON.stringify({ src, tgt })}`);
     assert.ok(tgt.lo <= 0 && tgt.minL > 250, 'USA2 shows zero and sits far above it, not stretched: ' + JSON.stringify(tgt));
   }
+
+  // 15m, 5m and 1m: every region copies to its own (user, 2026-12-29); Daily
+  // above keeps the round-the-clock indices together.
+  for (const tf of ['D', '15m']) {
+    await page.evaluate(t => window.SP.setTimeframe(t), tf);
+    await page.waitForFunction(t => document.body.dataset.tf === t, tf);
+    const reach = async name => {
+      await open(name);
+      if (await save.getAttribute('aria-pressed') === 'true') await save.click();
+      await save.click();
+      await strip.locator('[data-copy="choose"]').click();
+      const text = await strip.innerText();
+      await strip.locator('[data-copy="all"]').click();
+      const got = Object.entries(await views()).filter(([k, x]) => k.endsWith('|' + tf) && x.from === name).map(([k]) => k.split('|')[0]).sort();
+      await strip.locator('[data-copy="undo"]').click();
+      return { text, got };
+    };
+    const eu = await reach('DAX'), us = await reach('USA1'), asia = await reach('ASIA1');
+    if (tf === 'D') assert.deepEqual([eu.got, us.got], [['NI225', 'USA1', 'USA2'], ['DAX', 'NI225', 'USA2']], 'Daily as before');
+    else {
+      assert.match(eu.text, /EU indices · 15m/);
+      assert.deepEqual([eu.got, us.got, asia.got], [['EUR1'], ['NI225', 'USA2'], ['ASIA2']], '15m: each region its own, the Nikkei with the US');
+    }
+  }
+  await page.evaluate(() => window.SP.setTimeframe('D'));
+  await page.waitForFunction(() => document.body.dataset.tf === 'D');
 
   // Time grid per index group (2026-12-19): an EU index's grid choice leaves
   // the US indices on theirs.

@@ -37,18 +37,19 @@
     return out;
   }
 
-  // [{ i, d }]: the candle that crossed and the direction, confirmed ones only.
+  // [{ i, d, at }]: the candle that crossed, the direction and the candle that
+  // confirmed it, confirmed ones only.
   function trends(c, m, hold) {
     const out = [];
     let d = 0, cross = -1, back = 0;
     for (let i = 0; i < c.length; i++) {
       if (c[i] == null || m[i] == null || c[i] === m[i]) continue;
       const side = c[i] > m[i] ? 1 : -1;
-      if (!d) { d = side; out.push({ i, d }); continue; }
+      if (!d) { d = side; out.push({ i, d, at: i }); continue; }
       if (cross >= 0) {
         back = side === d ? back + 1 : 0;
         if (back >= CANCEL_CLOSES) cross = -1;
-        else if (i - cross >= hold) { d = -d; out.push({ i: cross, d }); cross = -1; back = 0; }
+        else if (i - cross >= hold) { d = -d; out.push({ i: cross, d, at: i }); cross = -1; back = 0; }
       } else if (side !== d) { cross = i; back = 0; }
     }
     return out;
