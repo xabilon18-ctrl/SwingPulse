@@ -11,8 +11,8 @@ before relying on one. Add new entries at the top of the first section.
   Beside 1m, 5m and 15m, chart only, with everything they have: Yahoo's own 2m
   bars (two weeks) through the cron Worker's `/hist`; Coinbase and Binance have
   no 2m, so their 1m bars are joined in pairs (`live-prices.js parseHist`).
-  Opens on 240 bars. Yearly ladder 48, on a currency 54 (between 5m's 36 and
-  1m's 96 / 108; not asked, the user was told). Ladders saved before are switched
+  Opens on 240 bars. Yearly ladder 96, on a currency 108 (user: "Same ladder
+  as 1min"). Ladders saved before are switched
   on there once. Overlay switches stay per timeframe, so 2m's start off.
 
 2026-12-29 (the shades sync) PHONE AND LAPTOP SHARE BOTH SHADES: app.js v823, sync

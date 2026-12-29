@@ -79,10 +79,10 @@ module.exports = async browser => {
     const parts = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
       const p = [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sub')].map(e => sc.inv(+e.getAttribute('y1'))).sort((a, b) => a - b);
       return { lines: p.length, n: p.length > 2 ? 30 / ((p.at(-1) - p[0]) / (p.length - 1)) : 0 }; });
-    const want = tf === '5m' ? 36 : tf === '2m' ? (ccy ? 54 : 48) : ccy ? 108 : 96;
+    const want = tf === '5m' ? 36 : ccy ? 108 : 96;
     assert.ok(Math.abs(parts.n - want) < 0.5, `${tf}${ccy ? ' currency' : ''}: ${want} parts, got ` + JSON.stringify(parts));
-    // 1m's labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
-    if (tf === '1m') {
+    // 1m's and 2m's labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
+    if (tf !== '5m') {
       const said = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sublbl')].map(e => parseFloat(e.textContent)));
       assert.ok(said.length > 2 && said.every(v => { const k = v / (10 / want); return Math.abs(k - Math.round(k)) * 10 / want < 0.0051; }), 'labels: ' + said.join(' '));
     }
