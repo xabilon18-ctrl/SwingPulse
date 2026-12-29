@@ -1,10 +1,17 @@
 /* The current and previous trend channels, placed the way the user draws them
    (user, 2026-12-29: "it has to have both. I need to see what the previous
    trend was, and what the current trend is"). Measured on the user's own Daily
-   and 3H channels:
-   - a trend runs from its B1 / S1 (MA500 cross that stood) to the next one;
-   - the trend-side edge joins the turning point before that signal (lowest low
-     before a B1, highest high before an S1) to MA500 at the trend's end;
+   and 3H channels on the indices, gold, the dollar index, Bitcoin and Ether only (user, 2026-12-29: "You can only study from the ones
+   I'm telling you now"):
+   - a trend runs from its B1 / S1 (MA500 cross that stood) to the next one,
+     and its leg from the turning point before that signal (lowest low before a
+     B1, highest high before an S1);
+   - the trend-side edge runs parallel to MA500 (user, same day: "the trend line
+     is in parallel with the 500-day moving average"), as it slopes over the
+     leg's last quarter, and meets it at the trend's end. A Daily leg under 500
+     candles slopes as price does instead (MA500 still holds the trend before
+     it, and the user's lines follow price there), as does any leg MA500 still
+     points against;
    - the midline sits on the furthest price got from that edge, the far edge
      mirrors it, so width = 2 x that reach;
    - a current trend that has not reached as far yet is drawn at the previous
@@ -44,20 +51,33 @@
     return out;
   }
 
+  // Least-squares slope of v over candles from..to.
+  function slopeOf(v, from, to) {
+    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (let i = from; i <= to; i++) if (v[i] != null) { const x = i - from; n++; sx += x; sy += v[i]; sxx += x * x; sxy += x * v[i]; }
+    const den = n * sxx - sx * sx;
+    return n > 2 && den ? (n * sxy - sx * sy) / den : 0;
+  }
+
   // The channel of trend k, or null when it has no room to fit one.
-  function fit(b, m, list, k) {
+  function fit(b, m, list, k, tf) {
     const { i: from, d } = list[k], end = k + 1 < list.length ? list[k + 1].i : b.c.length - 1;
     const near = d > 0 ? b.l : b.h, far = d > 0 ? b.h : b.l;
     let turn = -1;
     for (let i = k ? list[k - 1].i : 0; i <= from; i++)
       if (near[i] != null && (turn < 0 || d * (near[i] - near[turn]) < 0)) turn = i;
     if (turn < 0 || end - turn < 2 || m[end] == null) return null;
-    const slope = (m[end] - near[turn]) / (end - turn), edge = i => near[turn] + slope * (i - turn);
+    // The first of these that runs the trend's own way: a short leg's price can
+    // slope against it by the time the next signal ends it.
+    const ma = slopeOf(m, end - Math.floor((end - turn) / 4), end), price = slopeOf(b.c, turn, end);
+    const slope = (tf === 'D' && end - turn < SLOW ? [price, ma] : [ma, price])
+      .concat((m[end] - near[turn]) / (end - turn)).find(v => d * v > 0);
+    if (!slope) return null;
+    const edge = i => m[end] + slope * (i - end);
     let reach = 0;
     for (let i = turn; i <= end; i++) if (far[i] != null) reach = Math.max(reach, d * (far[i] - edge(i)));
-    // An edge that runs against its own trend is a trend that never got going.
-    if (!(reach > 0) || d * slope <= 0) return null;
-    return { d, turn, from, end, near: near[turn], slope, own: 2 * reach };
+    if (!(reach > 0)) return null;
+    return { d, turn, from, end, near: edge(turn), slope, own: 2 * reach };
   }
 
   function drawing(b, f, width, role) {
@@ -72,7 +92,7 @@
     if (!b || !HOLD[tf] || !b.c || b.c.length <= SLOW) return none;
     const m = average(b.c, SLOW), list = trends(b.c, m, HOLD[tf]), n = list.length;
     // The first entry is where MA500 begins, not a B1 / S1.
-    const cur = n ? fit(b, m, list, n - 1) : null, prev = n > 1 ? fit(b, m, list, n - 2) : null;
+    const cur = n ? fit(b, m, list, n - 1, tf) : null, prev = n > 1 ? fit(b, m, list, n - 2, tf) : null;
     return { current: cur && drawing(b, cur, Math.max(cur.own, prev ? prev.own : 0), 'current'),
       previous: prev && drawing(b, prev, prev.own, 'previous') };
   }

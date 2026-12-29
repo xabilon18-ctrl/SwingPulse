@@ -10551,8 +10551,13 @@
     trendFits.set(src, fit);
     return fit;
   }
-  // Thick channels are the user's long-term ones, not one of the pair.
-  const isTrendChannel = d => d && d.kind === 'channel' && d.strokeWeight !== 3 && drawShownOn(d, timeframe);
+  // Thick channels are the user's long-term ones, not one of the pair. Nor is a
+  // linked channel shown here from another chart: a Daily trend on the 3H chart
+  // must not stop the 3H one being placed (user, 2026-12-29: "they have to
+  // apply"). Daily anchors are bare dates; 3H ones carry a time.
+  const drawnOnDaily = d => [d.t1, d.t2].some(t => String(t || '').length === 10);
+  const isTrendChannel = d => d && d.kind === 'channel' && d.strokeWeight !== 3 && drawShownOn(d, timeframe) &&
+    (!d.link || drawnOnDaily(d) === (timeframe === 'D'));
   function channelsApply(name, host) {
     const ctx = host && host._reelCtx;
     if (!ctx || !canApplyChannels()) return;
