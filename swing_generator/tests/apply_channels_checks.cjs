@@ -10,7 +10,7 @@ const T = require('../webapp/static/js/modules/trend-channels.js');
 function rules() {
   // A cross that fails (two closes in a row back) is no trend; one that stands is.
   const m = new Array(60).fill(10), c = m.map((_, i) => i < 10 ? 11 : i < 15 ? 9 : i < 30 ? 11 : 9);
-  assert.deepEqual(T.trends(c, m, 20), [{ i: 0, d: 1 }, { i: 30, d: -1 }]);
+  assert.deepEqual(T.trends(c, m, 20), [{ i: 0, d: 1, at: 0 }, { i: 30, d: -1, at: 50 }]);
   assert.equal(T.trends(c.slice(0, 50), m, 20).length, 1, '20 candles after the cross, not 19');
   assert.equal(T.trends(c.slice(0, 51), m, 20).length, 2);
 
@@ -41,12 +41,14 @@ module.exports = async function checkApplyChannels(page) {
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
   // 1m and 5m bars come from the cron Worker: a rise, then a fall of 80 bars.
   const nowS = Date.now() / 1000;
+  let again = false;   // the fall has turned up again: one more trend
   await p.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
     const u = new URL(route.request().url()), headers = { 'access-control-allow-origin': '*' };
     if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers, body: '{}' });
     const len = u.searchParams.get('i') === '1m' ? 60 : 300, newest = Math.floor(nowS / len) * len;
     const t = Array.from({ length: 1500 }, (_, i) => newest - (1499 - i) * len);
-    const c = t.map((_, i) => 100 - (1499 - i) * 0.01 - Math.max(0, i - 1419) * 0.1);
+    const c = t.map((_, i) => again ? 83 + i * 0.01 - Math.max(0, Math.min(i, 1340) - 1240) * 0.1 + Math.max(0, i - 1340) * 0.09
+      : 100 - (1499 - i) * 0.01 - Math.max(0, i - 1419) * 0.1);
     return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
       indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
   });
@@ -111,6 +113,47 @@ module.exports = async function checkApplyChannels(page) {
   await openMenu();
   await apply.click();
   assert.deepEqual((await saved('3H')).map(d => d.role || d.link), ['Ltest', 'previous', 'current']);
+
+  // A NEW TREND ROLLS THE PAIR FORWARD on 1m, 5m and 15m, the user's own locked
+  // channels too, and nothing else (user, 2026-12-29).
+  const iso = back => new Date((Math.floor(nowS / 60) - back) * 60e3).toISOString().slice(0, 16).replace('T', ' ');
+  const line = (up, extra) => ({ kind: 'channel', t1: iso(400), p1: 95, t2: iso(200), p2: up ? 97 : 93, up: 1, dn: -1, strokeWeight: 2, locked: true, ...extra });
+  const others = [line(true, { strokeWeight: 3, id: 'thick' }), line(true, { link: 'Lroll', tfs: ['D', '1m'], t1: '2020-01-01', t2: '2020-06-01', id: 'daily' }), { kind: 'line', t1: iso(300), p1: 95, t2: iso(200), p2: 96, id: 'line' }];
+  const put = async (tf, pair) => {
+    await p.evaluate(([tf, list]) => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { [tf]: list } })), [tf, others.concat(pair)]);
+    await p.reload({ waitUntil: 'networkidle' });
+    await skip();
+    await openChart(p, 'TEST', tf);
+    await p.waitForTimeout(300);
+    return (await saved(tf)).filter(d => !['thick', 'daily', 'line'].includes(d.id));
+  };
+  const pair = seen => [line(false, { id: 'down', seen }), line(true, { id: 'up', seen })];
+  let rolled = await put('1m', pair(iso(10)));
+  assert.deepEqual(rolled.map(d => d.id), ['down', 'up'], 'no new trend: nothing changes');
+  rolled = await put('1m', pair(iso(120)));
+  assert.deepEqual(rolled.map(d => d.id || d.role), ['up', 'current'], 'one new trend: the oldest goes, the current one becomes the previous');
+  assert.deepEqual([rolled[0].p1, rolled[0].p2, rolled[0].strokeWeight, rolled[1].strokeWeight], [95, 97, 1, 2], 'where the user drew it, Thin; the new one Medium');
+  assert.ok(!T.rising(rolled[1]), 'the new trend is the fall');
+  const kept = (await saved('1m')).filter(d => d.id && d.id !== 'up');
+  assert.deepEqual(kept.map(d => d.id).sort(), ['daily', 'line', 'thick'], 'every other drawing stays');
+  // Undo gives the old pair back, and it is not replaced again.
+  await p.locator('#chartFull [data-act="channel"]').click();
+  await p.locator('#chartFull [data-act="draw-undo"]').first().click();
+  const pairNow = async () => (await saved('1m')).filter(d => ['down', 'up'].includes(d.id)).length;
+  assert.equal(await pairNow(), 2, 'Undo brings both back');
+  await p.reload({ waitUntil: 'networkidle' });
+  await skip();
+  await openChart(p, 'TEST', '1m');
+  await p.waitForTimeout(300);
+  assert.equal(await pairNow(), 2, 'and they stay');
+  again = true;
+  rolled = await put('1m', pair(iso(400)));
+  assert.deepEqual(rolled.map(d => d.role), ['previous', 'current'], 'two new trends: both are replaced');
+  assert.ok(T.rising(rolled[1]) && !T.rising(rolled[0]));
+  rolled = await put('1m', []);
+  assert.equal(rolled.length, 0, 'a chart without channels gets none');
+  rolled = await put('D', [line(false, { id: 'down', seen: '2020-01-01' })]);
+  assert.deepEqual(rolled.map(d => d.id), ['down'], 'never on Daily');
 
   // Not offered on the long charts.
   await openChart(p, 'TEST', 'M');
