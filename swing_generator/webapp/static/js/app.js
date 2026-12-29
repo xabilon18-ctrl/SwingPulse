@@ -7880,7 +7880,10 @@
       for (let k = series.length - 1; k >= 0; k--) {
         const P = series[k].map((v, j) => {
           if (v == null) return null;
-          const x = xT(times[mi ? mi[j] : j] + OV_TF_MS.D);
+          const t = times[mi ? mi[j] : j] + OV_TF_MS.D;
+          // Closed before this chart's first bar: placed to its left (1m holds a
+          // week of bars, a day on crypto), unless the reader is back there.
+          const x = xT(t) ?? (t < bt[0] && from >= 0 ? L.x0 - (from + (bt[0] - t) / baseDur) * bw : null);
           return x == null ? null : { x, v };
         });
         const tail = P[P.length - 1];
@@ -7889,6 +7892,9 @@
         // runs to the edge instead of stopping short of it.
         let a = -1, z = -1;
         P.forEach((p, j) => { if (p && inView(p.x)) { if (a < 0) a = j; z = j; } });
+        // Or it crosses the whole window between two closes: a 1m window is hours
+        // wide, and the Daily MAs were missing there (user, 2026-12-29).
+        if (a < 0) a = z = P.findIndex((p, j) => p && P[j + 1] && p.x < L.x0 && P[j + 1].x > L.x1);
         if (a < 0) continue;
         a = Math.max(0, a - 1); z = Math.min(P.length - 1, z + 1);
         let run = [], down = null, prev = null, before = null, firstVis = null;
@@ -7904,7 +7910,7 @@
           if (!p) { flush(); prev = null; down = null; continue; }
           const pt = p.x.toFixed(1) + ',' + sc.y(p.v).toFixed(1);
           if (p.x < L.x0) before = p;
-          else if (!firstVis && p.x <= L.x1) firstVis = p;
+          else if (!firstVis && (before || p.x <= L.x1)) firstVis = p;
           if (prev == null) { run = [pt]; prev = p.v; continue; }
           const d = falling[j] ?? p.v < prev;
           if (down === null) down = d;

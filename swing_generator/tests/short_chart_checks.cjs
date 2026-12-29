@@ -31,6 +31,12 @@ module.exports = async browser => {
         for (const r of j.data || []) if (r.instrument_name === 'TEST') Object.assign(r, { group: 'Currency', sector: 'Currency', asset_class: 'Currency' });
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(j) });
       }
+      if (/^chart\/(D\/)?\d+\.json$/.test(rel)) {   // the Daily chart up to today's bar
+        const j = JSON.parse(read(rel)), b = j.data && j.data.TEST;
+        if (b) { const by = Math.floor(Date.now() / 864e5) * 864e5 - Date.parse(b.t.at(-1));
+          b.t = b.t.map(t => new Date(Date.parse(t) + by).toISOString().slice(0, 10)); delete b.forming; }
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(j) });
+      }
       return route.fulfill({ contentType: 'application/json', body: rel === 'quotes.json'
         ? JSON.stringify({ q: { TEST: { p: 100, pc: 100, t: new Date(Date.now() - 36e5).toISOString(), y: 'TEST-Y', b: B } } }) : read(rel) });
     });
@@ -47,6 +53,7 @@ module.exports = async browser => {
     });
     // A Yearly ladder saved before 5m existed: 10% lines at 90 and 120, the
     // chart (98 to 102) inside one gap so its split lines are never too close.
+    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true }, '5m': { D: true, W: true, M: true } } })));
     await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 90, p4: 180, strokeWeight: 2 }] } })));
     await page.clock.install();
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
@@ -79,6 +86,13 @@ module.exports = async browser => {
       const said = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sublbl')].map(e => parseFloat(e.textContent)));
       assert.ok(said.length > 2 && said.every(v => { const k = v / (10 / want); return Math.abs(k - Math.round(k)) * 10 / want < 0.0051; }), 'labels: ' + said.join(' '));
     }
+    // The Daily overlay MAs cross a window that holds no daily close (user,
+    // 2026-12-29: "hardly loading"): every one runs from edge to edge.
+    const daily = await page.evaluate(() => { const h = document.querySelector('#chartFull .reel-chart'), L = h._reelCtx.L;
+      const g = [...h.querySelectorAll('.reel-ov')].find(x => /--ov-oD-ma/.test(x.getAttribute('style')));
+      return { L: [L.x0, L.x1], lines: [...(g ? g.querySelectorAll('.reel-overlay-ma') : [])].map(e => e.getAttribute('points').split(' ').map(q => +q.split(',')[0])) }; });
+    const xs = daily.lines.flat();
+    assert.ok(daily.lines.length && Math.min(...xs) <= daily.L[0] && Math.max(...xs) >= daily.L[1] - 40, tf + ' Daily overlay MAs drawn: ' + JSON.stringify(daily));
     // Zoomed far out in price, every line is still drawn (user, 2026-12-29).
     const box = await page.locator('#chartFull .reel-chart').boundingBox();
     const ax = box.x + box.width - 8, spanNow = () => page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc; return sc.hi - sc.lo; });
