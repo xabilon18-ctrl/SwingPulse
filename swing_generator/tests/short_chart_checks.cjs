@@ -66,19 +66,32 @@ module.exports = async browser => {
     assert.ok(Math.abs(got.c - (close(newest) - B)) < 1e-6, "on the app's price level");
     assert.deepEqual(got.p, [50, 250, 500]);
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
-    // Its 10% gaps: 5m in 36 on both sets, 1m in 48, on a currency 54 (user, 2026-12-28).
+    // Its 10% gaps: 5m in 36 on both sets, 1m in 96, on a currency 108 (user, 2026-12-29).
     // Counted from the price between two neighbouring lines: how many fit on
     // screen depends on the time of day the wave above is caught at.
     const parts = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
       const p = [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sub')].map(e => sc.inv(+e.getAttribute('y1'))).sort((a, b) => a - b);
       return { lines: p.length, n: p.length > 2 ? 30 / ((p.at(-1) - p[0]) / (p.length - 1)) : 0 }; });
-    const want = tf === '5m' ? 36 : ccy ? 54 : 48;
+    const want = tf === '5m' ? 36 : ccy ? 108 : 96;
     assert.ok(Math.abs(parts.n - want) < 0.5, `${tf}${ccy ? ' currency' : ''}: ${want} parts, got ` + JSON.stringify(parts));
     // 1m's labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
     if (tf === '1m') {
       const said = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sublbl')].map(e => parseFloat(e.textContent)));
       assert.ok(said.length > 2 && said.every(v => { const k = v / (10 / want); return Math.abs(k - Math.round(k)) * 10 / want < 0.0051; }), 'labels: ' + said.join(' '));
     }
+    // Zoomed far out in price, every line is still drawn (user, 2026-12-29).
+    const box = await page.locator('#chartFull .reel-chart').boundingBox();
+    const ax = box.x + box.width - 8, spanNow = () => page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc; return sc.hi - sc.lo; });
+    for (let i = 0; i < 12 && await spanNow() < 140; i++) {
+      await page.mouse.move(ax, box.y + box.height * .35); await page.mouse.down();
+      await page.mouse.move(ax, box.y + box.height * .7, { steps: 6 }); await page.mouse.up();
+    }
+    const far = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
+      const y = [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sub')].map(e => sc.y(sc.inv(+e.getAttribute('y1'))));
+      const p = y.map(v => sc.inv(v)).filter(v => v > 90.01 && v < 119.99);
+      return { gap: Math.abs(sc.y(90) - sc.y(120)), inGap: p.length, whole: sc.lo < 90 && sc.hi > 120 }; });
+    assert.ok(far.whole && far.gap / want < 14, 'zoomed out past the crowding limit: ' + JSON.stringify(far));
+    assert.equal(far.inGap, want - 1, tf + ' keeps every line: ' + JSON.stringify(far));
     newest = now;                                                  // a bar later
     await page.clock.fastForward(61000);
     await waitBar(stamp(newest));

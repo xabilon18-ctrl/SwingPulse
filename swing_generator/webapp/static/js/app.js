@@ -11248,9 +11248,10 @@
   // minute, let's make it 36", then for forex 40, then "also make it a 36"): on
   // a currency the same lines as 15m. 1m was 36 too, then the same day 48, on
   // a currency 54 (user: "48 54"; first asked as 42 and 52, which do not line
-  // up): multiples of 12 and 18, so 1m keeps every 3H line.
+  // up): multiples of 12 and 18, so 1m keeps every 3H line. Doubled to 96 and
+  // 108 on 2026-12-29 (user: "for the currencies, you must also double it").
   LADDER_HOME_SUB.Y['5m'] = [12, 3]; LADDER_HOME_SUB_CCY.Y['5m'] = [18, 2];
-  LADDER_HOME_SUB.Y['1m'] = [12, 4]; LADDER_HOME_SUB_CCY.Y['1m'] = [18, 3];
+  LADDER_HOME_SUB.Y['1m'] = [12, 8]; LADDER_HOME_SUB_CCY.Y['1m'] = [18, 6];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency
@@ -11281,11 +11282,15 @@
   };
   // Hide the small labels / lines once the sub-lines are this close (viewBox
   // units): zoomed far out they would only be a grey smear.
+  // Not the lines on 1m, 5m and 15m: all of them stay, however far out (user,
+  // 2026-12-29: "No lines should be dropped out here"). Their small labels still give way, or they
+  // would print over each other.
   const LADDER_SUB_LBL_MIN = 30, LADDER_SUB_LINE_MIN = 14;
+  const ladderLineMin = () => ['1m', '5m', '15m'].includes(timeframe) ? 0 : LADDER_SUB_LINE_MIN;
   // A step's % label: exact to two decimals when it is (1.25, 3.75 on the
   // Monthly 1H eighths), else one (3.3 for a third). Keep sync-worker
   // ladder-alerts.js pctRound equal.
-  // `step`: the % between two lines. Under 0.25 (1m's 48 and 54) always two
+  // `step`: the % between two lines. Under 0.25 (1m's 96 and 108) always two
   // decimals: 3.75, 3.96, 4.17 read "3.75, 4, 4.2" (2026-12-28).
   function ladderPctRound(v, step = 1) {
     const two = Math.round(v * 100) / 100;
@@ -11370,11 +11375,11 @@
         const a = lines[j - 1], z = lines[j];
         const gapPx = Math.abs(sc.y(a.p) - sc.y(z.p)) / LADDER_SUB;
         const midPx = gapPx * (midEvery || 1);
-        if (!(midPx >= LADDER_SUB_LINE_MIN)) break;
+        if (!(midPx >= ladderLineMin())) break;
         for (let s = 1; s < LADDER_SUB; s++) {
           const mid = midEvery && s % midEvery === 0;
           const px = mid ? midPx : gapPx;
-          if (!(px >= LADDER_SUB_LINE_MIN)) continue;
+          if (!(px >= ladderLineMin())) continue;
           const p = a.p + (z.p - a.p) * s / LADDER_SUB, y = sc.y(p);
           if (p < -1e-9 || y < L.gTop || y > L.gBot) continue;
           const pct = ladderPctRound(a.pct + (z.pct - a.pct) * s / LADDER_SUB, Math.abs(z.pct - a.pct) / LADDER_SUB);
