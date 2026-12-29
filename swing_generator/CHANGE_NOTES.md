@@ -13,6 +13,11 @@ v822, style.css v550. User, on a small label such as "W 25,331 ↓": "you can ad
   window, with its price at the newest candle, in its line's colour and contrast. They
   sit at the left, clear of text the drawings put there. A line on screen is not named.
 - Other timeframes keep what they had. Test: short_chart_checks.cjs.
+- THE LINES NO LONGER VANISH: user, "why are these overlaid lines appearing and
+  disappearing? They should permanently be there." Each refresh dropped the Daily and
+  Monthly charts they come from, so every repaint until those landed drew none, and a
+  failed fetch left them off. `reelCachedBundle` keeps the last ones until then, on
+  every timeframe. Test: overlay_stays_checks.cjs.
 
 2026-12-29 (Daily overlay on 1m and 5m) THE DAILY OVERLAY MAs WERE NOT DRAWN: app.js
 v821. User: "if you look at the 1 minute, they are hardly loading. And we should have

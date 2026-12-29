@@ -7819,11 +7819,19 @@
     const idx = OWN_INDEX_TFS.has(tf) ? reel.tfIndex.get(tf) : reel.index;
     return idx && idx.chunks ? idx.chunks[name] : undefined;
   }
+  // The last one had stands in while a new publish is fetched, or cannot be: the
+  // overlay lines vanished on any repaint in between (user, 2026-12-29: "They
+  // should permanently be there"). The overlay only; kept for the last few charts.
+  const ovKept = new Map(), OV_KEEP = 12;
   function reelCachedBundle(name, tf) {
-    const cid = reelChunkId(name, tf);
-    if (cid === undefined) return null;
-    const data = reel.chunks.get(tf + ':' + cid);
-    return (data && data[name]) || null;
+    const cid = reelChunkId(name, tf), key = tf + '|' + name;
+    const data = cid !== undefined && reel.chunks.get(tf + ':' + cid), got = data && data[name];
+    if (!got) return ovKept.get(key) || null;
+    if (ovKept.get(key) !== got) {
+      ovKept.delete(key); ovKept.set(key, got);
+      if (ovKept.size > OV_KEEP) ovKept.delete(ovKept.keys().next().value);
+    }
+    return got;
   }
   function ovLayerStyle(tf, part) {
     return `style="opacity:var(--ov-${tf}-${part},1)"`;
