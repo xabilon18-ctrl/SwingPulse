@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-29 (SAST): IRDM (Iridium) removed: taken over
+User: "It must go." Instruments.txt only (878 -> 877). Issue #464 (auto-retired, last daily bar 2026-12-17): Rocket Lab
+completed its takeover of Iridium that day, so there is no successor ticker. RKLB was already listed.
+
 ### 2026-12-28 (SAST): the day grid on short 1m and 5m charts (app v814, grid-geometry v32)
 User, with BTCUSD on 1m at 07:18 on Monday: "This doesn't look right". "Tue 29 Dec" stood on the live price. A day in
 progress takes the length of the finished days before it, and Coinbase's 21 hours of 1m bars hold none, so it was only as
