@@ -67,13 +67,16 @@
     for (let i = k ? list[k - 1].i : 0; i <= from; i++)
       if (near[i] != null && (turn < 0 || d * (near[i] - near[turn]) < 0)) turn = i;
     if (turn < 0 || end - turn < 2 || m[end] == null) return null;
-    let slope = tf === 'D' && end - turn < SLOW ? 0 : slopeOf(m, end - Math.floor((end - turn) / 4), end);
-    if (d * slope <= 0) slope = slopeOf(b.c, turn, end);
+    // The first of these that runs the trend's own way: a short leg's price can
+    // slope against it by the time the next signal ends it.
+    const ma = slopeOf(m, end - Math.floor((end - turn) / 4), end), price = slopeOf(b.c, turn, end);
+    const slope = (tf === 'D' && end - turn < SLOW ? [price, ma] : [ma, price])
+      .concat((m[end] - near[turn]) / (end - turn)).find(v => d * v > 0);
+    if (!slope) return null;
     const edge = i => m[end] + slope * (i - end);
     let reach = 0;
     for (let i = turn; i <= end; i++) if (far[i] != null) reach = Math.max(reach, d * (far[i] - edge(i)));
-    // An edge that runs against its own trend is a trend that never got going.
-    if (!(reach > 0) || d * slope <= 0) return null;
+    if (!(reach > 0)) return null;
     return { d, turn, from, end, near: edge(turn), slope, own: 2 * reach };
   }
 

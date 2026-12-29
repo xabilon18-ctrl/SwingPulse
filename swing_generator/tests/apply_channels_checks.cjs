@@ -26,6 +26,10 @@ function rules() {
   assert.ok(Math.abs(slope - 0.5) < 0.05, 'and runs parallel to MA500, 0.5 a candle: ' + slope);
   assert.ok(Math.abs(current.p2 + current.up - ma[end]) < 1e-6, 'the current upper edge meets MA500 on the last candle');
   assert.ok(current.own < T.width(current) && Math.abs(T.width(current) - T.width(previous)) < 1e-6, 'a young trend is drawn at the previous width and keeps its own');
+  // A fall whose price had turned up again by the next B1 still gets its channel.
+  const v = []; for (let i = 0; i < 1500; i++) v.push(i < 700 ? 100 + i * 0.5 : i < 760 ? 450 - (i - 700) * 5 : i < 1100 ? 150 + (i - 760) * 0.75 : 405 + (i - 1100) * 0.5);
+  const dip = T.place({ t: v.map((_, i) => new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10)), c: v, h: v.map(x => x + 1), l: v.map(x => x - 1) }, 'D');
+  assert.ok(dip.previous && !T.rising(dip.previous) && T.rising(dip.current), 'both are placed');
   assert.deepEqual(T.place(b, '1H'), { current: null, previous: null });
 }
 
@@ -81,6 +85,19 @@ module.exports = async function checkApplyChannels(page) {
   const both = await saved('D');
   assert.deepEqual(both[0], mine, 'the user\'s channel is untouched');
   assert.deepEqual(both.slice(1).map(d => d.role), ['previous']);
+
+  // A Daily channel also shown on 3H is not the 3H trend: both are still placed.
+  await p.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem('sp-channels')), d = { ...all.TEST.D[0], link: 'Ltest', tfs: ['D', '3H'] };
+    all.TEST = { D: [d], '3H': [{ ...d }] };
+    localStorage.setItem('sp-channels', JSON.stringify(all));
+  });
+  await p.reload({ waitUntil: 'networkidle' });
+  await skip();
+  await openChart(p, 'TEST', '3H');
+  await openMenu();
+  await apply.click();
+  assert.deepEqual((await saved('3H')).map(d => d.role || d.link), ['Ltest', 'previous', 'current']);
 
   // Not offered where there is no B1 / S1 rule for it.
   await openChart(p, 'TEST', 'M');

@@ -7,7 +7,7 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-### 2026-12-29 (SAST): Apply channels refitted to the watchlist (trend-channels v2)
+### 2026-12-29 (SAST): Apply channels refitted to the watchlist (app v816, trend-channels v2)
 User: "some of the trend lines are not placed correctly. You can only study from the ones I'm telling you now": Bitcoin (USD,
 JPY, GBP, EUR), Ether, US100, US30, US500, German 40 and the EU indices, the Chinese indices, the dollar index, gold.
 - The v1 rule was measured on every chart with a channel. On these alone its slope was wrong. User: "the trend line is in
@@ -16,8 +16,11 @@ JPY, GBP, EUR), Ether, US100, US30, US500, German 40 and the EU indices, the Chi
 - Median miss of the trend-side edge, as a share of the user's channel width, v1 to v2, on the candles there when each chart was
   last drawn on: Daily current 15% to 7%, Daily previous 29% to 8%, 3H current 35% to 4%. Tuned on these same channels, so
   expect a bit worse elsewhere.
-- 3H previous is still poor (45%). On US500, US100 and US30 the user's up channel is the rise under way before any B1, which
-  this rule does not place. Passing over short trends was tried and did not help.
+- User: "I don't have the previous trend drawn. That was just me being lazy ... But they have to apply." Two gaps closed: a short
+  leg whose price had already turned (US500, NETH25 Daily) had no channel, and a Daily channel linked onto 3H stopped the 3H
+  trend being placed. All 21 named instruments now get both on both timeframes, but CHINAH 3H (no earlier B1 / S1 held).
+- The 3H up channels on US500, US100 and US30 are the user's projections, not trends ("you can ignore those ones"). That leaves
+  four 3H previous channels to compare with, too few to tune on: BTCUSD close, GOLD fair, DAX and EU50EUR well off.
 
 ### 2026-12-29 (SAST): Apply channels, and the channels' widths (app v815, drawing-toolbar v26, trend-channels v1, style v549)
 User: "just click apply channel, and then it places them", "it has to have both. I need to see what the previous trend was,
