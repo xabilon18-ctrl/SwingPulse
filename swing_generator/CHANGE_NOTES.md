@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-29 (overlay lines off the screen) NAMED AT THE EDGE ON 1m, 5m AND 15m: app.js
+v822, style.css v550. User, on a small label such as "W 25,331 ↓": "you can add them".
+- `ovEdgeSvg`: the nearest Daily, Weekly and Monthly overlay MA above and below the
+  window, with its price at the newest candle, in its line's colour and contrast. They
+  sit at the left, clear of text the drawings put there. A line on screen is not named.
+- Other timeframes keep what they had. Test: short_chart_checks.cjs.
+- THE LINES NO LONGER VANISH: user, "why are these overlaid lines appearing and
+  disappearing? They should permanently be there." Each refresh dropped the Daily and
+  Monthly charts they come from, so every repaint until those landed drew none, and a
+  failed fetch left them off. `reelCachedBundle` keeps the last ones until then, on
+  every timeframe. Test: overlay_stays_checks.cjs.
+
 2026-12-29 (Daily overlay on 1m and 5m) THE DAILY OVERLAY MAs WERE NOT DRAWN: app.js
 v821. User: "if you look at the 1 minute, they are hardly loading. And we should have
 them there." The data was loaded. A line was drawn only where one of its own points (a

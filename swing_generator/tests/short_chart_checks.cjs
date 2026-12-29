@@ -93,6 +93,18 @@ module.exports = async browser => {
       return { L: [L.x0, L.x1], lines: [...(g ? g.querySelectorAll('.reel-overlay-ma') : [])].map(e => e.getAttribute('points').split(' ').map(q => +q.split(',')[0])) }; });
     const xs = daily.lines.flat();
     assert.ok(daily.lines.length && Math.min(...xs) <= daily.L[0] && Math.max(...xs) >= daily.L[1] - 40, tf + ' Daily overlay MAs drawn: ' + JSON.stringify(daily));
+    // Those past the top or bottom are named there: one a timeframe each way,
+    // the nearest, at the price its line has now (user, 2026-12-29).
+    const edge = await page.evaluate(() => { const h = document.querySelector('#chartFull .reel-chart'), { sc, L, b, bw } = h._reelCtx;
+      const x = Math.min(L.x1, L.x0 + b.c.length * bw) - 0.01, at = {};
+      for (const g of h.querySelectorAll('.reel-ov')) { const tag = /--ov-o(\w)-ma/.exec(g.getAttribute('style'))[1];
+        for (const e of g.querySelectorAll('.reel-overlay-ma')) { const q = e.getAttribute('points').split(' ').map(s => s.split(',').map(Number));
+          for (let i = 1; i < q.length; i++) if (q[i - 1][0] <= x && q[i][0] >= x) (at[tag] = at[tag] || []).push(sc.inv(q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (x - q[i - 1][0]) / (q[i][0] - q[i - 1][0]))); } }
+      const want = Object.entries(at).flatMap(([t, vs]) => [[Math.min(...vs.filter(v => v > sc.hi)), '↑'], [Math.max(...vs.filter(v => v < sc.lo)), '↓']].filter(([v]) => isFinite(v)).map(([v, a]) => [t, v, a]));
+      const T = [...h.querySelectorAll('.reel-ov-edge')], ys = T.map(e => +e.getAttribute('y')).sort((p, q) => p - q);
+      return { want, got: T.map(e => { const m = /^(\w)\d+ ([\d,.]+) (.)$/.exec(e.textContent); return [m[1], +m[2].replace(/,/g, ''), m[3]]; }), gap: Math.min(...ys.slice(1).map((y, i) => y - ys[i])), ys, plot: [L.py0, L.py1], inside: ys.every(y => y > L.py0 && y < L.py1) }; });
+    assert.ok(edge.got.length && edge.got.length === edge.want.length && edge.inside && edge.gap >= 30
+      && edge.want.every(([t, v, a]) => edge.got.some(g => g[0] === t && g[2] === a && Math.abs(g[1] - v) < v * 0.002)), tf + ' edge labels: ' + JSON.stringify(edge));
     // Zoomed far out in price, every line is still drawn (user, 2026-12-29).
     const box = await page.locator('#chartFull .reel-chart').boundingBox();
     const ax = box.x + box.width - 8, spanNow = () => page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc; return sc.hi - sc.lo; });
@@ -107,8 +119,15 @@ module.exports = async browser => {
     assert.ok(far.whole && far.gap / want < 14, 'zoomed out past the crowding limit: ' + JSON.stringify(far));
     assert.equal(far.inGap, want - 1, tf + ' keeps every line: ' + JSON.stringify(far));
     newest = now;                                                  // a bar later
+    const before = asked.length;
     await page.clock.fastForward(61000);
-    await waitBar(stamp(newest));
+    // Got stuck here once on CI (2026-12-29, cause not found): say what was asked for.
+    await waitBar(stamp(newest)).catch(async e => {
+      const at = await page.evaluate(() => { const h = document.querySelector('#chartFull .reel-chart'), c = h?._reelCtx;
+        return { now: new Date().toISOString(), busy: h?._reelBusy?.(), shown: c?.b?.t.at(-1), bundle: c?.bundle?.t.at(-1), hidden: document.hidden }; });
+      console.log('NO NEW BAR ' + JSON.stringify({ tf, ccy, want: stamp(newest), asks: asked.slice(before), errors, ...at }));
+      throw e;
+    });
     got = await last();
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per} after the new bar`));
     assert.match(asked.at(-1), /&from=\d+$/, 'a refresh asks only for the newest bars');

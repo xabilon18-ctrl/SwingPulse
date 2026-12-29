@@ -7819,11 +7819,19 @@
     const idx = OWN_INDEX_TFS.has(tf) ? reel.tfIndex.get(tf) : reel.index;
     return idx && idx.chunks ? idx.chunks[name] : undefined;
   }
+  // The last one had stands in while a new publish is fetched, or cannot be: the
+  // overlay lines vanished on any repaint in between (user, 2026-12-29: "They
+  // should permanently be there"). The overlay only; kept for the last few charts.
+  const ovKept = new Map(), OV_KEEP = 12;
   function reelCachedBundle(name, tf) {
-    const cid = reelChunkId(name, tf);
-    if (cid === undefined) return null;
-    const data = reel.chunks.get(tf + ':' + cid);
-    return (data && data[name]) || null;
+    const cid = reelChunkId(name, tf), key = tf + '|' + name;
+    const data = cid !== undefined && reel.chunks.get(tf + ':' + cid), got = data && data[name];
+    if (!got) return ovKept.get(key) || null;
+    if (ovKept.get(key) !== got) {
+      ovKept.delete(key); ovKept.set(key, got);
+      if (ovKept.size > OV_KEEP) ovKept.delete(ovKept.keys().next().value);
+    }
+    return got;
   }
   function ovLayerStyle(tf, part) {
     return `style="opacity:var(--ov-${tf}-${part},1)"`;
@@ -7861,7 +7869,7 @@
       return L.x0 + (lo - from + frac) * bw;
     };
     const inView = x => x != null && x >= L.x0 - bw * 2 && x <= L.x1 + bw * 2;
-    const lblYs = [];
+    const lblYs = [], edges = [];
 
     // One ribbon: each MA point at the CLOSE of the day it belongs to (a
     // Daily bar's own day; a Weekly MA on its week's Friday), slope-coloured
@@ -7897,6 +7905,16 @@
         if (a < 0) a = z = P.findIndex((p, j) => p && P[j + 1] && p.x < L.x0 && P[j + 1].x > L.x1);
         if (a < 0) continue;
         a = Math.max(0, a - 1); z = Math.min(P.length - 1, z + 1);
+        // The line's prices across the window; all past one edge, it is named
+        // there (ovEdgeSvg).
+        const xr = Math.min(L.x1, lastX), vs = [];
+        for (let j = a; j <= z; j++) {
+          const p = P[j], q = P[j + 1];
+          if (p && p.x >= L.x0 && p.x <= xr) vs.push(p.v);
+          if (p && q && j < z) for (const x of [L.x0, xr]) if (p.x < x && q.x >= x) vs.push(p.v + (q.v - p.v) * (x - p.x) / (q.x - p.x));
+        }
+        const up = vs.every(v => v > sc.hi);
+        if (vs.length && (up || vs.every(v => v < sc.lo))) edges.push({ tag, p: periods[k], v: vs[vs.length - 1], up, colour });
         let run = [], down = null, prev = null, before = null, firstVis = null;
         // Slope colour over 10 of the overlay's own bars, as the base ribbon
         // (only Monthly is slope-coloured; Daily/Weekly have fixed colours).
@@ -8054,7 +8072,33 @@
       const dWide = wW * 1.6;
       under += `<g class="reel-ov" ${ovLayerStyle('oD', 'ma')}>${ribbonSvg(ot, mi, ps, ms, 'D', dWide, `${Math.round(dWide * 2.4)} ${Math.round(dWide * 1.1)}`, true, OV_COLOUR.D)}${projG(proj)}</g>`;
     }
-    return { under, draw: '' };
+    return { under, draw: '', edges, lblYs: lblYs.map(y => y - 12 - wW * 0.8) };
+  }
+
+  // OVERLAY LINES OFF THE SCREEN, 1m / 5m / 15m (user, 2026-12-29: "you can add
+  // them"): these charts are zoomed in so close that most overlay MAs lie above
+  // or below. The nearest Daily, Weekly and Monthly one each way is named at that
+  // edge, nearest to price first, in its line's colour and contrast.
+  const OV_EDGE_TFS = ['1m', '5m', '15m'];
+  function ovEdgeSvg({ edges, lblYs }, L, drawn) {
+    if (!OV_EDGE_TFS.includes(timeframe)) return '';
+    // Text the drawings put at the left edge (ladder %, channel widths).
+    const taken = [...lblYs, ...[...drawn.matchAll(/<text x="([\d.]+)" y="(-?[\d.]+)"(?![^>]*text-anchor="end")/g)]
+      .filter(m => +m[1] < L.x0 + 260).map(m => +m[2])];
+    return [true, false].map(up => {
+      const near = {};
+      edges.filter(e => e.up === up).forEach(e => { const m = near[e.tag]; if (!m || (up ? e.v < m.v : e.v > m.v)) near[e.tag] = e; });
+      // From the edge inwards, furthest first, stepping past text already there
+      // (where text fills the side, over it: at the edge beats off the chart).
+      let y = up ? L.py0 - 4 : L.py1 + 24;
+      return Object.values(near).sort((a, b) => up ? b.v - a.v : a.v - b.v).map(e => {
+        const step = up ? 32 : -32;
+        let k = 1;
+        while (k <= 8 && taken.some(u => Math.abs(u - y - k * step) < 30)) k++;
+        y += (k <= 8 ? k : 1) * step;
+        return `<text x="${L.x0 + 6}" y="${y.toFixed(1)}" class="reel-ov-edge" fill="${e.colour}" ${ovLayerStyle('o' + e.tag, 'ma')}>${e.tag}${e.p} ${reelFmtPrice(e.v)} ${up ? '↑' : '↓'}</text>`;
+      }).join('');
+    }).join('');
   }
 
   // The switched-on Daily MA lines of a Daily bundle: times, sample indices,
@@ -13137,6 +13181,7 @@
     let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
     if (ov) {
+      clipTag += ovEdgeSvg(ov, L, channelUnder + channel + channelWidthsSvg(name, b, L));
       ribbon = `<g ${ovLayerStyle(timeframe, 'ma')}>${ribbon}</g>`;
       if (channel && !_editing) channel = `<g ${ovLayerStyle(timeframe, 'draw')}>${channel}</g>`;
       if (channelUnder && !_editing) channelUnder = `<g ${ovLayerStyle(timeframe, 'draw')}>${channelUnder}</g>`;

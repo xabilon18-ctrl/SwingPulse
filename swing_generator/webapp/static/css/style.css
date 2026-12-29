@@ -4818,6 +4818,7 @@ html:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { overscro
 .reel-ov-maw-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .reel-ov-maw-btn { padding: 7px 2px !important; font-size: .78rem !important; text-align: center !important; border: 1px solid var(--border) !important; }
 /* Overlay MA labels, more visible (2026-09-27): larger, heavier, thicker halo. */
+.reel-ov-edge { font-size: 26px; font-weight: 600; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
 .reel-ov-lbl { font-size: 26px; font-weight: 400; fill: #111; stroke: none; letter-spacing: .02em; }   /* not bold, black (user, 2026-09-28) */
 
 /* Nothing on a chart is text to copy (user, 2026-09-27: "the text below the
