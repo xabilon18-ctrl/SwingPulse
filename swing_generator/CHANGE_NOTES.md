@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-29 (Yearly ladder) 1m IN 96, ON A CURRENCY 108; NO LINES DROPPED ON 1m, 5m AND
+15m: app.js v820. User: "No lines should be dropped out here", "for the currencies, you
+must also double it" (from 48 and 54), then the same for 15m and 5m, whose splits stay (24
+and 36 on 15m, 36 on 5m). Every split line stays however far out the price is zoomed
+(ladderLineMin); a crowded chart used to fall back to the 12 or the 18, then none. The
+small % labels still hide when crowded. 3H and longer, and alerts, as before. Test:
+short_chart_checks.cjs.
+
 2026-12-29 (later still) CHANNELS ROLL FORWARD ON 1m, 5m AND 15m; SAVE COPIES PER
 REGION THERE: app.js v819, trend-channels.js v4. User: "in the one trend that
 happened, it should take out the last trend, and leave the one that was current as
