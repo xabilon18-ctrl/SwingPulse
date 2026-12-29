@@ -320,17 +320,20 @@ let debugPage;
     window.__realMatchMedia = real;
     window.matchMedia = q => (/orientation:\s*landscape/.test(q) ? { matches: true, media: q } : real(q));
     // The price on top is the one tagged on the chart, moved on since the data run.
-    const b = document.querySelector('#chartFull .reel-chart')._reelCtx.bundle, moved = [];
+    const b = document.querySelector('#chartFull .reel-chart')._reelCtx.bundle, moved = [], open = [];
     for (const x of new Set([b, b._base].filter(Boolean))) {
       moved.push([x.c, x.c.length - 1]);
       if (x.forming) moved.push([x.forming, 'c']);
+      // With the market open a live price would replace the moved one (Accor on
+      // 2026-12-29 stopped a release): without its hours the bar takes none.
+      if (x.forming) { open.push([x.forming, { ...x.forming }]); delete x.forming.closes_at; delete x.forming.live; }
     }
     const was = moved.map(([o, k]) => o[k]); moved.forEach(([o, k]) => { o[k] *= 1.01; });
     const draw = CanvasRenderingContext2D.prototype.fillText, write = XMLSerializer.prototype.serializeToString;
     const said = window.__shared = { texts: [], run: was[0] };
     CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { said.texts.push(String(t)); return draw.call(this, t, ...a); };
     XMLSerializer.prototype.serializeToString = function (el) { said.tag = el.querySelector('.reel-axis-last')?.textContent; return write.call(this, el); };
-    window.__sharedUndo = () => { moved.forEach(([o, k], n) => { o[k] = was[n]; }); CanvasRenderingContext2D.prototype.fillText = draw; XMLSerializer.prototype.serializeToString = write; };
+    window.__sharedUndo = () => { moved.forEach(([o, k], n) => { o[k] = was[n]; }); open.reverse().forEach(([o, had]) => Object.assign(o, had)); CanvasRenderingContext2D.prototype.fillText = draw; XMLSerializer.prototype.serializeToString = write; };
     document.querySelector('#chartFull [data-act="chart-share"]').click();
   });
   await page.locator('.share-prev img').waitFor();
