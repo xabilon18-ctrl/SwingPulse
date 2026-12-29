@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-29 (Daily overlay on 1m and 5m) THE DAILY OVERLAY MAs WERE NOT DRAWN: app.js
+v821. User: "if you look at the 1 minute, they are hardly loading. And we should have
+them there." The data was loaded. A line was drawn only where one of its own points (a
+day's close) fell inside the window; a 1m window is about four hours wide, so usually
+none did. Weekly and Monthly could drop out the same way.
+- `reelOverlaySvg`: a line that crosses the whole window between two closes is drawn,
+  labelled at the left edge. A close before the chart's first bar is placed to its left.
+- Still off the screen when far from price, as on 3H: the scale follows the candles
+  (REEL_OV_FIT_CAP). Test: short_chart_checks.cjs.
+
 2026-12-29 (Yearly ladder) 1m IN 96, ON A CURRENCY 108; NO LINES DROPPED ON 1m, 5m AND
 15m: app.js v820. User: "No lines should be dropped out here", "for the currencies, you
 must also double it" (from 48 and 54), then the same for 15m and 5m, whose splits stay (24
