@@ -4671,6 +4671,10 @@
     for (const n of new Set([...Object.keys(instrumentNotes), ...Object.keys(data.notes || {})]))
       nextNotesMod[n] = Math.max(now, (+nextNotesMod[n] || 0) + 1);
     const nextViewsMod = { ...viewsMod };
+    // A copied frame moves on from when it was made (viewCopyNow), which the
+    // new stamps below would lose.
+    for (const [k, v] of Object.entries(data.views || {}))
+      if (v && v.v === VIEW_COPY_V && !v.at && viewsMod[k]) v.at = +viewsMod[k];
     for (const k of new Set([...Object.keys(savedViews), ...Object.keys(data.views || {})]))
       nextViewsMod[k] = Math.max(now, (+nextViewsMod[k] || 0) + 1);
     const writes = {
@@ -7009,6 +7013,19 @@
   })();
 
   // Re-sync when user returns to the tab (catches changes made on another device)
+  // Away an hour or more, a chart with a saved frame is back on it, moved on to
+  // now: an installed app stays open for days (user, 2026-12-29).
+  const VIEW_AWAY_MS = 60 * 60 * 1000;
+  let _hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { _hiddenAt = Date.now(); return; }
+    const away = _hiddenAt && Date.now() - _hiddenAt >= VIEW_AWAY_MS;
+    _hiddenAt = 0;
+    if (!away || reel.editing || !reelAllBackToSaved()) return;
+    reelRepaintVisible();
+    const full = document.querySelector('#chartFull.open .reel-chart');
+    if (full && full._reelCtx && full._reelItem) reelRepaint(full);
+  });
   document.addEventListener('visibilitychange', () => {
     // Going away: send whatever drawing changes are being held. On iOS this is
     // the only event a swipe-away reliably fires.
@@ -8975,11 +8992,17 @@
   // "After I click save, it must capture the frame, the way it is, where I put
   // it, and it should open right there") a view is the EXACT FRAME on screen:
   // `start` (the first candle in view), `slots` (window width, blank future
-  // included) and the price window `lo`/`hi`. It opens on those dates and
-  // prices on the card and in full screen alike; new candles fill the blank
-  // space on the right. Version 1 views (bars/pan/pctPerPx/mid, relative to
+  // included) and the price window `lo`/`hi`, on the card and in full screen
+  // alike.
+  // IT MOVES WITH THE CHART (user, 2026-12-29: "I need the frame to move with
+  // the time ... If it moves a day, it should move a day", and on 1m to 15m
+  // "the next day when I go in, I don't want to see it saved on that frame that
+  // I was looking at yesterday"): each new candle drops one on the left, so the
+  // newest stays where it was saved (`pan`). Prices hold until the newest nears
+  // the edge (viewPriceNow). A frame saved on the past, its newest candle out
+  // of view, keeps its dates. Version 1 views (bars/pan/pctPerPx/mid, relative to
   // the newest bar and the plot's height) still open the old way until saved
-  // again. The rest of each record (close, last, where, plotPx...) is not read
+  // again. The rest of each record (last, where, plotPx...) is not read
   // back: it is the context research/read_views.py needs to learn how the
   // reader frames a chart. Views sync per key on `viewsMod`, like notes.
   // Tap Save to save (again); hold it to forget the view.
@@ -9093,7 +9116,7 @@
     if (v.v === VIEW_COPY_V) {
       // A copied frame (viewCopyApply) is DATES, first to last slot, so the
       // same calendar span shows on a 7-day crypto chart and a 5-day stock.
-      const n = bundle.c.length, span = viewCopySpan(bundle, v);
+      const n = bundle.c.length, span = viewCopyNow(name, bundle, v);
       if (!span) return false;
       reel.tzoom.set(name, Math.max(REEL_MIN_WINDOW_BARS, Math.min(span.slots, reelMaxBars(bundle, name))));
       const W = reelWindowBars(bundle, name);
@@ -9104,6 +9127,11 @@
     if (v.v === 2) {
       const n = bundle.c.length;
       reel.tzoom.set(name, Math.max(REEL_MIN_WINDOW_BARS, Math.min(v.slots, reelMaxBars(bundle, name))));
+      if (Number.isFinite(v.pan) && v.pan <= 0) {
+        reel.pan.set(name, 0);
+        reelSetPan(name, v.pan, bundle, true);
+        return true;
+      }
       const W = reelWindowBars(bundle, name), ts = reelParseTs(v.start), times = reelBarTimes(bundle);
       let from = times.findIndex(t => t >= ts);
       if (from < 0) from = n - 1;
@@ -9119,6 +9147,16 @@
     reel.pan.set(name, 0);
     reelSetPan(name, v.pan, bundle, true);
     return true;
+  }
+  // A saved price window as it opens now. Held while the newest close is inside
+  // it, a tenth clear of both edges. Past that both ends scale by the move
+  // since the save: the newest close is back at the height it was saved at, a
+  // zero line stays put, and a stock split cannot leave the chart empty.
+  const VIEW_PRICE_EDGE = 0.1;
+  function viewPriceNow(v, c) {
+    const held = { lo: v.lo, hi: v.hi }, edge = (v.hi - v.lo) * VIEW_PRICE_EDGE;
+    if (!(v.pan <= 0) || !(v.close > 0) || !(c > 0) || c >= v.lo + edge && c <= v.hi - edge) return held;
+    return { lo: v.lo * c / v.close, hi: v.hi * c / v.close };
   }
   // Price half: needs the plot's height, so after the layout. Returns true once
   // applied. A chart painted before it has a size on screen — the reel builds
@@ -9148,7 +9186,7 @@
       // those dates, so its candles take the same share of the height. A copy
       // made before that (no `top`) keeps the 'all' fit's margin. A frame
       // wholly outside the data keeps the ordinary fit.
-      const c = viewCopyCandles(bundle, viewCopySpan(bundle, v));
+      const c = viewCopyCandles(bundle, viewCopyNow(name, bundle, v));
       if (c && Number.isFinite(v.zlo) && Number.isFinite(v.zhi) && c.hi > 0) {
         // Zero kept (2026-12-19): the source's zero and high at the same heights.
         const lo = v.zlo * c.hi, hi = v.zhi * c.hi;
@@ -9161,7 +9199,7 @@
       return true;
     }
     if (v.v === 2) {
-      if (isFinite(v.lo) && isFinite(v.hi) && v.hi > v.lo) reel.lockY.set(name, { lo: v.lo, hi: v.hi, _saved: true });
+      if (isFinite(v.lo) && isFinite(v.hi) && v.hi > v.lo) reel.lockY.set(name, { ...viewPriceNow(v, bundleLastClose(bundle)), _saved: true });
       return true;
     }
     const c = bundleLastClose(bundle), px = plotPixelHeight(host, L);
@@ -9245,6 +9283,24 @@
     if (!Number.isFinite(a) || !Number.isFinite(z) || !(z > a)) return null;
     const from = Math.round(a);
     return { from, slots: Math.max(2, Math.round(z) - from + 1) };
+  }
+  // That span moved on by the candles since the copy was made: since the newest
+  // candle of the chart it came from, while that frame is still saved (a DAX 1m
+  // frame saved on 28 December over a chart that stopped on the 23rd, before
+  // Christmas). Otherwise since the time of the copy: viewsMod, or `at` where
+  // that stamp was renewed without a new copy (undo, a restored backup). Measured on the chart as it ended then: candles that have
+  // since filled the blank future skip weekends, and would change the zoom.
+  // One that ends well before its save is a frame of the past and stays.
+  function viewCopyNow(name, bundle, v) {
+    const span = viewCopySpan(bundle, v), k = savedViews[viewKey(name)] === v ? viewKey(name) : viewKeyMain(name);
+    const src = savedViews[v.from + k.slice(name.length)], n = bundle.t.length;
+    const at = src && src.last && src.start === v.start ? reelParseTs(src.last) : +v.at || +viewsMod[k];
+    if (!span || !(at > 0)) return span;
+    const was = Math.min(n - 1, Math.floor(reelBarIndexForDate(bundle, new Date(at).toISOString())));
+    if (!Number.isFinite(was)) return span;
+    const then = was > 0 && viewCopySpan({ t: bundle.t.slice(0, was + 1) }, v) || span;
+    if (then.from + then.slots - 1 < was - then.slots * 0.1) return span;
+    return { ...then, from: then.from + n - 1 - was };
   }
   // Lowest low and highest high of the bars inside a copied span.
   function viewCopyCandles(bundle, span) {
@@ -9353,7 +9409,8 @@
     for (const nm of viewCopyTargets(name, scope)) {
       const k = viewKey(nm, tf);
       if (savedViews[k] && !replace) continue;
-      prev[k] = savedViews[k] || null;
+      const old = savedViews[k];
+      prev[k] = old ? (old.v === VIEW_COPY_V && !old.at && viewsMod[k] ? { ...old, at: viewsMod[k] } : old) : null;
       // Slim (2026-12-19): a copy writes one of these per chart, held again in
       // every local recovery copy. The key already names the timeframe and
       // viewsMod holds the time; spacing to 4 decimals is far below a pixel.

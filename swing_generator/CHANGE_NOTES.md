@@ -7,6 +7,24 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-29 (later) A SAVED FRAME MOVES WITH THE CHART: app.js v818. User: "I need
+the frame to move with the time ... If it moves a day, it should move a day", on
+the minute charts too: "the next day when I go in, I don't want to see it saved
+on that frame that I was looking at yesterday". Replaces the fixed dates of v553.
+- **Every timeframe**: each new candle drops one on the left. The zoom, the blank
+  space on the right and the place of the newest candle stay as saved. Frames
+  saved before this move too; nothing stored is rewritten.
+- **Price**: the saved price window holds while the newest close is inside it, a
+  tenth clear of both edges. Past that it follows, with the newest close back at
+  the height it was saved at (viewPriceNow).
+- **Copied frames** (viewCopyNow) hold dates only: they move on by the candles
+  since the newest one on the chart they came from, or since the copy.
+- **Not moved**: a frame saved scrolled back, its newest candle out of view. None
+  of the 537 frames in the user's 2026-12-29 backup is one.
+- **Left open**: back in the app after an hour or more, charts with a saved frame
+  return to it. Not while Draw is open.
+- Test: tests/saved_frame_moves_checks.cjs (in the app smoke test).
+
 ### 2026-12-29 (SAST): Apply channels on 1m, 5m and 15m (app v817, trend-channels v3)
 User: "since the logic is the same for the channels, can you also make the apply feature available to 1 minute, 5 minute, 15
 minute". The same fit and width line, with workflow_signals' 16-candle hold for anything under Daily.
