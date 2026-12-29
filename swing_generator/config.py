@@ -514,6 +514,9 @@ TIMEFRAME_TABLE = (
     # (app.js reelLoadLive).
     {'code': '1m', 'prefix': '', 'label': '1m', 'name': '1-min', 'bar': '1-minute bars', 'bar_short': '25-bar',
      'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
+    # 2m (user, 2026-12-30, asked by name): the same, from Yahoo's own 2m bars.
+    {'code': '2m', 'prefix': '', 'label': '2m', 'name': '2-min', 'bar': '2-minute bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
     {'code': '5m', 'prefix': '', 'label': '5m', 'name': '5-min', 'bar': '5-minute bars', 'bar_short': '25-bar',
      'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
     # 15m (user, 2026-12-22, asked by name; chart only, "no signals"): built

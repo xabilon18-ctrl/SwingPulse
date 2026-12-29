@@ -23,7 +23,7 @@
   // workflow_signals.window_for: 20 on Daily, 16 on anything shorter. 1m, 5m and
   // 15m since 2026-12-29 (user: "the logic is the same for the channels"); they
   // carry no B1 / S1 marks of their own, only their own MA500's crosses.
-  const HOLD = { D: 20, '3H': 16, '15m': 16, '5m': 16, '1m': 16 };
+  const HOLD = { D: 20, '3H': 16, '15m': 16, '5m': 16, '2m': 16, '1m': 16 };
   const CANCEL_CLOSES = 2, SLOW = 500;
 
   function average(c, period) {

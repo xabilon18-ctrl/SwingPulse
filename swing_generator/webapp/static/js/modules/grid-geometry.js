@@ -158,7 +158,7 @@
     const src = b._src || b, from = b._from || 0;
     const chosen = getDivision(tf);
     if (chosen.code === 'DY' || chosen.code === 'WK') return dayWeekGrid(src, from, barTimes(src), slots, chosen, allWeek);
-    if (chosen.code === 'M' && ['1m', '5m', '15m'].includes(tf)) return monthGrid(src, from, barTimes(src), slots, chosen);
+    if (chosen.code === 'M' && ['1m', '2m', '5m', '15m'].includes(tf)) return monthGrid(src, from, barTimes(src), slots, chosen);
     // Measure the whole bundle in fractional calendar years. A single year
     // width is used everywhere: holidays and leap years cannot change a gap.
     // Anchor January of the newest year to its bar position; division labels

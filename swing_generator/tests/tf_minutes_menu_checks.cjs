@@ -31,7 +31,7 @@ module.exports = async (browser, shots) => {
     assert.deepEqual(await size(), before, width + ': the menu does not grow');
     const at = await menu.locator('.reel-tf-sub .reel-tf-opt').evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.left), r.top, document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b]; }));
     assert.ok(at.every((x, i) => x[2] && x[0] === at[0][0] && (!i || x[1] > at[i - 1][1])), width + ': one under the other, all tappable: ' + JSON.stringify(at));
-    assert.deepEqual(await shown(), ['15m', '1m', '3H', '5m', 'D', 'M', 'Y'], width + ': a tap shows them');
+    assert.deepEqual(await shown(), ['15m', '1m', '2m', '3H', '5m', 'D', 'M', 'Y'], width + ': a tap shows them');
     const fit = await menu.evaluate(m => { const r = m.getBoundingClientRect(); return [...m.querySelectorAll('.reel-tf-row .reel-tf-opt')].every(b => { const x = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right + 1 && b.scrollWidth <= b.clientWidth + 1; }); });
     assert.ok(fit, width + ': every button fits');
     if (shots) await page.screenshot({ path: `${shots}/min-${width}-open.png` });

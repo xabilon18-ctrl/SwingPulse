@@ -90,7 +90,9 @@
   // the page URLs, newest first, or null for anything not on an exchange. Same
   // spans and pages as the Worker's /hist, which is the backup. 15m: the last
   // day only, to add to the published chart (backup /bars).
-  const HIST = { '1m': [60, 7 * 86400], '5m': [300, 30 * 86400], '15m': [900, 86400] };
+  // 2m (2026-12-30): neither exchange has it, so its 1m bars are asked for and
+  // parseHist joins them in pairs.
+  const HIST = { '1m': [60, 7 * 86400], '2m': [60, 7 * 86400], '5m': [300, 30 * 86400], '15m': [900, 86400] };
   function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000)) {
     const m = EXCHANGE.exec(sym || '');
     if (!m || !HIST[tf]) return null;
@@ -98,7 +100,7 @@
     const [size, max] = m[1] === 'BINANCE' ? [1000, 3] : [300, 6], out = [];
     for (let end = now; end > from && out.length < max; end -= size * len) {
       const a = Math.max(from, end - (size - 1) * len);
-      if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
+      if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${tf === '2m' ? '1m' : tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
       else {
         const iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
         out.push(`https://api.exchange.coinbase.com/products/${m[2].slice(0, -3)}-${m[2].slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(end)}`);
@@ -106,14 +108,20 @@
     }
     return out;
   }
-  // The cron Worker's /hist answer for a 1m or 5m chart as [unix s, o, h, l, c]
+  // The cron Worker's /hist answer for a 1m, 2m or 5m chart as [unix s, o, h, l, c]
   // rows, oldest first: Yahoo's chart body, or a list of exchange pages.
   function parseHist(sym, body, len) {
     const rows = new Map();
+    // Exchange candles, oldest first; those inside one bar are joined.
+    const join = list => list.sort((a, b) => a[0] - b[0]).forEach(([t, ...v]) => {
+      const b = rows.get(t - t % len);
+      if (!b) add(t, ...v);
+      else if (v.every(x => Number.isFinite(x) && x > 0)) { b[2] = Math.max(b[2], v[1]); b[3] = Math.min(b[3], v[2]); b[4] = v[3]; }
+    });
     const add = (t, ...v) => { if (Number.isFinite(t) && v.every(x => Number.isFinite(x) && x > 0)) rows.set(t - t % len, [t - t % len, ...v]); };
-    if (/^BINANCE:/.test(sym)) (body || []).flat().forEach(k => add(k[0] / 1000, +k[1], +k[2], +k[3], +k[4]));
+    if (/^BINANCE:/.test(sym)) join((body || []).flat().map(k => [k[0] / 1000, +k[1], +k[2], +k[3], +k[4]]));
     // Coinbase: [time, low, high, open, close, volume].
-    else if (/^COINBASE:/.test(sym)) (body || []).flat().forEach(k => add(k[0], k[3], k[2], k[1], k[4]));
+    else if (/^COINBASE:/.test(sym)) join((body || []).flat().map(k => [k[0], k[3], k[2], k[1], k[4]]));
     else {
       const res = body?.chart?.result?.[0], q = res?.indicators?.quote?.[0];
       if (!q || !Array.isArray(res.timestamp)) return [];
