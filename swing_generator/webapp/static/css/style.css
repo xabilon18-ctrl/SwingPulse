@@ -7294,3 +7294,10 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 }
 @media (min-width: 1200px) { .sp-rail:not(.is-ipad) .tab-notifs-open #pane-dashboard.active { right: calc(clamp(272px, 21vw, 340px) + 26px); } }
 
+
+/* Apply channels (user, 2026-12-29): a full-width button over the tool grid on
+   Daily and 3H, and the two channels' widths at the foot of the plot. */
+.reel-draw-compact .reel-tools-row.reel-tools-grid .reel-apply-ch { grid-column: 1 / -1; min-height: 44px; border-radius: 16px; font-size: 14px; font-weight: 600; color: #14140f; }
+.reel-apply-note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--text-muted); text-align: center; }
+.reel-apply-note:empty { display: none; }
+.reel-ch-widths { font-size: 24px; font-weight: 600; fill: #14140f; stroke: #fff; stroke-width: 6; paint-order: stroke; pointer-events: none; }
