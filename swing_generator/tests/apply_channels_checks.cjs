@@ -20,8 +20,10 @@ function rules() {
   const { current, previous } = T.place(b, 'D');
   assert.ok(T.rising(previous) && !T.rising(current), 'one each way');
   assert.deepEqual([current.strokeWeight, previous.strokeWeight], [2, 1], 'current bold, previous not');
-  assert.equal(previous.p1 + previous.dn, b.l[b.t.indexOf(previous.t1)], 'the lower edge starts on the turning low');
-  const ma = T.average(close, 500), end = close.length - 1;
+  const ma = T.average(close, 500), end = close.length - 1, k = b.t.indexOf(previous.t2);
+  assert.ok(Math.abs(previous.p2 + previous.dn - ma[k]) < 1e-6, 'the previous lower edge meets MA500 where its trend ended');
+  const slope = (previous.p2 - previous.p1) / (k - b.t.indexOf(previous.t1));
+  assert.ok(Math.abs(slope - 0.5) < 0.05, 'and runs parallel to MA500, 0.5 a candle: ' + slope);
   assert.ok(Math.abs(current.p2 + current.up - ma[end]) < 1e-6, 'the current upper edge meets MA500 on the last candle');
   assert.ok(current.own < T.width(current) && Math.abs(T.width(current) - T.width(previous)) < 1e-6, 'a young trend is drawn at the previous width and keeps its own');
   assert.deepEqual(T.place(b, '1H'), { current: null, previous: null });

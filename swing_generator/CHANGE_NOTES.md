@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-29 (SAST): Apply channels refitted to the watchlist (trend-channels v2)
+User: "some of the trend lines are not placed correctly. You can only study from the ones I'm telling you now": Bitcoin (USD,
+JPY, GBP, EUR), Ether, US100, US30, US500, German 40 and the EU indices, the Chinese indices, the dollar index, gold.
+- The v1 rule was measured on every chart with a channel. On these alone its slope was wrong. User: "the trend line is in
+  parallel with the 500-day moving average", which the lines confirm: the edge now runs parallel to MA500 as it slopes over
+  the leg's last quarter, and meets it at the trend's end. Daily legs under 500 candles slope as price does instead.
+- Median miss of the trend-side edge, as a share of the user's channel width, v1 to v2, on the candles there when each chart was
+  last drawn on: Daily current 15% to 7%, Daily previous 29% to 8%, 3H current 35% to 4%. Tuned on these same channels, so
+  expect a bit worse elsewhere.
+- 3H previous is still poor (45%). On US500, US100 and US30 the user's up channel is the rise under way before any B1, which
+  this rule does not place. Passing over short trends was tried and did not help.
+
 ### 2026-12-29 (SAST): Apply channels, and the channels' widths (app v815, drawing-toolbar v26, trend-channels v1, style v549)
 User: "just click apply channel, and then it places them", "it has to have both. I need to see what the previous trend was,
 and what the current trend is", current bold and previous not, on Daily and 3H; and "a way in which I can know that the
