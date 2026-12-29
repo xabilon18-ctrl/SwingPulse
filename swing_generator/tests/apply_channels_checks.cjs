@@ -1,0 +1,94 @@
+const assert = require('node:assert/strict');
+const openChart = require('./chart_open.cjs');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const T = require('../webapp/static/js/modules/trend-channels.js');
+
+// Apply channels (user, 2026-12-29): the current and the previous trend's
+// channel on Daily and 3H, never over the user's own, and their widths.
+function rules() {
+  // A cross that fails (two closes in a row back) is no trend; one that stands is.
+  const m = new Array(60).fill(10), c = m.map((_, i) => i < 10 ? 11 : i < 15 ? 9 : i < 30 ? 11 : 9);
+  assert.deepEqual(T.trends(c, m, 20), [{ i: 0, d: 1 }, { i: 30, d: -1 }]);
+  assert.equal(T.trends(c.slice(0, 50), m, 20).length, 1, '20 candles after the cross, not 19');
+  assert.equal(T.trends(c.slice(0, 51), m, 20).length, 2);
+
+  // Up for 700 candles, then down for 80: the fall is still short of the rise.
+  const close = []; for (let i = 0; i < 1320; i++) close.push(i < 600 ? 400 - i * 0.3 : i < 1240 ? 220 + (i - 600) * 0.5 : 540 - (i - 1240) * 2.5);
+  const b = { t: close.map((_, i) => new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10)), c: close, h: close.map(v => v + 1), l: close.map(v => v - 1) };
+  const { current, previous } = T.place(b, 'D');
+  assert.ok(T.rising(previous) && !T.rising(current), 'one each way');
+  assert.deepEqual([current.strokeWeight, previous.strokeWeight], [2, 1], 'current bold, previous not');
+  assert.equal(previous.p1 + previous.dn, b.l[b.t.indexOf(previous.t1)], 'the lower edge starts on the turning low');
+  const ma = T.average(close, 500), end = close.length - 1;
+  assert.ok(Math.abs(current.p2 + current.up - ma[end]) < 1e-6, 'the current upper edge meets MA500 on the last candle');
+  assert.ok(current.own < T.width(current) && Math.abs(T.width(current) - T.width(previous)) < 1e-6, 'a young trend is drawn at the previous width and keeps its own');
+  assert.deepEqual(T.place(b, '1H'), { current: null, previous: null });
+}
+
+module.exports = async function checkApplyChannels(page) {
+  rules();
+  const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
+  const p = await context.newPage(), errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
+  await p.route('**/ma500/**', async route => {
+    const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
+    let body = fs.existsSync(path.join(dataDir, rel)) ? fs.readFileSync(path.join(dataDir, rel)) : Buffer.from('null');
+    if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
+    await route.fulfill({ contentType: 'application/json', body });
+  });
+  await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
+  const skip = async () => { if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click(); };
+  await skip();
+  const apply = p.locator('#chartFull [data-act="channels-apply"]');
+  const saved = tf => p.evaluate(tf => (JSON.parse(localStorage.getItem('sp-channels') || '{}').TEST || {})[tf] || [], tf);
+  const openMenu = async () => {
+    if (await apply.isVisible().catch(() => false)) return;
+    if (!(await p.locator('#chartFull [data-tools]').isVisible())) await p.locator('#chartFull [data-act="channel"]').click();
+    if (!(await apply.isVisible())) await p.locator('#chartFull [data-act="draw-tools-toggle"]').first().click();
+    await apply.waitFor({ state: 'visible' });
+  };
+  for (const tf of ['D', '3H']) {
+    await openChart(p, 'TEST', tf);
+    await openMenu();
+    await apply.click();
+    const list = await saved(tf);
+    assert.deepEqual(list.map(d => [d.role, d.strokeWeight]), [['previous', 1], ['current', 2]], tf + ' has both channels');
+    assert.match(await p.locator('#chartFull .reel-ch-widths').textContent(), /^Width: Current .+ · Previous .+ · \d+%$/);
+    await openMenu();
+    await apply.click();
+    assert.equal((await saved(tf)).length, 2, 'applying again replaces them');
+  }
+
+  // The user's own channel in one direction stays as drawn; only the other is placed.
+  await openChart(p, 'TEST', 'D');
+  const mine = await p.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem('sp-channels')), d = all.TEST.D[1];
+    delete d.seed; delete d.role; delete d.own; d.up *= 2;
+    all.TEST.D = [d];
+    localStorage.setItem('sp-channels', JSON.stringify(all));
+    return d;
+  });
+  await p.reload({ waitUntil: 'networkidle' });
+  await skip();
+  await openChart(p, 'TEST', 'D');
+  await openMenu();
+  await apply.click();
+  const both = await saved('D');
+  assert.deepEqual(both[0], mine, 'the user\'s channel is untouched');
+  assert.deepEqual(both.slice(1).map(d => d.role), ['previous']);
+
+  // Not offered where there is no B1 / S1 rule for it.
+  await openChart(p, 'TEST', 'M');
+  assert.equal(await apply.count(), 0, 'no Apply channels on Monthly');
+  assert.deepEqual(errors, []);
+  await context.close();
+};
+if (require.main === module) (async () => {
+  const browser = await require('playwright').chromium.launch();
+  await module.exports(await browser.newPage());
+  await browser.close();
+  console.log('apply channels: ok');
+})().catch(e => { console.error(e); process.exit(1); });

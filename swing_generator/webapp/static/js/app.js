@@ -646,7 +646,7 @@
   // Every props-row action that edits the drawings on a chart. The dispatcher
   // commits the seeds before running any of them (see the note there).
   const DRAW_MUTATING_ACTS = new Set([
-    'channel-add', 'view-mark', 'draw-ext', 'draw-lock', 'draw-dup', 'draw-bold', 'draw-labels', 'draw-alert', 'draw-glow', 'draw-glow-color', 'draw-stack',
+    'channel-add', 'channels-apply', 'view-mark', 'draw-ext', 'draw-lock', 'draw-dup', 'draw-bold', 'draw-labels', 'draw-alert', 'draw-glow', 'draw-glow-color', 'draw-stack',
     'draw-delete', 'draw-color', 'draw-undo', 'draw-redo', 'draw-link', 'draw-tfs',
     'draw-fill-toggle', 'draw-fill-color', 'draw-fill-a', 'draw-dash', 'draw-weight', 'draw-div', 'chart-weight',
     'pos-flip', 'pos-add', 'pos-rm', 'pos-size',
@@ -6650,6 +6650,7 @@
     getTimeframe: () => timeframe, getEditing: () => reel.editing, zeroShown: name => reelZeroShown(name),
     chartTfs: () => tabTfs('charts'), drawShownTfs, posPropsHtml: (d, name) => posPropsHtml(d, name),
     ladderToolOn: () => timeframe === LADDER_DRAW_TF,
+    canApplyChannels: () => canApplyChannels(),
   });
   const drawToolsCollapsed = drawingToolbar.collapsed, drawAddOpen = drawingToolbar.addOpen;
   function reelZeroShown(name) { const lk = reel.lockY.get(name); return !!(lk && lk._zero); }
@@ -10533,6 +10534,70 @@
     reelSyncChannelButtons();
   }
 
+  // ── Apply channels (user, 2026-12-29: "just click apply channel, and then it
+  // places them ... it has to have both") ──────────────────────────────────
+  // The current trend's channel (Medium) and the previous one's (Thin) on Daily
+  // and 3H, fitted by modules/trend-channels.js. They carry `seed`, so applying
+  // again replaces them and Alerts leaves them out; a dragged one loses it and
+  // is the user's own. A direction the user has drawn is never drawn over.
+  const trendCh = modules.trendChannels;
+  const canApplyChannels = () => !!trendCh.HOLD[timeframe];
+  const trendFits = new WeakMap();        // whole bundle -> { tf, dir, current, previous }
+  function trendFit(b) {
+    const src = b._src || b, had = trendFits.get(src);
+    if (had && had.tf === timeframe) return had;
+    const list = trendCh.trends(src.c, trendCh.average(src.c, 500), trendCh.HOLD[timeframe]);
+    const fit = { tf: timeframe, dir: list.length ? list[list.length - 1].d : 0, ...trendCh.place(src, timeframe) };
+    trendFits.set(src, fit);
+    return fit;
+  }
+  // Thick channels are the user's long-term ones, not one of the pair.
+  const isTrendChannel = d => d && d.kind === 'channel' && d.strokeWeight !== 3 && drawShownOn(d, timeframe);
+  function channelsApply(name, host) {
+    const ctx = host && host._reelCtx;
+    if (!ctx || !canApplyChannels()) return;
+    const fit = trendFit(ctx.b), list = channelsFor(name);
+    const keep = list.filter(d => !(d && d.kind === 'channel' && d.seed && !d.link));
+    const own = keep.filter(isTrendChannel), made = new Date().toISOString();
+    const add = [fit.previous, fit.current].filter(c => c && !own.some(d => trendCh.rising(d) === trendCh.rising(c)));
+    if (!add.length) {
+      const note = host.closest('.reel-card')?.querySelector('[data-apply-note]');
+      if (note) note.textContent = own.length ? 'Your own channels are already here. Nothing was changed.' : 'No B1 or S1 trend to fit on this chart yet.';
+      return;
+    }
+    if (!instChannels[name]) instChannels[name] = {};
+    instChannels[name][timeframe] = keep.concat(add.map(c => ({ ...c, made })));
+    clearActiveIdx(name);
+    drawToolsCollapsed.add(chKey(name, timeframe));
+    channelSave();
+    reelRepaint(host);
+    reelSyncChannelButtons();
+  }
+
+  // Channel widths, edge to edge straight up and down in price (user,
+  // 2026-12-29: "a way in which I can know that the channels are the same").
+  // A placed current channel may be drawn at the previous one's width before
+  // price has got that far; its number is then the width so far, never the
+  // borrowed one, or the two would always look equal.
+  function channelWidthNow(d, b) {
+    const w = trendCh.width(d);
+    if (!d.seed || !d.role) return { w, soFar: false };
+    const live = trendFit(b)[d.role], own = live && live.t1 === d.t1 ? live.own : d.own;
+    return own && own < w * 0.995 ? { w: own, soFar: true } : { w, soFar: false };
+  }
+  function channelWidthsSvg(name, b, L) {
+    if (!canApplyChannels()) return '';
+    const list = channelsFor(name).filter(isTrendChannel), dir = trendFit(b).dir;
+    if (!list.length || !dir) return '';
+    const newest = up => list.filter(d => trendCh.rising(d) === up).pop();
+    const cur = newest(dir > 0), prev = newest(dir < 0), part = [];
+    const c = cur && channelWidthNow(cur, b), p = prev && channelWidthNow(prev, b);
+    if (c) part.push(`Current ${formatPrice(c.w)}${c.soFar ? ' so far' : ''}`);
+    if (p) part.push(`Previous ${formatPrice(p.w)}`);
+    if (c && p && p.w) part.push(`${Math.round(c.w / p.w * 100)}%`);
+    return `<text x="${L.x0 + 14}" y="${L.py1 - 16}" class="reel-ch-widths">Width: ${escText(part.join(' · '))}</text>`;
+  }
+
   function channelSetLocked(name, locked, host) {
     const ch = activeChannel(name);
     if (!ch) return;
@@ -13025,7 +13090,7 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : channelWidthsSvg(name, b, L) + posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
     </svg>${posHiddenTagHtml(name, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
@@ -15635,7 +15700,7 @@
       if (!ch) return;
       // The user placed this one now, whoever drew it first (provenance) —
       // every kind since the 2026-09-30 fresh start, so Claude can read them all.
-      if (ch.seed) delete ch.seed;
+      if (ch.seed) { delete ch.seed; delete ch.role; delete ch.own; }
       ch.ed = new Date().toISOString();
       const price = ctx.sc.inv(pt.y);
       const fi    = (pt.x - ctx.L.x0 - ctx.bw / 2) / ctx.bw;
@@ -16591,6 +16656,7 @@
         return true;
       }
       if (btn.dataset.act === 'channel')       { viewCopyHide(); channelToggleEdit(name, chHost); return true; }
+      if (btn.dataset.act === 'channels-apply') { channelsApply(name, chHost); return true; }
       if (btn.dataset.act === 'channel-add')   { channelAdd(name, chHost, btn.dataset.kind, btn.dataset.dir); return true; }
       if (/^pos-(flip|add|rm|size)$/.test(btn.dataset.act)) {
         const d = activeChannel(name);

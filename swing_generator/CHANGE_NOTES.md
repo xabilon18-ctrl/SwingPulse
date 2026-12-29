@@ -7,6 +7,25 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-29 (SAST): Apply channels, and the channels' widths (app v815, drawing-toolbar v26, trend-channels v1, style v549)
+User: "just click apply channel, and then it places them", "it has to have both. I need to see what the previous trend was,
+and what the current trend is", current bold and previous not, on Daily and 3H; and "a way in which I can know that the
+channels are the same". What starts a trend: "It's B1. And S1."
+- Draw -> **Apply channels** (Daily and 3H only): `app.js channelsApply`, fitted by `modules/trend-channels.js`. Current is
+  Medium, previous Thin, both dashed. Applying again replaces them (`seed`), the October purple ones on that chart
+  included. A direction the user has drawn is never drawn over. A dragged one becomes the user's own.
+- The rule was measured on the user's own channels (111 Daily and 37 3H charts, backup of 2026-12-29): the trend-side edge joins
+  the turning point before the B1 / S1 to MA500 at the trend's end; the midline sits on the furthest reach. It replaces the
+  2026-10-04 rule for this button only: `channel_rule.py` still writes the trend reads.
+- B1 / S1 are worked out in the module with `workflow_signals.py`'s hold (20 / 16 candles, two closes back cancel), because
+  the 3H chart's own `sg` marks include crosses that did not stand. Same trend start as the engine on 106 of 106 Daily charts
+  and 33 of 35 3H ones (the 3H chart holds less history than the engine reads).
+- Width line at the foot of the plot: edge to edge, straight up and down in price. A current trend that has not reached the
+  previous width is DRAWN at that width, as the user does, but its number is the width so far.
+- Equal widths, tested on finished neighbouring trends of 100+ candles, all instruments: within 20% of each other in 34% of
+  1,941 Daily pairs and 29% of 192 3H pairs; the typical pair differs by about 1.35 times.
+- Test: `apply_channels_checks.cjs` (run from `app_smoke`).
+
 ### 2026-12-29 (SAST): IRDM (Iridium) removed: taken over
 User: "It must go." Instruments.txt only (878 -> 877). Issue #464 (auto-retired, last daily bar 2026-12-17): Rocket Lab
 completed its takeover of Iridium that day, so there is no successor ticker. RKLB was already listed.

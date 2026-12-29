@@ -1,0 +1,86 @@
+/* The current and previous trend channels, placed the way the user draws them
+   (user, 2026-12-29: "it has to have both. I need to see what the previous
+   trend was, and what the current trend is"). Measured on the user's own Daily
+   and 3H channels:
+   - a trend runs from its B1 / S1 (MA500 cross that stood) to the next one;
+   - the trend-side edge joins the turning point before that signal (lowest low
+     before a B1, highest high before an S1) to MA500 at the trend's end;
+   - the midline sits on the furthest price got from that edge, the far edge
+     mirrors it, so width = 2 x that reach;
+   - a current trend that has not reached as far yet is drawn at the previous
+     channel's width, with its own width so far kept in `own`.
+   The hold rule is workflow_signals.py's: a cross stands after `hold` candles
+   and is cancelled by two closes in a row back over MA500. */
+(function (root) {
+  'use strict';
+  const HOLD = { D: 20, '3H': 16 };          // workflow_signals.window_for
+  const CANCEL_CLOSES = 2, SLOW = 500;
+
+  function average(c, period) {
+    const out = new Array(c.length).fill(null);
+    let sum = 0, bad = 0;
+    for (let i = 0; i < c.length; i++) {
+      if (c[i] == null) bad++; else sum += c[i];
+      if (i >= period) { if (c[i - period] == null) bad--; else sum -= c[i - period]; }
+      if (i >= period - 1 && !bad) out[i] = sum / period;
+    }
+    return out;
+  }
+
+  // [{ i, d }]: the candle that crossed and the direction, confirmed ones only.
+  function trends(c, m, hold) {
+    const out = [];
+    let d = 0, cross = -1, back = 0;
+    for (let i = 0; i < c.length; i++) {
+      if (c[i] == null || m[i] == null || c[i] === m[i]) continue;
+      const side = c[i] > m[i] ? 1 : -1;
+      if (!d) { d = side; out.push({ i, d }); continue; }
+      if (cross >= 0) {
+        back = side === d ? back + 1 : 0;
+        if (back >= CANCEL_CLOSES) cross = -1;
+        else if (i - cross >= hold) { d = -d; out.push({ i: cross, d }); cross = -1; back = 0; }
+      } else if (side !== d) { cross = i; back = 0; }
+    }
+    return out;
+  }
+
+  // The channel of trend k, or null when it has no room to fit one.
+  function fit(b, m, list, k) {
+    const { i: from, d } = list[k], end = k + 1 < list.length ? list[k + 1].i : b.c.length - 1;
+    const near = d > 0 ? b.l : b.h, far = d > 0 ? b.h : b.l;
+    let turn = -1;
+    for (let i = k ? list[k - 1].i : 0; i <= from; i++)
+      if (near[i] != null && (turn < 0 || d * (near[i] - near[turn]) < 0)) turn = i;
+    if (turn < 0 || end - turn < 2 || m[end] == null) return null;
+    const slope = (m[end] - near[turn]) / (end - turn), edge = i => near[turn] + slope * (i - turn);
+    let reach = 0;
+    for (let i = turn; i <= end; i++) if (far[i] != null) reach = Math.max(reach, d * (far[i] - edge(i)));
+    // An edge that runs against its own trend is a trend that never got going.
+    if (!(reach > 0) || d * slope <= 0) return null;
+    return { d, turn, from, end, near: near[turn], slope, own: 2 * reach };
+  }
+
+  function drawing(b, f, width, role) {
+    const mid = f.near + f.d * width / 2;
+    return { kind: 'channel', t1: String(b.t[f.turn]), p1: mid, t2: String(b.t[f.end]), p2: mid + f.slope * (f.end - f.turn),
+      up: width / 2, dn: -width / 2, seed: 1, role, own: f.own, dash: true, strokeWeight: role === 'current' ? 2 : 1 };
+  }
+
+  // { current, previous }: drawings or null, from a whole chart bundle.
+  function place(b, tf) {
+    const none = { current: null, previous: null };
+    if (!b || !HOLD[tf] || !b.c || b.c.length <= SLOW) return none;
+    const m = average(b.c, SLOW), list = trends(b.c, m, HOLD[tf]), n = list.length;
+    // The first entry is where MA500 begins, not a B1 / S1.
+    const cur = n ? fit(b, m, list, n - 1) : null, prev = n > 1 ? fit(b, m, list, n - 2) : null;
+    return { current: cur && drawing(b, cur, Math.max(cur.own, prev ? prev.own : 0), 'current'),
+      previous: prev && drawing(b, prev, prev.own, 'previous') };
+  }
+
+  const width = ch => Math.abs(ch.up - ch.dn);
+  const rising = ch => ch.t1 < ch.t2 ? ch.p2 > ch.p1 : ch.p2 < ch.p1;
+
+  const api = Object.freeze({ HOLD, average, trends, place, width, rising });
+  (root.SwingPulseModules ||= {}).trendChannels = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
