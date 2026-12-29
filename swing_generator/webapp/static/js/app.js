@@ -10536,8 +10536,8 @@
 
   // ── Apply channels (user, 2026-12-29: "just click apply channel, and then it
   // places them ... it has to have both") ──────────────────────────────────
-  // The current trend's channel (Medium) and the previous one's (Thin) on Daily
-  // and 3H, fitted by modules/trend-channels.js. They carry `seed`, so applying
+  // The current trend's channel (Medium) and the previous one's (Thin) on Daily,
+  // 3H, 15m, 5m and 1m, fitted by modules/trend-channels.js. They carry `seed`, so applying
   // again replaces them and Alerts leaves them out; a dragged one loses it and
   // is the user's own. A direction the user has drawn is never drawn over.
   const trendCh = modules.trendChannels;

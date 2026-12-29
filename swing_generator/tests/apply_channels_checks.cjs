@@ -6,7 +6,7 @@ const zlib = require('zlib');
 const T = require('../webapp/static/js/modules/trend-channels.js');
 
 // Apply channels (user, 2026-12-29): the current and the previous trend's
-// channel on Daily and 3H, never over the user's own, and their widths.
+// channel on Daily, 3H, 15m, 5m and 1m, never over the user's own, and their widths.
 function rules() {
   // A cross that fails (two closes in a row back) is no trend; one that stands is.
   const m = new Array(60).fill(10), c = m.map((_, i) => i < 10 ? 11 : i < 15 ? 9 : i < 30 ? 11 : 9);
@@ -39,8 +39,21 @@ module.exports = async function checkApplyChannels(page) {
   const p = await context.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
+  // 1m and 5m bars come from the cron Worker: a rise, then a fall of 80 bars.
+  const nowS = Date.now() / 1000;
+  await p.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
+    const u = new URL(route.request().url()), headers = { 'access-control-allow-origin': '*' };
+    if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers, body: '{}' });
+    const len = u.searchParams.get('i') === '1m' ? 60 : 300, newest = Math.floor(nowS / len) * len;
+    const t = Array.from({ length: 1500 }, (_, i) => newest - (1499 - i) * len);
+    const c = t.map((_, i) => 100 - (1499 - i) * 0.01 - Math.max(0, i - 1419) * 0.1);
+    return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
+      indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
+  });
   await p.route('**/ma500/**', async route => {
     const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
+    if (rel === 'quotes.json') return route.fulfill({ contentType: 'application/json',
+      body: JSON.stringify({ q: { TEST: { p: 92, pc: 92, t: new Date((nowS - 3600) * 1000).toISOString(), y: 'TEST-Y', b: 0 } } }) });
     let body = fs.existsSync(path.join(dataDir, rel)) ? fs.readFileSync(path.join(dataDir, rel)) : Buffer.from('null');
     if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
     await route.fulfill({ contentType: 'application/json', body });
@@ -56,7 +69,7 @@ module.exports = async function checkApplyChannels(page) {
     if (!(await apply.isVisible())) await p.locator('#chartFull [data-act="draw-tools-toggle"]').first().click();
     await apply.waitFor({ state: 'visible' });
   };
-  for (const tf of ['D', '3H']) {
+  for (const tf of ['D', '3H', '15m', '5m', '1m']) {
     await openChart(p, 'TEST', tf);
     await openMenu();
     await apply.click();
@@ -99,7 +112,7 @@ module.exports = async function checkApplyChannels(page) {
   await apply.click();
   assert.deepEqual((await saved('3H')).map(d => d.role || d.link), ['Ltest', 'previous', 'current']);
 
-  // Not offered where there is no B1 / S1 rule for it.
+  // Not offered on the long charts.
   await openChart(p, 'TEST', 'M');
   assert.equal(await apply.count(), 0, 'no Apply channels on Monthly');
   assert.deepEqual(errors, []);

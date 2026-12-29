@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+### 2026-12-29 (SAST): Apply channels on 1m, 5m and 15m (app v817, trend-channels v3)
+User: "since the logic is the same for the channels, can you also make the apply feature available to 1 minute, 5 minute, 15
+minute". The same fit and width line, with workflow_signals' 16-candle hold for anything under Daily.
+- Those charts carry no B1 / S1 marks: a trend there is the chart's own MA500 cross that stood.
+- Checked, nothing tuned, against the user's own channels on the named watchlist, on the candles there when each was drawn:
+  15m median miss 9% (6 current), 10% (5 previous). 5m and 1m have one chart each (US100): 6% / 51% and 29% / 32%.
+- Correction to the entry below: no chart in the user's backup had a Daily channel shown on 3H that blocked it. The guard
+  stays, but it changed none of their charts.
+
 ### 2026-12-29 (SAST): Apply channels refitted to the watchlist (app v816, trend-channels v2)
 User: "some of the trend lines are not placed correctly. You can only study from the ones I'm telling you now": Bitcoin (USD,
 JPY, GBP, EUR), Ether, US100, US30, US500, German 40 and the EU indices, the Chinese indices, the dollar index, gold.
