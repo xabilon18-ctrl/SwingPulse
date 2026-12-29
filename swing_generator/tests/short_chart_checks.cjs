@@ -119,8 +119,15 @@ module.exports = async browser => {
     assert.ok(far.whole && far.gap / want < 14, 'zoomed out past the crowding limit: ' + JSON.stringify(far));
     assert.equal(far.inGap, want - 1, tf + ' keeps every line: ' + JSON.stringify(far));
     newest = now;                                                  // a bar later
+    const before = asked.length;
     await page.clock.fastForward(61000);
-    await waitBar(stamp(newest));
+    // Got stuck here once on CI (2026-12-29, cause not found): say what was asked for.
+    await waitBar(stamp(newest)).catch(async e => {
+      const at = await page.evaluate(() => { const h = document.querySelector('#chartFull .reel-chart'), c = h?._reelCtx;
+        return { now: new Date().toISOString(), busy: h?._reelBusy?.(), shown: c?.b?.t.at(-1), bundle: c?.bundle?.t.at(-1), hidden: document.hidden }; });
+      console.log('NO NEW BAR ' + JSON.stringify({ tf, ccy, want: stamp(newest), asks: asked.slice(before), errors, ...at }));
+      throw e;
+    });
     got = await last();
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per} after the new bar`));
     assert.match(asked.at(-1), /&from=\d+$/, 'a refresh asks only for the newest bars');
