@@ -14,8 +14,11 @@ module.exports = async function checkDrawingToolbar(page, screenshots) {
     assert.deepEqual(await toolbar.locator('[data-draw-tools] .reel-tool span').allTextContents(),
       ['Channel','Trend','Horiz.','Vertical','Entry','Circle','Triangle','Buy','Sell'],`No Ladder tool on ${homeTf}`);
     await toolbar.locator('[data-act="draw-done"]').click();
-    const chartName=await page.locator('#chartFull').getAttribute('data-name');
+    let chartName=await page.locator('#chartFull').getAttribute('data-name');
     await openChart(page,chartName,'Y');
+    // Live, the first chart is any market: a young one (APLD stopped the 2026-12-29
+    // release) has too few Yearly candles for a new channel (reelDefaultChannel, 8).
+    if(await page.evaluate(()=>document.querySelector('#chartFull .reel-chart')._reelCtx?.b.c.length||0)<8) await openChart(page,chartName='US500','Y');
     await page.locator('#chartFull [data-act="channel"]').click();
     screenshots=screenshots||process.env.DRAW_SHOTS;
     // The menu (2026-11-29 redesign): the drawing's name folds it; Style ·
