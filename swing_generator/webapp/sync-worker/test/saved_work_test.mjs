@@ -150,6 +150,17 @@ assert.deepEqual(daily.htf.D.on,on(false,false,false),'a newer Daily row wins');
 assert.deepEqual(daily.htf['1H'].on,on(true,false,false),'an older 1H row from the same save does not');
 assert.deepEqual(mergeSavedWork({overlayPrefs:{htf:{D:{on:on(false,false,true),at:0}}}},{overlayPrefs:{htf:{D:{on:on(false,true,false),at:0}}}}).overlayPrefs.htf.D.on,on(false,false,true),'unstamped on both sides: the stored row stays');
 console.log('PASS: overlay MA settings sync (record and per-timeframe switches)');
+// The two shades (2026-12-29) sync per chart timeframe, newest row first.
+{
+  const sh=(on,at,flipBy={},lvl=65)=>({v:{on,lvl,color:'#9ca3af',flip:false,flipBy},at});
+  const go=(a,b)=>mergeSavedWork({overlayPrefs:a},{overlayPrefs:b}).overlayPrefs;
+  assert.deepEqual(go({shade:{D:sh(true,5)}},{shade:{D:sh(false,9),'1m':sh(true,3)}}).shade,{D:sh(false,9),'1m':sh(true,3)},'the newer Daily shade wins, 1m is added');
+  assert.deepEqual(go({shade:{D:sh(true,9)}},{shade:{D:sh(false,5)}}).shade.D,sh(true,9),'an older one does not');
+  assert.deepEqual(go({shade:{D:sh(false,0,{crypto:true})}},{shade:{D:sh(true,0,{stocks:true},100)}}).shade.D,sh(true,0,{crypto:true,stocks:true},100),'set before the sync: on wins, swaps of both are kept');
+  assert.deepEqual(go({shade:{D:sh(false,4)}},{shade:{D:sh(true,0)}}).shade.D,sh(false,4),'a real switch beats one from before');
+  assert.deepEqual(go({rib:{D:{v:{on:true,lvl:35},at:2}}},ovNew),{...ovNew,rib:{D:{v:{on:true,lvl:35},at:2}}},'an app from before keeps the shades');
+  assert.equal('shade' in (go({},{at:9,...rec,shade:{'../x':sh(true,1),D:7}})),false,'a bad row is not stored');
+}
 await import('./ladder_alerts_test.mjs');
 
 // Index groups (2026-12-19) are kept and merged by the Worker like the markets.

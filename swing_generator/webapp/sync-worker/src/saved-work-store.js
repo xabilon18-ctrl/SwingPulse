@@ -70,11 +70,25 @@ export function mergeViews(previous, incoming) {
 // timeframe's D/W/M switches, newest row wins on its own (unstamped on both
 // sides: the stored row stays). The rest (set, maW, proj, ma) is one record
 // that the newer `at` wins whole. A save without overlayPrefs (an app before
-// v641) keeps what is stored.
+// v641) keeps what is stored. `shade` and `rib` (2026-12-29: the shade on every
+// other gap and on the trend MAs) are rows like `htf`, `{v, at}`.
+const shadeOf = {
+  shade: v => ({ on: v.on === true, lvl: +v.lvl || 0, color: String(v.color || '').slice(0, 9), flip: v.flip === true,
+    flipBy: Object.fromEntries(Object.entries(object(v.flipBy) ? v.flipBy : {}).filter(([k]) => safeKey(k) && /^\w{1,20}$/.test(k)).slice(0, 30).map(([k, on]) => [k, on === true])) }),
+  rib: v => ({ on: v.on === true, lvl: +v.lvl || 0 }),
+};
+// Set before they synced (no stamp on either side): one that is on wins over one
+// that is off, else the stored one stays; a market swapped on either is kept.
+export function mergeShade(had, next) {
+  if (!had || next.at !== had.at) return !had || next.at > had.at ? next : had;
+  if (had.at) return had;
+  const [win, lose] = next.v.on && !had.v.on ? [next, had] : [had, next];
+  return win.v.flipBy ? { at: 0, v: { ...win.v, flipBy: { ...lose.v.flipBy, ...win.v.flipBy } } } : win;
+}
 export function mergeOverlay(previous, incoming) {
   const prev = object(previous) ? previous : {}, next = object(incoming) ? incoming : {};
   const out = {};
-  const recordOf = o => { const { htf, ...rest } = o; return rest; };
+  const recordOf = o => { const { htf, shade, rib, ...rest } = o; return rest; };
   if (stamp(next.at) > 0 && stamp(next.at) >= stamp(prev.at)) Object.assign(out, recordOf(next));
   else if (stamp(prev.at) > 0) Object.assign(out, recordOf(prev));
   const rows = {};
@@ -84,6 +98,14 @@ export function mergeOverlay(previous, incoming) {
     if (!rows[tf] || clean.at > rows[tf].at) rows[tf] = clean;
   }
   if (Object.keys(rows).length) out.htf = rows;
+  for (const [kind, clean] of Object.entries(shadeOf)) {
+    const kept = {};
+    for (const src of [prev[kind], next[kind]]) for (const [tf, row] of Object.entries(object(src) ? src : {})) {
+      if (!/^(?:\d+[mHDW]|D|W|M|Y)$/.test(tf) || !object(row) || !object(row.v)) continue;
+      kept[tf] = mergeShade(kept[tf], { v: clean(row.v), at: stamp(row.at) });
+    }
+    if (Object.keys(kept).length) out[kind] = kept;
+  }
   return Object.keys(out).length ? out : null;
 }
 // Charts the user deleted with everything drawn on them (2026-12-27: "they must

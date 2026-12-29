@@ -4694,7 +4694,10 @@
     instChannels = nextChannels; channelMod = nextMods;
     instrumentNotes = data.notes; notesMod = nextNotesMod; wlStore = wlPrune(nextLists); savedViews = data.views; viewsMod = nextViewsMod;
     for (const k of Object.keys(tfOverlay)) delete tfOverlay[k];
-    Object.assign(tfOverlay, data.overlay); tfOverlay.syncSnap = ''; ovSave(); ovApplyVars(); chartPreferences.reload();
+    Object.assign(tfOverlay, data.overlay); tfOverlay.syncSnap = '';
+    // Put back means newest, on the other devices too.
+    for (const kind of Object.keys(OV_SHADES)) for (const tf of Object.keys(ovShadeRows(kind))) ovShadeStamp(kind, tf);
+    ovSave(); ovApplyVars(); chartPreferences.reload();
     drawUndo.clear(); drawRedo.clear(); reel.editing = null; channelSnapAll();
     try { localStorage.setItem(sk(SYNC_DRAW_DIRTY), '1'); } catch (_) {}
     syncPending = true;
@@ -7581,8 +7584,11 @@
   //   newest row wins on its own (a Daily edit never touches 1H or Monthly);
   // - the MA set, width, Projected MAs and overlay lightness sliders, one
   //   record that wins whole on `at` (ms).
-  // Every other chart layer setting (grid, shading, fades) stays on the
-  // device. `syncSnap` is what `syncAt` stamped; a save that changes none of
+  // - the two shades (user, 2026-12-29: "can the app the phone and the laptop
+  //   sync in terms of the shades"): every other gap (`shade`) and the trend MAs
+  //   (`rib`), one row per chart timeframe, `{v, at}`, newest wins on its own.
+  // Every other chart layer setting (fades, line weights) stays on the device.
+  // `syncSnap` is what `syncAt` stamped; a save that changes none of
   // the record's fields leaves the stamp alone.
   const OV_SYNC_LAYERS = ['oD', 'oW', 'oM', 'oP'];
   function ovSyncSnapshot() {
@@ -7614,11 +7620,53 @@
     (tfOverlay.htfMod || (tfOverlay.htfMod = {}))[tf] = Date.now();
     syncPush();
   }
+  const OV_SHADES = { shade: gridShade, rib: ribShade };
+  const ovShadeAt = (kind, tf) => +((tfOverlay.shadeMod || {})[kind + '|' + tf]) || 0;
+  function ovShadeStamp(kind, tf, at) {
+    (tfOverlay.shadeMod || (tfOverlay.shadeMod = {}))[kind + '|' + tf] = at || Date.now();
+    if (!at) syncPush();
+  }
+  // The rows worth sending: changed since they sync, or made before and not blank.
+  function ovShadeRows(kind) {
+    const out = {};
+    for (const tf of Object.keys(tfOverlay[kind] || {})) {
+      if (!ovTfOk(tf)) continue;
+      const v = OV_SHADES[kind](tf), at = ovShadeAt(kind, tf);
+      if (at || v.on || v.flip || Object.keys(v.flipBy || {}).length) out[tf] = { v: JSON.parse(JSON.stringify(v)), at };
+    }
+    return out;
+  }
+  function ovShadePending(kind, rows) {
+    return Object.entries(ovShadeRows(kind)).some(([tf, r]) => { const s = rows && rows[tf];
+      return !s || !s.v || r.at > (+s.at || 0) || !r.at && !+s.at && (r.v.on && !s.v.on || Object.keys(r.v.flipBy || {}).some(k => !Object.hasOwn(s.v.flipBy || {}, k))); });
+  }
+  // Newer rows from the server; unstamped on both sides, one that is on here and
+  // off there waits for the push (saved-work-store.js mergeShade), else theirs.
+  function ovShadeTake(kind, rows) {
+    let changed = false;
+    for (const [tf, row] of Object.entries(rows && typeof rows === 'object' ? rows : {})) {
+      if (!ovTfOk(tf) || !row || !row.v || typeof row.v !== 'object') continue;
+      const at = +row.at || 0, mine = ovShadeAt(kind, tf), g = OV_SHADES[kind](tf), v = row.v, was = JSON.stringify(g);
+      if (at < mine || !at && g.on && v.on !== true) continue;
+      g.on = v.on === true;
+      if (GRID_BAND_STEPS.some(([x]) => x === v.lvl)) g.lvl = v.lvl;
+      if (kind === 'shade') {
+        if (OV_BAND_COLORS.includes(v.color)) g.color = v.color;
+        g.flip = v.flip === true;
+        const theirs = Object.fromEntries(Object.entries(v.flipBy && typeof v.flipBy === 'object' ? v.flipBy : {}).filter(([k]) => Object.hasOwn(modules.chartPreferences.scopes, k)).map(([k, on]) => [k, on === true]));
+        g.flipBy = at ? theirs : { ...g.flipBy, ...theirs };
+      }
+      if (at) ovShadeStamp(kind, tf, at);
+      if (JSON.stringify(g) !== was) changed = true;
+    }
+    return changed;
+  }
   function ovSyncPayload() {
     const out = {};
     if (tfOverlay.syncAt > 0 && tfOverlay.syncSnap) try { Object.assign(out, { at: tfOverlay.syncAt }, JSON.parse(tfOverlay.syncSnap)); } catch (_) {}
     const tfs = ovHtfRowTfs();
     if (tfs.length) out.htf = Object.fromEntries(tfs.map(tf => [tf, { on: ovHtfRow(tf), at: +(tfOverlay.htfMod || {})[tf] || 0 }]));
+    for (const kind of Object.keys(OV_SHADES)) { const rows = ovShadeRows(kind); if (Object.keys(rows).length) out[kind] = rows; }
     return Object.keys(out).length ? out : null;
   }
   // Settings made before the sync carry no stamp. A device with its own (not
@@ -7633,6 +7681,7 @@
   function ovSyncPending(remote) {
     const r = (remote && remote.overlayPrefs) || {}, rows = (r.htf && typeof r.htf === 'object') ? r.htf : {};
     if ((tfOverlay.syncAt || 0) > (+r.at || 0)) return true;
+    if (Object.keys(OV_SHADES).some(kind => ovShadePending(kind, r[kind]))) return true;
     // A row the server lacks, or holds older. Unstamped on both sides: the
     // server's copy is taken (ovMergeRemote), as chart grid choices do.
     return ovHtfRowTfs().some(tf => !rows[tf] || (+(tfOverlay.htfMod || {})[tf] || 0) > (+rows[tf].at || 0));
@@ -7646,7 +7695,8 @@
     const r = remote && remote.overlayPrefs;
     if (!r || typeof r !== 'object') return false;
     const beforeRec = JSON.stringify(ovSyncSnapshot());
-    let rowsChanged = false;
+    let rowsChanged = false, shadesChanged = false;
+    for (const kind of Object.keys(OV_SHADES)) shadesChanged = ovShadeTake(kind, r[kind]) || shadesChanged;
     if (r.htf && typeof r.htf === 'object') for (const [tf, row] of Object.entries(r.htf)) {
       if (!ovTfOk(tf) || !row || typeof row !== 'object' || !row.on || typeof row.on !== 'object') continue;
       const at = +row.at || 0, mine = +(tfOverlay.htfMod || {})[tf] || 0;
@@ -7670,10 +7720,15 @@
       ovSyncStamp(+r.at);
     }
     storeWork(sk('sp-overlay'), JSON.stringify(tfOverlay), 'chart layers');
-    if (!rowsChanged && tfOverlay.syncSnap === beforeRec) return false;
+    if (!rowsChanged && !shadesChanged && tfOverlay.syncSnap === beforeRec) return false;
     scheduleWorkBackup();
     ovApplyVars();
     document.querySelectorAll('.reel-ov-panel').forEach(p => { p.innerHTML = reelOvMenuHtml(); });
+    if (shadesChanged) {
+      reelRepaintVisible();
+      document.querySelectorAll('.reel-grid-menu').forEach(m => { m.innerHTML = reelGridMenuHtml(m._name); reelGridMenuPlace(m); });
+      document.querySelectorAll('.reel-grid-btn').forEach(b => b.classList.toggle('on', gridBtnOn(b.dataset.name)));
+    }
     ovRefresh().catch(e => reportFailure('repaint overlay', e));
     return true;
   }
@@ -16693,6 +16748,7 @@
         if (part === 'on') r.on = !r.on;
         else if (part === 'band' && GRID_BAND_STEPS.some(([a]) => a === v)) r.lvl = v;
         else return true;
+        ovShadeStamp('rib', timeframe);
         ovSave();
         ovApplyVars();
         if (part === 'on') {
@@ -16715,6 +16771,7 @@
           const scope = menuEl && menuEl._name ? reelGridScope(instrumentByName(menuEl._name)) : 'other';
           g.flipBy[scope] = !gridFlip(timeframe, scope);
           // Which gaps are shaded is geometry, not a CSS variable: repaint.
+          ovShadeStamp('shade', timeframe);
           ovSave();
           reelRepaintVisible();
           const full = chartFullEl();
@@ -16724,6 +16781,7 @@
         else if (part === 'band' && GRID_BAND_STEPS.some(([a]) => a === v)) g.lvl = v;
         else if (part === 'color' && OV_BAND_COLORS.includes(btn.dataset.color)) g.color = btn.dataset.color;
         else return true;
+        ovShadeStamp('shade', timeframe);
         ovSave();
         ovApplyVars();
         const menu = btn.closest('.reel-grid-menu');

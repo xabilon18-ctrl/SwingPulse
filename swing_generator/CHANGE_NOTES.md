@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+2026-12-29 (the shades sync) PHONE AND LAPTOP SHARE BOTH SHADES: app.js v823, sync
+Worker. User: "can the app the phone and the laptop sync in terms of the shades ... on
+every gap ... the shade from the moving averages ... even the split of on the grids".
+- `overlayPrefs.shade` and `.rib`: a row per chart timeframe, `{v, at}`, newest wins on
+  its own: on / off, strength, and for the gaps the colour and the swaps.
+- Set before this (no stamp): one that is on wins over one that is off, and a market
+  swapped on either device stays swapped. A later tap on any device wins as usual.
+- The grid and its splits (parts, thirds, fourths) already synced (chart-preferences.js).
+- Tests: saved_work_test.mjs, saved_work_browser.cjs.
+
 2026-12-29 (overlay lines off the screen) NAMED AT THE EDGE ON 1m, 5m AND 15m: app.js
 v822, style.css v550. User, on a small label such as "W 25,331 ↓": "you can add them".
 - `ovEdgeSvg`: the nearest Daily, Weekly and Monthly overlay MA above and below the

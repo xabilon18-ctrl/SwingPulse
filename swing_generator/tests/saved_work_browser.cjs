@@ -162,7 +162,43 @@ const { pathToFileURL } = require('node:url');
     for (let i=0;i<50&&serverOverlay()?.htf?.D?.on?.M;i++) await new Promise(r=>setTimeout(r,100));
     await sync(first);
     assert.equal(await overlayM(first,false),'false','Switched off on the other device, off here too');
+    // Both shades sync too (user, 2026-12-29), each timeframe on its own.
+    const serverShade=(kind,tf)=>serverOverlay()?.[kind]?.[tf];
+    async function gridMenu(page,tf,act,part,tap,extra='') {
+      await ensureChart(page);
+      await page.evaluate(tf => window.SP.setTimeframe(tf), tf);
+      await page.locator('#chartFull .reel-chart svg').first().waitFor();
+      await page.locator('#chartFull [data-act="grid-menu"]').first().click();
+      const b=page.locator(`.reel-grid-menu [data-act="${act}"][data-part="${part}"]${extra}`).first();
+      await b.waitFor();
+      if(tap) await b.click();
+      const v=await page.evaluate(([k,tf])=>{const o=JSON.parse(localStorage.getItem('sp-overlay__zabs')||'{}');return (o[k]||{})[tf]||{}},[act==='rib-set'?'rib':'shade',tf]);
+      await page.keyboard.press('Escape');
+      if(await page.locator('.reel-grid-menu').count()) await page.locator('#chartFull [data-act="grid-menu"]').first().click();
+      return v;
+    }
+    const reach=async(want,what)=>{for(let i=0;i<50&&!want();i++)await new Promise(r=>setTimeout(r,100));assert.ok(want(),what);};
+    for(const [kind,act] of [['shade','grid-set'],['rib','rib-set']]) {
+      assert.equal((await gridMenu(first,'D',act,'on',true)).on,true);
+      await reach(()=>serverShade(kind,'D')?.v.on===true,kind+' on is saved');
+      assert.equal((await gridMenu(first,'D',act,'band',true,'[data-v="100"]')).lvl,100);
+      await reach(()=>serverShade(kind,'D')?.v.lvl===100,kind+' strength is saved');
+      await sync(second);
+      const there=await gridMenu(second,'D',act,'on',false);
+      assert.equal(there.on&&there.lvl,100,kind+' on and its strength reach the other device');
+      assert.notEqual((await gridMenu(second,'3H',act,'on',false)).on,true,kind+' on Daily leaves 3H alone');
+      assert.equal((await gridMenu(second,'D',act,'on',true)).on,false);
+      await reach(()=>serverShade(kind,'D')?.v.on===false,kind+' off is saved');
+      await sync(first);
+      assert.equal((await gridMenu(first,'D',act,'on',false)).on,false,kind+' switched off there, off here');
+    }
+    // Switched on before they synced (no stamp): on wins, wherever it was.
+    await second.evaluate(()=>{const o=JSON.parse(localStorage.getItem('sp-overlay__zabs'));o.shade['15m']={on:true,lvl:35,color:'#22c55e',flip:false,flipBy:{crypto:true}};localStorage.setItem('sp-overlay__zabs',JSON.stringify(o));});
+    await second.reload(); await second.waitForFunction(()=>window.SP); await sync(second); await reach(()=>serverShade('shade','15m')?.v.on===true,'an older shade is sent');
+    await sync(first);
+    const old=await gridMenu(first,'15m','grid-set','on',false);
+    assert.deepEqual([old.on,old.lvl,old.color,old.flipBy],[true,35,'#22c55e',{crypto:true}],'a shade from before the sync reaches the other device');
     assert.deepEqual(errors,[]);
-    console.log('PASS: two-device grid isolation and merging, Done drawing sync, offline status and recovery, note-by-note sync and offline note resend, overlay MA sync per timeframe');
+    console.log('PASS: two-device grid isolation and merging, Done drawing sync, offline status and recovery, note-by-note sync and offline note resend, overlay MA sync per timeframe, both shades');
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exit(1)});
