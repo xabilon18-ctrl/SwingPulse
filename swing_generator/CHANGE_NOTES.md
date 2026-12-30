@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: "gold" and "South Africa" searches, and 1nvest Gold ETF** (app v826).
+  User: "if I type South African shares or South Africa, everything that's South
+  African linked, it must pop up ... if I search gold, anything that's linked to
+  gold". `SEARCH_TOPICS` in app.js: gold = Yahoo industry 'Gold' plus `GOLD_ALSO`;
+  South Africa = the JSE group, SA40, the rand pairs and the rand index. "gold" no
+  longer finds Goldman Sachs or the NewGold platinum / palladium ETFs.
+  ETFGLD.JO added (#899, JSE 45, total 878); the other JSE gold names were in
+  already. Yahoo's ETFGLD bar for 2026-07-10 closes at 76,875, above its own high
+  of 65,799 (a bad print, not repaired). Test: tests/search_topics_test.cjs.
+
 - **2026-12-30: overlay on for 2m** (user: "Turn the overlays on for the 2 min
   too"; app v825). 2m takes 1m's Daily / Weekly / Monthly switches once
   (`ovTwoMinuteOnce`), after the sync pull, unless it has a choice of its own.
