@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: overlay on for 2m** (user: "Turn the overlays on for the 2 min
+  too"; app v825). 2m takes 1m's Daily / Weekly / Monthly switches once
+  (`ovTwoMinuteOnce`), after the sync pull, unless it has a choice of its own.
+
 - **2026-12-30: 2m chart** (user: "Give me a 2 min chart"; app v824, cron Worker).
   Beside 1m, 5m and 15m, chart only, with everything they have: Yahoo's own 2m
   bars (two weeks) through the cron Worker's `/hist`; Coinbase and Binance have

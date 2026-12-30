@@ -6958,7 +6958,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 5m and 1m', ladderYearlyShortOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 5m and 1m', ladderYearlyShortOnce], ['overlay on 2m', ovTwoMinuteOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -7619,6 +7619,18 @@
   function ovHtfStamp(tf) {
     (tfOverlay.htfMod || (tfOverlay.htfMod = {}))[tf] = Date.now();
     syncPush();
+  }
+  // 2m STARTS WITH 1m's OVERLAY SWITCHES, ONCE (user, 2026-12-30: "Turn the
+  // overlays on for the 2 min too"), unless 2m has its own already. Stamped 1,
+  // so any real choice on any device wins.
+  function ovTwoMinuteOnce() {
+    const key = sk('sp-2m-overlay-2026-12-30');
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, String(Date.now())); } catch (_) { return; }
+    const row = ovHtfRow('1m');
+    if (ovHtfRowTfs().includes('2m') || !Object.values(row).some(Boolean)) return;
+    tfOverlay.htf['2m'] = row;
+    (tfOverlay.htfMod || (tfOverlay.htfMod = {}))['2m'] = 1;
+    ovSave(); syncPush(); reelRepaintVisible();
   }
   const OV_SHADES = { shade: gridShade, rib: ribShade };
   const ovShadeAt = (kind, tf) => +((tfOverlay.shadeMod || {})[kind + '|' + tf]) || 0;
