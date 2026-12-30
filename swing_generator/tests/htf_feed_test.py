@@ -7,6 +7,7 @@ timeframe ships its own index — never the hourly one.
 """
 import gzip
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -176,6 +177,29 @@ class YearlyTests(unittest.TestCase):
         self.assertIn('Apple', built['Y'])
         self.assertIn('Y', publish_htf.CHART_TFS)
         self.assertNotIn('Y', publish_htf.ACTIVITY_TFS)
+
+
+class CurrencyLevelTests(unittest.TestCase):
+    """quotes.json `k` (2026-12-30): K * exp(weighted pair logs) is the index the
+    pipeline draws, a major's and another currency's alike. The app builds the 5m
+    and 10m charts of the currency indices from it (live-prices.js currencyRows)."""
+
+    def test_level_and_weights_give_the_index(self):
+        import currency_index as ci
+        when = pd.date_range('2015-01-02', periods=30, freq='D')
+        pairs = sorted({ci._pair(a, b)[0] for a in ci.MAJORS for b in ci.MAJORS if a != b} | set(ci.MINORS.values()))
+        price = {t: pd.Series([1 + i / 10 + ((j * (i + 3)) % 7) / 100 for j in range(30)], index=when) for i, t in enumerate(pairs)}
+        with tempfile.TemporaryDirectory() as d:
+            path = lambda t, suffix='': os.path.join(d, chart_feed._cache_name(t, suffix))
+            for t, s in price.items():
+                pd.DataFrame({k: s for k in ('Open', 'High', 'Low', 'Close')}).to_parquet(path(t))
+            frames = ci.build_daily(path)
+            for ccy, parts in (('EUR', [(ci._pair('EUR', b), 1 / 7) for b in ci.MAJORS if b != 'EUR']),
+                               ('CNY', [(('CNY=X', True), 1)] + [(ci._pair('USD', b), 1 / 8) for b in ci.MAJORS if b != 'USD'])):
+                logs = sum(math.log(price[t].iloc[-1]) * (-w if inv else w) for (t, inv), w in parts)
+                self.assertAlmostEqual(ci.level(path, 'CCY_' + ccy) * math.exp(logs), frames['CCY_' + ccy]['Close'].iloc[-1], places=8)
+            self.assertIsNone(ci.level(path, 'EURUSD=X'))
+            self.assertAlmostEqual(chart_feed._quote_one(d, 'CCY_CNY')['k'] / ci.level(path, 'CCY_CNY'), 1, places=7)
 
 
 class QuoteRefTests(unittest.TestCase):

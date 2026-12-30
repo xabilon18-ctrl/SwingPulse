@@ -66,6 +66,42 @@ module.exports = async (browser, live) => {
     }
     return sym === 'BINANCE' ? out : out.reverse();
   };
+  // A currency index (user, 2026-12-30: the yuan index had no 5m or 10m): from
+  // its pairs, all asked for, on the level quotes.json gives; one pair missing
+  // twice is no chart, never a wrong one; back again, it draws.
+  for (const [tf, len] of [['5m', 300], ['10m', 600]]) {
+    const errors = [], asked = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
+    let down = true;
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/ma500/**', route => {
+      const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
+      return route.fulfill({ contentType: 'application/json', body: rel === 'quotes.json'
+        ? JSON.stringify({ q: { TEST: { p: 100, pc: 100, t: new Date(Date.now() - 36e5).toISOString(), y: 'CCY_CNY', k: 700 } } }) : read(rel) });
+    });
+    await page.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
+      const u = new URL(route.request().url()), s = u.searchParams.get('s');
+      if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers: cors, body: '{}' });
+      asked.push(s);
+      if (down && s === 'USDJPY=X') return route.fulfill({ status: 502, headers: cors, body: '{}' });
+      const end = Math.floor(Date.now() / 3e5) * 300, t = Array.from({ length: 2000 }, (_, i) => end - (1999 - i) * 300).filter(x => x >= +u.searchParams.get('from'));
+      const c = t.map(() => s === 'CNY=X' ? 7 : 1);        // so the index is 700 / 7 = 100
+      return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {}, indicators: { quote: [{ open: c, high: c.map(v => v * 1.001), low: c.map(v => v * 0.999), close: c }] } }] } }) });
+    });
+    await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
+    if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
+    await openChart(page, 'TEST', 'D');
+    await page.evaluate(x => window.SP.setTimeframe(x), tf);
+    await page.waitForFunction(() => /No chart data/.test(document.querySelector('#chartFull').textContent), null, { timeout: 15000 });
+    down = false;
+    await page.evaluate(() => window.SP.setTimeframe('D'));
+    await page.evaluate(x => window.SP.setTimeframe(x), tf);
+    await page.waitForFunction(len => { const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b; return b && b.t.length > 200 && (Date.parse(b.t.at(-1).replace(' ', 'T') + 'Z') - Date.parse(b.t.at(-2).replace(' ', 'T') + 'Z')) === len * 1000; }, len, { timeout: 15000 });
+    const b = await page.evaluate(() => { const b = document.querySelector('#chartFull .reel-chart')._reelCtx.b; return { c: b.c.at(-2), o: b.o.at(-2), h: b.h.at(-2), l: b.l.at(-2) }; });
+    assert.ok(Math.abs(b.c - 100) < 1e-6 && Math.abs(b.o - 100) < 1e-6 && b.h > 100.1 && b.l < 99.9 && b.h < 100.3, `yuan index ${tf}: ` + JSON.stringify(b));
+    assert.deepEqual([...new Set(asked)].sort(), ['AUDUSD=X', 'CNY=X', 'EURUSD=X', 'GBPUSD=X', 'NZDUSD=X', 'USDCAD=X', 'USDCHF=X', 'USDJPY=X'], 'its eight pairs');
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
   // Straight from each exchange, then with the exchange refusing.
   for (const [ex, tf, refuse] of [['COINBASE', '5m', false], ['BINANCE', '5m', false], ['COINBASE', '10m', false], ['BINANCE', '10m', true], ['COINBASE', '5m', true]]) {
     const len = { '5m': 300, '10m': 600 }[tf], step = 300, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];

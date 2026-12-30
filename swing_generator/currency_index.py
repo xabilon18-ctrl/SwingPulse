@@ -144,6 +144,24 @@ def build_daily(cache_path) -> dict:
     return out
 
 
+def level(cache_path, ticker: str) -> float | None:
+    """The K of index = K * exp(weighted sum of its pairs' logs): the base date's
+    part of the formula above. quotes.json carries it (`k`) so the app can build
+    the 5m and 10m charts from the pairs' own bars on this level
+    (live-prices.js currencyParts, which holds the same weights)."""
+    ccy, path = ticker[len(PREFIX):], cache_path('CCY_BASE').replace('.parquet', '.json')
+    if not ticker.startswith(PREFIX) or not os.path.exists(path):
+        return None
+    base = pd.read_json(path, typ='series')
+    if ccy in MAJORS:
+        logs = [base.get(f'{ccy}|{b}') for b in MAJORS if b != ccy]
+        total = None if None in logs else sum(logs) / len(logs)
+    else:
+        logs, own = [base.get(f'USD|{b}') for b in MAJORS if b != 'USD'], base.get(f'{ccy}|USD')
+        total = None if own is None or None in logs else own + sum(logs) / len(MAJORS)
+    return None if total is None else float(100 * np.exp(-total))
+
+
 def build_5m(cache_path, read_5m) -> int:
     """Write CCY_<X>_5m.parquet from the pairs' 5m caches, on the daily base."""
     return _build_intraday(cache_path, read_5m, '5m', ffill_limit=6)

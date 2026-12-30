@@ -87,6 +87,36 @@ module.exports = async function checkWatchlistCards(page) {
     assert.deepEqual(errors, []); await context.close();
   }
 
+  // ── Longest trend and Most trends (user, 2026-12-30) ──
+  {
+    const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4']);
+    const seg = (direction, start, days) => ({ direction, start, end: '2026-12-29', days, pct_move: 1 });
+    await p.route('**/ma500/trends.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
+      TEST: [seg('UPTREND', '2026-01-05', 300), seg('DOWNTREND', '2025-01-05', 200)],
+      TEST2: [seg('UPTREND', '2026-11-05', 50), seg('DOWNTREND', '2022-03-14', 1234), seg('UPTREND', '2021-01-05', 90)],
+      TEST3: [seg('UPTREND', '2014-01-02', 4174)] }) }));
+    await p.reload({ waitUntil: 'networkidle' });
+    if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
+    const menu = p.locator('#wl2MenuFilter');
+    const list = () => p.evaluate(() => [...document.querySelectorAll('#pane-watchlist .wl2-gname, #pane-watchlist [data-wl-row]')].map(e => e.dataset.wlRow || '§' + e.textContent).join(' '));
+    assert.equal(await p.locator('#pane-watchlist .wl2-trend').count(), 0, 'only under these sorts');
+    await p.locator('#wl2DdFilter').click();
+    await menu.locator('[data-wl-mode="sort"]').click();
+    await menu.locator('[data-wl-sort="tlong"]').click();
+    assert.equal(await list(), 'TEST §Two TEST3 TEST2 TEST4', 'longest first inside each division, no history last');
+    await menu.locator('[data-wl-flat="1"]').click();
+    assert.equal(await list(), 'TEST3 TEST2 TEST TEST4', 'longest first');
+    await menu.locator('[data-wl-sort="tmost"]').click();
+    assert.equal(await list(), 'TEST2 TEST TEST3 TEST4', 'most first');
+    await p.keyboard.press('Escape');
+    const tag = n => p.locator(`#pane-watchlist [data-wl-row="${n}"] .wl2-trend`).innerText();
+    assert.equal(await tag('TEST2'), '3 trends · longest ▼ 1,234d from 14 Mar 2022');
+    assert.equal(await tag('TEST3'), '1 trend · longest ▲ 4,174d from 2 Jan 2014');
+    assert.equal(await tag('TEST4'), 'No trend history');
+    if (process.env.SHOTS) { await menu.locator('[data-wl-done]').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: process.env.SHOTS + '/trends.png' }); }
+    assert.deepEqual(errors, []); await context.close();
+  }
+
   // ── Crypto on top while every other market is shut (user, 2026-12-27) ──
   {
     const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4'], { TEST3: 'Crypto', TEST4: 'Crypto' });
