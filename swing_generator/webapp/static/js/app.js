@@ -11389,7 +11389,8 @@
   // a currency 54 (user: "48 54"; first asked as 42 and 52, which do not line
   // up): multiples of 12 and 18, so 1m keeps every 3H line. Doubled to 96 and
   // 108 on 2026-12-29 (user: "for the currencies, you must also double it").
-  LADDER_HOME_SUB.Y['5m'] = [12, 3]; LADDER_HOME_SUB_CCY.Y['5m'] = [18, 2];
+  // 5m took 1m's split on 2026-12-30 (user: "Let's do 96 here as well"; 108 on a currency).
+  LADDER_HOME_SUB.Y['5m'] = [12, 8]; LADDER_HOME_SUB_CCY.Y['5m'] = [18, 6];
   LADDER_HOME_SUB.Y['1m'] = [12, 8]; LADDER_HOME_SUB_CCY.Y['1m'] = [18, 6];
   // 2m the same (user, 2026-12-30: "Same ladder as 1min").
   LADDER_HOME_SUB.Y['2m'] = [12, 8]; LADDER_HOME_SUB_CCY.Y['2m'] = [18, 6];

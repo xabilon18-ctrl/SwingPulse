@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: Yearly ladder on 5m in 96, on a currency 108** (was 36 on both;
+  user: "Let's do 96 here as well", then "Okay" to 96 / 108; app v827). As 1m and
+  2m, so every 3H line stays. Lines about 0.10% apart. Alerts unchanged. Test:
+  short_chart_checks.cjs.
+
 - **2026-12-30: "gold" and "South Africa" searches, and 1nvest Gold ETF** (app v826).
   User: "if I type South African shares or South Africa, everything that's South
   African linked, it must pop up ... if I search gold, anything that's linked to
