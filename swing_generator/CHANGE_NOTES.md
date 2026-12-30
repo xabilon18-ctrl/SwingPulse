@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: a future's daily % is measured on one contract** (user: "fix it",
+  on BRENT's -4.25%; app v837). On the day a Daily moves to the next month the
+  previous close was the old month's: BRENT read -4.35%, traded -1.94%; NGAS
+  -11.30% against -1.09%. quotes.json `ps` is the previous close on today's
+  contract: the 5m feed, already on it, at that session's settlement
+  (`_settle_price`; 87.17 and 2.762 against the exchange's 87.18 and 2.766). The app's change, Top gainers / losers and
+  the lock widget use it. `pc`, the charts and the line alerts are unchanged. The
+  week, month, quarter and year moves still cross contracts.
+
 - **2026-12-30: 10m Yearly ladder same as 15m** (user: "make the 10 minute ladder
   divisions the same as 15"; app v836): 24, on a currency 36, taken from 15m's own
   split so the two stay equal. It was 48 / 54 for a few hours. 5m stays 96 / 108.

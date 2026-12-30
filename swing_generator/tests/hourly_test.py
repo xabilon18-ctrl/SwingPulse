@@ -313,6 +313,22 @@ class PriceUnitTests(unittest.TestCase):
             self.assertLess(np.abs(np.diff(np.log(data_fetcher.continuous(bars)['Close']))).max(), 0.03)
             self.assertTrue((bars['High'] >= bars[['Open', 'Close']].max(axis=1) - 1e-9).all())
 
+    def test_the_days_change_is_measured_on_one_contract(self):
+        # BRENT, 30 Dec 2026: -4.25% on the day its Daily changed month, -1.9% traded.
+        # The feed is on the next month some days before the Daily, as Yahoo's is.
+        for daily_swap, moved in ((59, True), (40, False), (10**9, False)):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(data_fetcher, 'CACHE_DIR', tmp):
+                n = 60 * 14
+                got, px, _ = self._future(tmp, [((daily_swap - 4) * 14, n)] if daily_swap < 60 else [], daily_swap=daily_swap)
+                with patch.object(chart_feed, 'load_5m', return_value=got), \
+                     patch.object(chart_feed, '_frame_5m', side_effect=lambda raw: raw.tz_localize(None)):
+                    q = chart_feed._quote_one(tmp, 'NG=F')
+                real = px[-1] / px[-15] - 1
+                self.assertEqual('ps' in q, moved, daily_swap)
+                self.assertAlmostEqual(q['p'] / q.get('ps', q['pc']) - 1, real, delta=0.001 if moved else 0.008)
+                if moved:
+                    self.assertLess(q['p'] / q['pc'] - 1, real - 0.08)
+
     def test_one_contract_and_other_markets_are_left_alone(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(data_fetcher, 'CACHE_DIR', tmp):
             for ticker, swaps in (('NG=F', []), ('SI=F', [(700, 840)]), ('MSFT', [(700, 840)])):

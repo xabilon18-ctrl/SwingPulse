@@ -18,11 +18,13 @@ module.exports = async browser => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
+  // `ps`: the previous close on the contract trading now, 100; `pc` is the old
+  // month's (BRENT, user, 2026-12-30). The change is measured on `ps`.
   const runAt = new Date(Date.now() - 3600e3).toISOString();
   await page.route('**/ma500/**', async route => {
     const relative = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
     if (relative === 'quotes.json')
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: { TEST: { p: 101.25, pc: 100, t: runAt, y: 'TEST-Y' } } }) });
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: { TEST: { p: 101.25, pc: 110, ps: 100, t: runAt, y: 'TEST-Y' } } }) });
     const file = path.join(dataDir, relative);
     let body = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from('null');
     if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);

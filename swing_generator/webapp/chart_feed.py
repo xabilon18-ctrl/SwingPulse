@@ -41,6 +41,7 @@ import math
 import os
 import sys
 
+import numpy as np
 import pandas as pd
 
 SCRIPT_DIR  = os.path.dirname(os.path.abspath(__file__))
@@ -48,7 +49,7 @@ PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
 from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
-                          scale_daily, _utc_now, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP)
+                          scale_daily, _utc_now, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP, _trade_dates)
 import currency_index                                   # noqa: E402
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
@@ -773,6 +774,23 @@ def forming_feed(daily: dict[str, dict]) -> dict[str, dict]:
 QUOTE_RANGE_MIN = 70
 
 
+def _settle_price(five: pd.DataFrame, daily: pd.Series, day: pd.Timestamp) -> float:
+    """The contract trading now, at `day`'s settlement. A future's Daily close is
+    the settlement (energy 14:30 New York, others their own), not the last trade:
+    the time is the one whose 5m closes sat nearest the Daily's over 30 sessions."""
+    date = _trade_dates(five.index)
+    age = (pd.DatetimeIndex(five.index).tz_localize('UTC').tz_convert('America/New_York').tz_localize(None)
+           + pd.Timedelta(hours=6)) - date                    # since the session's 18:00 New York open
+    closes = daily.set_axis(daily.index.normalize())
+    off = (five['Close'].to_numpy() / closes[~closes.index.duplicated(keep='last')].reindex(date).to_numpy() - 1)
+    seen = pd.DataFrame({'age': age, 'off': np.abs(off)})[(date <= day) & (date > day - pd.Timedelta(days=45))].dropna()
+    by = seen.groupby('age')['off'].agg(['median', 'size'])
+    by = by[by['size'] >= by['size'].max() / 2]
+    own = np.flatnonzero((date == day) & (age <= by['median'].idxmin())) if len(by) else []
+    at = own[-1] if len(own) else np.flatnonzero(date <= day)[-1]
+    return float(continuous(five)['Close'].iloc[at])
+
+
 def _quote_one(cache_dir: str, ticker: str) -> dict | None:
     """Latest price + previous close for the Watchlist tab (quotes.json).
 
@@ -832,6 +850,17 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
            # CHINA50, whose ticker is an ETF in HK$: none, so its price moves
            # with each hourly run.
            'y': exchange_feed.source(ticker) or (ticker if src.startswith('CAPITAL:') else src)}
+    # THE DAY'S CHANGE ON ONE CONTRACT (user, 2026-12-30: BRENT read -4.25% on the
+    # day its Daily went to the next month, 2.5% cheaper; it had moved -1.9%).
+    # `ps`: the previous close as the contract trading now would have closed.
+    # `pc` stays the close the charts show, which the line alerts compare with.
+    if srcname == '5m' and pc and 'Roll' in five.columns and not adjusted:
+        then = five[_trade_dates(five.index) <= prev.index[-1].normalize()]
+        if len(then) and abs(then['Roll'].iloc[-1] / five['Roll'].iloc[-1] - 1) > CONTRACT_GAP / 2:
+            # The feed's own price when that session settled. It is on the next
+            # month days before the Daily, so this is a traded price; the usual
+            # gap between the months (`Roll`) was 1% off on natural gas.
+            out['ps'] = _round(_settle_price(five, daily['Close'], prev.index[-1].normalize()))
     if src.startswith('CAPITAL:') and (ticker in DAILY_SCALE_FROM_5M or ticker.startswith('CAPITAL:')):
         del out['y']     # SING25 (CAPITAL:SG25) has no Yahoo symbol at all
     # A currency index has no source: the app builds its 5m / 10m chart from the

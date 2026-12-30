@@ -29,6 +29,7 @@ const load = scope => new AsyncFunction(...Object.keys(scope), `${src}\nreturn {
   near(W.percentFor(run, { 'NQ=F': [NaN, t0 + 60] }), 10, 'a broken live print is ignored');
   assert.equal(W.percentFor(undefined, {}), null, 'unknown instrument');
   assert.equal(W.percentFor({ p: 1, pc: 0 }, {}), null, 'no previous close');
+  assert.ok(Math.abs(W.percentFor({ p: 98, pc: 110, ps: 100, t: run.t }, {}) + 2) < 1e-9, 'a contract change is not a move');
 
   assert.equal(W.formatPercent(-0.5371), '−0.54%');
   assert.equal(W.formatPercent(0.63), '+0.63%');
