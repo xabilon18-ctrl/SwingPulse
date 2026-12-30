@@ -4465,6 +4465,13 @@ button.wl2-group { display: flex; align-items: center; gap: 8px; width: 100%; ba
 .wl2-chg.up { color: var(--buy); }
 .wl2-chg.down { color: var(--sell); }
 /* The sort period's move under today's change (gainers/losers over 1W-1Y). */
+.cf-trend { display: flex; flex-basis: 100%; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 0; font-size: .82rem; color: var(--text-secondary); }
+.cf-trend[hidden] { display: none; }
+.cf-trend .up { color: var(--buy); } .cf-trend .down { color: var(--sell); }
+.cf-trend button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(var(--wash-rgb),.09); color: var(--text-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.reel-trend rect { fill: currentColor; opacity: .07; }
+.reel-trend line { stroke: currentColor; stroke-width: 2; stroke-dasharray: 6 5; }
+.reel-trend.up { color: var(--buy); } .reel-trend.down { color: var(--sell); }
 .wl2-trend { font-size: .74rem; color: var(--text-muted); white-space: normal; line-height: 1.35; }
 .wl2-trend b { font-weight: 600; white-space: nowrap; }
 .wl2-trend .up { color: var(--buy); }

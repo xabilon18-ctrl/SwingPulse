@@ -141,6 +141,8 @@ module.exports = async function checkWatchlistCards(page) {
     assert.deepEqual(errors, []); await context.close();
   }
 
+  await require('./trend_jump_checks.cjs')(open);
+
   // ── Crypto on top while every other market is shut (user, 2026-12-27) ──
   {
     const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4'], { TEST3: 'Crypto', TEST4: 'Crypto' });

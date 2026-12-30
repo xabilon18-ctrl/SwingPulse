@@ -1993,8 +1993,11 @@
   function wlTrendTag(d) {
     const s = wlTrendStat(d);
     if (!s) return '<span class="wl2-trend">No trend history</span>';
-    const up = s.top.direction === 'UPTREND', at = new Date(s.top.start + 'T00:00:00Z');
-    return `<span class="wl2-trend">${s.n} trend${s.n === 1 ? '' : 's'} · longest <b class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${s.top.days.toLocaleString('en-US')}d</b> from ${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>`;
+    const up = s.top.direction === 'UPTREND';
+    return `<span class="wl2-trend">${s.n} trend${s.n === 1 ? '' : 's'} · longest <b class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${s.top.days.toLocaleString('en-US')}d</b> from ${trendDay(s.top.start)}</span>`;
+  }
+  function trendDay(day) {
+    return new Date(day + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   }
   function sortByTrend(rows, mode) {
     const at = new Map(rows.map(d => [d, wlTrendStat(d)]));
@@ -2735,13 +2738,14 @@
     const v = wlModeValues();
     const q = wlQuery();
     // A search is every instrument matching it, whatever list and filters.
-    if (q) return { label: `“${q}”`, names: wlShown.slice(), kind: 'wl', full: false, move: wlUi.sort === 'up' || wlUi.sort === 'down' ? wlUi.move || '1d' : '' };
+    const trend = wlUi.sort === 'tlong' || wlUi.sort === 'tmost';
+    if (q) return { label: `“${q}”`, names: wlShown.slice(), kind: 'wl', full: false, trend, move: wlUi.sort === 'up' || wlUi.sort === 'down' ? wlUi.move || '1d' : '' };
     const parts = [v.cls, v.sector, v.trend, v.scope, v.cluster, v.moves].filter(Boolean);
     // "All markets" is only named when nothing narrows it.
     const label = (wlUi.list !== 'all' || !parts.length ? [v.lists, ...parts] : parts).join(' · ');
     // full: every instrument, nothing filtered (Show all would change nothing).
     const full = wlUi.list === 'all' && !parts.length;
-    return { label, names: wlShown.slice(), kind: 'wl', full, move: wlUi.sort === 'up' || wlUi.sort === 'down' ? wlUi.move || '1d' : '' };
+    return { label, names: wlShown.slice(), kind: 'wl', full, trend, move: wlUi.sort === 'up' || wlUi.sort === 'down' ? wlUi.move || '1d' : '' };
   }
   // The Watchlist's view, for the Charts tab to tell when it has changed: the
   // list (and what it holds), every filter, search and sort.
@@ -13432,7 +13436,7 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : channelWidthsSvg(name, b, L) + posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${trendMarksSvg(name, b, L, xOf)}${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : channelWidthsSvg(name, b, L) + posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
     </svg>${posHiddenTagHtml(name, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
@@ -14086,7 +14090,8 @@
     if (!reel.listSet || reel.listSet.kind !== 'wl' || !(reel.list || []).some(d => d.instrument_name === name)) {
       reel.similarTo = ''; reel.listSet = wlShownSet(); reelFiltersOff(); reelHoldSet(); buildReel();
     }
-    desktopChartSelect(name);
+    trendToDaily(name);
+    desktopChartSelect(name, !!(reel.listSet && reel.listSet.trend));
   }
   // The list was drawn again: the arrows follow it, the chart stays.
   function desktopSplitSync() {
@@ -14335,6 +14340,7 @@
               || allData.find(d => d.instrument_name === name);
     if (!item) return;
     chartFullName = name;
+    trendShowFor(name);
     if (chartReturn && !chartReturn.first) chartReturn.first = name;
     if (currentTab === 'charts') reelLastSeen = name;   // where closing lands on the list
     noteWorkingChart(name);
@@ -14354,6 +14360,7 @@
         if (e.target.closest('[data-act="desktop-list-toggle"]')) { desktopChartToggleList(); return; }
         if (e.target.closest('[data-act="dc-notifs"]')) { dcNotifsToggle(); return; }
         if (e.target.closest('[data-act="chart-full-close"]')) { chartExit(); return; }
+        if (e.target.closest('[data-act="trend-today"]')) { trendToday(); return; }
         const step = e.target.closest('[data-act="chart-full-step"]');
         if (step) { if (!step.disabled) chartFullStep(+step.dataset.dir); return; }
         const auto = e.target.closest('[data-act^="chart-auto-"]');
@@ -14424,6 +14431,7 @@
       }
     }
 
+    trendViewSet(name, bundle);
     host.innerHTML = reelChartSvg(bundle, item, host);
     reelMatchPhoneStrokes(host);
     // Read the span off the scale that was actually PAINTED rather than the one
@@ -14821,6 +14829,7 @@
             <div class="reel-freshness-detail"></div>
           </div>
         </details>
+        <div class="cf-trend"${trendShown ? '' : ' hidden'}>${trendRowHtml()}</div>
       </header>
       <div class="reel-chart" id="chartFullHost"><div class="reel-skel"><span></span></div></div>
       ${reelToolbarHtml(name, edit)}
@@ -16670,6 +16679,7 @@
     if (reelSetKey() !== before) reelFiltersOff();
     closeModal();
     navigateToTab('charts');
+    trendToDaily(name);
     if (!reel.listSet) reelWlSig = null;
     buildReel();
     reelSyncSimBar();
@@ -16684,6 +16694,73 @@
     desktopChart.name = desktopChartEligible() ? name : desktopChart.name;
     if (desktopChartEligible()) desktopChartSelect(name);
     else chartFullGoOpen(name);
+  }
+  // JUMP TO THE LONGEST TREND (user, 2026-12-30: "jump to where the trend
+  // started ... show me where the trend started"). A chart opened from the
+  // Watchlist under Longest trend / Most trends opens on Daily at that trend, its
+  // start and end marked, and so does the next one along the list. Today puts the
+  // chart back as it always opens; so does opening it from anywhere else. Only
+  // that sort does it: alerts keep the normal view (user, 2026-10-27). The Daily
+  // bundle already reaches every such start, so nothing more is loaded.
+  let trendShown = null;          // { name, seg, live } for the chart on screen
+  let trendDone = '';             // Today was tapped on this one: it stays there
+  function trendShowFor(name) {
+    const had = trendShown;
+    if (name !== trendDone) trendDone = '';
+    const d = !trendDone && reel.listSet && reel.listSet.trend && timeframe === 'D' && { instrument_name: name };
+    const s = d && wlTrendStat(d);
+    trendShown = s ? { name, seg: s.top, live: s.top === trendsData[name][0] } : null;
+    // The place it left a chart at is not the reader's own: not kept.
+    if (had) trendViewOff(had.name);
+  }
+  function trendViewOff(name) {
+    reel.pan.delete(name); reel.back.delete(name); reel.tzoom.delete(name); reel.lockY.delete(name);
+  }
+  // Daily, without making it the reader's chart timeframe.
+  function trendToDaily(name) {
+    trendDone = '';
+    if (reel.listSet && reel.listSet.trend && timeframe !== 'D' && wlTrendStat({ instrument_name: name })) applyTimeframe('D', name);
+  }
+  // First and last bar of the trend in a bundle's dates.
+  function trendBars(t, seg) {
+    const i0 = t.findIndex(x => x.slice(0, 10) >= seg.start);
+    let i1 = t.length - 1;
+    while (i1 > 0 && t[i1].slice(0, 10) > seg.end) i1--;
+    return i0 < 0 || i1 <= i0 ? null : [i0, i1];
+  }
+  function trendViewSet(name, bundle) {
+    if (!trendShown || trendShown.name !== name) return;
+    const at = trendBars(bundle.t, trendShown.seg);
+    if (!at) { trendShown = null; trendRowSync(); return; }
+    const room = Math.max(8, Math.round((at[1] - at[0]) * 0.08));
+    trendViewOff(name);
+    reel.tzoom.set(name, Math.max(REEL_MIN_WINDOW_BARS, Math.min(at[1] - at[0] + 1 + 2 * room, reelMaxBars(bundle, name))));
+    reel.pan.set(name, 0);
+    reelSetPan(name, bundle.c.length - reelWindowBars(bundle, name) - (at[0] - room), bundle, true);
+  }
+  function trendMarksSvg(name, b, L, xOf) {
+    if (!trendShown || trendShown.name !== name || timeframe !== 'D') return '';
+    const src = b._src || b, at = trendBars(src.t, trendShown.seg);
+    if (!at) return '';
+    const from = b._from || 0, x0 = xOf(at[0] - from), x1 = xOf(at[1] - from), y = L.clipTop, h = L.clipBot - y;
+    const line = x => `<line x1="${x.toFixed(1)}" y1="${y}" x2="${x.toFixed(1)}" y2="${y + h}"/>`;
+    return `<g class="reel-trend ${trendShown.seg.direction === 'UPTREND' ? 'up' : 'down'}"><rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0, x1 - x0).toFixed(1)}" height="${h}"/>${line(x0)}${trendShown.live ? '' : line(x1)}</g>`;
+  }
+  function trendRowHtml() {
+    if (!trendShown) return '';
+    const { seg, live } = trendShown, up = seg.direction === 'UPTREND';
+    return `<span><b class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${seg.days.toLocaleString('en-US')}d</b> ${trendDay(seg.start)} – ${live ? 'still running' : trendDay(seg.end)}</span><button type="button" data-act="trend-today">Today ›</button>`;
+  }
+  function trendRowSync() {
+    const row = chartFullEl()?.querySelector('.cf-trend');
+    if (row) { row.innerHTML = trendRowHtml(); row.hidden = !trendShown; }
+  }
+  function trendToday() {
+    const name = trendShown && trendShown.name;
+    if (!name) return;
+    trendShown = null; trendDone = name; trendViewOff(name); trendRowSync();
+    const host = chartFullEl()?.querySelector('.reel-chart');
+    if (host && host._reelCtx) reelRepaint(host);
   }
   // Full screen on `name`, replacing whichever chart is up.
   function chartFullGoOpen(name) {
