@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: "JSE" searches as "South Africa" does** (user: "JSE or South
+  Africa, everything that's South African ... should show up"; app v828): the rand
+  pairs and the rand index too. Test: tests/search_topics_test.cjs.
+
 - **2026-12-30: Yearly ladder on 5m in 96, on a currency 108** (was 36 on both;
   user: "Let's do 96 here as well", then "Okay" to 96 / 108; app v827). As 1m and
   2m, so every 3H line stays. Lines about 0.10% apart. Alerts unchanged. Test:
