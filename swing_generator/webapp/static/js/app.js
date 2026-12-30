@@ -5000,9 +5000,30 @@
     'miners':       ['mining', 'gold', 'copper', 'silver', 'uranium'],
   };
 
+  // TOPIC SEARCHES BY WHAT A ROW IS, NOT BY THE LETTERS (user, 2026-12-30:
+  // "if I type South African shares or South Africa, everything that's South
+  // African linked, it must pop up ... if I search gold, anything that's linked
+  // to gold in the app must pop up"). "gold" used to find Goldman Sachs and the
+  // NewGold platinum and palladium ETFs, and miss Fresnillo and African Rainbow.
+  // A new JSE row, rand pair or 'Gold' miner lands here with no list to keep.
+  // GOLD_ALSO: gold-linked rows whose industry is not 'Gold' (the metal, the two
+  // gold ETFs, Fresnillo's gold mines, African Rainbow's stake in Harmony).
+  const GOLD_ALSO = new Set(['GOLD', 'GLD_ZA', 'ETFGLD', 'FRES', 'ARI']);
+  const SEARCH_TOPICS = [
+    { asks: q => /^gold([ -]linked)?( (shares?|stocks?|miners?|etfs?))?$/.test(q),
+      has: d => d.industry === 'Gold' || GOLD_ALSO.has(d.instrument_name) },
+    // From "south a" on, so the list is there while the word is still being typed.
+    { asks: q => /^(south african?|sa)([ -]linked)? (shares?|stocks?)$/.test(q) || /^south african?([ -]linked)?$/.test(q)
+        || (q.length >= 7 && ['south african shares', 'south african stocks'].some(w => w.startsWith(q))),
+      has: d => ['JSE', 'Africa Index'].includes((d.group || '').trim())
+        || ((d.sector || '') === 'Currency' && /ZAR/.test(d.instrument_name || '')) },
+  ];
+
   function matchesSearch(item, query) {
     if (!query) return true;
     const q = query.toLowerCase().trim();
+    const topic = SEARCH_TOPICS.find(t => t.asks(q.replace(/\s+/g, ' ')));
+    if (topic) return topic.has(item);
     const name = (item.instrument_name || '').toUpperCase();
     // Category alias check — "crypto", "indices", "banks", etc.
     for (const [cat, targets] of Object.entries(CATEGORY_ALIASES)) {

@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (877)
+  GANN SCANNER — FULL INSTRUMENT LIST (878)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -739,7 +739,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 580  | 6954.T        | FANUC         | Japan         | Industrials               | Specialty Industrial Machinery
 
 ═══════════════════════════════════════════════════════════════════════════════
-  JSE SOUTH AFRICAN (44)
+  JSE SOUTH AFRICAN (45)
 ═══════════════════════════════════════════════════════════════════════════════
 581  | NPN.JO        | NPN           | JSE           | Technology                | Internet Retail
 582  | PRX.JO        | PRX           | JSE           | Technology                | Internet Retail
@@ -786,6 +786,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 856  | GLD.JO        | GLD_ZA        | JSE           | Commodities               | Precious Metals
 857  | NGPLT.JO      | NGPLT         | JSE           | Commodities               | Precious Metals
 858  | NGPLD.JO      | NGPLD         | JSE           | Commodities               | Precious Metals
+899  | ETFGLD.JO     | ETFGLD        | JSE           | Commodities               | Precious Metals
 
 ═══════════════════════════════════════════════════════════════════════════════
   SCANDINAVIAN (12)
@@ -1203,7 +1204,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   SMI20 Swiss .............  15  (new)
   ASX200 Australian .......  20  (new)
   Japan TSE ...............   9  (new)
-  JSE South African .......  44  (13 + PPE, RBO + 29 mining/resources/metal ETFs 2026-11-13)
+  JSE South African .......  45  (13 + PPE, RBO + 29 mining/resources/metal ETFs 2026-11-13 + ETFGLD 2026-12-30)
   Scandinavian ............  12  (new)
   Currency Majors ............   7  (restored 2026-08-25)
   Currency EUR crosses .......   6  (restored 2026-08-25)
@@ -1225,5 +1226,5 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   4  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV; CHINA_NET removed 2026-12-22)
   ─────────────────────────────
-  TOTAL .................. 877  (load_instruments() count, 2026-12-29)
+  TOTAL .................. 878  (load_instruments() count, 2026-12-30)
 ═══════════════════════════════════════════════════════════════════════════════
