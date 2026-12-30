@@ -1891,8 +1891,9 @@
     const runMs = freshness.timestamp(q.t);
     const useLive = L && (runMs == null || L.t * 1000 >= runMs);
     const p = useLive ? L.p : q.p;
-    const ch = q.pc ? p - q.pc : null;
-    return { p, ch, pct: q.pc ? (p / q.pc - 1) * 100 : null, refs: q.r || null, t: useLive ? L.t : q.t,
+    const was = q.ps || q.pc;      // `ps`: a future that changed contract, on today's one
+    const ch = was ? p - was : null;
+    return { p, ch, pct: was ? (p / was - 1) * 100 : null, refs: q.r || null, t: useLive ? L.t : q.t,
              live: !!useLive, age: useLive ? (Date.now() / 1000 - L.t) / 60 : null };
   }
 

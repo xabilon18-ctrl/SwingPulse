@@ -50,7 +50,7 @@ function percentFor(row, live) {
   const runMs = quoteTimeMs(row.t);
   const L = choices[0];
   const price = L && (runMs == null || L.t * 1000 >= runMs) ? L.p : row.p;
-  return (price / row.pc - 1) * 100;
+  return (price / (row.ps || row.pc) - 1) * 100;   // ps: a future that changed contract
 }
 
 async function loadPercents(names, http) {
