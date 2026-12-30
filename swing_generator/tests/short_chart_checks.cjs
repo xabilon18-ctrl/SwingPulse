@@ -74,16 +74,16 @@ module.exports = async browser => {
     assert.ok(Math.abs(got.c - (close(newest) - B)) < 1e-6, "on the app's price level");
     assert.deepEqual(got.p, [50, 250, 500]);
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
-    // Its 10% gaps: 5m in 36 on both sets, 1m in 96, on a currency 108 (user, 2026-12-29).
+    // Its 10% gaps: in 96 on 1m, 2m and 5m, on a currency 108 (user, 2026-12-30).
     // Counted from the price between two neighbouring lines: how many fit on
     // screen depends on the time of day the wave above is caught at.
     const parts = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
       const p = [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sub')].map(e => sc.inv(+e.getAttribute('y1'))).sort((a, b) => a - b);
       return { lines: p.length, n: p.length > 2 ? 30 / ((p.at(-1) - p[0]) / (p.length - 1)) : 0 }; });
-    const want = tf === '5m' ? 36 : ccy ? 108 : 96;
+    const want = ccy ? 108 : 96;
     assert.ok(Math.abs(parts.n - want) < 0.5, `${tf}${ccy ? ' currency' : ''}: ${want} parts, got ` + JSON.stringify(parts));
-    // 1m's and 2m's labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
-    if (tf !== '5m') {
+    // The labels carry two decimals: each is its own line's, to 0.005 (3.96, not 4).
+    {
       const said = await page.evaluate(() => [...document.querySelectorAll('#chartFull .reel-draw .reel-ladder-sublbl')].map(e => parseFloat(e.textContent)));
       assert.ok(said.length > 2 && said.every(v => { const k = v / (10 / want); return Math.abs(k - Math.round(k)) * 10 / want < 0.0051; }), 'labels: ' + said.join(' '));
     }
