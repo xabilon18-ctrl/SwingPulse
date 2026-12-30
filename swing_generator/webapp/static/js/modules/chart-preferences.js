@@ -27,7 +27,7 @@
   // 2026-10-19: "divided by administration and not by year. All must be
   // equal").
   // Yearly opens on ten-year lines (user, 2026-11-24: "10 and 20 only").
-  const defaults = { '1m': 'DY', '2m': 'DY', '5m': 'DY', '15m': 'DY', '10m': 'M', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
+  const defaults = { '1m': 'DY', '2m': 'DY', '5m': 'DY', '10m': 'DY', '15m': 'DY', '30m': 'M', '1H': 'M', '2H': 'M', '3H': 'M', M: 'T', Y: 'Y10' };
   // Index groups (user, 2026-12-19: changing an EU index's grid or shading
   // must not touch the other indices): each reads the 'indices' choice until
   // it is set, so nothing moved on the split (fromIndices).
