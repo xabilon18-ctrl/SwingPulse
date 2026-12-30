@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: 10m Yearly ladder same as 15m** (user: "make the 10 minute ladder
+  divisions the same as 15"; app v836): 24, on a currency 36, taken from 15m's own
+  split so the two stay equal. It was 48 / 54 for a few hours. 5m stays 96 / 108.
+
 - **2026-12-30: the chart jumps to the longest trend** (user: "jump to where the
   trend started ... show me where the trend started", "as long as it's not heavy";
   app v835, style v552). Only for a chart opened from the Watchlist sorted by

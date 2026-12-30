@@ -11471,9 +11471,9 @@
   LADDER_HOME_SUB.Y['1m'] = [12, 8]; LADDER_HOME_SUB_CCY.Y['1m'] = [18, 6];
   // 2m the same (user, 2026-12-30: "Same ladder as 1min").
   LADDER_HOME_SUB.Y['2m'] = [12, 8]; LADDER_HOME_SUB_CCY.Y['2m'] = [18, 6];
-  // 10m half as many, 48 and on a currency 54 (user, 2026-12-30: wider than 5m's
-  // 96, "make sure they match"): every second 5m line.
-  LADDER_HOME_SUB.Y['10m'] = [12, 4]; LADDER_HOME_SUB_CCY.Y['10m'] = [18, 3];
+  // 10m as 15m, 24 and on a currency 36 (user, 2026-12-30: "make the 10 minute
+  // ladder divisions the same as 15"; it was 48 and 54 for a few hours).
+  for (const set of [LADDER_HOME_SUB, LADDER_HOME_SUB_CCY]) set.Y['10m'] = set.Y['15m'];
   const ladderHome = d => (d && typeof d.home === 'string' && LADDER_HOME_SUB[d.home] ? d.home : null);
   const ladderIsDaily = d => !!(d && d.link && Array.isArray(d.tfs) && d.tfs.includes('D') && !ladderHome(d));
   // Currency pairs (group Currency), the currency indices (group Currency
