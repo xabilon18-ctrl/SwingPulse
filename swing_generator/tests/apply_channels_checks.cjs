@@ -45,7 +45,7 @@ module.exports = async function checkApplyChannels(page) {
   await p.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
     const u = new URL(route.request().url()), headers = { 'access-control-allow-origin': '*' };
     if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers, body: '{}' });
-    const len = u.searchParams.get('i') === '1m' ? 60 : 300, newest = Math.floor(nowS / len) * len;
+    const len = { '1m': 60, '10m': 600 }[u.searchParams.get('i')] || 300, newest = Math.floor(nowS / len) * len;
     const t = Array.from({ length: 1500 }, (_, i) => newest - (1499 - i) * len);
     const c = t.map((_, i) => again ? 83 + i * 0.01 - Math.max(0, Math.min(i, 1340) - 1240) * 0.1 + Math.max(0, i - 1340) * 0.09
       : 100 - (1499 - i) * 0.01 - Math.max(0, i - 1419) * 0.1);
