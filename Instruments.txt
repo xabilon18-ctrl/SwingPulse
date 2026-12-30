@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (878)
+  GANN SCANNER — FULL INSTRUMENT LIST (997)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -739,7 +739,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 580  | 6954.T        | FANUC         | Japan         | Industrials               | Specialty Industrial Machinery
 
 ═══════════════════════════════════════════════════════════════════════════════
-  JSE SOUTH AFRICAN (45)
+  JSE SOUTH AFRICAN (164)
 ═══════════════════════════════════════════════════════════════════════════════
 581  | NPN.JO        | NPN           | JSE           | Technology                | Internet Retail
 582  | PRX.JO        | PRX           | JSE           | Technology                | Internet Retail
@@ -787,6 +787,126 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 857  | NGPLT.JO      | NGPLT         | JSE           | Commodities               | Precious Metals
 858  | NGPLD.JO      | NGPLD         | JSE           | Commodities               | Precious Metals
 899  | ETFGLD.JO     | ETFGLD        | JSE           | Commodities               | Precious Metals
+  -- JSE shares under R100 (119, added 2026-12-30) --
+900  | 4SI.JO        | 4SI           | JSE           | Technology                | Information Technology Services
+901  | ACL.JO        | ACL           | JSE           | Basic Materials           | Steel
+902  | ACT.JO        | ACT           | JSE           | Healthcare                | Medical Care Facilities
+903  | ADH.JO        | ADH           | JSE           | Consumer Defensive        | Education & Training Services
+904  | ADR.JO        | ADR           | JSE           | Industrials               | Staffing & Employment Services
+905  | AEG.JO        | AEG           | JSE           | Industrials               | Engineering & Construction
+906  | AEL.JO        | AEL           | JSE           | Technology                | Information Technology Services
+907  | AFH.JO        | AFH           | JSE           | Financial Services        | Financial Conglomerates
+908  | APF.JO        | APF           | JSE           | Real Estate               | REIT - Retail
+909  | APH.JO        | APH_ZA        | JSE           | Basic Materials           | Other Industrial Metals & Mining
+910  | ART.JO        | ART           | JSE           | Basic Materials           | Steel
+911  | ATT.JO        | ATT           | JSE           | Real Estate               | REIT - Diversified
+912  | AVI.JO        | AVI           | JSE           | Consumer Defensive        | Packaged Foods
+913  | BAT.JO        | BAT           | JSE           | Financial Services        | Asset Management
+914  | BEL.JO        | BEL           | JSE           | Industrials               | Farm & Heavy Construction Machinery
+915  | BLU.JO        | BLU           | JSE           | Communication Services    | Telecom Services
+916  | BOX.JO        | BOX           | JSE           | Consumer Cyclical         | Department Stores
+917  | BRN.JO        | BRN           | JSE           | Consumer Defensive        | Packaged Foods
+918  | BTN.JO        | BTN           | JSE           | Real Estate               | REIT - Diversified
+919  | CAA.JO        | CAA           | JSE           | Industrials               | Specialty Business Services
+920  | CAT.JO        | CAT_ZA        | JSE           | Communication Services    | Publishing
+921  | CCD.JO        | CCD           | JSE           | Communication Services    | Telecom Services
+922  | CGR.JO        | CGR           | JSE           | Consumer Cyclical         | Residential Construction
+923  | CLH.JO        | CLH           | JSE           | Consumer Cyclical         | Lodging
+924  | CMH.JO        | CMH           | JSE           | Consumer Cyclical         | Auto & Truck Dealerships
+925  | CML.JO        | CML           | JSE           | Financial Services        | Asset Management
+926  | CNP.JO        | CNP           | JSE           | Communication Services    | Entertainment
+927  | CPP.JO        | CPP           | JSE           | Real Estate               | Real Estate Services
+928  | DCP.JO        | DCP           | JSE           | Healthcare                | Pharmaceutical Retailers
+929  | DIB.JO        | DIB           | JSE           | Real Estate               | REIT - Retail
+930  | DLT.JO        | DLT           | JSE           | Real Estate               | REIT - Office
+931  | DTC.JO        | DTC           | JSE           | Technology                | Information Technology Services
+932  | EMI.JO        | EMI           | JSE           | Real Estate               | REIT - Diversified
+933  | EMN.JO        | EMN           | JSE           | Communication Services    | Entertainment
+934  | ENX.JO        | ENX           | JSE           | Industrials               | Specialty Industrial Machinery
+935  | EPE.JO        | EPE           | JSE           | Financial Services        | Asset Management
+936  | EQU.JO        | EQU           | JSE           | Real Estate               | REIT - Industrial
+937  | FBR.JO        | FBR           | JSE           | Consumer Defensive        | Food Distribution
+938  | FFB.JO        | FFB           | JSE           | Real Estate               | Real Estate Services
+939  | FGL.JO        | FGL           | JSE           | Financial Services        | Mortgage Finance
+940  | FTA.JO        | FTA           | JSE           | Real Estate               | REIT - Retail
+941  | FTB.JO        | FTB           | JSE           | Real Estate               | REIT - Retail
+942  | FTH.JO        | FTH           | JSE           | Industrials               | Railroads
+943  | GCT.JO        | GCT           | JSE           | Utilities                 | Utilities - Renewable
+944  | GML.JO        | GML           | JSE           | Basic Materials           | Other Precious Metals & Mining
+945  | GND.JO        | GND           | JSE           | Industrials               | Integrated Freight & Logistics
+946  | GPL.JO        | GPL           | JSE           | Consumer Cyclical         | Restaurants
+947  | GRT.JO        | GRT           | JSE           | Real Estate               | REIT - Diversified
+948  | HMN.JO        | HMN           | JSE           | Real Estate               | REIT - Retail
+949  | HUG.JO        | HUG           | JSE           | Financial Services        | Asset Management
+950  | HYP.JO        | HYP           | JSE           | Real Estate               | REIT - Retail
+951  | IOC.JO        | IOC           | JSE           | Technology                | Information Technology Services
+952  | ISA.JO        | ISA           | JSE           | Technology                | Software - Infrastructure
+953  | ITE.JO        | ITE           | JSE           | Consumer Cyclical         | Home Improvement Retail
+954  | IVT.JO        | IVT           | JSE           | Industrials               | Industrial Distribution
+955  | KAL.JO        | KAL           | JSE           | Consumer Cyclical         | Specialty Retail
+956  | KAP.JO        | KAP           | JSE           | Industrials               | Conglomerates
+957  | KST.JO        | KST           | JSE           | Financial Services        | Asset Management
+958  | LBR.JO        | LBR           | JSE           | Consumer Defensive        | Packaged Foods
+959  | LEW.JO        | LEW           | JSE           | Consumer Cyclical         | Specialty Retail
+960  | LHC.JO        | LHC           | JSE           | Healthcare                | Medical Care Facilities
+961  | LSK.JO        | LSK           | JSE           | Technology                | Software - Infrastructure
+962  | LTE.JO        | LTE           | JSE           | Real Estate               | Real Estate Services
+963  | MDI.JO        | MDI           | JSE           | Industrials               | Engineering & Construction
+964  | MKR.JO        | MKR           | JSE           | Basic Materials           | Specialty Chemicals
+965  | MPT.JO        | MPT           | JSE           | Consumer Cyclical         | Packaging & Containers
+966  | MSP.JO        | MSP           | JSE           | Real Estate               | Real Estate - Diversified
+967  | MST.JO        | MST           | JSE           | Technology                | Computer Hardware
+968  | MTA.JO        | MTA           | JSE           | Consumer Cyclical         | Auto Parts
+969  | MTM.JO        | MTM           | JSE           | Financial Services        | Insurance - Diversified
+970  | N91.JO        | N91           | JSE           | Financial Services        | Asset Management
+971  | NTC.JO        | NTC           | JSE           | Healthcare                | Medical Care Facilities
+972  | NVS.JO        | NVS           | JSE           | Industrials               | Specialty Business Services
+973  | NWL.JO        | NWL           | JSE           | Technology                | Consumer Electronics
+974  | NY1.JO        | NY1           | JSE           | Financial Services        | Asset Management
+975  | OCE.JO        | OCE           | JSE           | Consumer Defensive        | Packaged Foods
+976  | OCT.JO        | OCT           | JSE           | Real Estate               | REIT - Diversified
+977  | OMU.JO        | OMU           | JSE           | Financial Services        | Financial Conglomerates
+978  | OPA.JO        | OPA           | JSE           | Financial Services        | Credit Services
+979  | OUT.JO        | OUT           | JSE           | Financial Services        | Insurance - Diversified
+980  | PHP.JO        | PHP           | JSE           | Real Estate               | REIT - Healthcare Facilities
+981  | PIK.JO        | PIK           | JSE           | Consumer Cyclical         | Department Stores
+982  | PPC.JO        | PPC           | JSE           | Basic Materials           | Building Materials
+983  | PPH.JO        | PPH           | JSE           | Consumer Cyclical         | Department Stores
+984  | QLT.JO        | QLT           | JSE           | Financial Services        | Asset Management
+985  | RBX.JO        | RBX           | JSE           | Industrials               | Engineering & Construction
+986  | RCL.JO        | RCL           | JSE           | Consumer Defensive        | Packaged Foods
+987  | RDF.JO        | RDF           | JSE           | Real Estate               | REIT - Diversified
+988  | RES.JO        | RES           | JSE           | Real Estate               | REIT - Retail
+989  | RLO.JO        | RLO           | JSE           | Industrials               | Electrical Equipment & Parts
+990  | RMH.JO        | RMH           | JSE           | Financial Services        | Banks - Regional
+991  | SAC.JO        | SAC           | JSE           | Real Estate               | REIT - Diversified
+992  | SAP.JO        | SAP           | JSE           | Basic Materials           | Paper & Paper Products
+993  | SDO.JO        | SDO           | JSE           | Consumer Defensive        | Education & Training Services
+994  | SEA.JO        | SEA           | JSE           | Real Estate               | REIT - Diversified
+995  | SEP.JO        | SEP           | JSE           | Basic Materials           | Building Materials
+996  | SHC.JO        | SHC           | JSE           | Real Estate               | REIT - Retail
+997  | SHG.JO        | SHG           | JSE           | Consumer Defensive        | Farm Products
+998  | SLM.JO        | SLM           | JSE           | Financial Services        | Insurance - Life
+999  | SNV.JO        | SNV           | JSE           | Industrials               | Integrated Freight & Logistics
+1000 | SPG.JO        | SPG_ZA        | JSE           | Industrials               | Integrated Freight & Logistics
+1001 | SPP.JO        | SPP           | JSE           | Consumer Defensive        | Food Distribution
+1002 | SRE.JO        | SRE           | JSE           | Real Estate               | Real Estate Services
+1003 | SRI.JO        | SRI           | JSE           | Real Estate               | REIT - Retail
+1004 | SSK.JO        | SSK           | JSE           | Industrials               | Engineering & Construction
+1005 | SSS.JO        | SSS           | JSE           | Real Estate               | REIT - Industrial
+1006 | SSU.JO        | SSU           | JSE           | Consumer Cyclical         | Lodging
+1007 | SUI.JO        | SUI           | JSE           | Consumer Cyclical         | Resorts & Casinos
+1008 | SUR.JO        | SUR           | JSE           | Consumer Cyclical         | Restaurants
+1009 | SYG.JO        | SYG           | JSE           | Financial Services        | Financial Conglomerates
+1010 | TFG.JO        | TFG           | JSE           | Consumer Cyclical         | Department Stores
+1011 | TKG.JO        | TKG           | JSE           | Communication Services    | Telecom Services
+1012 | TRU.JO        | TRU           | JSE           | Consumer Cyclical         | Apparel Retail
+1013 | TSG.JO        | TSG           | JSE           | Consumer Cyclical         | Resorts & Casinos
+1014 | VKE.JO        | VKE           | JSE           | Real Estate               | REIT - Retail
+1015 | WBC.JO        | WBC_ZA        | JSE           | Consumer Cyclical         | Auto & Truck Dealerships
+1016 | YRK.JO        | YRK           | JSE           | Basic Materials           | Lumber & Wood Production
+1017 | ZED.JO        | ZED           | JSE           | Financial Services        | Asset Management
+1018 | ZZD.JO        | ZZD           | JSE           | Industrials               | Rental & Leasing Services
 
 ═══════════════════════════════════════════════════════════════════════════════
   SCANDINAVIAN (12)
@@ -1204,7 +1324,7 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   SMI20 Swiss .............  15  (new)
   ASX200 Australian .......  20  (new)
   Japan TSE ...............   9  (new)
-  JSE South African .......  45  (13 + PPE, RBO + 29 mining/resources/metal ETFs 2026-11-13 + ETFGLD 2026-12-30)
+  JSE South African ....... 164  (13 + PPE, RBO + 29 mining/resources/metal ETFs 2026-11-13 + ETFGLD + 119 under R100 2026-12-30)
   Scandinavian ............  12  (new)
   Currency Majors ............   7  (restored 2026-08-25)
   Currency EUR crosses .......   6  (restored 2026-08-25)
@@ -1226,5 +1346,5 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   4  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV; CHINA_NET removed 2026-12-22)
   ─────────────────────────────
-  TOTAL .................. 878  (load_instruments() count, 2026-12-30)
+  TOTAL .................. 997  (load_instruments() count, 2026-12-30)
 ═══════════════════════════════════════════════════════════════════════════════
