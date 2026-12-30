@@ -7,6 +7,7 @@ const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
@@ -121,7 +122,7 @@ module.exports = async browser => {
     assert.equal(far.inGap, want - 1, tf + ' keeps every line: ' + JSON.stringify(far));
     newest = now;                                                  // a bar later
     const before = asked.length;
-    await page.clock.fastForward(61000);
+    await clockJump(page, 61000);
     // Got stuck here once on CI (2026-12-29, cause not found): say what was asked for.
     await waitBar(stamp(newest)).catch(async e => {
       const at = await page.evaluate(() => { const h = document.querySelector('#chartFull .reel-chart'), c = h?._reelCtx;

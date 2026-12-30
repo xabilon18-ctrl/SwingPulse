@@ -11,6 +11,7 @@ const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
@@ -50,7 +51,7 @@ module.exports = async browser => {
     return { lines: h ? h.querySelectorAll('line.reel-tgrid').length : 0,
       tag: (document.querySelector('#chartFull [data-cf-grid]') || {}).textContent || '', last: src && src.t[src.t.length - 1] };
   });
-  const poll = () => page.clock.fastForward(31000);
+  const poll = () => clockJump(page, 31000);
 
   await openChart(page, 'TEST', '3H');
   await page.locator('#chartFull [data-act="tf-menu"]').click();

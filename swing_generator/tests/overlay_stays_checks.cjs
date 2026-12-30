@@ -3,6 +3,7 @@
 // and disappearing? They should permanently be there").
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const dataDir = path.join(__dirname, '../webapp/publish/browser-data');
@@ -37,7 +38,7 @@ module.exports = async browser => {
     const before = await lines();
     assert.ok(before > 0, 'overlay drawn');
     published = true;
-    await page.clock.fastForward(31 * 60000);                      // the half-hourly refresh
+    await clockJump(page, 31 * 60000);                      // the half-hourly refresh
     for (let i = 0; i < 100 && !held; i++) await page.waitForTimeout(50);
     assert.ok(held, 'the Daily chart is asked for again');
     await touch();

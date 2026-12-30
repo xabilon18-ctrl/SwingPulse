@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
+const clockJump = require('./clock_jump.cjs');
 
 let debugPage;
 (async () => {
@@ -120,7 +121,7 @@ let debugPage;
     const refreshedSummary = page.waitForResponse(r => r.url().includes('/ma500/summary.json'));
     const refreshedChart = page.waitForResponse(r => r.url().includes('/ma500/chart/3H/'));
     revision++;
-    await page.clock.fastForward(30 * 60 * 1000 + 1000);
+    await clockJump(page, 30 * 60 * 1000 + 1000);
     await Promise.all([refreshedSummary, refreshedChart]);
     await page.waitForFunction(() => document.querySelector('.reel-chart svg'));
     await page.waitForTimeout(1000);

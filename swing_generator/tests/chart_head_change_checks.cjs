@@ -11,6 +11,7 @@ const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
@@ -65,7 +66,7 @@ module.exports = async browser => {
   assert.equal(c.colour, c.up, 'up is green: ' + JSON.stringify(c));
   assert.equal(await page.locator('#chartFull .reel-price').count(), 0, 'no price, the change only');
   livePrice = 99;
-  await page.clock.fastForward(31000);   // the 30s clock
+  await clockJump(page, 31000);   // the 30s clock
   await waitText(FULL, '−1.00%');
   c = await look(FULL);
   assert.equal(c.colour, c.down, 'down is red: ' + JSON.stringify(c));
@@ -75,7 +76,7 @@ module.exports = async browser => {
   // Leaving Charts for a tab with no prices stops the polling.
   await page.locator('.nav-tab[data-tab="scanner"]').click();
   const stopped = liveCalls;
-  await page.clock.fastForward(31000);
+  await clockJump(page, 31000);
   await page.waitForTimeout(300);
   assert.equal(liveCalls, stopped, 'no polling off the Watchlist and the chart screen');
   assert.deepEqual(errors, []);
