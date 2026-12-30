@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: 10m Yearly ladder in 48, on a currency 54** (user, on the 10m
+  chart only: 96 is too tight, currencies to match; app v830). Tiers `[12, 4]` and
+  `[18, 3]`: every second 5m line. 5m stays 96 / 108.
+
 - **2026-12-30: 1m and 2m off, 10m chart added** (user: "remove 1 minute. And 2
   minutes, and then add 10 minutes", held, then confirmed: "way too many charts
   to look at"; app v829, cron Worker). 1m and 2m are
