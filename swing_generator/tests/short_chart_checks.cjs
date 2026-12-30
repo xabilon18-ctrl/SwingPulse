@@ -51,9 +51,10 @@ module.exports = async browser => {
       return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
         indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
     });
+    // 2m has no switches saved: it takes 1m's, once (user, 2026-12-30).
     // A Yearly ladder saved before 5m existed: 10% lines at 90 and 120, the
     // chart (98 to 102) inside one gap so its split lines are never too close.
-    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true }, '2m': { D: true, W: true, M: true }, '5m': { D: true, W: true, M: true } } })));
+    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true }, '5m': { D: true, W: true, M: true } } })));
     await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 90, p4: 180, strokeWeight: 2 }] } })));
     await page.clock.install();
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
