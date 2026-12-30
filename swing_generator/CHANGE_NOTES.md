@@ -7,6 +7,13 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: trend age, volume and daily range in the Watchlist's filter** (user
+  said yes to the three; app v834). Trend > Daily trend age: the trend running now
+  in trends.json, calendar days. A seventh tab, Moves: the last daily bar's volume
+  against its 25-day average, and the usual daily range (atr_pct). Not
+  `volume_spike_flag`: it only means above average. Rows without the number are
+  left out of any choice but Any. All read what the app already loads.
+
 - **2026-12-30: Longest trend and Most trends in the Watchlist's Sort** (user, on
   the Trends tab the Watchlist replaced on 2026-09-24: "it would tell me the number
   of trends, and then the longest"; app v833, style v551). Daily, from trends.json,

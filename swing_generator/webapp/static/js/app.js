@@ -1438,7 +1438,7 @@
   // grp/scope/stack/near/nearWithin came over from the Charts tab with its
   // filters (2026-11-04): Class groups, Signals, MA order and Near MA.
   const wlUi = { cluster: 'all', list: 'all', cls: 'all', grp: '', sector: '', industry: '', q: '', sort: 'group', trend: 'all', ttf: 'D', mode: 'scope',
-                 scope: 'all', stack: 'all', near: 'all', nearWithin: 0.5 };
+                 scope: 'all', stack: 'all', near: 'all', nearWithin: 0.5, age: 'all', vol: 'all', range: 'all' };
   let wlEdit = false;   // list edit mode — never persisted
   // MOVE SEVERAL AT ONCE (user, 2026-11-30: "select multiple instruments and
   // move up and down ... that auto scrolls in the direction i am moving in").
@@ -1572,7 +1572,7 @@
   // Sort and search stay. The one exception is "Search all markets" on an
   // empty result, which asks for the same filters in All markets (keep).
   const WL_LIST_FILTERS = { cls: 'all', grp: '', sector: '', industry: '', trend: 'all', relation: 'all', cluster: 'all',
-                            scope: 'all', stack: 'all', near: 'all' };
+                            scope: 'all', stack: 'all', near: 'all', age: 'all', vol: 'all', range: 'all' };
   function wlSetList(id, keep = false) {
     if (id !== wlUi.list && !keep) Object.assign(wlUi, WL_LIST_FILTERS);
     wlUi.list = id; wlEdit = false; wlSaveUi();
@@ -1649,6 +1649,19 @@
   const WL_STACKS = [['all', 'Any'], ['bull', 'Bull 50›250›500'], ['bear', 'Bear 500›250›50'], ['mixed', 'Mixed'],
     ['near', 'Near cross'], ['fresh', 'Just flipped']];
   const WL_STACK_SHORT = { bull: 'MA bull', bear: 'MA bear', mixed: 'MA mixed', near: 'MA near cross', fresh: 'MA flipped' };
+  // TREND AGE, VOLUME, DAILY RANGE (user, 2026-12-30). Age: the trend running now
+  // in trends.json, calendar days. Volume: the last daily bar against its 25-day
+  // average (volume_spike_flag only means above it). Range: atr_pct, the usual
+  // daily move. [id, label, from, below]
+  const WL_AGES = [['all', 'Any'], ['new', 'Under 3 months', 0, 91], ['mid', '3–12 months', 91, 365], ['y1', '1–2 years', 365, 730], ['y2', 'Over 2 years', 730, Infinity]];
+  const WL_VOLS = [['all', 'Any'], ['x1', 'Above average', 1, Infinity], ['x15', '1.5× average', 1.5, Infinity], ['x2', '2× average', 2, Infinity]];
+  const WL_RANGES = [['all', 'Any'], ['calm', 'Under 1.5%', 0, 1.5], ['mid', '1.5–3%', 1.5, 3], ['big', '3–5%', 3, 5], ['wild', 'Over 5%', 5, Infinity]];
+  const WL_BANDS = {
+    age: [WL_AGES, d => (trendsData[d.instrument_name] || [])[0]?.days],
+    vol: [WL_VOLS, d => +d.volume > 0 && +d.volume_average > 0 ? d.volume / d.volume_average : NaN],
+    range: [WL_RANGES, d => +d.atr_pct > 0 ? +d.atr_pct : NaN],
+  };
+  const wlBand = (k, id) => WL_BANDS[k][0].find(([v]) => v === id && v !== 'all');
   const WL_NEARS = [['all', 'Any'], ['D', 'Daily MA'], ['W', 'Weekly MA'], ['M', 'Monthly MA'], ['any', 'D, W or M']];
   // Scopes and Near MA that read the chart index (built for the Charts reel).
   const WL_EV_KEY = { m15sig: 's', dxpre: 'p', dxafter: 'a' };
@@ -1659,11 +1672,11 @@
   // (All markets and the reader's own) or one filter's choices, scrolling
   // sideways. A filter set in another view still applies, so the menu names
   // each one's value and the dropdown counts how many are set.
-  const WL_MODES = [['sort', 'Sort'], ['scope', 'Signals'], ['trend', 'Trend'], ['cls', 'Class'], ['sector', 'Sector'], ['cluster', 'MA']];
+  const WL_MODES = [['sort', 'Sort'], ['scope', 'Signals'], ['trend', 'Trend'], ['cls', 'Class'], ['sector', 'Sector'], ['cluster', 'MA'], ['moves', 'Moves']];
   if (!WL_MODES.some(([k]) => k === wlUi.mode)) wlUi.mode = 'scope';
   // What clears each part, for the row's removable chips.
-  const WL_UNSET = { sort: { sort: 'group', move: '1d' }, scope: { scope: 'all' }, trend: { trend: 'all', relation: 'all' }, cls: { cls: 'all', grp: '' },
-                     sector: { sector: '', industry: '' }, cluster: { cluster: 'all', stack: 'all', near: 'all' } };
+  const WL_UNSET = { sort: { sort: 'group', move: '1d' }, scope: { scope: 'all' }, trend: { trend: 'all', relation: 'all', age: 'all' }, cls: { cls: 'all', grp: '' },
+                     sector: { sector: '', industry: '' }, cluster: { cluster: 'all', stack: 'all', near: 'all' }, moves: { vol: 'all', range: 'all' } };
   // SMART FILTERS (user, 2026-12-25): the questions asked most, one tap each.
   // [id, label, what it sets, the part of the menu it belongs to]
   const WL_SMART = [['today', 'New today', { scope: 'today', ttf: 'D' }, 'scope'],
@@ -1701,7 +1714,10 @@
       trend.push({ UPTREND: '▲ Up', DOWNTREND: '▼ Down', NEUTRAL: 'Trend n/a' }[wlUi.trend] || wlUi.trend);
     if (wlUi.relation && wlUi.relation !== 'all') trend.push(wlUi.relation === 'aligned' ? `${SIGNAL_TF} aligned` : `${SIGNAL_TF} minor`);
     const cur = wlStore.lists.find(l => l.id === wlUi.list);
-    const cls = [], ma = [];
+    const cls = [], ma = [], moves = [];
+    if (wlBand('age', wlUi.age)) trend.push('Age ' + wlBand('age', wlUi.age)[1].toLowerCase());
+    if (wlBand('vol', wlUi.vol)) moves.push('Volume ' + wlBand('vol', wlUi.vol)[1].toLowerCase());
+    if (wlBand('range', wlUi.range)) moves.push('Range ' + wlBand('range', wlUi.range)[1].toLowerCase());
     if (wlUi.cls && wlUi.cls !== 'all') cls.push(pick(WL_CLASSES, wlUi.cls));
     if (wlUi.grp) cls.push(pick(WL_GROUPS, wlUi.grp));
     if (wlUi.cluster && wlUi.cluster !== 'all') ma.push(CLUSTER_SHORT[wlUi.cluster] || wlUi.cluster);
@@ -1715,6 +1731,7 @@
       // The timeframe is named where the filter reads one and does not say so.
       scope: wlUi.scope && wlUi.scope !== 'all' ? (['today', 'signal', 'buy', 'sell'].includes(wlUi.scope) ? (wlUi.ttf === 'D' ? 'Daily ' : `${SIGNAL_TF} `) : '') + (WL_SCOPE_SHORT[wlUi.scope] || wlUi.scope) : '',
       cluster: ma.join(' · '),
+      moves: moves.join(' · '),
     };
   }
   function wlSortValue() {
@@ -1734,6 +1751,7 @@
     // many instruments are in a list"): how many the list in view would show
     // with that chip picked and every other filter as it is.
     const n = patch => { const c = wlCountWith(patch); return c == null ? '' : ` <span class="wl2-n">${c}</span>`; };
+    const bands = (key, title) => sep(title) + WL_BANDS[key][0].map(([k, l]) => pill((wlUi[key] || 'all') === k, `data-wl-band="${key}:${k}"`, l + n({ [key]: k }))).join('');
     if (lists) return wlListChips(lists);
     if (wlUi.mode === 'sort')
       return WL_SORTS.map(([k, l]) => pill(wlUi.sort === k, `data-wl-sort="${k}"`, l)).join('')
@@ -1753,7 +1771,9 @@
     }
     if (wlUi.mode === 'trend')
       return sep('Daily') + WL_TRENDS.map(([k, l]) => pill(wlUi.trend === k, `data-wl-trend="${k}" data-wl-step`, l + n({ trend: k }))).join('')
-        + sep(SIGNAL_TF) + WL_RELATIONS.map(([k, l]) => pill((wlUi.relation || 'all') === k, `data-wl-relation="${k}"`, ({ all: 'Any', aligned: 'Aligned', minor: 'Minor against' }[k] || l) + n({ relation: k }))).join('');
+        + sep(SIGNAL_TF) + WL_RELATIONS.map(([k, l]) => pill((wlUi.relation || 'all') === k, `data-wl-relation="${k}"`, ({ all: 'Any', aligned: 'Aligned', minor: 'Minor against' }[k] || l) + n({ relation: k }))).join('')
+        + bands('age', 'Daily trend age');
+    if (wlUi.mode === 'moves') return bands('vol', 'Volume, last daily bar') + bands('range', 'Usual daily range');
     if (wlUi.mode === 'scope')
       return [['D', 'Daily'], [SIGNAL_TF, SIGNAL_TF]].map(([k, l]) => pill(wlUi.ttf === k, `data-wl-ttf="${k}" aria-pressed="${wlUi.ttf === k}"`, l, ' wl2-sub')).join('')
         + sep('Show') + WL_SCOPES.filter(([k]) => wlScopeOk(k)).map(([k, l]) => pill((wlUi.scope || 'all') === k, `data-wl-scope="${k}" data-wl-step`, l + n({ scope: k }))).join('');
@@ -2349,6 +2369,10 @@
       rows = rows.filter(d => mainTrendOf(d) === st.trend);
     if (st.relation && st.relation !== 'all')
       rows = rows.filter(d => SPTrendContext.matches(d, channelTrend, {relationship:st.relation}));
+    for (const key in WL_BANDS) {
+      const b = wlBand(key, st[key]);
+      if (b) rows = rows.filter(d => { const v = WL_BANDS[key][1](d); return v >= b[2] && v < b[3]; });
+    }
     rows = rows.filter(row => clusterMatches(row, st.cluster));
     // Same predicate the Signals sheet uses, so "near cross" cannot come to
     // mean two different things on two tabs.
@@ -2712,7 +2736,7 @@
     const q = wlQuery();
     // A search is every instrument matching it, whatever list and filters.
     if (q) return { label: `“${q}”`, names: wlShown.slice(), kind: 'wl', full: false, move: wlUi.sort === 'up' || wlUi.sort === 'down' ? wlUi.move || '1d' : '' };
-    const parts = [v.cls, v.sector, v.trend, v.scope, v.cluster].filter(Boolean);
+    const parts = [v.cls, v.sector, v.trend, v.scope, v.cluster, v.moves].filter(Boolean);
     // "All markets" is only named when nothing narrows it.
     const label = (wlUi.list !== 'all' || !parts.length ? [v.lists, ...parts] : parts).join(' · ');
     // full: every instrument, nothing filtered (Show all would change nothing).
@@ -2724,7 +2748,7 @@
   function wlViewSig() {
     const cur = wlStore.lists.find(l => l.id === wlUi.list);
     return JSON.stringify([wlUi.list, cur ? cur.items : null, wlUi.cls, wlUi.grp, wlUi.sector, wlUi.industry, wlUi.trend,
-      wlUi.relation, wlUi.cluster, clusterWidth, wlUi.scope, wlUi.stack, wlUi.near, wlUi.nearWithin, (wlUi.q || '').trim(), wlUi.sort, wlUi.move, wlUi.flat]);
+      wlUi.relation, wlUi.cluster, clusterWidth, wlUi.scope, wlUi.stack, wlUi.near, wlUi.nearWithin, (wlUi.q || '').trim(), wlUi.sort, wlUi.move, wlUi.flat, wlUi.age, wlUi.vol, wlUi.range]);
   }
 
   // Action sheet for one row.
@@ -3087,6 +3111,8 @@
       if (gp) { wlUi.grp = gp.dataset.wlGrp === wlUi.grp ? '' : gp.dataset.wlGrp; wlSaveUi(); renderWatchlist(); return true; }
       const scp = t.closest('[data-wl-scope]');
       if (scp) { wlUi.scope = scp.dataset.wlScope; wlSaveUi(); renderWatchlist(); return true; }
+      const bnd = t.closest('[data-wl-band]');
+      if (bnd) { const [k, v] = bnd.dataset.wlBand.split(':'); wlUi[k] = v; wlSaveUi(); renderWatchlist(); return true; }
       const stp = t.closest('[data-wl-stack]');
       if (stp) { wlUi.stack = stp.dataset.wlStack; wlSaveUi(); renderWatchlist(); return true; }
       const nrp = t.closest('[data-wl-near]');
