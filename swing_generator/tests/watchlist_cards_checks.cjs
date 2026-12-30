@@ -53,6 +53,40 @@ module.exports = async function checkWatchlistCards(page) {
   const row = (p, n) => p.locator(`#pane-watchlist [data-wl-row="${n}"]`);
   const counter = p => p.locator('#chartFull .cf-pos').innerText();
 
+  // ── Move over a quarter; divisions off and on again (user, 2026-12-30) ──
+  {
+    const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', '§Three', 'TEST4']);
+    const at = { TEST: 10, TEST2: 5, TEST3: 40, TEST4: 20 };   // % over the quarter; the year says the reverse
+    await p.route('**/ma500/quotes.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: Object.fromEntries(NAMES.map(n =>
+      [n, { p: 100, pc: 100, t: new Date(Date.now() - 36e5).toISOString(), y: n, r: [100, 100, 100 + at[n], 100 / (1 + at[n] / 100)] }])) }) }));
+    const again = async () => { await p.reload({ waitUntil: 'networkidle' }); if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click(); };
+    await again();
+    const menu = p.locator('#wl2MenuFilter');
+    const list = () => p.evaluate(() => [...document.querySelectorAll('#pane-watchlist .wl2-gname, #pane-watchlist [data-wl-row]')].map(e => e.dataset.wlRow || '§' + e.textContent).join(' '));
+    await p.locator('#wl2DdFilter').click();
+    await menu.locator('[data-wl-mode="sort"]').click();
+    assert.equal(await menu.locator('[data-wl-flat]').count(), 0, 'By group has no divisions switch');
+    await menu.locator('[data-wl-sort="up"]').click();
+    assert.deepEqual(await menu.locator('[data-wl-move]').allInnerTexts(), ['1D', '1W', '1M', 'Quarter', '1Y']);
+    await menu.locator('[data-wl-move="3m"]').click();
+    assert.equal(await list(), 'TEST §Two TEST3 TEST2 §Three TEST4', 'divisions on: sorted inside each');
+    await menu.locator('[data-wl-flat="1"]').click();
+    assert.equal(await list(), 'TEST3 TEST4 TEST TEST2', 'off: one run, the highest first');
+    assert.match(await p.locator('#pane-watchlist [data-wl-row="TEST3"]').innerText(), /Quarter \+40/);
+    await menu.locator('[data-wl-sort="down"]').click();
+    assert.equal(await list(), 'TEST2 TEST TEST4 TEST3', 'losers the same');
+    const box = await menu.evaluate(m => { const r = m.getBoundingClientRect(); return [...m.querySelectorAll('[data-wl-flat], [data-wl-move]')].every(b => { const x = b.getBoundingClientRect(); return x.width > 0 && x.left >= r.left && x.right <= r.right + 1; }); });
+    assert.ok(box, 'every choice fits the menu');
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/divisions.png' });
+    await again();
+    assert.equal(await list(), 'TEST2 TEST TEST4 TEST3', 'kept when the app opens again');
+    await p.locator('#wl2DdFilter').click();
+    await menu.locator('[data-wl-flat=""]').click();
+    assert.equal(await list(), 'TEST §Two TEST2 TEST3 §Three TEST4', 'on again: the divisions are back');
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('sp-watchlists')).lists[0].items), ['TEST', '§Two', 'TEST2', 'TEST3', '§Three', 'TEST4'], 'the saved list is not touched');
+    assert.deepEqual(errors, []); await context.close();
+  }
+
   // ── Crypto on top while every other market is shut (user, 2026-12-27) ──
   {
     const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4'], { TEST3: 'Crypto', TEST4: 'Crypto' });

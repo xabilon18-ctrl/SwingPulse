@@ -388,10 +388,11 @@ def add_performance_pct(df: pd.DataFrame) -> pd.DataFrame:
         pct_1d  – 1-bar  return  (today vs yesterday)
         pct_1w  – 5-bar  return  (~1 trading week)
         pct_1m  – 21-bar return  (~1 calendar month)
+        pct_3m  – 63-bar return  (~1 quarter)
         pct_1y  – 252-bar return (~1 trading year)
     Values are percentage floats, e.g. 3.5 means +3.5%.
     """
-    for col, periods in [('pct_1d', 1), ('pct_1w', 5), ('pct_1m', 21), ('pct_1y', 252)]:
+    for col, periods in [('pct_1d', 1), ('pct_1w', 5), ('pct_1m', 21), ('pct_3m', 63), ('pct_1y', 252)]:
         df[col] = df['Close'].pct_change(periods=periods) * 100
     return df
 

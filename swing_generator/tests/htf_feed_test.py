@@ -181,7 +181,7 @@ class YearlyTests(unittest.TestCase):
 class QuoteRefTests(unittest.TestCase):
     """quotes.json `r` (2026-10-27): the closes the app's live 1W/1M/1Y moves
     are measured from. On a closed daily price they must give exactly the
-    pipeline's 5/21/252-bar returns; on a newer session's price the window
+    pipeline's 5/21/252/63-bar returns; on a newer session's price the window
     ends at that price, so it starts one session later."""
 
     @classmethod
@@ -199,7 +199,7 @@ class QuoteRefTests(unittest.TestCase):
         with patch.object(chart_feed, 'load_5m', return_value=None):
             q = chart_feed._quote_one(self.dir, 'AAPL')
         c = self.close
-        for ref, n in zip(q['r'], (5, 21, 252)):
+        for ref, n in zip(q['r'], (5, 21, 252, 63)):
             self.assertAlmostEqual(q['p'] / ref - 1, c.iloc[-1] / c.iloc[-1 - n] - 1, places=4)
 
     def test_newer_session_window_ends_at_the_live_price(self):
@@ -211,7 +211,7 @@ class QuoteRefTests(unittest.TestCase):
             q = chart_feed._quote_one(self.dir, 'AAPL')
         self.assertEqual(q['s'], '5m')
         self.assertAlmostEqual(q['pc'], float(c.iloc[-1]), places=2)
-        self.assertEqual(q['r'], [chart_feed._round(float(c.iloc[-n])) for n in (5, 21, 252)])
+        self.assertEqual(q['r'], [chart_feed._round(float(c.iloc[-n])) for n in (5, 21, 252, 63)])
 
 
 class QuoteRangeTests(unittest.TestCase):

@@ -7,6 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: Watchlist divisions on / off under a sort** (user: "Not that I want
+  those divisions gone. I need an option to switch them off and switch them on
+  again"). Filters > Sort: with any sort but By group, "Divisions On / Off"
+  (`wlUi.flat`, kept on the device, On by default). Off ranks the whole list as one
+  run, folded divisions included; crypto is not moved up at weekends there.
+
+- **2026-12-30: "Quarter" in Move over** (user: "Maybe add a quarter. Just leave
+  the 6 months"). Top gainers / losers over 63 sessions, between 1M and 1Y:
+  `pct_3m`, and live from a fourth reference in quotes.json `r` (app v831; last, so an app
+  not yet refreshed still reads the first three by place).
+
 - **2026-12-30: 1m and 2m off, 10m chart added** (user: "remove 1 minute. And 2
   minutes, and then add 10 minutes", held, then confirmed: "way too many charts
   to look at"; app v829, cron Worker). 1m and 2m are

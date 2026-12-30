@@ -173,20 +173,20 @@
   let currentTab = 'watchlist';   // first visit opens on the Watchlist; after that, where you left off (resumePlace)
   let activeHmLegendFilter = ''; // legend click hard-filter: 'buy','sell','neutral','watch'
   // Gainers / losers sort on Charts and Watchlist (2026-10-27, user: "an option
-  // to sort by price percentage movement"), over one of the same four periods.
+  // to sort by price percentage movement"), over one of the same periods (Quarter since 2026-12-30).
   // A market with no figure for the period sorts last either way.
-  const MOVE_SORT_PERIODS = [['1d', '1D'], ['1w', '1W'], ['1m', '1M'], ['1y', '1Y']];
+  const MOVE_SORT_PERIODS = [['1d', '1D'], ['1w', '1W'], ['1m', '1M'], ['3m', 'Quarter'], ['1y', '1Y']];
   const moveLbl = p => (MOVE_SORT_PERIODS.find(([k]) => k === p) || [, '1D'])[1];
   function movePctOf(item, period) {
     const v = parseFloat(item && item['pct_' + (period || '1d')]);
     return isNaN(v) ? null : v;
   }
-  // The LIVE move over a period: the latest price against the close 5/21/252
+  // The LIVE move over a period: the latest price against the close 5/21/63/252
   // sessions before its session (quotes.json `r`, chart_feed._quote_one) — the
   // pipeline's bar counts, ending now instead of at the last closed bar. 1D is
   // the quote's own change on the previous close. Without a quote or reference,
   // the closed-bar figure.
-  const MOVE_REF_IDX = { '1w': 0, '1m': 1, '1y': 2 };
+  const MOVE_REF_IDX = { '1w': 0, '1m': 1, '1y': 2, '3m': 3 };
   function liveMovePct(item, period) {
     const x = item && wlQuote(item.instrument_name);
     if (!period || period === '1d') return x && x.pct != null ? x.pct : movePctOf(item, '1d');
@@ -1737,7 +1737,8 @@
     if (lists) return wlListChips(lists);
     if (wlUi.mode === 'sort')
       return WL_SORTS.map(([k, l]) => pill(wlUi.sort === k, `data-wl-sort="${k}"`, l)).join('')
-        + (wlUi.sort === 'up' || wlUi.sort === 'down' ? sep('Move over') + MOVE_SORT_PERIODS.map(([k, l]) => pill((wlUi.move || '1d') === k, `data-wl-move="${k}"`, l, ' wl2-sub')).join('') : '');
+        + (wlUi.sort === 'up' || wlUi.sort === 'down' ? sep('Move over') + MOVE_SORT_PERIODS.map(([k, l]) => pill((wlUi.move || '1d') === k, `data-wl-move="${k}"`, l, ' wl2-sub')).join('') : '')
+        + (wlUi.sort !== 'group' ? sep('Divisions') + [['', 'On'], ['1', 'Off']].map(([k, l]) => pill(!!wlUi.flat === !!k, `data-wl-flat="${k}" aria-pressed="${!!wlUi.flat === !!k}"`, l, ' wl2-sub')).join('') : '');
     if (wlUi.mode === 'cls')
       return WL_CLASSES.map(([k, l]) => pill(wlUi.cls === k && (k !== 'all' || !wlUi.grp), `data-wl-cls="${k}" data-wl-step`,
           l + n(k === 'all' ? { cls: 'all', grp: '' } : { cls: k }))).join('')
@@ -2566,11 +2567,13 @@
     // sorting the order in the group"): All markets keeps its groups and a
     // list its divisions, in their usual order; Sort only orders the rows
     // inside each. By group is each section's own order (A-Z in All markets,
-    // the list's order in a list). It used to flatten everything into one run.
+    // the list's order in a list). Divisions Off (user, 2026-12-30: "an option to
+    // switch them off and switch them on again") sorts it all as one run.
+    const flat = !!wlUi.flat && wlUi.sort !== 'group';
     let sections;
     // A Signals scope or Near MA that ranks its own matches (newest marker,
     // newest intraday event, nearest MA) keeps that order under By group.
-    if (filt.ranked && wlUi.sort === 'group') {
+    if (flat || filt.ranked && wlUi.sort === 'group') {
       sections = [{ title: null, rows }];
     } else if (view) {
       const byName = Object.fromEntries(rows.map(d => [d.instrument_name, d]));
@@ -2594,7 +2597,7 @@
       });
     }
     sections = sections.filter(sec => sec.rows.length);
-    if (!q && !(filt.ranked && wlUi.sort === 'group')) sections = wlCryptoFirst(sections, !!view);
+    if (!q && !flat && !(filt.ranked && wlUi.sort === 'group')) sections = wlCryptoFirst(sections, !!view);
     sections.forEach(sec => {
       if (byMove) sortByMove(sec.rows, wlUi.sort, pctOf);
       else if (wlUi.sort === 'name') sec.rows.sort((a, b) => a.instrument_name.localeCompare(b.instrument_name));
@@ -2695,7 +2698,7 @@
   function wlViewSig() {
     const cur = wlStore.lists.find(l => l.id === wlUi.list);
     return JSON.stringify([wlUi.list, cur ? cur.items : null, wlUi.cls, wlUi.grp, wlUi.sector, wlUi.industry, wlUi.trend,
-      wlUi.relation, wlUi.cluster, clusterWidth, wlUi.scope, wlUi.stack, wlUi.near, wlUi.nearWithin, (wlUi.q || '').trim(), wlUi.sort, wlUi.move]);
+      wlUi.relation, wlUi.cluster, clusterWidth, wlUi.scope, wlUi.stack, wlUi.near, wlUi.nearWithin, (wlUi.q || '').trim(), wlUi.sort, wlUi.move, wlUi.flat]);
   }
 
   // Action sheet for one row.
@@ -3188,6 +3191,8 @@
       if (md) { wlUi.mode = md.dataset.wlMode; wlEdit = false; wlSaveUi(); return renderWatchlist(); }
       const sp = t.closest('[data-wl-sort]');
       if (sp) { wlUi.sort = sp.dataset.wlSort; wlSaveUi(); return renderWatchlist(); }
+      const fl = t.closest('[data-wl-flat]');
+      if (fl) { wlUi.flat = !!fl.dataset.wlFlat; wlSaveUi(); return renderWatchlist(); }
       const mp = t.closest('[data-wl-move]');
       if (mp) { wlUi.move = mp.dataset.wlMove; wlSaveUi(); return renderWatchlist(); }
     });
