@@ -9,7 +9,7 @@ const zlib = require('zlib');
 module.exports = async function checkWatchlistCards(page) {
   const browser = page.context().browser(), dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
   const NAMES = ['TEST', 'TEST2', 'TEST3', 'TEST4'];
-  const open = async (options, list = ['TEST', '§Two', 'TEST2', 'TEST3'], classes = {}) => {
+  const open = async (options, list = ['TEST', '§Two', 'TEST2', 'TEST3'], classes = {}, nums = {}) => {
     const context = await browser.newContext({ serviceWorkers: 'block', ...options });
     const p = await context.newPage(), errors = [];
     p.on('pageerror', e => errors.push(e.message));
@@ -25,7 +25,7 @@ module.exports = async function checkWatchlistCards(page) {
       if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
       if (/^signals\.json$|^trend_channels\.json$|^chart\/.*\.json$/.test(rel)) {
         const q = JSON.parse(body);
-        if (rel === 'signals.json' && q) q.data = NAMES.map(n => ({ ...q.data[0], instrument_name: n, asset_class: classes[n] || 'Index' }));
+        if (rel === 'signals.json' && q) q.data = NAMES.map(n => ({ ...q.data[0], instrument_name: n, asset_class: classes[n] || 'Index', ...nums[n] }));
         // Today's marks come from the Daily events of the published trend.
         if (rel === 'trend_channels.json') for (const day of [q.workflow.D]) for (const n of NAMES) {
           const t = day.TEST, code = { TEST2: 'B2', TEST4: 'S1' }[n];
@@ -87,9 +87,11 @@ module.exports = async function checkWatchlistCards(page) {
     assert.deepEqual(errors, []); await context.close();
   }
 
-  // ── Longest trend and Most trends (user, 2026-12-30) ──
+  // ── Longest trend and Most trends; trend age, volume, daily range (user, 2026-12-30) ──
   {
-    const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4']);
+    const num = (volume_average, volume, atr_pct) => ({ volume_average, volume, atr_pct });
+    const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4'], {},
+      { TEST: num(100, 250, 2.4), TEST2: num(100, 120, 0.9), TEST3: num(100, 40, 7), TEST4: num(0, 0, 1.5) });
     const seg = (direction, start, days) => ({ direction, start, end: '2026-12-29', days, pct_move: 1 });
     await p.route('**/ma500/trends.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
       TEST: [seg('UPTREND', '2026-01-05', 300), seg('DOWNTREND', '2025-01-05', 200)],
@@ -113,9 +115,33 @@ module.exports = async function checkWatchlistCards(page) {
     assert.equal(await tag('TEST2'), '3 trends · longest ▼ 1,234d from 14 Mar 2022');
     assert.equal(await tag('TEST3'), '1 trend · longest ▲ 4,174d from 2 Jan 2014');
     assert.equal(await tag('TEST4'), 'No trend history');
+    if (await menu.isHidden()) await p.locator('#wl2DdFilter').click();
+    await menu.locator('#wl2Clear').click();
+    const chips = async k => (await menu.locator(`[data-wl-band^="${k}:"]`).allInnerTexts()).map(t => t.replace(/\s+/g, ' '));
+    const names = async () => (await list()).split(' ').filter(n => !n.startsWith('§')).join(' ');
+    await menu.locator('[data-wl-mode="trend"]').click();
+    assert.deepEqual(await chips('age'), ['Any 4', 'Under 3 months 1', '3–12 months 1', '1–2 years 0', 'Over 2 years 1'], 'the trend running now, not the longest');
+    await menu.locator('[data-wl-band="age:y2"]').click();
+    assert.equal(await names(), 'TEST3');
+    assert.match(await p.locator('#wl2Smart').innerText(), /Age over 2 years/, 'its own chip');
+    await menu.locator('#wl2Clear').click();
+    await menu.locator('[data-wl-mode="moves"]').click();
+    assert.deepEqual(await chips('vol'), ['Any 4', 'Above average 2', '1.5× average 1', '2× average 1'], 'no volume is not low volume');
+    assert.deepEqual(await chips('range'), ['Any 4', 'Under 1.5% 1', '1.5–3% 2', '3–5% 0', 'Over 5% 1']);
+    await menu.locator('[data-wl-band="vol:x1"]').click();
+    await menu.locator('[data-wl-band="range:mid"]').click();
+    assert.equal(await names(), 'TEST', 'both together');
+    assert.ok(await menu.locator('[data-wl-mode]').evaluateAll(els => els.every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)), 'seven tabs fit a phone');
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/moves.png' });
+    await menu.locator('#wl2Clear').click();
+    assert.equal(await names(), 'TEST TEST2 TEST3 TEST4', 'Reset clears them');
+    await menu.locator('[data-wl-mode="sort"]').click();
+    await menu.locator('[data-wl-sort="tmost"]').click();
     if (process.env.SHOTS) { await menu.locator('[data-wl-done]').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); await p.screenshot({ path: process.env.SHOTS + '/trends.png' }); }
     assert.deepEqual(errors, []); await context.close();
   }
+
+  await require('./trend_jump_checks.cjs')(open);
 
   // ── Crypto on top while every other market is shut (user, 2026-12-27) ──
   {

@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: the chart jumps to the longest trend** (user: "jump to where the
+  trend started ... show me where the trend started", "as long as it's not heavy";
+  app v835, style v552). Only for a chart opened from the Watchlist sorted by
+  Longest trend or Most trends, and the next ones along that list: Daily, the
+  window on that trend, its start and end marked, its dates in the header, and
+  Today back to the usual view. Nothing is saved and the chart timeframe kept.
+  The Daily file already reaches the start of all 977 checked: no extra download.
+
+- **2026-12-30: trend age, volume and daily range in the Watchlist's filter** (user
+  said yes to the three; app v834). Trend > Daily trend age: the trend running now
+  in trends.json, calendar days. A seventh tab, Moves: the last daily bar's volume
+  against its 25-day average, and the usual daily range (atr_pct). Not
+  `volume_spike_flag`: it only means above average. Rows without the number are
+  left out of any choice but Any. All read what the app already loads.
+
 - **2026-12-30: Longest trend and Most trends in the Watchlist's Sort** (user, on
   the Trends tab the Watchlist replaced on 2026-09-24: "it would tell me the number
   of trends, and then the longest"; app v833, style v551). Daily, from trends.json,
