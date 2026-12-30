@@ -707,7 +707,7 @@ OUTPUT_COLUMNS = [
     # ── 3H (B1/S1 only, the app's intraday signals since 2026-12-16; 2H's
     # h2_ columns, 2026-12-12 to 2026-12-16, went with it) ──
     *_tf_signal_columns('h3_'),
-    'pct_1d', 'pct_1w', 'pct_1m', 'pct_1y',
+    'pct_1d', 'pct_1w', 'pct_1m', 'pct_3m', 'pct_1y',
     'neutral_oscillation', 'ma_fast_cross_count', 'new_trend_flag',
     'key_level_price', 'key_level_type', 'key_level_date',
     'key_level_touch_count', 'key_level_touched_today', 'key_levels_all',

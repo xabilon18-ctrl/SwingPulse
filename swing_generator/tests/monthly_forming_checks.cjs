@@ -11,6 +11,7 @@ const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const errors = [];
@@ -83,7 +84,7 @@ module.exports = async browser => {
   // The live price moves it: close, high and the MA end points.
   const up = +(forming.h * 1.01).toFixed(4);
   s.live = up;
-  await page.clock.fastForward(31000);
+  await clockJump(page, 31000);
   await page.waitForFunction(v => {
     const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.bundle;
     return b && Math.abs(b.c[b.c.length - 1] - v) < 1e-9;

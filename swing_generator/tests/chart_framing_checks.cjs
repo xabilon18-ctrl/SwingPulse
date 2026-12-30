@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async function checkChartFraming(page, name = 'TEST') {
   const read = async host => {
@@ -113,7 +114,7 @@ module.exports = async function checkChartFraming(page, name = 'TEST') {
     await page.mouse.move(tg.x+tg.width*.5-70,tg.y+tg.height/2,{steps:8}); await page.mouse.up();
     await saveBtn.click();
     const before=await slots();
-    await page.clock.fastForward(31*60*1000);
+    await clockJump(page, 31*60*1000);
     await page.waitForTimeout(1500);
     const b=await full.boundingBox(), x=b.x+b.width*.5, y=b.y+b.height*.4;
     await page.mouse.move(x,y); await page.mouse.down(); await page.mouse.move(x+60,y,{steps:10}); await page.mouse.up();

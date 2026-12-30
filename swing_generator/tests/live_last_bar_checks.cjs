@@ -15,6 +15,7 @@ const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const errors = [];
@@ -82,7 +83,7 @@ module.exports = async browser => {
     const b = document.querySelector(sel)?._reelCtx?.b;
     return b && Math.abs(b.c[b.c.length - 1] - v) < 1e-9;
   }, [v, sel], { timeout: 10000 });
-  const poll = page => page.clock.fastForward(31000);   // the 30s live clock
+  const poll = page => clockJump(page, 31000);   // the 30s live clock
 
   // DAILY, today's bar open: it follows the live price.
   let s = await openPage(today);

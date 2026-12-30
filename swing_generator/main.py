@@ -231,6 +231,7 @@ def _extract_row(df_processed, run_date, prefix='', ma_periods=None,
         f'{prefix}pct_1d':                        _fmt(row.get('pct_1d'), decimals=2),
         f'{prefix}pct_1w':                        _fmt(row.get('pct_1w'), decimals=2),
         f'{prefix}pct_1m':                        _fmt(row.get('pct_1m'), decimals=2),
+        f'{prefix}pct_3m':                        _fmt(row.get('pct_3m'), decimals=2),
         f'{prefix}pct_1y':                        _fmt(row.get('pct_1y'), decimals=2),
         # MA stack (display only — see indicators.add_ma_stack). The pair label
         # carries the instrument's OWN period numbers, so a session-normalised

@@ -12,6 +12,7 @@ const path = require('path');
 const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
+const clockJump = require('./clock_jump.cjs');
 
 module.exports = async browser => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -82,14 +83,14 @@ module.exports = async browser => {
   // A price off the candle's level (more than 25% away) is not used: the
   // candle shows its published close (130) until a price on its level comes.
   livePrice = 400;
-  await page.clock.fastForward(31000);
+  await clockJump(page, 31000);
   await page.waitForFunction(() => {
     const b = document.querySelector('#chartFull .reel-chart')._reelCtx.b;
     return b.c[b.c.length - 1] === 130;
   }, null, { timeout: 10000 });
   assert.equal((await read()).lastHigh, 131, 'its published high, not 400');
   livePrice = 125;
-  await page.clock.fastForward(31000);
+  await clockJump(page, 31000);
   await page.waitForFunction(() => {
     const b = document.querySelector('#chartFull .reel-chart')._reelCtx.b;
     return b.c[b.c.length - 1] === 125;
