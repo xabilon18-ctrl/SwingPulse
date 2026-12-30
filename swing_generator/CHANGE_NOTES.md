@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: 5m and 10m for the 18 currency indices** (user: "build 5m and 10m
+  for the currency indices"; app v832). Nobody publishes them, so /hist refused
+  CCY_*. The app fetches the seven or eight pairs' 5m bars and builds the index
+  (`live-prices.js currencyParts` / `currencyRows`) as `currency_index.py` does, on
+  the level in quotes.json `k` (`currency_index.level`). All the pairs or no
+  chart. Checked on ten days of Yahoo bars: every shared bar equal on all 18.
+  CHINA50 and SING25 still have none (Capital.com only).
+
 - **2026-12-30: Watchlist divisions on / off under a sort** (user: "Not that I want
   those divisions gone. I need an option to switch them off and switch them on
   again"). Filters > Sort: with any sort but By group, "Divisions On / Off"

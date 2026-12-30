@@ -8404,12 +8404,25 @@
   async function reelHistRows(name, tf, from) {
     const q = quotesData && quotesData.q && quotesData.q[name];
     if (!q || !q.y) return null;
+    // A currency index: its seven or eight pairs' 5m bars, as many as the chart
+    // keeps. All of them or none, each asked twice.
+    const parts = modules.livePrices.currencyParts(q.y);
+    if (parts) {
+      if (!q.k) return null;
+      const since = from || Math.floor(Date.now() / 1000) - (tf === '10m' ? 35 : 18) * 86400;
+      const get = sym => histAsk(sym, '10m', since, 300);
+      const lists = await Promise.all(parts.map(([sym]) => get(sym).catch(() => get(sym))));
+      return modules.livePrices.currencyRows(parts, lists, q.k, LIVE_BARS_TFS[tf] / 1000);
+    }
     const direct = await exchangeBars(q.y, tf, from);
     if (direct) return direct;
-    const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(q.y) + '&i=' + tf + (from ? '&from=' + from : ''),
+    return histAsk(q.y, tf, from, LIVE_BARS_TFS[tf] / 1000);
+  }
+  async function histAsk(sym, tf, from, len) {
+    const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(sym) + '&i=' + tf + (from ? '&from=' + from : ''),
       { cache: 'no-store', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('Bars unavailable');
-    return modules.livePrices.parseHist(q.y, await res.json(), LIVE_BARS_TFS[tf] / 1000);
+    return modules.livePrices.parseHist(sym, await res.json(), len);
   }
   async function reelLoadLive(name, tf, key, ver) {
     try {

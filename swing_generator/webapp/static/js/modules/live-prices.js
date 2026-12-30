@@ -139,6 +139,36 @@
     }
     return [...rows.values()].sort((a, b) => a[0] - b[0]);
   }
+  // CURRENCY INDICES (CCY_CNY ...) have no bars of their own anywhere: 5m and 10m
+  // are built from their pairs' 5m bars (user, 2026-12-30: "build 5m and 10m for
+  // the currency indices"), as currency_index.py builds the hourly charts. A major
+  // against the other seven; the others through their dollar pair against all
+  // eight. [Yahoo pair, weight of its log], or null for anything else.
+  const PAIR_ORDER = ['EUR', 'GBP', 'AUD', 'NZD', 'USD', 'CAD', 'CHF', 'JPY'];
+  const CCY_MINORS = ['ZAR', 'MXN', 'SGD', 'SEK', 'NOK', 'TRY', 'PLN', 'HUF', 'CZK', 'CNY'];
+  function currencyParts(sym) {
+    const c = (/^CCY_([A-Z]{3})$/.exec(sym || '') || [])[1], major = PAIR_ORDER.includes(c);
+    if (!major && !CCY_MINORS.includes(c)) return null;
+    const a = major ? c : 'USD', w = 1 / (major ? 7 : 8), at = PAIR_ORDER.indexOf(a);
+    const parts = PAIR_ORDER.filter(b => b !== a).map(b => PAIR_ORDER.indexOf(b) > at ? [`${a}${b}=X`, w] : [`${b}${a}=X`, -w]);
+    return major ? parts : [[c === 'CNY' ? 'CNY=X' : `USD${c}=X`, -1], ...parts];
+  }
+  // The pairs' rows (parseHist, 5m) as the index's, `k` its level (quotes.json),
+  // joined into bars of `len`. Open and close are exact; high and low are the
+  // pairs' weighted. A pair that did not print a bar keeps its last for up to six.
+  function currencyRows(parts, lists, k, len) {
+    const maps = lists.map(rows => new Map(rows.map(r => [r[0], r]))), out = new Map();
+    const held = parts.map(() => null), age = parts.map(() => 0);
+    for (const t of [...new Set(lists.flatMap(rows => rows.map(r => r[0])))].sort((x, y) => x - y)) {
+      maps.forEach((m, i) => { const r = m.get(t); if (r) { held[i] = r; age[i] = 0; } else age[i]++; });
+      if (held.some((r, i) => !r || age[i] > 6)) continue;
+      const mix = (up, down) => k * Math.exp(parts.reduce((s, [, w], i) => s + w * Math.log(held[i][w > 0 ? up : down]), 0));
+      const o = mix(1, 1), c = mix(4, 4), h = Math.max(mix(2, 3), o, c), l = Math.min(mix(3, 2), o, c), b = out.get(t - t % len);
+      if (!b) out.set(t - t % len, [t - t % len, o, h, l, c]);
+      else { b[2] = Math.max(b[2], h); b[3] = Math.min(b[3], l); b[4] = c; }
+    }
+    return [...out.values()];
+  }
   // Those rows as a chart bundle (chart_feed._bundle's shape): moved by
   // `shift` onto the app's price level, MAs exact on every bar, the last row as
   // the forming bar. The oldest bars are left out once MA500 can be warm.
@@ -157,7 +187,7 @@
       p, ms: 1, mi: rows.slice(cut, n).map((_, i) => i), m: mas.map(s => s.slice(cut, n)),
       forming: { t: label(f[0]), closes_at: new Date((f[0] + len) * 1000).toISOString(), o: o[n], h: h[n], l: l[n], c: c[n], m: mas.map(s => s[n]) } };
   }
-  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle });
+  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle, currencyParts, currencyRows });
   (root.SwingPulseModules ||= {}).livePrices = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

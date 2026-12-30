@@ -49,6 +49,7 @@ sys.path.insert(0, PROJECT_DIR)
 
 from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
                           scale_daily, _utc_now, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP)
+import currency_index                                   # noqa: E402
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
                   _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_15m, _frame_1h, _m1h_ma_periods)
@@ -833,6 +834,12 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
            'y': exchange_feed.source(ticker) or (ticker if src.startswith('CAPITAL:') else src)}
     if src.startswith('CAPITAL:') and (ticker in DAILY_SCALE_FROM_5M or ticker.startswith('CAPITAL:')):
         del out['y']     # SING25 (CAPITAL:SG25) has no Yahoo symbol at all
+    # A currency index has no source: the app builds its 5m / 10m chart from the
+    # pairs, and `k` puts them on this level (2026-12-30).
+    if ticker.startswith(currency_index.PREFIX):
+        k = currency_index.level(lambda t: os.path.join(cache_dir, _cache_name(t)), ticker)
+        if k:
+            out['k'] = float(f'{k:.9g}')
     # Capital.com's own hours this week, minutes of the UTC day from Sunday:
     # the Watchlist's "Opens" label follows them, not the cash exchange's.
     if src.startswith('CAPITAL:'):
