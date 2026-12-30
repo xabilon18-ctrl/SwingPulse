@@ -22,7 +22,7 @@ for (const q of ['gold', 'Gold', ' gold ', 'gold shares', 'gold stocks']) assert
 assert.deepEqual(find('goldman'), ['GS'], 'Goldman is still found by name');
 
 const za = find('South Africa');
-for (const q of ['south african', 'South African shares', 'south  african stocks', 'south afr', 'sa shares']) assert.deepEqual(find(q), za, q);
+for (const q of ['south african', 'South African shares', 'south  african stocks', 'south afr', 'sa shares', 'JSE', 'jse shares']) assert.deepEqual(find(q), za, q);
 const jse = rows.filter(d => d.group === 'JSE').map(d => d.instrument_name);
 assert.ok(jse.length >= 45 && jse.every(n => za.includes(n)), 'every JSE row');
 assert.deepEqual(za.filter(n => !jse.includes(n)), ['EURZAR', 'GBPZAR', 'SA40', 'USDZAR', 'ZARJPY', 'ZAR_IDX'].sort());

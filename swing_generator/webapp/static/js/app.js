@@ -5012,8 +5012,11 @@
   const SEARCH_TOPICS = [
     { asks: q => /^gold([ -]linked)?( (shares?|stocks?|miners?|etfs?))?$/.test(q),
       has: d => d.industry === 'Gold' || GOLD_ALSO.has(d.instrument_name) },
-    // From "south a" on, so the list is there while the word is still being typed.
-    { asks: q => /^(south african?|sa)([ -]linked)? (shares?|stocks?)$/.test(q) || /^south african?([ -]linked)?$/.test(q)
+    // "JSE" lists the same rows (user, 2026-12-30: "JSE or South Africa,
+    // everything that's South African"). From "south a" on, so the list is there
+    // while the word is still being typed.
+    { asks: q => /^(south african?|sa|jse)([ -]linked)? (shares?|stocks?)$/.test(q) || q === 'jse'
+        || /^south african?([ -]linked)?$/.test(q)
         || (q.length >= 7 && ['south african shares', 'south african stocks'].some(w => w.startsWith(q))),
       has: d => ['JSE', 'Africa Index'].includes((d.group || '').trim())
         || ((d.sector || '') === 'Currency' && /ZAR/.test(d.instrument_name || '')) },
