@@ -1,4 +1,4 @@
-// 1m and 5m charts (user, 2026-12-28): charts only, their bars from the cron
+// 5m and 10m charts (user, 2026-12-28, 10m 2026-12-30): charts only, their bars from the cron
 // Worker's /hist. Opened from Yahoo-shaped bars on the app's level with exact
 // MAs; a new bar arrives on the next poll; a failure says so and a second
 // opening asks again. Run from app_smoke.cjs with its browser.
@@ -16,7 +16,7 @@ module.exports = async browser => {
     return body[0] === 0x1f && body[1] === 0x8b ? zlib.gunzipSync(body) : body;
   };
   const stamp = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
-  for (const [tf, len, ccy] of [['1m', 60, true], ['1m', 60, false], ['2m', 120, true], ['2m', 120, false], ['5m', 300, true], ['5m', 300, false], ['10m', 600, true], ['10m', 600, false]]) {
+  for (const [tf, len, ccy] of [['5m', 300, true], ['5m', 300, false], ['10m', 600, true], ['10m', 600, false]]) {
     const errors = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -51,10 +51,10 @@ module.exports = async browser => {
       return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
         indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
     });
-    // 2m has no switches saved: it takes 1m's, once (user, 2026-12-30).
+    // 10m has no switches saved: it takes 5m's, once (user, 2026-12-30).
     // A Yearly ladder saved before 5m existed: 10% lines at 90 and 120, the
     // chart (98 to 102) inside one gap so its split lines are never too close.
-    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true }, '5m': { D: true, W: true, M: true } } })));
+    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '5m': { D: true, W: true, M: true } } })));
     await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 90, p4: 180, strokeWeight: 2 }] } })));
     await page.clock.install();
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
@@ -74,7 +74,7 @@ module.exports = async browser => {
     assert.ok(Math.abs(got.c - (close(newest) - B)) < 1e-6, "on the app's price level");
     assert.deepEqual(got.p, [50, 250, 500]);
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per}: ${got.m[i]} vs ${mean(per)}`));
-    // Its 10% gaps: in 96 on 1m, 2m and 5m, on a currency 108 (user, 2026-12-30).
+    // Its 10% gaps: in 96 on 5m and 10m, on a currency 108 (user, 2026-12-30).
     // Counted from the price between two neighbouring lines: how many fit on
     // screen depends on the time of day the wave above is caught at.
     const parts = await page.evaluate(() => { const sc = document.querySelector('#chartFull .reel-chart')._reelCtx.sc;
@@ -135,5 +135,5 @@ module.exports = async browser => {
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log('PASS: 1m and 5m charts from /hist: level, MAs, new bars, and a retry after a failure');
+  console.log('PASS: 5m and 10m charts from /hist: level, MAs, new bars, and a retry after a failure');
 };

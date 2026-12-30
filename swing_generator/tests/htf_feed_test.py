@@ -567,9 +567,9 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertEqual([t['code'] for t in config.TIMEFRAME_TABLE], ['1m', '2m', '5m', '10m', '15m', '1H', '2H', '3H', 'D', 'M', 'Y'])
         self.assertEqual(list(config.HTF_CHART_BUILDERS), ['M', 'Y'])
         # 1H hidden on 2026-12-12, 2H on 2026-12-16: built, not in the app's list.
-        self.assertEqual([t['code'] for t in config.app_timeframes()], ['1m', '2m', '5m', '10m', '15m', '3H', 'D', 'M', 'Y'])
+        self.assertEqual([t['code'] for t in config.app_timeframes()], ['5m', '10m', '15m', '3H', 'D', 'M', 'Y'])
         for t in config.TIMEFRAME_TABLE:
-            if t['chart'] == 'live':   # 1m, 2m, 5m: the app fetches them (2026-12-28)
+            if t['chart'] == 'live':   # 5m, 10m: the app fetches them (2026-12-28)
                 self.assertNotIn('builder', t)
                 continue
             self.assertTrue(hasattr(chart_feed, t['builder']), t['builder'])
@@ -592,7 +592,7 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('3H', [t['code'] for t in d['app']])
         # Un-hiding 1H puts it back in the app's list and its shown signals.
         d = config.derive_timeframes(tuple({**t, 'hidden': False} for t in config.TIMEFRAME_TABLE))
-        self.assertEqual([t['code'] for t in d['app']][:6], ['1m', '2m', '5m', '10m', '15m', '1H'])
+        self.assertEqual([t['code'] for t in d['app']][:5], ['5m', '10m', '15m', '1H', '2H'])
         self.assertEqual(d['shown_signal'], ('1H', '3H', 'D'))
 
     def test_three_hour_signals_and_hidden_one_hour(self):
@@ -621,7 +621,7 @@ class TimeframeTableTests(unittest.TestCase):
         import config
         app = [t['code'] for t in config.app_timeframes()]
         self.assertNotIn('2H', app)
-        self.assertEqual(app[:6], ['1m', '2m', '5m', '10m', '15m', '3H'])
+        self.assertEqual(app[:4], ['5m', '10m', '15m', '3H'])
         two = next(t for t in config.TIMEFRAME_TABLE if t['code'] == '2H')
         self.assertTrue(two['hidden'])
         self.assertTrue(two['enabled'])
@@ -631,7 +631,7 @@ class TimeframeTableTests(unittest.TestCase):
         self.assertNotIn('2H', chart_feed.SIGNAL_CHART_TFS)
         shown = config.derive_timeframes(tuple({**t, 'hidden': False} if t['code'] == '2H' else t
                                                for t in config.TIMEFRAME_TABLE))['app']
-        self.assertEqual([t['code'] for t in shown][:7], ['1m', '2m', '5m', '10m', '15m', '2H', '3H'])
+        self.assertEqual([t['code'] for t in shown][:5], ['5m', '10m', '15m', '2H', '3H'])
         self.assertTrue(next(t for t in shown if t['code'] == '2H')['chartOnly'])
 
     def test_fifteen_minutes_is_a_chart_only(self):
