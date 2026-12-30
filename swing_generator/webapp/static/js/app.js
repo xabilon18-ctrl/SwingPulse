@@ -1594,7 +1594,7 @@
   // Signals first / Newest signal were the Charts tab's own sorts until it
   // lost its filters (2026-11-04); the reel now follows this order.
   const WL_SORTS = [['group', 'By group'], ['signal', 'Signals first'], ['recent', 'Newest signal'],
-                    ['up', 'Top gainers'], ['down', 'Top losers'], ['name', 'A–Z']];
+                    ['up', 'Top gainers'], ['down', 'Top losers'], ['tlong', 'Longest trend'], ['tmost', 'Most trends'], ['name', 'A–Z']];
   const WL_TRENDS = [['all', 'Any'], ['UPTREND', '▲ Uptrend'], ['DOWNTREND', '▼ Downtrend'], ['NEUTRAL', 'Unavailable']];
   const WL_RELATIONS = [['all', 'Any'], ['aligned', 'Aligned with main trend'], ['minor', 'Minor trend against main']];
   const WL_FILTER_DEFAULTS = { ...WL_LIST_FILTERS, sort: 'group', move: '1d' };
@@ -1719,7 +1719,7 @@
   }
   function wlSortValue() {
     const mv = { up: 'Gainers ', down: 'Losers ' }[wlUi.sort];
-    return wlUi.sort && wlUi.sort !== 'group' ? [mv ? mv + moveLbl(wlUi.move) : { name: 'A–Z', signal: 'Signals', recent: 'Newest' }[wlUi.sort] || wlUi.sort] : [];
+    return wlUi.sort && wlUi.sort !== 'group' ? [mv ? mv + moveLbl(wlUi.move) : { name: 'A–Z', signal: 'Signals', recent: 'Newest', tlong: 'Longest trend', tmost: 'Most trends' }[wlUi.sort] || wlUi.sort] : [];
   }
 
   // The row's chips for the current view. data-wl-step marks the ones a
@@ -1960,6 +1960,31 @@
   function wlMoveTag(d, p) {
     const v = liveMovePct(d, p);
     return `<span class="wl2-move${v == null ? '' : v > 0 ? ' up' : v < 0 ? ' down' : ''}">${moveLbl(p)} ${v == null ? '—' : wlFmtPct(v)}</span>`;
+  }
+
+  // LONGEST TREND / MOST TRENDS (user, 2026-12-30: the old Trends tab "would tell
+  // me the number of trends, and then the longest"): Daily, from trends.json,
+  // which the app already loads. Days are calendar days. Under either sort a
+  // row shows the count, the longest and the date it started.
+  function wlTrendStat(d) {
+    const segs = trendsData[d.instrument_name] || [];
+    return segs.length ? { n: segs.length, top: segs.reduce((a, b) => b.days > a.days ? b : a) } : null;
+  }
+  function wlTrendTag(d) {
+    const s = wlTrendStat(d);
+    if (!s) return '<span class="wl2-trend">No trend history</span>';
+    const up = s.top.direction === 'UPTREND', at = new Date(s.top.start + 'T00:00:00Z');
+    return `<span class="wl2-trend">${s.n} trend${s.n === 1 ? '' : 's'} · longest <b class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${s.top.days.toLocaleString('en-US')}d</b> from ${at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</span>`;
+  }
+  function sortByTrend(rows, mode) {
+    const at = new Map(rows.map(d => [d, wlTrendStat(d)]));
+    const val = s => mode === 'tmost' ? [s.n, s.top.days] : [s.top.days, s.n];
+    rows.sort((a, b) => {
+      const x = at.get(a), y = at.get(b);
+      if (!x || !y) return !x - !y || a.instrument_name.localeCompare(b.instrument_name);
+      const p = val(x), q = val(y);
+      return q[0] - p[0] || q[1] - p[1] || a.instrument_name.localeCompare(b.instrument_name);
+    });
   }
 
   // Re-price rows in place — no re-render, so scroll position and taps survive.
@@ -2562,7 +2587,7 @@
     let rows = filt.rows;
     const move = wlUi.move || '1d';
     const pctOf = d => liveMovePct(d, move);
-    const byMove = wlUi.sort === 'up' || wlUi.sort === 'down';
+    const byMove = wlUi.sort === 'up' || wlUi.sort === 'down', byTrend = wlUi.sort === 'tlong' || wlUi.sort === 'tmost';
     // SORT KEEPS THE SECTIONS (user, 2026-10-28: "keep the grouping only
     // sorting the order in the group"): All markets keeps its groups and a
     // list its divisions, in their usual order; Sort only orders the rows
@@ -2600,6 +2625,7 @@
     if (!q && !flat && !(filt.ranked && wlUi.sort === 'group')) sections = wlCryptoFirst(sections, !!view);
     sections.forEach(sec => {
       if (byMove) sortByMove(sec.rows, wlUi.sort, pctOf);
+      else if (byTrend) sortByTrend(sec.rows, wlUi.sort);
       else if (wlUi.sort === 'name') sec.rows.sort((a, b) => a.instrument_name.localeCompare(b.instrument_name));
       else if (wlUi.sort === 'signal' || wlUi.sort === 'recent') sortBySignal(sec.rows, wlUi.sort);
     });
@@ -2611,7 +2637,7 @@
       const side = wlTradeSide(n), working = n === wlWorking;
       return `<button class="wl2-row${working ? ' wl2-working' : ''}${side ? ' wl2-trade-' + side : ''}" data-wl-row="${escText(n)}"${working ? ' aria-current="true"' : ''}>
         ${wlBadge(n, d.asset_class)}
-        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${wlTrendMark(d)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}${desktopChartMedia.matches ? dcSigMark(d) : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span></span>
+        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${wlTrendMark(d)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}${desktopChartMedia.matches ? dcSigMark(d) : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span>${byTrend ? wlTrendTag(d) : ''}</span>
         <span class="wl2-px"><span class="wl2-price">${x ? wlFmtPrice(x.p) : '—'}</span>
           <span class="wl2-chg${dir}">${wlChgText(x)}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>${desktopChartMedia.matches ? '<span class="wl2-more" data-wl-more title="Details, watchlists, trades">⋯</span>' : ''}
       </button>`;

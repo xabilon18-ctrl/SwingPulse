@@ -4465,6 +4465,10 @@ button.wl2-group { display: flex; align-items: center; gap: 8px; width: 100%; ba
 .wl2-chg.up { color: var(--buy); }
 .wl2-chg.down { color: var(--sell); }
 /* The sort period's move under today's change (gainers/losers over 1W-1Y). */
+.wl2-trend { font-size: .74rem; color: var(--text-muted); white-space: normal; line-height: 1.35; }
+.wl2-trend b { font-weight: 600; white-space: nowrap; }
+.wl2-trend .up { color: var(--buy); }
+.wl2-trend .down { color: var(--sell); }
 .wl2-move { font-size: .74rem; font-weight: 600; color: var(--text-muted); }
 .wl2-move.up { color: var(--buy); }
 .wl2-move.down { color: var(--sell); }

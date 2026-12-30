@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: Longest trend and Most trends in the Watchlist's Sort** (user, on
+  the Trends tab the Watchlist replaced on 2026-09-24: "it would tell me the number
+  of trends, and then the longest"; app v833, style v551). Daily, from trends.json,
+  already loaded, so nothing more is downloaded. Each row shows the count, the
+  longest in calendar days and its start date. Divisions On / Off applies.
+
 - **2026-12-30: 5m and 10m for the 18 currency indices** (user: "build 5m and 10m
   for the currency indices"; app v832). Nobody publishes them, so /hist refused
   CCY_*. The app fetches the seven or eight pairs' 5m bars and builds the index
