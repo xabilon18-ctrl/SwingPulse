@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-30: 1m and 2m off, 10m chart added** (user: "remove 1 minute. And 2
+  minutes, and then add 10 minutes"; app v829, cron Worker). 1m and 2m are
+  `enabled: False` in `config.TIMEFRAME_TABLE`: their code stays and what was drawn
+  on them stays saved; a device left on one opens on 5m. 10m is chart only, as 5m:
+  no source has 10m bars, so 5m bars (45 days; Coinbase and Binance about 6 and 10)
+  are joined in pairs (`live-prices.js parseHist`). It starts on 5m's Yearly
+  ladder (96, on a currency 108) and, once, on 5m's overlay switches
+  (`ovTenMinuteOnce`). 10m left `publish.RETIRED_CHART_TFS`.
+
 - **2026-12-30: 119 JSE shares under R100 added** (#900-1018; user: "anything below
   100 rands", then "Yes, yes, do that"). JSE 45 -> 164, total 997. Instruments.txt
   only. 154 candidates were checked on Yahoo: 114 have 500+ daily bars, hourly bars

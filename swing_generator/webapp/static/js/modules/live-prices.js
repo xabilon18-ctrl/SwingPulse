@@ -92,7 +92,8 @@
   // day only, to add to the published chart (backup /bars).
   // 2m (2026-12-30): neither exchange has it, so its 1m bars are asked for and
   // parseHist joins them in pairs.
-  const HIST = { '1m': [60, 7 * 86400], '2m': [60, 7 * 86400], '5m': [300, 30 * 86400], '15m': [900, 86400] };
+  // 10m (2026-12-30): nobody has it, so 5m bars, joined the same way.
+  const HIST = { '1m': [60, 7 * 86400], '2m': [60, 7 * 86400], '5m': [300, 30 * 86400], '10m': [300, 45 * 86400], '15m': [900, 86400] };
   function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000)) {
     const m = EXCHANGE.exec(sym || '');
     if (!m || !HIST[tf]) return null;
@@ -100,7 +101,7 @@
     const [size, max] = m[1] === 'BINANCE' ? [1000, 3] : [300, 6], out = [];
     for (let end = now; end > from && out.length < max; end -= size * len) {
       const a = Math.max(from, end - (size - 1) * len);
-      if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${tf === '2m' ? '1m' : tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
+      if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${{ '2m': '1m', '10m': '5m' }[tf] || tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
       else {
         const iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
         out.push(`https://api.exchange.coinbase.com/products/${m[2].slice(0, -3)}-${m[2].slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(end)}`);
@@ -108,7 +109,7 @@
     }
     return out;
   }
-  // The cron Worker's /hist answer for a 1m, 2m or 5m chart as [unix s, o, h, l, c]
+  // The cron Worker's /hist answer for a 5m or 10m chart as [unix s, o, h, l, c]
   // rows, oldest first: Yahoo's chart body, or a list of exchange pages.
   function parseHist(sym, body, len) {
     const rows = new Map();

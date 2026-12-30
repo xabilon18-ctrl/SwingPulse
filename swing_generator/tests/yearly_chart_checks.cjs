@@ -42,7 +42,7 @@ module.exports = async browser => {
   };
   await page.clock.install();
   await open();
-  assert.deepEqual(await page.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['1m', '2m', '5m', '15m', '3H', 'D', 'M', 'Y'],
+  assert.deepEqual(await page.evaluate(() => window.SP_TIMEFRAMES.map(t => t.code)), ['5m', '10m', '15m', '3H', 'D', 'M', 'Y'],
     'Yearly comes after Monthly');
 
   // Its own chunk map, like Monthly.
@@ -123,7 +123,7 @@ module.exports = async browser => {
   await page.evaluate(tf => window.SP.setTimeframe(tf), 'Y');
   await page.locator('#chartFull .reel-chart svg').first().waitFor({ timeout: 60000 });
 
-  // Full screen: the last bar reads as the forming year, and ‹ › step M <- Y -> 1m.
+  // Full screen: the last bar reads as the forming year, and ‹ › step M <- Y -> 5m.
   await openChart(page, 'TEST');
   await page.locator('#chartFull.open .reel-chart svg').waitFor({ timeout: 60000 });
   await page.locator('#chartFull .cf-info summary').click();
@@ -161,9 +161,9 @@ module.exports = async browser => {
   await page.locator('#chartFull [data-act="chart-tf-step"][data-dir="1"]').click();
   await page.waitForFunction(() => /Yearly/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
   await page.locator('#chartFull [data-act="chart-tf-step"][data-dir="1"]').click();
-  // The pill names the timeframe in full: 1m, first in the list, is "1-min".
-  await page.waitForFunction(() => /\b1-min/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
-  assert.match(await tag(), /\b1-min/, 'Yearly wraps to 1m');
+  // The pill names the timeframe in full: 5m, first in the list, is "5-min".
+  await page.waitForFunction(() => /\b5-min/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
+  assert.match(await tag(), /\b5-min/, 'Yearly wraps to 5m');
   assert.deepEqual(errors, []);
   await context.close();
 };

@@ -14,7 +14,7 @@ const context = () => {
     modules, window: { SwingPulseModules: modules },
     chartPreferences: preferences.create({ storage: disk, key: () => 'test-chart-preferences' }),
     localStorage: { getItem: k => storage.get(k), setItem: (k, v) => storage.set(k, v) },
-    TF_BY_CODE: { '1m': {}, '2m': {}, '5m': {}, '15m': {}, '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
+    TF_BY_CODE: { '1m': {}, '2m': {}, '5m': {}, '10m': {}, '15m': {}, '1H': {}, '3H': {}, D: {}, W: {}, M: {}, Y: {} }, timeframe: '1H',
     tfMeta: () => ({ label: '1H' }),
     assetClassOf: item => item.asset_class,
     ladderIsCurrency: name => name === 'USDX' || name === 'EUR_IDX',
@@ -512,7 +512,7 @@ console.log('PASS: 15m day grid in four and week grid in five, SAST, shading alt
 console.log('PASS: 15m month grid in four on real months');
 
 // 1m and 5m (user, 2026-12-28): day in four, week in five, month in four.
-for (const tf of ['1m', '2m', '5m']) {
+for (const tf of ['1m', '2m', '5m', '10m']) {
   const q = context();
   assert.deepEqual([q.reelGridDivision(tf).code, q.reelGridDivision(tf).split], ['DY', 4], tf);
   for (const [code, split] of [['WK', 5], ['M', 4]]) { assert.equal(q.reelSetGridDivision(tf, code), true); assert.equal(q.reelGridDivision(tf).split, split, tf + ' ' + code); }
