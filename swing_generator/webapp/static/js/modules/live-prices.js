@@ -109,7 +109,7 @@
     }
     return out;
   }
-  // The cron Worker's /hist answer for a 5m or 10m chart as [unix s, o, h, l, c]
+  // The cron Worker's /hist answer for a 1m, 2m, 5m or 10m chart as [unix s, o, h, l, c]
   // rows, oldest first: Yahoo's chart body, or a list of exchange pages.
   function parseHist(sym, body, len) {
     const rows = new Map();
