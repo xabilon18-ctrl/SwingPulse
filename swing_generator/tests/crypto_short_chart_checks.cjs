@@ -30,7 +30,7 @@ async function liveCheck(browser) {
       for (let go = 0; go < 3 && !ok; go++) {            // an exchange may drop one request
         await page.evaluate(() => window.SP.setTimeframe('D'));
         await page.evaluate(x => window.SP.setTimeframe(x), tf);
-        ok = await page.waitForFunction(FULL, { '1m': 60, '2m': 120 }[tf], { timeout: 30000 }).then(() => true, () => false);
+        ok = await page.waitForFunction(FULL, { '2m': 120 }[tf], { timeout: 30000 }).then(() => true, () => false);
       }
       assert.ok(ok, `${name} ${tf}: no chart. ` + said.join(' | '));
     }
@@ -104,7 +104,7 @@ module.exports = async (browser, live) => {
   }
   // Straight from each exchange, then with the exchange refusing.
   for (const [ex, tf, refuse] of [['COINBASE', '2m', false], ['BINANCE', '2m', false], ['BINANCE', '2m', true], ['COINBASE', '2m', true]]) {
-    const len = { '1m': 60, '2m': 120 }[tf], step = 60, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
+    const len = { '2m': 120 }[tf], step = 60, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
     let quarter = 0;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));

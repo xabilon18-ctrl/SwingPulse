@@ -163,7 +163,7 @@ module.exports = async browser => {
   await page.waitForFunction(() => /Yearly/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
   await page.locator('#chartFull [data-act="chart-tf-step"][data-dir="1"]').click();
   // The pill names the timeframe in full: 2m, first in the list, is "2-min".
-  await page.waitForFunction(() => /\b1-min/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
+  await page.waitForFunction(() => /\b2-min/.test(document.querySelector('#chartFull .reel-foot .reel-tf-tag')?.innerText || ''));
   assert.match(await tag(), /\b2-min/, 'Yearly wraps to 2m');
   assert.deepEqual(errors, []);
   await context.close();
