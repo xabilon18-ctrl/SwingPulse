@@ -786,6 +786,7 @@ let debugPage;
   if (!live) await require('./short_chart_checks.cjs')(browser);
   if (!live) await require('./overlay_stays_checks.cjs')(browser);
   if (!live) await require('./sector_paths_checks.cjs')(browser);
+  if (!live) await require('./market_lists_checks.cjs')(browser);
   await require('./crypto_short_chart_checks.cjs')(browser, live);
   if (!live) await require('./tf_minutes_menu_checks.cjs')(browser);
   if (!live) await require('./watchlist_recovery_checks.cjs')(browser);

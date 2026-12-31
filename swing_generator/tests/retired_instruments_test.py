@@ -245,5 +245,13 @@ class InstrumentNameTests(unittest.TestCase):
                 self.assertEqual(calls, ['QRVO'], 'fuller names are cached; only the failed lookup retries')
 
 
+class SteadyRanking(unittest.TestCase):
+    """The Market ranking's rule; here because CI runs this file."""
+
+    def test_steady_ranking(self):
+        import steady_ranking_test
+        steady_ranking_test.main()
+
+
 if __name__ == '__main__':
     unittest.main()

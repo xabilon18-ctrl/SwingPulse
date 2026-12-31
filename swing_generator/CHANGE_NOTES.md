@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: Movers split into up and down; the Market ranking lists steady climbs that are still
+  climbing** (user: "one for up, another one for down, so it shouldn't be mixed"; on Bunzl, Target and
+  Sirius XM: "fix this ranking thing. This is not how it's supposed to work"; app v845).
+  - Movers: six each way, biggest first, from the previous day's close.
+  - Ranking (`rotation.compute_leaders`): slope of a year of log closes x R squared / volatility, only
+    markets within 10% of their year high, above the 200-day average and up over 3 months. The old rule
+    (12-month-minus-last-month / volatility) looked at neither the path nor now: Dell 4th at 39% below
+    its high. The new one drops MPC, PSX, DELL, TGT, MRNA; BNZL stays (R squared 0.90, 2% below its high).
+  - **It tests weaker than the old rule.** 2014-2026, 907 markets, every 20 trading days, top 20, two
+    per sector, against the average market before costs: old +1.03 points (2014-21) and +0.75
+    (2022-26); new +0.40 and +0.33, behind in 2018 and 2021-23. The filters cost it, not the
+    steadiness (steady without them +0.73 / +0.45). It is a list to look at, not a strategy.
+  - `rotation_paper.json` starts afresh for the new rule (`rule_id`); the old record is kept whole under
+    `retired` and its result stays on the card.
+
 - **2026-12-31: sector paths: dotted, tappable, dated** (user: "instead of a solid line, a dotted
   line"; "when I tap on one line, it must highlight that line, and the other ones must fade"; "an
   option to search in between them"; "where they turn ... tap, and it pops up a date"; app v844,
