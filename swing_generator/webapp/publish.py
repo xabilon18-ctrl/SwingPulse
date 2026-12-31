@@ -312,6 +312,11 @@ def build_names():
         '^STOXX50E': 'Euro Stoxx 50',
         '2822.HK':   'FTSE China A50',   # CHINA50 — Capital.com CN50 intraday
         'CAPITAL:SG25': 'Singapore 25',  # SING25 — Capital.com only, no Yahoo listing
+        # Yahoo's lookup failed for these, so the app showed their industry as the name
+        'GILD':      'Gilead Sciences',
+        'XBI':       'SPDR S&P Biotech ETF',
+        'IBB':       'iShares Biotechnology ETF',
+        'SAN.PA':    'Sanofi S.A.',
         # Crypto (strip generic " USD" suffix)
         'BTC-USD':   'Bitcoin',
         'BTC-EUR':   'Bitcoin / Euro',
