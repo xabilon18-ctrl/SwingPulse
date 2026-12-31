@@ -86,7 +86,7 @@ console.log('PASS: /hist — 1m and 5m bars from Yahoo, Binance and Coinbase; an
 const env = { CAPITAL_API_KEY: 'k-123', CAPITAL_API_PASSWORD: 'p-456', CAPITAL_IDENTIFIER: 'me@example.com' };
 const calls = [], logged = [], logErr = console.error;
 console.error = (...a) => logged.push(a.join(' '));
-let expired = false, refuse = false;
+let expired = false, refuse = false, busy = false;
 const side = v => ({ bid: v - 1, ask: v + 1 });
 const candle = t => ({ snapshotTimeUTC: new Date(t * 1000).toISOString().slice(0, 19), openPrice: side(10), highPrice: side(14), lowPrice: side(8), closePrice: side(12) });
 globalThis.fetch = async (url, o = {}) => {
@@ -95,9 +95,11 @@ globalThis.fetch = async (url, o = {}) => {
   if (url.endsWith('/session')) return new Response('{"timezoneOffset":2}', { headers: { CST: 'c', 'X-SECURITY-TOKEN': 't' } });
   assert.equal(o.headers.CST, 'c');
   if (expired) { expired = false; return new Response('{}', { status: 401 }); }
+  if (busy) { busy = false; return new Response('{}', { status: 429 }); }
   if (url.includes('/markets?')) return new Response(JSON.stringify({ marketDetails: [
     { instrument: { epic: 'GOLD' }, snapshot: { bid: 3572, offer: 3573, updateTime: '2026-12-31T07:20:00.123' } },
     { instrument: { epic: 'USCOTTON' }, snapshot: { bid: 0.8476, offer: 0.8478, updateTime: '2026-12-31T07:20:00' } },
+    { instrument: { epic: 'OIL_CRUDE' }, snapshot: { bid: 79, offer: 79.02, updateTime: '2026-12-31T07:20:00' } },
     { instrument: { epic: 'CORN' }, snapshot: { bid: null, offer: null } }] }));
   if (/from=.*T/.test(url) && calls.filter(c => c[1].includes('from=')).length === 2) return new Response('{}', { status: 404 });
   return new Response(JSON.stringify({ prices: [candle(T)] }));
@@ -106,11 +108,13 @@ const ask = async (path, e = env) => { const r = await worker.fetch(new Request(
 assert.deepEqual(await ask('/live?s=CAPITAL:GOLD', {}), [200, {}], 'without the secrets: left out');
 assert.equal(calls.length, 0);
 const at = Math.min(Date.parse('2026-12-31T05:20:00Z') / 1000, Math.floor(Date.now() / 1000));   // the account's clock is two hours ahead
-assert.deepEqual((await ask('/live?s=CAPITAL:GOLD,CAPITAL:USCOTTON,CAPITAL:CORN,CAPITAL:AAPL'))[1], { 'CAPITAL:GOLD': [3572.5, at], 'CAPITAL:USCOTTON': [84.77, at] });
+assert.deepEqual((await ask('/live?s=CAPITAL:GOLD,CAPITAL:USCOTTON,CAPITAL:OIL_CRUDE,CAPITAL:CORN,CAPITAL:AAPL'))[1], { 'CAPITAL:GOLD': [3572.5, at], 'CAPITAL:USCOTTON': [84.77, at], 'CAPITAL:OIL_CRUDE': [79.01, at] });
 await ask('/live?s=CAPITAL:GOLD');
 assert.deepEqual(calls.map(c => c[0]), ['POST', 'GET'], 'one login, and the prices are kept ten seconds');
 expired = true;
 assert.deepEqual((await ask('/bars?s=CAPITAL:GOLD,CAPITAL:USCOTTON'))[1]['CAPITAL:USCOTTON'], [[T, 1000, 1400, 800, 1200]], 'a lapsed session logs in again; cotton in cents');
+busy = true;
+assert.equal((await ask('/bars?s=CAPITAL:OIL_BRENT'))[1]['CAPITAL:OIL_BRENT'].length, 1, 'refused for asking too fast: asked again');
 calls.length = 0;
 const [ok, pages] = await ask('/hist?s=CAPITAL:GOLD&i=1m');
 assert.equal(ok, 200); assert.equal(calls.length, 6); assert.equal(pages.length, 5, 'a page with no bars is left out');
