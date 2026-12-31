@@ -7,6 +7,14 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: search knows everyday words for an industry** (user: "when I say pharmaceuticals
+  ... when I type a word like a sector, it shows me what I want"; app v842). `SEARCH_WORDS` in
+  app.js: about 150 words onto Yahoo's labels (pharmaceuticals = Drug Manufacturers, hotels =
+  Lodging, energy = oil, gas, coal, energy futures and power). The whole word lists
+  those rows only; from five letters on they are added to the ordinary matches. "stocks",
+  "shares", "sector" after a word are ignored. A sector or industry now matches where a
+  word begins, so "tech", and the Tech filter, no longer hold biotech stocks. Biotech and pharma stay apart.
+
 - **2026-12-31: Amgen and Biogen are Biotechnology** (user: "include these two on the biotech
   list"). Yahoo files both as "Drug Manufacturers - General"; the label is in `Instruments.txt`
   and in `yahoo_industries.OWN_LABELS`, so the next Yahoo refresh keeps it. Sector unchanged.
