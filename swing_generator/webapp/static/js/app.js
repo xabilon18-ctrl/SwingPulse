@@ -5113,17 +5113,99 @@
         || ((d.sector || '') === 'Currency' && /ZAR/.test(d.instrument_name || '')) },
   ];
 
+  // EVERYDAY WORDS FOR AN INDUSTRY (user, 2026-12-31: "when I search biotech, they
+  // must just pop up. And when I say pharmaceuticals ... when I type a word like a
+  // sector, it shows me what I want"). The industry labels are Yahoo's, which calls
+  // Pfizer a "Drug Manufacturer" and a hotel "Lodging". [words, the industry
+  // labels, or a test of the row]. A new instrument lands here by its label. The
+  // word typed whole lists those rows only; its first five letters add them.
+  const inSector = s => d => d.sector === s;
+  const isPower = d => POWER_INDUSTRIES.has(d.industry) || (d.group || '').trim() === 'AI Energy';
+  const SEARCH_WORDS = [
+    ['biotech, biotechnology', /^Biotechnology/],
+    ['pharmaceuticals, pharma, big pharma, drugs, drug makers, drugmakers, medicines', /^Drug Manufacturers/],
+    ['pharmacies, pharmacy, drugstores, chemists', /^Pharmaceutical Retailers/],
+    ['health, health care, healthcare', inSector('Healthcare')],
+    ['hospitals, clinics', /^Medical Care/],
+    ['medical equipment, medtech', /^Medical (Devices|Instruments)/],
+    ['health insurance, medical aid', /^Healthcare Plans/],
+    ['insurers, insurance', /^Insurance/],
+    ['banking, lenders', /^Banks|^Investment Banking/],
+    ['finance, financials, financial services', inSector('Financial Services')],
+    ['payments, credit cards', /^Credit Services|^Payment/],
+    ['asset managers, fund managers, investment managers', /^Asset Management/],
+    ['stock exchanges, exchanges', /Stock Exchanges/],
+    ['cars, carmakers, car makers, automakers, automotive, vehicles', /^Auto |^Electric Vehicles/],
+    ['aviation, planes', /^Airlines|^Airports|^Aerospace/],
+    ['defence, defense, military, weapons', /Defense/],
+    ['hotels', /^Lodging|^Resorts/],
+    ['travel, tourism, leisure', /^Travel|^Lodging|^Resorts|^Airlines|^Leisure/],
+    ['betting, gambling, casinos', /^Gambling|Casinos/],
+    ['fast food', /^Restaurants/],
+    ['clothing, clothes, fashion', /^Apparel|^Footwear|^Luxury/],
+    ['shoes, sneakers', /^Footwear/],
+    ['supermarkets, groceries, grocers', /^Grocery/],
+    ['retail, retailers, shops, stores', d => /Retail|Stores/.test(d.industry) && d.sector !== 'Real Estate'],
+    ['ecommerce, e-commerce, online shopping, online retail', /^Internet Retail/],
+    ['drinks, beverages', /^Beverages/],
+    ['alcohol', /Brewers|Wineries/],
+    ['beer, brewers', /Brewers/],
+    ['wine, spirits, liquor', /Wineries/],
+    ['food', /^Packaged Foods|^Food |^Farm Products|^Confectioners/],
+    ['cigarettes', /^Tobacco/],
+    ['farming, agriculture', /^Farm |^Agric/],
+    ['cosmetics, beauty, toiletries', /^Household & Personal/],
+    ['technology, tech stocks, tech shares', inSector('Technology')],
+    ['chips, chipmakers, chip makers, microchips', /^Semiconductor/],
+    ['computers, hardware', /^Computer Hardware|^Consumer Electronics/],
+    ['social media', /^Internet Content/],
+    ['media, streaming, television', /^Entertainment|^Publishing|^Advertising|^Media/],
+    ['video games, gaming', /Gaming/],
+    ['telecoms, telecommunications, telcos, mobile networks, cellphone', /^Telecom/],
+    ['petroleum, petrol, fuel', /^Oil & Gas/],
+    ['mining, miners, mines', d => /Mining|^(Gold|Copper|Silver|Uranium|Aluminum|Thermal Coal)$/.test(d.industry) && d.industry !== 'Bitcoin Mining'],
+    ['aluminium', /^Aluminum/],
+    ['timber, forestry, wood', /^Lumber|^Paper/],
+    ['construction, builders', /Construction|^Building/],
+    ['homebuilders, housebuilders, housing', /^Residential Construction/],
+    ['property, properties, landlords', inSector('Real Estate')],
+    ['reits', /^REIT/],
+    // Power: the electricity companies and the reactor and turbine makers of the
+    // AI Energy group. Energy: those, and oil, gas, coal and the energy futures.
+    ['power, electricity, electric utilities, power stations', isPower],
+    ['energy', d => isPower(d) || d.sector === 'Energy' || ['Energy', 'Utilities - Regulated Gas'].includes(d.industry)
+      || d.instrument_name === 'ENR'],                                       // Siemens Energy
+    ['recycling', /^Waste/],
+    ['logistics, shipping, freight, courier, trucking', /Freight|^Marine|^Trucking/],
+    ['transport, transportation', /Freight|^Marine|^Trucking|^Railroads|^Airlines|^Airports/],
+    ['trains, railways', /^Railroads/],
+    ['recruitment, jobs', /^Staffing/],
+    ['schools, universities', /^Education/],
+    ['forex, fx, currencies', inSector('Currency')],
+  ].map(([words, has]) => ({ words: words.split(', '), has: has instanceof RegExp ? d => has.test(d.industry || '') : has }));
+  // "and" for "&", "bank" for "banks", and "bank stocks" is a search for banks.
+  const searchPlain = s => s.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+  const searchOne = s => s.replace(/ies$/, 'y').replace(/s$/, '');
+  // `word` where a word of `text` begins: "tech" is not in "Biotechnology".
+  const searchStarts = (text, word) => (' ' + text).split(word).slice(0, -1).some(before => !/[a-z0-9]$/.test(before));
+
   function matchesSearch(item, query) {
     if (!query) return true;
-    const q = query.toLowerCase().trim();
+    let q = query.toLowerCase().trim();
     const topic = SEARCH_TOPICS.find(t => t.asks(q.replace(/\s+/g, ' ')));
     if (topic) return topic.has(item);
+    q = q.replace(/(\S{2,})\s+(stocks?|shares?|compan(y|ies)|sector|industry)$/, '$1');
+    const plain = searchPlain(q), one = searchOne(plain);
+    if ((item.instrument_name || '').toLowerCase() === q) return true;
+    const said = SEARCH_WORDS.filter(w => w.words.some(x => searchOne(x) === one));
+    if (said.length) return said.some(w => w.has(item));
+    if (plain.length >= 5 && SEARCH_WORDS.some(w => w.words.some(x => x.startsWith(plain)) && w.has(item))) return true;
     const name = (item.instrument_name || '').toUpperCase();
     // Category alias check — "crypto", "indices", "banks", etc.
     for (const [cat, targets] of Object.entries(CATEGORY_ALIASES)) {
       if (q === cat || cat.startsWith(q) && q.length >= 3) {
         const haystack = ([item.group || '', ...(ALSO_IN_GROUP[item.instrument_name] || [])].join(' ') + ' ' + (item.sector || '') + ' ' + (item.industry || '')).toLowerCase();
-        if (targets.some(t => haystack.includes(t))) return true;
+        if (targets.some(t => searchStarts(haystack, t))) return true;
       }
     }
     // Instrument-level aliases
@@ -5137,8 +5219,7 @@
       (item.instrument_name || '').toLowerCase().includes(q) ||
       (namesData[item.instrument_name] || '').toLowerCase().includes(q) ||
       (item.group    || '').toLowerCase().includes(q) ||
-      (item.sector   || '').toLowerCase().includes(q) ||
-      (item.industry || '').toLowerCase().includes(q)
+      [item.sector, item.industry].some(s => s && (searchStarts(searchPlain(s), plain) || one.length > 3 && searchStarts(searchPlain(s), one)))
     );
   }
 
