@@ -6,7 +6,7 @@ const zlib = require('zlib');
 const T = require('../webapp/static/js/modules/trend-channels.js');
 
 // Apply channels (user, 2026-12-29): the current and the previous trend's
-// channel on Daily, 3H, 15m, 10m and 5m, never over the user's own, and their widths.
+// channel on Daily, 3H, 15m, 2m and 1m, never over the user's own, and their widths.
 function rules() {
   // A cross that fails (two closes in a row back) is no trend; one that stands is.
   const m = new Array(60).fill(10), c = m.map((_, i) => i < 10 ? 11 : i < 15 ? 9 : i < 30 ? 11 : 9);
@@ -39,13 +39,13 @@ module.exports = async function checkApplyChannels(page) {
   const p = await context.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
-  // 5m and 10m bars come from the cron Worker: a rise, then a fall of 80 bars.
+  // 1m and 2m bars come from the cron Worker: a rise, then a fall of 80 bars.
   const nowS = Date.now() / 1000;
   let again = false;   // the fall has turned up again: one more trend
   await p.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
     const u = new URL(route.request().url()), headers = { 'access-control-allow-origin': '*' };
     if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers, body: '{}' });
-    const len = u.searchParams.get('i') === '10m' ? 600 : 300, newest = Math.floor(nowS / len) * len;
+    const len = u.searchParams.get('i') === '1m' ? 60 : 120, newest = Math.floor(nowS / len) * len;
     const t = Array.from({ length: 1500 }, (_, i) => newest - (1499 - i) * len);
     const c = t.map((_, i) => again ? 83 + i * 0.01 - Math.max(0, Math.min(i, 1340) - 1240) * 0.1 + Math.max(0, i - 1340) * 0.09
       : 100 - (1499 - i) * 0.01 - Math.max(0, i - 1419) * 0.1);
@@ -71,7 +71,7 @@ module.exports = async function checkApplyChannels(page) {
     if (!(await apply.isVisible())) await p.locator('#chartFull [data-act="draw-tools-toggle"]').first().click();
     await apply.waitFor({ state: 'visible' });
   };
-  for (const tf of ['D', '3H', '15m', '10m', '5m']) {
+  for (const tf of ['D', '3H', '15m', '2m', '1m']) {
     await openChart(p, 'TEST', tf);
     await openMenu();
     await apply.click();
@@ -114,11 +114,11 @@ module.exports = async function checkApplyChannels(page) {
   await apply.click();
   assert.deepEqual((await saved('3H')).map(d => d.role || d.link), ['Ltest', 'previous', 'current']);
 
-  // A NEW TREND ROLLS THE PAIR FORWARD on 5m, 10m and 15m, the user's own locked
+  // A NEW TREND ROLLS THE PAIR FORWARD on 1m, 2m and 15m, the user's own locked
   // channels too, and nothing else (user, 2026-12-29).
-  const iso = back => new Date((Math.floor(nowS / 300) - back) * 300e3).toISOString().slice(0, 16).replace('T', ' ');
+  const iso = back => new Date((Math.floor(nowS / 60) - back) * 60e3).toISOString().slice(0, 16).replace('T', ' ');
   const line = (up, extra) => ({ kind: 'channel', t1: iso(400), p1: 95, t2: iso(200), p2: up ? 97 : 93, up: 1, dn: -1, strokeWeight: 2, locked: true, ...extra });
-  const others = [line(true, { strokeWeight: 3, id: 'thick' }), line(true, { link: 'Lroll', tfs: ['D', '5m'], t1: '2020-01-01', t2: '2020-06-01', id: 'daily' }), { kind: 'line', t1: iso(300), p1: 95, t2: iso(200), p2: 96, id: 'line' }];
+  const others = [line(true, { strokeWeight: 3, id: 'thick' }), line(true, { link: 'Lroll', tfs: ['D', '1m'], t1: '2020-01-01', t2: '2020-06-01', id: 'daily' }), { kind: 'line', t1: iso(300), p1: 95, t2: iso(200), p2: 96, id: 'line' }];
   const put = async (tf, pair) => {
     await p.evaluate(([tf, list]) => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { [tf]: list } })), [tf, others.concat(pair)]);
     await p.reload({ waitUntil: 'networkidle' });
@@ -128,29 +128,29 @@ module.exports = async function checkApplyChannels(page) {
     return (await saved(tf)).filter(d => !['thick', 'daily', 'line'].includes(d.id));
   };
   const pair = seen => [line(false, { id: 'down', seen }), line(true, { id: 'up', seen })];
-  let rolled = await put('5m', pair(iso(10)));
+  let rolled = await put('1m', pair(iso(10)));
   assert.deepEqual(rolled.map(d => d.id), ['down', 'up'], 'no new trend: nothing changes');
-  rolled = await put('5m', pair(iso(120)));
+  rolled = await put('1m', pair(iso(120)));
   assert.deepEqual(rolled.map(d => d.id || d.role), ['up', 'current'], 'one new trend: the oldest goes, the current one becomes the previous');
   assert.deepEqual([rolled[0].p1, rolled[0].p2, rolled[0].strokeWeight, rolled[1].strokeWeight], [95, 97, 1, 2], 'where the user drew it, Thin; the new one Medium');
   assert.ok(!T.rising(rolled[1]), 'the new trend is the fall');
-  const kept = (await saved('5m')).filter(d => d.id && d.id !== 'up');
+  const kept = (await saved('1m')).filter(d => d.id && d.id !== 'up');
   assert.deepEqual(kept.map(d => d.id).sort(), ['daily', 'line', 'thick'], 'every other drawing stays');
   // Undo gives the old pair back, and it is not replaced again.
   await p.locator('#chartFull [data-act="channel"]').click();
   await p.locator('#chartFull [data-act="draw-undo"]').first().click();
-  const pairNow = async () => (await saved('5m')).filter(d => ['down', 'up'].includes(d.id)).length;
+  const pairNow = async () => (await saved('1m')).filter(d => ['down', 'up'].includes(d.id)).length;
   assert.equal(await pairNow(), 2, 'Undo brings both back');
   await p.reload({ waitUntil: 'networkidle' });
   await skip();
-  await openChart(p, 'TEST', '5m');
+  await openChart(p, 'TEST', '1m');
   await p.waitForTimeout(300);
   assert.equal(await pairNow(), 2, 'and they stay');
   again = true;
-  rolled = await put('5m', pair(iso(400)));
+  rolled = await put('1m', pair(iso(400)));
   assert.deepEqual(rolled.map(d => d.role), ['previous', 'current'], 'two new trends: both are replaced');
   assert.ok(T.rising(rolled[1]) && !T.rising(rolled[0]));
-  rolled = await put('5m', []);
+  rolled = await put('1m', []);
   assert.equal(rolled.length, 0, 'a chart without channels gets none');
   rolled = await put('D', [line(false, { id: 'down', seen: '2020-01-01' })]);
   assert.deepEqual(rolled.map(d => d.id), ['down'], 'never on Daily');

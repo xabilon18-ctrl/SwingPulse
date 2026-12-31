@@ -1,4 +1,4 @@
-// Crypto bars (5m, 10m, 15m) and live prices (user, 2026-12-28: "Crypto have no
+// Crypto bars (1m, 2m, 15m) and live prices (user, 2026-12-28: "Crypto have no
 // data", then "fix the crypto live prices and 15m bars too"): asked of the
 // exchange itself, then of the cron Worker's /hist. On a deployed page (live)
 // BTCUSD and SOLUSDT must open with real bars: made-up answers cannot show an
@@ -9,7 +9,7 @@ const zlib = require('zlib');
 const assert = require('node:assert/strict');
 const openChart = require('./chart_open.cjs');
 
-// The opening view is 240 bars (10m) or 288 (5m); a value on MA500 needs 500 behind it.
+// The opening view is 240 bars; a value on MA500 needs 500 behind it.
 const FULL = len => {
   const b = document.querySelector('#chartFull .reel-chart')?._reelCtx?.b;
   if (!b || b.t.length < 240 || !(b.m?.[2]?.at(-1) > 0)) return false;
@@ -25,12 +25,12 @@ async function liveCheck(browser) {
   if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
   for (const name of ['BTCUSD', 'SOLUSDT']) {
     await openChart(page, name, 'D');
-    for (const tf of ['5m', '10m']) {
+    for (const tf of ['2m', '1m']) {
       let ok = false;
       for (let go = 0; go < 3 && !ok; go++) {            // an exchange may drop one request
         await page.evaluate(() => window.SP.setTimeframe('D'));
         await page.evaluate(x => window.SP.setTimeframe(x), tf);
-        ok = await page.waitForFunction(FULL, { '5m': 300, '10m': 600 }[tf], { timeout: 30000 }).then(() => true, () => false);
+        ok = await page.waitForFunction(FULL, { '1m': 60, '2m': 120 }[tf], { timeout: 30000 }).then(() => true, () => false);
       }
       assert.ok(ok, `${name} ${tf}: no chart. ` + said.join(' | '));
     }
@@ -45,7 +45,7 @@ async function liveCheck(browser) {
   });
   assert.ok(got.prices === 2 && got.btc > 80 && got.sol > 80, 'crypto prices and 15m bars: ' + JSON.stringify(got) + ' ' + said.join(' | '));
   await context.close();
-  console.log('PASS: live 5m and 10m crypto charts' + (said.length ? ' (some through the relay: ' + said[0] + ')' : ', straight from the exchange'));
+  console.log('PASS: live 1m and 2m crypto charts' + (said.length ? ' (some through the relay: ' + said[0] + ')' : ', straight from the exchange'));
 }
 
 module.exports = async (browser, live) => {
@@ -66,10 +66,10 @@ module.exports = async (browser, live) => {
     }
     return sym === 'BINANCE' ? out : out.reverse();
   };
-  // A currency index (user, 2026-12-30: the yuan index had no 5m or 10m): from
+  // A currency index (user, 2026-12-30: the yuan index had no minute charts): from
   // its pairs, all asked for, on the level quotes.json gives; one pair missing
   // twice is no chart, never a wrong one; back again, it draws.
-  for (const [tf, len] of [['5m', 300], ['10m', 600]]) {
+  for (const [tf, len] of [['1m', 60], ['2m', 120]]) {
     const errors = [], asked = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
     let down = true;
     page.on('pageerror', e => errors.push(e.message));
@@ -81,9 +81,9 @@ module.exports = async (browser, live) => {
     await page.route('**/swingpulse-cron.xabilon18.workers.dev/**', route => {
       const u = new URL(route.request().url()), s = u.searchParams.get('s');
       if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers: cors, body: '{}' });
-      asked.push(s);
+      asked.push(s); assert.equal(u.searchParams.get('i'), tf, 'their own ' + tf + ' bars');
       if (down && s === 'USDJPY=X') return route.fulfill({ status: 502, headers: cors, body: '{}' });
-      const end = Math.floor(Date.now() / 3e5) * 300, t = Array.from({ length: 2000 }, (_, i) => end - (1999 - i) * 300).filter(x => x >= +u.searchParams.get('from'));
+      const end = Math.floor(Date.now() / 1000 / len) * len, t = Array.from({ length: 2000 }, (_, i) => end - (1999 - i) * len).filter(x => x >= +u.searchParams.get('from'));
       const c = t.map(() => s === 'CNY=X' ? 7 : 1);        // so the index is 700 / 7 = 100
       return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {}, indicators: { quote: [{ open: c, high: c.map(v => v * 1.001), low: c.map(v => v * 0.999), close: c }] } }] } }) });
     });
@@ -103,8 +103,8 @@ module.exports = async (browser, live) => {
     await context.close();
   }
   // Straight from each exchange, then with the exchange refusing.
-  for (const [ex, tf, refuse] of [['COINBASE', '5m', false], ['BINANCE', '5m', false], ['COINBASE', '10m', false], ['BINANCE', '10m', true], ['COINBASE', '5m', true]]) {
-    const len = { '5m': 300, '10m': 600 }[tf], step = 300, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
+  for (const [ex, tf, refuse] of [['COINBASE', '1m', false], ['BINANCE', '1m', false], ['COINBASE', '2m', false], ['BINANCE', '2m', true], ['COINBASE', '1m', true]]) {
+    const len = { '1m': 60, '2m': 120 }[tf], step = 60, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
     let quarter = 0;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -145,7 +145,7 @@ module.exports = async (browser, live) => {
     await page.waitForFunction(FULL, len, { timeout: 15000 });
     const ts = await page.evaluate(() => document.querySelector('#chartFull .reel-chart')._reelCtx.b.t.slice(0, -1).map(t => Date.parse(t.replace(' ', 'T') + 'Z') / 1000));
     assert.ok(ts.every((t, i) => !i || t - ts[i - 1] === len), `${ex} ${tf}: pages join with no gap`);
-    assert.ok(direct.length >= 3 && direct.every(u => ex === 'BINANCE' ? /symbol=SOLUSDT&interval=5m/.test(u) : /BTC-USD\/candles\?granularity=300&/.test(u)), direct[0]);
+    assert.ok(direct.length >= 3 && direct.every(u => ex === 'BINANCE' ? /symbol=SOLUSDT&interval=1m/.test(u) : /BTC-USD\/candles\?granularity=60&/.test(u)), direct[0]);
     assert.equal(relay.length > 0, refuse, `${ex} ${tf}: the relay is asked only when the exchange fails`);
     // The live price moves the open bar; refused, the relay is asked.
     if (!refuse) await page.waitForFunction(() => document.querySelector('#chartFull .reel-chart')?._reelCtx?.b?.c.at(-1) === 101.25, null, { timeout: 15000 });
@@ -157,5 +157,5 @@ module.exports = async (browser, live) => {
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log('PASS: 15m bars, live prices, 5m and 10m crypto bars from Coinbase and Binance, the relay when they refuse');
+  console.log('PASS: 15m bars, live prices, 1m and 2m crypto bars from Coinbase and Binance, the relay when they refuse');
 };

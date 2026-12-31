@@ -139,9 +139,9 @@
     }
     return [...rows.values()].sort((a, b) => a[0] - b[0]);
   }
-  // CURRENCY INDICES (CCY_CNY ...) have no bars of their own anywhere: 5m and 10m
-  // are built from their pairs' 5m bars (user, 2026-12-30: "build 5m and 10m for
-  // the currency indices"), as currency_index.py builds the hourly charts. A major
+  // CURRENCY INDICES (CCY_CNY ...) have no bars of their own anywhere: 1m and 2m
+  // are built from their pairs' own 1m and 2m bars, 5m and 10m from their 5m ones (user,
+  // 2026-12-30: "build 5m and 10m for the currency indices"), as currency_index.py builds the hourly charts. A major
   // against the other seven; the others through their dollar pair against all
   // eight. [Yahoo pair, weight of its log], or null for anything else.
   const PAIR_ORDER = ['EUR', 'GBP', 'AUD', 'NZD', 'USD', 'CAD', 'CHF', 'JPY'];
@@ -153,15 +153,16 @@
     const parts = PAIR_ORDER.filter(b => b !== a).map(b => PAIR_ORDER.indexOf(b) > at ? [`${a}${b}=X`, w] : [`${b}${a}=X`, -w]);
     return major ? parts : [[c === 'CNY' ? 'CNY=X' : `USD${c}=X`, -1], ...parts];
   }
-  // The pairs' rows (parseHist, 5m) as the index's, `k` its level (quotes.json),
+  // The pairs' rows (parseHist) as the index's, `k` its level (quotes.json),
   // joined into bars of `len`. Open and close are exact; high and low are the
-  // pairs' weighted. A pair that did not print a bar keeps its last for up to six.
-  function currencyRows(parts, lists, k, len) {
+  // pairs' weighted. A pair that did not print a bar keeps its last for up to
+  // `hold` rows (half an hour).
+  function currencyRows(parts, lists, k, len, hold = 6) {
     const maps = lists.map(rows => new Map(rows.map(r => [r[0], r]))), out = new Map();
     const held = parts.map(() => null), age = parts.map(() => 0);
     for (const t of [...new Set(lists.flatMap(rows => rows.map(r => r[0])))].sort((x, y) => x - y)) {
       maps.forEach((m, i) => { const r = m.get(t); if (r) { held[i] = r; age[i] = 0; } else age[i]++; });
-      if (held.some((r, i) => !r || age[i] > 6)) continue;
+      if (held.some((r, i) => !r || age[i] > hold)) continue;
       const mix = (up, down) => k * Math.exp(parts.reduce((s, [, w], i) => s + w * Math.log(held[i][w > 0 ? up : down]), 0));
       const o = mix(1, 1), c = mix(4, 4), h = Math.max(mix(2, 3), o, c), l = Math.min(mix(3, 2), o, c), b = out.get(t - t % len);
       if (!b) out.set(t - t % len, [t - t % len, o, h, l, c]);

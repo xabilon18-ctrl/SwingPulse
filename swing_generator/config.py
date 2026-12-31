@@ -508,24 +508,25 @@ INTRADAY_PREFIXES = {'m15_', 'm30_', 'h1_', 'h2_', 'h3_', 'h4_'}
 # 30m, 2H, 4H, 12H, 3D, W were deleted) cannot be switched back on here alone:
 # restore its code from git history first. History: CHANGE_NOTES.md.
 TIMEFRAME_TABLE = (
-    # 1m AND 2m ARE OFF (user, 2026-12-30: "remove 1 minute. And 2 minutes, and
-    # then add 10 minutes"). Their code stays, so `enabled` is the one switch;
+    # 5m AND 10m ARE OFF, 1m AND 2m BACK (user, 2026-12-31: "delete the 5 minute
+    # and the 10 minute time frame and bring back 1 minute and 2 minutes"; the
+    # reverse of 2026-12-30). Their code stays, so `enabled` is the one switch;
     # what was drawn on them stays saved.
     # 1m and 5m (user, 2026-12-28, asked by name: "Add the 5 minute and the 1
     # minute. Let's have a look and see"): charts only, on trial, to see a
     # pullback on the moving averages early. Not part of the hourly run
     # (app.js reelLoadLive).
     {'code': '1m', 'prefix': '', 'label': '1m', 'name': '1-min', 'bar': '1-minute bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': False},
+     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
     # 2m (user, 2026-12-30, asked by name): the same, from Yahoo's own 2m bars.
     {'code': '2m', 'prefix': '', 'label': '2m', 'name': '2-min', 'bar': '2-minute bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': False},
-    {'code': '5m', 'prefix': '', 'label': '5m', 'name': '5-min', 'bar': '5-minute bars', 'bar_short': '25-bar',
      'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
+    {'code': '5m', 'prefix': '', 'label': '5m', 'name': '5-min', 'bar': '5-minute bars', 'bar_short': '25-bar',
+     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': False},
     # 10m (user, 2026-12-30, asked by name): as 5m. No source has 10m bars, so
     # 5m bars are fetched and the app joins them in pairs (live-prices.js parseHist).
     {'code': '10m', 'prefix': '', 'label': '10m', 'name': '10-min', 'bar': '10-minute bars', 'bar_short': '25-bar',
-     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': True},
+     'signals': False, 'intraday': True, 'chart': 'live', 'enabled': False},
     # 15m (user, 2026-12-22, asked by name; chart only, "no signals"): built
     # each hourly run from the 5m download in 15-minute bars
     # (chart_feed.build_15m). Between runs the app adds the finished bars
