@@ -5121,7 +5121,13 @@
   // word typed whole lists those rows only; its first five letters add them.
   const inSector = s => d => d.sector === s;
   const isPower = d => POWER_INDUSTRIES.has(d.industry) || (d.group || '').trim() === 'AI Energy';
+  // ETFs (user, 2026-12-31: "when I type ETF, only ETFs show"): the letters are in
+  // NETFlix. The US ETF group, XM's theme indices (each is an ETF: AIQ, BKCH, QQQ,
+  // DRIV) and the JSE metal ETFs. CHINA50 is not here: it is shown as the index.
+  const JSE_ETFS = new Set(['GLD_ZA', 'ETFGLD', 'NGPLT', 'NGPLD']);
+  const isEtf = d => ['US ETF', 'XM Index'].includes((d.group || '').trim()) || JSE_ETFS.has(d.instrument_name);
   const SEARCH_WORDS = [
+    ['etf, etfs, exchange traded funds', isEtf],
     ['biotech, biotechnology', /^Biotechnology/],
     ['pharmaceuticals, pharma, big pharma, drugs, drug makers, drugmakers, medicines', /^Drug Manufacturers/],
     ['pharmacies, pharmacy, drugstores, chemists', /^Pharmaceutical Retailers/],
@@ -5194,6 +5200,8 @@
     let q = query.toLowerCase().trim();
     const topic = SEARCH_TOPICS.find(t => t.asks(q.replace(/\s+/g, ' ')));
     if (topic) return topic.has(item);
+    const etfs = /^(.+)\s+etfs?$/.exec(q);            // "biotech etf"
+    if (etfs) return isEtf(item) && matchesSearch(item, etfs[1]);
     q = q.replace(/(\S{2,})\s+(stocks?|shares?|compan(y|ies)|sector|industry)$/, '$1');
     const plain = searchPlain(q), one = searchOne(plain);
     if ((item.instrument_name || '').toLowerCase() === q) return true;
@@ -5557,7 +5565,7 @@
   const GP_REGION_MAP = {
     'CA Index':'Americas','CAN60':'Americas','NYSE':'Americas',
     'US Index':'Americas','US100':'Americas','US30':'Americas',
-    'US30/US100':'Americas','US500':'Americas',
+    'US30/US100':'Americas','US500':'Americas','US ETF':'Americas',
     'AEX':'Europe','EU Index':'Europe','FRA40':'Europe','GER40':'Europe',
     'IT40':'Europe','OBX':'Europe','OMX30':'Europe','OMXC25':'Europe',
     'SMI20':'Europe','SPAIN35':'Europe','UK100':'Europe',

@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: Gilead and the biotech funds XBI and IBB added** (user: "Yes, add Gilead, XBI and
+  IBB"; 997 -> 1000, app v843). #1019 GILD (US100), #1020 XBI and #1021 IBB, in a new group
+  `US ETF`: neither is a member of an index. They are scored as shares, in dollars, under Healthcare /
+  Biotechnology, so "biotech" lists ten. Typing "ETF"
+  lists the ten ETFs only (`isEtf`; the letters also found Netflix), "biotech etf" the two of them.
+
 - **2026-12-31: search knows everyday words for an industry** (user: "when I say pharmaceuticals
   ... when I type a word like a sector, it shows me what I want"; app v842). `SEARCH_WORDS` in
   app.js: about 150 words onto Yahoo's labels (pharmaceuticals = Drug Manufacturers, hotels =
