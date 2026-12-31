@@ -1,4 +1,4 @@
-// The timeframe menu keeps 1m, 2m and 15m in one drop-down (user,
+// The timeframe menu keeps 2m and 15m in one drop-down (user,
 // 2026-12-28). Run from app_smoke.cjs with its browser.
 const fs = require('fs');
 const path = require('path');
@@ -31,7 +31,7 @@ module.exports = async (browser, shots) => {
     assert.deepEqual(await size(), before, width + ': the menu does not grow');
     const at = await menu.locator('.reel-tf-sub .reel-tf-opt').evaluateAll(bs => bs.map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.left), r.top, document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b]; }));
     assert.ok(at.every((x, i) => x[2] && x[0] === at[0][0] && (!i || x[1] > at[i - 1][1])), width + ': one under the other, all tappable: ' + JSON.stringify(at));
-    assert.deepEqual(await shown(), ['15m', '1m', '2m', '3H', 'D', 'M', 'Y'], width + ': a tap shows them');
+    assert.deepEqual(await shown(), ['15m', '2m', '3H', 'D', 'M', 'Y'], width + ': a tap shows them');
     const fit = await menu.evaluate(m => { const r = m.getBoundingClientRect(); return [...m.querySelectorAll('.reel-tf-row .reel-tf-opt')].every(b => { const x = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right + 1 && b.scrollWidth <= b.clientWidth + 1; }); });
     assert.ok(fit, width + ': every button fits');
     if (shots) await page.screenshot({ path: `${shots}/min-${width}-open.png` });
@@ -41,8 +41,14 @@ module.exports = async (browser, shots) => {
     await tag.click();
     assert.match(await menu.locator('[data-act="tf-mins"]').innerText(), /15m/, width + ': the button names the one in use');
     assert.deepEqual(await shown(), ['3H', 'D', 'M', 'Y'], width + ': the list starts closed');
+    // 1m is off (user, 2026-12-31): a device left on it opens on 2m.
+    await page.evaluate(() => { localStorage.setItem('swingpulse-chart-tf', '1m'); });
+    await page.addInitScript(() => { if (!sessionStorage.getItem('left1m')) { sessionStorage.setItem('left1m', '1'); localStorage.setItem('swingpulse-chart-tf', '1m'); } });
+    await page.reload({ waitUntil: 'networkidle' });
+    await openChart(page, 'TEST');
+    assert.equal(await page.evaluate(() => document.body.dataset.tf), '2m', width + ': left on 1m, it opens on 2m');
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log('PASS: 1m, 2m and 15m are in one drop-down in the timeframe menu, phone and laptop');
+  console.log('PASS: 2m and 15m are in one drop-down in the timeframe menu, phone and laptop');
 };

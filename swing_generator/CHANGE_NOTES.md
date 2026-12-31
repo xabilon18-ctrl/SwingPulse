@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: Apply channels follows price on the minute charts** (user, on US100 15m, with a picture of
+  what it drew and one of what it should have drawn: "It doesn't give direction"). On 2m and 15m the
+  trend-side edge now runs from the turning point along the lows of a rise or the highs of a fall instead
+  of parallel to MA500, which is flat there when a trend ends; a cross that gets less than a fifth as far
+  from MA500 as the trend before it is part of that trend (`majorTrends`). On that US100 chart the edges
+  are within about 65 points of the user's own. Daily and 3H are unchanged.
+- **2026-12-31: 1m deleted, code and all** (user: "Delete 1 minute time frame", "This includes the code
+  and anything that has to do with 1 minute", "But leave the 2 minutes"; app v846). The minute charts
+  are 2m and 15m. A device left on 1m opens on 2m (`MIN_NEAR`). One thing named 1m is left because 2m
+  needs it: no exchange nor Capital.com has 2m bars, so theirs are joined from one-minute ones. The
+  Worker's `/hist` refuses `i=1m`. Drawings saved on 1m are not shown and not deleted.
+
 - **2026-12-31: Movers split into up and down; the Market ranking lists steady climbs that are still
   climbing** (user: "one for up, another one for down, so it shouldn't be mixed"; on Bunzl, Target and
   Sirius XM: "fix this ranking thing. This is not how it's supposed to work"; app v845).

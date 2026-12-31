@@ -1106,7 +1106,7 @@ def prune_retired_chart_folders(r2_prefix=R2_DATA_PREFIX, max_workers=8):
 # here too, or the browser refuses the request.
 SYNC_WORKER_URL = 'https://swingpulse-sync.xabilon18.workers.dev'
 CRON_WORKER_URL = 'https://swingpulse-cron.xabilon18.workers.dev'
-# Crypto's 1m and 5m bars (2026-12-28, live-prices.js exchangeUrls).
+# Crypto's 2m bars (2026-12-28, live-prices.js exchangeUrls).
 EXCHANGE_URLS = 'https://api.exchange.coinbase.com https://data-api.binance.vision'
 
 

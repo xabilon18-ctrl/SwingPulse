@@ -1,4 +1,4 @@
-// Crypto bars (1m, 2m, 15m) and live prices (user, 2026-12-28: "Crypto have no
+// Crypto bars (2m, 15m) and live prices (user, 2026-12-28: "Crypto have no
 // data", then "fix the crypto live prices and 15m bars too"): asked of the
 // exchange itself, then of the cron Worker's /hist. On a deployed page (live)
 // BTCUSD and SOLUSDT must open with real bars: made-up answers cannot show an
@@ -25,7 +25,7 @@ async function liveCheck(browser) {
   if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
   for (const name of ['BTCUSD', 'SOLUSDT']) {
     await openChart(page, name, 'D');
-    for (const tf of ['2m', '1m']) {
+    for (const tf of ['2m']) {
       let ok = false;
       for (let go = 0; go < 3 && !ok; go++) {            // an exchange may drop one request
         await page.evaluate(() => window.SP.setTimeframe('D'));
@@ -45,7 +45,7 @@ async function liveCheck(browser) {
   });
   assert.ok(got.prices === 2 && got.btc > 80 && got.sol > 80, 'crypto prices and 15m bars: ' + JSON.stringify(got) + ' ' + said.join(' | '));
   await context.close();
-  console.log('PASS: live 1m and 2m crypto charts' + (said.length ? ' (some through the relay: ' + said[0] + ')' : ', straight from the exchange'));
+  console.log('PASS: live 2m crypto charts' + (said.length ? ' (some through the relay: ' + said[0] + ')' : ', straight from the exchange'));
 }
 
 module.exports = async (browser, live) => {
@@ -69,7 +69,7 @@ module.exports = async (browser, live) => {
   // A currency index (user, 2026-12-30: the yuan index had no minute charts): from
   // its pairs, all asked for, on the level quotes.json gives; one pair missing
   // twice is no chart, never a wrong one; back again, it draws.
-  for (const [tf, len] of [['1m', 60], ['2m', 120]]) {
+  for (const [tf, len] of [['2m', 120]]) {
     const errors = [], asked = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
     let down = true;
     page.on('pageerror', e => errors.push(e.message));
@@ -103,7 +103,7 @@ module.exports = async (browser, live) => {
     await context.close();
   }
   // Straight from each exchange, then with the exchange refusing.
-  for (const [ex, tf, refuse] of [['COINBASE', '1m', false], ['BINANCE', '1m', false], ['COINBASE', '2m', false], ['BINANCE', '2m', true], ['COINBASE', '1m', true]]) {
+  for (const [ex, tf, refuse] of [['COINBASE', '2m', false], ['BINANCE', '2m', false], ['BINANCE', '2m', true], ['COINBASE', '2m', true]]) {
     const len = { '1m': 60, '2m': 120 }[tf], step = 60, errors = [], direct = [], relay = [], relayBars = [], relayLive = [];
     let quarter = 0;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
@@ -157,5 +157,5 @@ module.exports = async (browser, live) => {
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log('PASS: 15m bars, live prices, 1m and 2m crypto bars from Coinbase and Binance, the relay when they refuse');
+  console.log('PASS: 15m bars, live prices, 2m crypto bars from Coinbase and Binance, the relay when they refuse');
 };

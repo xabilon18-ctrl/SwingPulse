@@ -1,4 +1,4 @@
-// 1m and 2m charts (user, 2026-12-28, back 2026-12-31): charts only, their bars from the cron
+// 2m chart (user, 2026-12-28, back 2026-12-31): charts only, their bars from the cron
 // Worker's /hist. Opened from Yahoo-shaped bars on the app's level with exact
 // MAs; a new bar arrives on the next poll; a failure says so and a second
 // opening asks again. Run from app_smoke.cjs with its browser.
@@ -17,7 +17,7 @@ module.exports = async browser => {
     return body[0] === 0x1f && body[1] === 0x8b ? zlib.gunzipSync(body) : body;
   };
   const stamp = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
-  for (const [tf, len, ccy] of [['1m', 60, true], ['1m', 60, false], ['2m', 120, true], ['2m', 120, false]]) {
+  for (const [tf, len, ccy] of [['2m', 120, true], ['2m', 120, false]]) {
     const errors = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -52,10 +52,9 @@ module.exports = async browser => {
       return route.fulfill({ contentType: 'application/json', headers, body: JSON.stringify({ chart: { result: [{ timestamp: t, meta: {},
         indicators: { quote: [{ open: c, high: c.map(v => v + 0.1), low: c.map(v => v - 0.1), close: c }] } }] } }) });
     });
-    // 2m has no switches saved: it takes 1m's, once (user, 2026-12-30).
-    // A Yearly ladder saved before 1m existed: 10% lines at 90 and 120, the
+    // A Yearly ladder saved before 2m existed: 10% lines at 90 and 120, the
     // chart (98 to 102) inside one gap so its split lines are never too close.
-    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '1m': { D: true, W: true, M: true } } })));
+    await page.addInitScript(() => localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '2m': { D: true, W: true, M: true } } })));
     await page.addInitScript(() => localStorage.setItem('sp-channels', JSON.stringify({ TEST: { Y: [{ kind: 'ladder', p1: 90, p4: 180, strokeWeight: 2 }] } })));
     await page.clock.install();
     await page.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
@@ -145,5 +144,5 @@ module.exports = async browser => {
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log('PASS: 1m and 2m charts from /hist: level, MAs, new bars, and a retry after a failure');
+  console.log('PASS: 2m charts from /hist: level, MAs, new bars, and a retry after a failure');
 };

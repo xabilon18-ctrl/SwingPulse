@@ -51,15 +51,15 @@ assert.deepEqual(bars, {
 });
 console.log('PASS: /bars — 15-minute bars from Yahoo, Binance and Coinbase; a failed symbol is left out');
 
-// /hist (2026-12-28): one 1m or 5m chart's bars, the source's answer passed on.
+// /hist (2026-12-28): one 2m or 5m chart's bars, the source's answer passed on.
 const asked = [];
 globalThis.fetch = async url => { asked.push(String(url)); return String(url).includes('GONE') ? new Response('x', { status: 404 }) : new Response('[[1]]'); };
 const hist = q => worker.fetch(new Request('https://w/hist?' + q));
-assert.equal(await (await hist('s=AAPL&i=1m')).text(), '[[1]]', 'Yahoo passes through as it is');
-assert.match(asked[0], /chart\/AAPL\?interval=1m&period1=\d+/);
-assert.ok(+asked[0].match(/period2=(\d+)/)[1] - +asked[0].match(/period1=(\d+)/)[1] < 8 * 86400, "inside Yahoo's 8-day limit for 1m");
+assert.equal(await (await hist('s=AAPL&i=2m')).text(), '[[1]]', 'Yahoo passes through as it is');
+assert.match(asked[0], /chart\/AAPL\?interval=2m&period1=\d+/);
+assert.ok(+asked[0].match(/period2=(\d+)/)[1] - +asked[0].match(/period1=(\d+)/)[1] < 15 * 86400, 'two weeks');
 asked.length = 0;
-assert.equal(await (await hist('s=BINANCE:XRPUSDT&i=1m')).text(), '[[[1]],[[1]],[[1]]]', 'three pages of an exchange, joined');
+assert.equal(await (await hist('s=BINANCE:XRPUSDT&i=2m')).text(), '[[[1]],[[1]],[[1]]]', 'three pages of an exchange, joined');
 asked.length = 0;
 await hist('s=COINBASE:BTCUSD&i=5m&from=' + (Math.floor(Date.now() / 1000) - 3600));
 assert.equal(asked.length, 1, 'a refresh is one page');
@@ -79,8 +79,8 @@ assert.equal(gone.status, 502);
 assert.deepEqual(await gone.json(), { error: 'source answered 404' }, "the source's status is passed on");
 globalThis.fetch = async () => { throw new Error('inner detail'); };
 assert.deepEqual(await (await hist('s=AAPL&i=5m')).json(), { error: 'source unreachable' }, 'no error text is passed on');
-for (const bad of ['s=AAPL&i=1d', 's=a/b&i=1m', 's=CAPITAL:AAPL&i=1m', 's=CAPITAL:GOLD%2F..&i=1m', 's=BINANCE:X%26a=1&i=1m', 'i=1m']) assert.equal((await hist(bad)).status, 400, bad);
-console.log('PASS: /hist — 1m and 5m bars from Yahoo, Binance and Coinbase; anything else is refused');
+for (const bad of ['s=AAPL&i=1d', 's=AAPL&i=1m', 's=a/b&i=2m', 's=CAPITAL:AAPL&i=2m', 's=CAPITAL:GOLD%2F..&i=2m', 's=BINANCE:X%26a=1&i=2m', 'i=2m']) assert.equal((await hist(bad)).status, 400, bad);
+console.log('PASS: /hist — 2m and 5m bars from Yahoo, Binance and Coinbase; anything else is refused');
 
 // CAPITAL.COM (2026-12-31): one login, one price request for all, read only, the listed epics only.
 const env = { CAPITAL_API_KEY: 'k-123', CAPITAL_API_PASSWORD: 'p-456', CAPITAL_IDENTIFIER: 'me@example.com' };
@@ -116,11 +116,11 @@ assert.deepEqual((await ask('/bars?s=CAPITAL:GOLD,CAPITAL:USCOTTON'))[1]['CAPITA
 busy = true;
 assert.equal((await ask('/bars?s=CAPITAL:OIL_BRENT'))[1]['CAPITAL:OIL_BRENT'].length, 1, 'refused for asking too fast: asked again');
 calls.length = 0;
-const [ok, pages] = await ask('/hist?s=CAPITAL:GOLD&i=1m');
+const [ok, pages] = await ask('/hist?s=CAPITAL:GOLD&i=2m');
 assert.equal(ok, 200); assert.equal(calls.length, 6); assert.equal(pages.length, 5, 'a page with no bars is left out');
 assert.ok(calls.every(([m, u]) => m === 'GET' && /\/prices\/GOLD\?resolution=MINUTE&max=1000&from=/.test(u)));
 refuse = true;
-assert.deepEqual(await ask('/hist?s=CAPITAL:GOLD&i=1m'), [502, { error: 'source unreachable' }]);
+assert.deepEqual(await ask('/hist?s=CAPITAL:GOLD&i=2m'), [502, { error: 'source unreachable' }]);
 assert.ok(!Object.values(env).some(v => logged.join().includes(v)), 'no credential is logged');
 console.error = logErr;
 console.log('PASS: Capital.com — /live, /bars and /hist read only, listed epics only, no credential passed on');
