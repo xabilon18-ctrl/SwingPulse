@@ -158,14 +158,17 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   and cron Workers and the production Pages project, then checks the live app
   again. The preview reads the same R2 data and Workers as production.
 - **Weekly/Monthly charts:** `publish-htf.yml`. **Watchdog:** `publish-watchdog.yml`.
-- **Non-US index intraday prices (2026-12-21):** the indices in
+- **Intraday prices from Capital.com (2026-12-21; the US indices, NI225 and
+  futures 2026-12-31):** the markets in
   `config.CAPITAL_SOURCE` (DAX, EU50EUR, UK100, FRA40, SPAIN35, NETH25, IT40,
-  SW20, HANGSENG, AUS200, CHINA50) take their 1H/2H/3H bars and 5m quotes from the
-  user's Capital.com DEMO account (`capital_feed.py`), as the US indices take
-  theirs from futures. Daily stays Yahoo. It is on only when the
+  SW20, HANGSENG, AUS200, CHINA50, US500, US100, US30, RUSSELL, NI225, metals, energy,
+  grains, COTTON; not COCOA, COFFEE, SUGAR) take their 15m/1H/2H/3H bars and 5m quotes from the
+  user's Capital.com DEMO account (`capital_feed.py`). Daily stays Yahoo. It is on only when the
   `CAPITAL_API_KEY`, `CAPITAL_API_PASSWORD` and `CAPITAL_IDENTIFIER` secrets
   reach the job (`publish.yml` and `deploy-app.yml`'s data steps); without them
-  the cash index is used. The key expires after one year (made 2026-12-21).
+  the cash index or Yahoo's future is used. The live Worker (`cron-worker`) polls the same
+  account with the same secrets, which `deploy-app.yml` puts there; `CAPITAL_LIVE=1`
+  makes quotes.json name it. The key expires after one year (made 2026-12-21).
   Never print a credential or account detail: the repo and its Actions logs
   are public. Check the feed with `tools/check_capital_feed.py`.
   quotes.json `oh` carries Capital.com's hours this week, which the
