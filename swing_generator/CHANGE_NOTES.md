@@ -7,6 +7,25 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: MA50, MA250 and MA500 in one grey** (user: black was "too much", red on a downtrend "not that
+  visible", "just a gentle gray. For up and down"; picked from pictures; app v848, style v555). #6f747d on the
+  light theme, on the dark one the light grey a rising MA already had (`--reel-ma`). Still dotted. An MA's turn no
+  longer shows as a colour change. Overlay MAs and the shade keep their colours.
+
+- **2026-12-31: Alerts on 15m and 2m; B5 on Daily only** (user: "it should be 2 minutes and 15 minutes",
+  "give me B3 and B4 on 3 hour. And also give me that on 15 and 2 minutes", "B5 only applies to the daily
+  charts", then "just do all signals, man"; app v848, style v555). The Alerts switch is 2m, 15m, 3H, Daily; on a laptop the left box has
+  2m, 15m, 3H and the right one stays Daily.
+  - Both list B1 to B4 and S1 to S4 by the 3H rules (B1/S1 known 16 candles after the cross). In Alerts only: the charts carry no labels.
+  - 15m: every instrument, last 3 days, from the hourly run (`alerts_15m.json`, `minute_events`).
+  - 2m: the first 100 instruments on the user's lists, last 24 hours, worked out in the app from /hist while
+    Alerts shows 2m (`mnLoad`, `modules/minute-signals.js`, held equal to Python by
+    `tests/minute_signals_test.py`). New bars every two minutes. Nothing runs with Alerts closed.
+  - Measured on 19 instruments' 2m bars, 4 to 10 sessions: 70 to 81 signals a day on a currency
+    pair, 6 to 14 on a share; an hour later price had gone the signal's way 49.5% of the time, before spread.
+  - "B1 · S1" and "B3 · B4" quick filters on every timeframe. 3H's own list is unchanged (B1 to B4).
+  - B5/S5 and the coming B5 are gone from the 3H chart (`frame_context`).
+
 - **2026-12-31: drawings saved on 1m deleted** (user: "they must go. Everything 1 minute must go"; app v847).
   As with 6H and 3D: from the device, the sync store and any backup restored later (`DELETED_DRAW_TFS`, app.js
   and saved-work-store.js). A channel also shown on 2m or another chart stays there. No undo.

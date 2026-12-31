@@ -199,7 +199,7 @@ class HourlyTests(unittest.TestCase):
             self.assertEqual(after('chart/2H/0.json')['data']['NEWCO']['p'], [50])
             # Display only: nothing an after-step publishes moved.
             # Less the build time: the two builds may straddle a second.
-            for path in ('alerts.json', 'signal_clusters.json'):
+            for path in ('alerts.json', 'alerts_15m.json', 'signal_clusters.json'):
                 a, b = after(path), before(path)
                 a.pop('generated_at', None), b.pop('generated_at', None)
                 self.assertEqual(a, b, path)

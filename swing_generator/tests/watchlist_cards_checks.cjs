@@ -302,6 +302,7 @@ module.exports = async function checkWatchlistCards(page) {
     {
     const stage = await p.locator('#desktopChartStage').boundingBox(), boxes = p.locator('#alertsPane .al-box');
     assert.deepEqual(await boxes.locator('header > b').allInnerTexts(), ['3-hour alerts', 'Daily alerts']);
+    assert.deepEqual(await boxes.nth(0).locator('header [data-al-tf]').allInnerTexts(), ['2m', '15m', '3H'], 'the left box has the switch');
     const at = async () => [await boxes.nth(0).boundingBox(), await boxes.nth(1).boundingBox()];
     const [b3, bD] = await at();
     assert.ok(stage.y + stage.height < b3.y && Math.abs(b3.y - bD.y) <= 1 && Math.abs(b3.width - bD.width) <= 2
