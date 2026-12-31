@@ -257,6 +257,38 @@ class SessionTests(unittest.TestCase):
         for secret in SECRETS.values():
             self.assertNotIn(secret, str(ctx.exception))
 
+    def test_requests_overlap_but_start_apart(self):
+        import concurrent.futures
+        import time
+        s, starts = capital_feed.Session(base=capital_feed.DEMO_URL), []
+        s._headers = {'CST': 'x'}
+
+        def slow(method, url, body=None, headers=None, attempts=4):
+            starts.append(time.monotonic())
+            time.sleep(0.3)
+            return {}, {}
+        t0 = time.monotonic()
+        with patch.object(s, '_request', side_effect=slow), patch.object(capital_feed, 'PAUSE', 0.02), \
+             concurrent.futures.ThreadPoolExecutor(5) as ex:
+            list(ex.map(lambda i: s.get('markets'), range(5)))
+        self.assertLess(time.monotonic() - t0, 0.9)
+        self.assertTrue(all(b - a >= 0.015 for a, b in zip(starts, starts[1:])))
+
+    def test_one_new_login_for_an_expired_session(self):
+        s = capital_feed.Session(base=capital_feed.DEMO_URL)
+        s._headers = {'CST': 'old'}
+
+        def answer(method, url, body=None, headers=None, attempts=4):
+            if headers['CST'] == 'old':
+                raise capital_feed.CapitalError('HTTP 401 from /markets')
+            return {'ok': 1}, {}
+
+        def login():
+            s._headers = {'CST': 'new'}
+        with patch.object(s, '_request', side_effect=answer), patch.object(s, 'login', side_effect=login) as again:
+            self.assertEqual([s.get('markets'), s.get('markets')], [{'ok': 1}, {'ok': 1}])
+        again.assert_called_once()
+
     def test_no_secrets_no_request(self):
         s = capital_feed.Session()
         with patch.dict(os.environ, NO_SECRETS), patch.object(s, '_request') as req:
