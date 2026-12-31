@@ -5608,17 +5608,32 @@
     return isNaN(d) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   }
 
-  function rotationWheelSvg(sectors) {
-    const W = 340, H = 270, CX = W / 2, CY = H / 2, HX = CX - 22, HY = CY - 20;
+  // THE PATHS (user, 2026-12-31: "instead of a solid line, a dotted line"; "when I
+  // tap on one line, it must highlight that line, and the other ones must fade";
+  // "where they turn ... tap, and then it pops up a date"). One point a week, each
+  // a Friday's close, the last one the wheel's own week. The ring is where a
+  // path starts, eight weeks ago, the dot is now: a path that starts in Leading
+  // looked as if it ended there.
+  let rotPick = '', rotPoint = -1;
+  const ROT_W = 340, ROT_H = 270;
+  function rotGeo(sectors) {
+    const CX = ROT_W / 2, CY = ROT_H / 2, HX = CX - 22, HY = CY - 20;
     const pts = sectors.flatMap(s => s.trail || []);
     // Scale to the 90th percentile, not the maximum: one sector running hot
     // (crypto) would otherwise squash every other dot into the middle.
     const q90 = arr => { const a = arr.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(0.9 * (a.length - 1))] : 1; };
     const sMax = Math.max(0.5, q90(pts.map(p => Math.abs(p[0]))));
     const dMax = Math.max(0.5, q90(pts.map(p => Math.abs(p[1]))));
-    const X = v => CX + Math.max(-1, Math.min(1, v / sMax)) * HX;
-    const Y = v => CY - Math.max(-1, Math.min(1, v / dMax)) * HY;
-    let out = `<svg class="rot-wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sector rotation wheel: each sector plotted by strength against the average sector (right is stronger) and direction (up is strengthening), with an 8-week tail.">`
+    const at = p => [CX + Math.max(-1, Math.min(1, p[0] / sMax)) * HX, CY - Math.max(-1, Math.min(1, p[1] / dMax)) * HY];
+    at.off = p => Math.abs(p[0]) > sMax || Math.abs(p[1]) > dMax;      // beyond the map, drawn on its edge
+    return at;
+  }
+  const rotPointDate = (week, n, i) => new Date(Date.parse(week + 'T00:00:00Z') - (n - 1 - i) * 7 * 864e5).toISOString().slice(0, 10);
+  const rotDrawn = sectors => sectors.filter(s => s.trail && s.trail.length && s.zone);
+
+  function rotationWheelSvg(sectors, week) {
+    const W = ROT_W, H = ROT_H, CX = W / 2, CY = H / 2, at = rotGeo(sectors);
+    let out = `<svg class="rot-wheel" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sector paths: each sector plotted by strength against the average sector (right is stronger) and direction (up is strengthening), with its last 8 weeks.${rotPick ? ' ' + escText(rotPick) + ' is highlighted.' : ''}">`
       + `<rect x="${CX}" y="0" width="${CX}" height="${CY}" fill="var(--accent)" opacity=".07"/>`
       + `<rect x="0" y="0" width="${CX}" height="${CY}" fill="var(--volume)" opacity=".08"/>`
       + `<rect x="${CX}" y="${CY}" width="${CX}" height="${CY}" fill="var(--text-secondary)" opacity=".03"/>`
@@ -5632,31 +5647,105 @@
     // nine lagging sectors bunch together, and the zone list under the wheel
     // names every sector anyway. Widths are estimated at 6px a character, rows 13px
     // apart (a 10px label's box is ~12px tall, so 11px still touched).
-    const important = s => s.zone === 'Leading' || s.zone === 'Improving' || s.zone === 'Weakening';
-    const drawn = sectors.filter(s => s.trail && s.trail.length && s.zone)
-      .map(s => ({ s, x: X(s.strength), y: Y(s.direction) }))
-      .sort((a, b) => (important(b.s) - important(a.s)) || (a.y - b.y));
-    drawn.forEach(({ s }) => {
-      out += `<polyline points="${s.trail.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${ROT_COL[s.zone]}" stroke-width="1.4" opacity=".45" stroke-linejoin="round"/>`;
-    });
-    drawn.forEach(({ s, x, y }) => {
-      out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="${ROT_COL[s.zone]}" stroke="var(--bg-card)" stroke-width="1.5"><title>${escText(s.name)}: ${s.zone} · strength ${s.strength} · direction ${s.direction}</title></circle>`;
-    });
+    const important = s => s.name === rotPick || s.zone === 'Leading' || s.zone === 'Improving' || s.zone === 'Weakening';
+    const drawn = rotDrawn(sectors)
+      .map(s => { const [x, y] = at([s.strength, s.direction]); return { s, x, y }; })
+      .sort((a, b) => ((b.s.name === rotPick) - (a.s.name === rotPick)) || (important(b.s) - important(a.s)) || (a.y - b.y));
     const placed = [];
     const clash = (x, y, w) => placed.some(p => x < p.x + p.w + 3 && p.x < x + w + 3 && Math.abs(p.y - y) < 13);
-    drawn.forEach(({ s, x, y }) => {
+    const one = ({ s, x, y }) => {
+      const pts = s.trail.map(at), on = s.name === rotPick, dim = rotPick && !on;
+      const colour = on && (s.zone === 'Lagging' || s.zone === 'Weakening') ? 'var(--text-primary)' : ROT_COL[s.zone];
+      let g = `<g class="rot-path${on ? ' is-on' : dim ? ' is-dim' : ''}" data-rot-path="${escText(s.name)}">`
+        + `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${colour}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="0.1 ${on ? 5 : 4}" stroke-linecap="round" stroke-linejoin="round" opacity="${on ? 1 : .6}"/>`;
+      if (on) pts.slice(1).forEach(([x1, y1], i) => {      // which way it went, between two weeks
+        const [x0, y0] = pts[i];
+        if (Math.hypot(x1 - x0, y1 - y0) < 22) return;
+        g += `<path d="M-4,-3.5 L4,0 L-4,3.5 Z" fill="${colour}" transform="translate(${((x0 + x1) / 2).toFixed(1)} ${((y0 + y1) / 2).toFixed(1)}) rotate(${(Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI).toFixed(0)})"/>`;
+      });
+      pts.slice(0, -1).forEach(([px, py], i) => {
+        if (on || !i) g += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${on ? 3.6 : 2.6}" fill="${i ? colour : 'var(--bg-card)'}" stroke="${i ? 'var(--bg-card)' : colour}" stroke-width="${i ? 1 : 1.4}"/>`;
+      });
+      g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${on ? 6.5 : 5}" fill="${colour}" stroke="var(--bg-card)" stroke-width="1.5"/>`;
       const label = rotShort(s.name);
       const lw = label.length * 6;
-      const lx = x + 7 + lw > W - 4 ? x - 7 - lw : x + 7;
+      const lx = x + 7 + lw > W - 4 ? x - 9 - lw : x + 9;
       let ly = y + 3.5;
       for (let n = 0; n < 6 && clash(lx, ly, lw); n++) ly += 13;
       ly = Math.max(12, Math.min(H - 16, ly));
-      if (clash(lx, ly, lw) && !important(s)) return;
-      placed.push({ x: lx, y: ly, w: lw });
-      const strong = s.zone === 'Leading' || s.zone === 'Improving';
-      out += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="rot-lbl${strong ? ' rot-lbl-strong' : ''}">${escText(label)}</text>`;
-    });
+      if (!clash(lx, ly, lw) || important(s)) {
+        placed.push({ x: lx, y: ly, w: lw });
+        const strong = on || s.zone === 'Leading' || s.zone === 'Improving';
+        g += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="rot-lbl${strong ? ' rot-lbl-strong' : ''}">${escText(label)}</text>`;
+      }
+      return g + '</g>';
+    };
+    out += drawn.map(one).reverse().join('');               // the picked one on top
+    const p = drawn[0], trail = p && p.s.name === rotPick && p.s.trail;
+    if (trail && trail[rotPoint]) {
+      const [x, y] = at(trail[rotPoint]), w = 84, h = 30;
+      const bx = Math.max(3, Math.min(W - w - 3, x - w / 2)), by = y - h - 9 < 3 ? y + 10 : y - h - 9;
+      out += `<g class="rot-date"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.5" fill="none" stroke="var(--text-primary)" stroke-width="1.6"/>`
+        + `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${w}" height="${h}" rx="7"/>`
+        + `<text x="${(bx + w / 2).toFixed(1)}" y="${(by + 13).toFixed(1)}" text-anchor="middle">Fri ${rotDate(rotPointDate(week, trail.length, rotPoint))}</text>`
+        + `<text x="${(bx + w / 2).toFixed(1)}" y="${(by + 24).toFixed(1)}" text-anchor="middle" class="rot-date-z">${rotZoneOf(trail[rotPoint])}</text></g>`;
+    }
     return out + '</svg>';
+  }
+
+  // Under the wheel: the sectors to pick from, and when the picked one changed corner.
+  function rotPathsHtml(sectors, week) {
+    const names = rotDrawn(sectors).map(s => s.name), s = sectors.find(x => x.name === rotPick);
+    const chips = names.map(n => `<button class="rot-chip${n === rotPick ? ' on' : ''}" data-rot-pick="${escText(n)}" aria-pressed="${n === rotPick}">${escText(rotShort(n))}</button>`).join('');
+    let said = 'Tap a line or a name. ○ is eight weeks ago, ● is now.';
+    if (s) {
+      const zones = s.trail.map(rotZoneOf), n = zones.length, off = s.trail.filter(rotGeo(sectors).off).length;
+      said = `<b>${escText(s.name)}</b> ` + zones.map((z, i) => i && z === zones[i - 1] ? '' : `${z} <span class="rot-dim">${rotDate(rotPointDate(week, n, i))}</span>`).filter(Boolean).join(' → ')
+        + (off ? `<br><span class="rot-dim">${off} of ${n} weeks went past the edge of this map; they are drawn on the edge.</span>` : '')
+        + '<br><span class="rot-dim">Tap a point on its line for the date. Tap an empty spot to show all.</span>';
+    }
+    return `${rotationWheelSvg(sectors, week)}<div class="rot-pick"><button class="rot-chip rot-step" data-rot-step="-1" aria-label="Previous sector">‹</button><div class="rot-chips">${chips}</div><button class="rot-chip rot-step" data-rot-step="1" aria-label="Next sector">›</button></div><div class="rot-said" aria-live="polite">${said}</div>`;
+  }
+
+  function rotPathsTap(e, sectors) {
+    const names = rotDrawn(sectors).map(s => s.name), chip = e.target.closest('[data-rot-pick]'), step = e.target.closest('[data-rot-step]');
+    if (chip) return [chip.dataset.rotPick === rotPick ? '' : chip.dataset.rotPick, -1];
+    if (step) {
+      const k = names.indexOf(rotPick), d = +step.dataset.rotStep;
+      return [names[k < 0 ? (d > 0 ? 0 : names.length - 1) : (k + d + names.length) % names.length], -1];
+    }
+    const svg = e.target.closest('.rot-wheel');
+    if (!svg) return null;
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * ROT_W / r.width, y = (e.clientY - r.top) * ROT_H / r.height;
+    const at = rotGeo(sectors), near = pts => pts.map(([a, b], i) => [Math.hypot(a - x, b - y), i]).sort((p, q) => p[0] - q[0])[0];
+    const picked = sectors.find(s => s.name === rotPick);
+    if (picked) {
+      const [d, i] = near(picked.trail.map(at));
+      if (d < 15) return [rotPick, i === rotPoint ? -1 : i];
+    }
+    // The nearest line, a name counting as its dot.
+    const label = e.target.closest('.rot-lbl'), owner = label && label.closest('[data-rot-path]');
+    if (owner && owner.dataset.rotPath !== rotPick) return [owner.dataset.rotPath, -1];
+    const toLine = pts => Math.min(...pts.map((p, i) => {
+      const q = pts[i + 1] || p, dx = q[0] - p[0], dy = q[1] - p[1], l = dx * dx + dy * dy;
+      const t = l ? Math.max(0, Math.min(1, ((x - p[0]) * dx + (y - p[1]) * dy) / l)) : 0;
+      return Math.hypot(p[0] + t * dx - x, p[1] + t * dy - y);
+    }));
+    const best = rotDrawn(sectors).map(s => [toLine(s.trail.map(at)), s.name]).sort((p, q) => p[0] - q[0])[0];
+    return best && best[0] < 12 ? [best[1], -1] : ['', -1];
+  }
+
+  function rotPathsDraw(el, sectors, week) {
+    const was = el.querySelector('.rot-chips'), left = was ? was.scrollLeft : 0;
+    if (!rotDrawn(sectors).some(s => s.name === rotPick)) { rotPick = ''; rotPoint = -1; }
+    el.innerHTML = rotPathsHtml(sectors, week);
+    const row = el.querySelector('.rot-chips'), on = row.querySelector('.on');
+    row.scrollLeft = left;
+    if (on) {      // the picked name in sight, without moving the page
+      const a = on.offsetLeft - row.offsetLeft, z = a + on.offsetWidth;
+      if (a < row.scrollLeft) row.scrollLeft = a - 8;
+      else if (z > row.scrollLeft + row.clientWidth) row.scrollLeft = z - row.clientWidth + 8;
+    }
   }
 
   // ── Rotation BOARD (2026-09-24, replaces the wheel as the default view) ──
@@ -5728,8 +5817,23 @@
       </div>
       ${rotationBoardHtml(w.sectors)}
       <button class="rot-paths-toggle" data-rot-paths aria-expanded="${rotShowPaths}">${rotShowPaths ? 'Hide paths' : 'Show paths (8 weeks)'}</button>
-      ${rotShowPaths ? rotationWheelSvg(w.sectors) : ''}
+      ${rotShowPaths ? '<div id="rotPaths"></div>' : ''}
       <p class="rot-note">Where money has been moving, not where it goes next. Each sector is measured against the average sector. In testing (2013–26), sectors in Improving reached Leading within 4 weeks 57–62% of the time but did not beat the average sector afterwards, and the order of leaders did not repeat. Tap a sector to see its markets.</p>`;
+    const paths = body.querySelector('#rotPaths');
+    if (paths) {
+      rotPathsDraw(paths, w.sectors, w.week);
+      paths.addEventListener('click', e => {
+        const next = rotPathsTap(e, w.sectors);
+        if (!next) return;
+        const step = e.target.closest('[data-rot-step]'), again = step && step.dataset.rotStep;
+        const chip = e.target.closest('[data-rot-pick]');
+        [rotPick, rotPoint] = next;
+        rotPathsDraw(paths, w.sectors, w.week);
+        // The keyboard stays on the button it pressed.
+        const back = again ? `[data-rot-step="${again}"]` : chip ? `[data-rot-pick="${CSS.escape(chip.dataset.rotPick)}"]` : '';
+        if (back) paths.querySelector(back)?.focus({ preventScroll: true });
+      });
+    }
     const tg = body.querySelector('[data-rot-paths]');
     if (tg) tg.addEventListener('click', () => {
       rotShowPaths = !rotShowPaths;

@@ -4293,7 +4293,20 @@ body.chart-full-open { overflow: hidden; }
 .rot-dim { color: var(--text-muted); }
 .rot-wheel { display: block; width: 100%; height: auto; margin: 6px 0 10px; }
 .rot-wheel .rot-q { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; }
-.rot-wheel .rot-lbl { font-size: 10px; fill: var(--text-muted); }
+.rot-wheel .rot-lbl { font-size: 10px; fill: var(--text-muted); paint-order: stroke; stroke: var(--bg-card); stroke-width: 3px; stroke-linejoin: round; }
+.rot-wheel { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.rot-path.is-dim { opacity: .13; }
+.rot-date rect { fill: var(--text-primary); }
+.rot-date text { font-size: 10.5px; font-weight: 700; fill: var(--bg-card); }
+.rot-date .rot-date-z { font-size: 9px; font-weight: 500; }
+.rot-pick { display: flex; gap: 6px; align-items: center; margin: 2px 0 6px; }
+.rot-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.rot-chips::-webkit-scrollbar { display: none; }
+.rot-chip { flex: none; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--text-secondary); font: inherit; font-size: .78rem; cursor: pointer; }
+.rot-chip.on { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-card); font-weight: 600; }
+.rot-step { min-width: 36px; padding: 0; font-size: 1.1rem; }
+.rot-said { font-size: .8rem; line-height: 1.5; color: var(--text-secondary); margin: 0 0 8px; min-height: 3em; }
+.rot-said b { color: var(--text-primary); }
 .rot-wheel .rot-lbl-strong { fill: var(--text-primary); font-weight: 600; }
 /* Rotation board (2026-09-24) — the wheel's four quadrants as tiles. */
 .rot-board { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 10px 0 8px; }
