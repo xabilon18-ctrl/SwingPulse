@@ -493,7 +493,7 @@ def build_15m(cache_dir: str, ticker: str) -> dict | None:
     same sources and cash/spot level as the quotes) in 15-minute bars, EXACT
     50/250/500, CARRY_MONTHS_15M of calendar, capped so MA500 is warm at the
     left edge, with its forming bar. No signals on the chart and no trend
-    context; its B3/B4 for the Alerts tab ride along as `ev`, which
+    context; its signals for the Alerts tab ride along as `ev`, which
     build_chart_feed takes out into alerts_15m.json."""
     five = load_5m(ticker)
     if five is None or five.empty:
@@ -1333,7 +1333,7 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
     except Exception as exc:
         print(f'  WARN alerts.json not built: {exc}')
 
-    # B3/B4 on 15m (2026-12-31), a file of its own: read only when the Alerts tab
+    # Signals on 15m (2026-12-31), a file of its own: read only when the Alerts tab
     # shows 15m. Taken off the bundles first, so no chart carries them.
     minute = {name: b.pop('ev', None) for name, b in built.get('15m', {}).items()}
     try:

@@ -16,10 +16,9 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from _active_config import SIGNAL_TF_INTRADAY, SIGNAL_TF_HOURS, TIMEFRAME_TABLE  # noqa: E402
 
-# The signals the Alerts tab lists on 15m and 2m (user, 2026-12-31: "give me B3
-# and B4 ... on 15 and 2 minutes"), with their sell mirrors. 15m here, 2m in the app
+# The signals Alerts lists on 15m, as on 3H: B1-B4 and S1-S4, no B5/S5 (user,
+# 2026-12-31: "just do all signals"). 2m's are worked out in the app
 # (modules/minute-signals.js).
-MINUTE_CODES = ('B3', 'S3', 'B4', 'S4')
 MINUTE_ALERT_DAYS = 3      # a weekend must not empty the list
 
 UP, DOWN, UNKNOWN = 'UPTREND', 'DOWNTREND', 'NEUTRAL'
@@ -140,7 +139,7 @@ def frame_context(frame, tf, now=None):
 
 
 def minute_events(frame, now):
-    """[[code, bar start, price], ...] of MINUTE_CODES on a finished 15m frame,
+    """[[code, bar start, price], ...] of a finished 15m frame's signals,
     the last MINUTE_ALERT_DAYS days. On one contract, as frame_context."""
     from workflow_signals import add_workflow_signals
     judged = frame
@@ -150,7 +149,7 @@ def minute_events(frame, now):
     codes = add_workflow_signals(judged, tf='15m').primary_signal
     since = now - pd.Timedelta(days=MINUTE_ALERT_DAYS)
     return [[code, pd.Timestamp(t).strftime('%Y-%m-%d %H:%M'), float(price)]
-            for t, code, price in zip(frame.index, codes, frame['Close']) if code in MINUTE_CODES and t >= since]
+            for t, code, price in zip(frame.index, codes, frame['Close']) if code and t >= since]
 
 
 def minute_alerts(events, now=None):

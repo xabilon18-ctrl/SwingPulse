@@ -183,14 +183,15 @@ class FifteenMinuteChartTests(unittest.TestCase):
         self.assertEqual(b['t'][-1], '2026-12-22 20:45')
         self.assertNotIn('forming', b)
 
-    def test_b3_b4_for_alerts_only(self):
-        # User, 2026-12-31: B3 and B4 on 15 minutes, in Alerts. The chart feed
+    def test_signals_for_alerts_only(self):
+        # User, 2026-12-31: signals on 15 minutes, in Alerts. The chart feed
         # takes `ev` out into alerts_15m.json, so the chart carries none.
-        from trend_context_feed import MINUTE_CODES, minute_alerts
+        from trend_context_feed import minute_alerts
+        from workflow_signals import CODES
         now = pd.Timestamp('2026-12-22 10:22')
         _, b = self._build(now, pd.Timestamp('2026-12-22 10:20'))
         self.assertTrue(b['ev'])
-        self.assertLessEqual({e[0] for e in b['ev']}, set(MINUTE_CODES))
+        self.assertLessEqual({e[0] for e in b['ev']}, CODES)
         out = minute_alerts({'TEST': b['ev'], 'YOUNG': None}, now=now)['ev']
         self.assertEqual(len(out), len(b['ev']))
         self.assertEqual([e[5] for e in out], sorted((e[5] for e in out), reverse=True))

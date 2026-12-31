@@ -4,10 +4,10 @@ const assert = require('node:assert/strict'), fs = require('node:fs'), path = re
 const { events } = require('../webapp/static/js/modules/minute-signals.js');
 const dataDir = path.join(__dirname, '../webapp/publish/browser-data');
 
-// A long rise with dips back to MA500, ending now.
+// Waves across MA500, ending now.
 const end = Math.floor(Date.now() / 120000) * 120, rows = [];
 for (let i = 0, last = 100; i < 1600; i++) {
-  const c = 100 + i * .004 + 1.35 * Math.sin(i / 60);
+  const c = 100 + 2 * Math.sin(i / 40);
   rows.push([end - (1599 - i) * 120, last, Math.max(last, c) + .01, Math.min(last, c) - .01, c]); last = c;
 }
 const day = events(rows.slice(0, -1)).filter(e => e.t * 1000 > Date.now() - 864e5 + 6e4);
@@ -15,7 +15,7 @@ const yahoo = from => { const r = rows.filter(x => x[0] >= from), col = k => r.m
   return { chart: { result: [{ meta: {}, timestamp: col(0), indicators: { quote: [{ open: col(1), high: col(2), low: col(3), close: col(4) }] } }] } }; };
 
 module.exports = async browser => {
-  assert.ok(day.length > 2, 'the made-up bars fire');
+  assert.ok(day.some(e => /1/.test(e.code)) && day.some(e => /[34]/.test(e.code)), 'the made-up bars fire');
   const ago = h => new Date(Date.now() - h * 36e5).toISOString().slice(0, 16).replace('T', ' ');
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
     const errors = [], asked = [], context = await browser.newContext({ viewport }), page = await context.newPage(), wide = viewport.width > 1000;
@@ -31,7 +31,7 @@ module.exports = async browser => {
       let body = fs.existsSync(f) ? fs.readFileSync(f) : Buffer.from('null');
       if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
       if (rel === 'signals.json') { const j = JSON.parse(body); j.data = ['TEST', 'BROKEN', 'OTHER'].map(n => ({ ...j.data[0], instrument_name: n })); body = JSON.stringify(j); }
-      if (rel === 'quotes.json') body = JSON.stringify({ q: Object.fromEntries([['TEST', 'TST'], ['BROKEN', 'BAD'], ['OTHER', 'OTH']].map(([n, y]) => [n, { p: 106, pc: 105, y, t: new Date().toISOString() }])) });
+      if (rel === 'quotes.json') body = JSON.stringify({ q: Object.fromEntries([['TEST', 'TST'], ['BROKEN', 'BAD'], ['OTHER', 'OTH']].map(([n, y]) => [n, { p: 101, pc: 100, y, t: new Date().toISOString() }])) });
       if (rel === 'alerts_15m.json') body = JSON.stringify({ generated_at: 'x', ev: [['TEST', '15m', 'B3', 0, 1, ago(1), 105], ['OTHER', '15m', 'S4', 0, -1, ago(2), 107]] });
       return route.fulfill({ contentType: 'application/json', body });
     });
@@ -52,13 +52,15 @@ module.exports = async browser => {
     await page.waitForFunction(() => /1 without/.test(document.querySelector('.al-mn')?.textContent || ''));
     assert.match(await box.locator('.al-mn').innerText(), /1 of 2 checked, 1 without 2-minute bars/);
     assert.equal(await rowsOf('2m').count(), day.length);
-    assert.match(await rowsOf('2m').first().innerText(), new RegExp(day[day.length - 1].code + ' pullback'));
+    assert.match(await rowsOf('2m').first().innerText(), new RegExp(day[day.length - 1].code + ' (turns|pullback)'));
     assert.deepEqual([...new Set(asked)].sort(), ['BAD', 'TST'], 'nothing off the lists is asked for');
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/minute-${viewport.width}.png` });
     // The pick stays; B3 · B4 alone on 3H too.
     if (wide) { assert.equal(await page.locator('.al-box').count(), 2); assert.equal(await page.locator('.al-box').nth(1).getAttribute('aria-label'), 'Daily alerts'); }
     else {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'four timeframes fit the phone');
+      await page.locator('.al-smart [data-al-kind="b1"]').click();
+      assert.equal(await rowsOf('2m').count(), day.filter(e => /1/.test(e.code)).length, 'B1 and S1 alone');
       await page.locator('[data-al-tf="3H"].al-chip').click();
       await page.locator('.al-smart [data-al-kind="b34"]').click();
       assert.ok((await rowsOf('3H').locator('.al-what b').allInnerTexts()).every(t => !/^[BS][12]/.test(t)));
@@ -66,5 +68,5 @@ module.exports = async browser => {
     assert.deepEqual(errors, []);
     await context.close();
   }
-  console.log('PASS: B3/B4 on 15m and 2m in Alerts, from the lists only');
+  console.log('PASS: signals on 15m and 2m in Alerts, 2m from the lists only');
 };

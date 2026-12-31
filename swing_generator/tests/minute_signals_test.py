@@ -1,4 +1,4 @@
-"""modules/minute-signals.js (the 2m alerts) fires exactly the B3/B4/S3/S4 that
+"""modules/minute-signals.js (the 2m alerts) fires exactly the signals that
 workflow_signals.py does, bar by bar, on the frozen fixtures."""
 import json
 import subprocess
@@ -11,8 +11,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'webapp')]
-from trend_context_feed import MINUTE_CODES  # noqa: E402
-from workflow_signals import add_workflow_signals  # noqa: E402
+from workflow_signals import CODES, add_workflow_signals  # noqa: E402
 
 JS = """const m=require('./webapp/static/js/modules/minute-signals.js');
 const sets=JSON.parse(require('fs').readFileSync(0));
@@ -38,14 +37,14 @@ class MinuteSignals(unittest.TestCase):
             secs = [int(t.timestamp()) for t in f.index.tz_localize('UTC')]
             sets.append([[t, *map(float, v)] for t, v in zip(secs, f[['Open', 'High', 'Low', 'Close']].to_numpy())])
             sig = add_workflow_signals(f, tf='2m').primary_signal
-            want.append([[t, c, float(p)] for t, c, p in zip(secs, sig, f.Close) if c in MINUTE_CODES])
+            want.append([[t, c, float(p)] for t, c, p in zip(secs, sig, f.Close) if c in CODES])
         run = subprocess.run(['node', '-e', JS], input=json.dumps(sets), capture_output=True, text=True, cwd=ROOT, check=True)
         got = json.loads(run.stdout)
         self.assertGreater(len(frames), 8)
         for g, w in zip(got, want):
             self.assertTrue(w)
             self.assertEqual(g, w)
-        self.assertEqual({e[1] for w in want for e in w}, set(MINUTE_CODES))
+        self.assertEqual({e[1] for w in want for e in w}, CODES)
 
 
 if __name__ == '__main__':
