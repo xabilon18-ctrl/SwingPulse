@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: sector paths: dotted, tappable, dated** (user: "instead of a solid line, a dotted
+  line"; "when I tap on one line, it must highlight that line, and the other ones must fade"; "an
+  option to search in between them"; "where they turn ... tap, and it pops up a date"; app v844,
+  style v554). Market > Sectors > Show paths. ○ is eight weeks ago, ● is now: paths starting in Leading
+  read as if they ended there. A tap on a line, a name or a chip picks a sector (‹ › step through
+  them), fades the rest, adds arrows and says when it changed corner; a tap on a weekly point gives its
+  Friday. Weeks past the map's scale (Crypto) are drawn on its edge, and the text says how many.
+  Dates are counted back from `wheel.week`, one point a week. `tests/sector_paths_checks.cjs`.
+
 - **2026-12-31: Gilead and the biotech funds XBI and IBB added** (user: "Yes, add Gilead, XBI and
   IBB"; 997 -> 1000, app v843). #1019 GILD (US100), #1020 XBI and #1021 IBB, in a new group
   `US ETF`: neither is a member of an index. They are scored as shares, in dollars, under Healthcare /
