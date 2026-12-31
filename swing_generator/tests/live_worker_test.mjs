@@ -92,12 +92,12 @@ const candle = t => ({ snapshotTimeUTC: new Date(t * 1000).toISOString().slice(0
 globalThis.fetch = async (url, o = {}) => {
   url = String(url); calls.push([o.method || 'GET', url]);
   if (refuse) return new Response('{"errorCode":"p-456"}', { status: 401 });
-  if (url.endsWith('/session')) return new Response('{}', { headers: { CST: 'c', 'X-SECURITY-TOKEN': 't' } });
+  if (url.endsWith('/session')) return new Response('{"timezoneOffset":2}', { headers: { CST: 'c', 'X-SECURITY-TOKEN': 't' } });
   assert.equal(o.headers.CST, 'c');
   if (expired) { expired = false; return new Response('{}', { status: 401 }); }
   if (url.includes('/markets?')) return new Response(JSON.stringify({ marketDetails: [
-    { instrument: { epic: 'GOLD' }, snapshot: { bid: 3572, offer: 3573, updateTimeUTC: '2026-12-31T05:20:00.123' } },
-    { instrument: { epic: 'USCOTTON' }, snapshot: { bid: 0.8476, offer: 0.8478, updateTimeUTC: '2026-12-31T05:20:00' } },
+    { instrument: { epic: 'GOLD' }, snapshot: { bid: 3572, offer: 3573, updateTime: '2026-12-31T07:20:00.123' } },
+    { instrument: { epic: 'USCOTTON' }, snapshot: { bid: 0.8476, offer: 0.8478, updateTime: '2026-12-31T07:20:00' } },
     { instrument: { epic: 'CORN' }, snapshot: { bid: null, offer: null } }] }));
   if (/from=.*T/.test(url) && calls.filter(c => c[1].includes('from=')).length === 2) return new Response('{}', { status: 404 });
   return new Response(JSON.stringify({ prices: [candle(T)] }));
@@ -105,8 +105,8 @@ globalThis.fetch = async (url, o = {}) => {
 const ask = async (path, e = env) => { const r = await worker.fetch(new Request('https://w' + path), e); return [r.status, await r.json()]; };
 assert.deepEqual(await ask('/live?s=CAPITAL:GOLD', {}), [200, {}], 'without the secrets: left out');
 assert.equal(calls.length, 0);
-const at = Date.parse('2026-12-31T05:20:00Z') / 1000;
-assert.deepEqual((await ask('/live?s=CAPITAL:GOLD,CAPITAL:USCOTTON,CAPITAL:CORN,CAPITAL:AAPL'))[1], { 'CAPITAL:GOLD': [3572.5, Math.min(at, Math.floor(Date.now() / 1000))], 'CAPITAL:USCOTTON': [84.77, Math.min(at, Math.floor(Date.now() / 1000))] });
+const at = Math.min(Date.parse('2026-12-31T05:20:00Z') / 1000, Math.floor(Date.now() / 1000));   // the account's clock is two hours ahead
+assert.deepEqual((await ask('/live?s=CAPITAL:GOLD,CAPITAL:USCOTTON,CAPITAL:CORN,CAPITAL:AAPL'))[1], { 'CAPITAL:GOLD': [3572.5, at], 'CAPITAL:USCOTTON': [84.77, at] });
 await ask('/live?s=CAPITAL:GOLD');
 assert.deepEqual(calls.map(c => c[0]), ['POST', 'GET'], 'one login, and the prices are kept ten seconds');
 expired = true;

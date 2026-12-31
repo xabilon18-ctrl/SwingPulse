@@ -150,6 +150,10 @@ for (const [tf,word] of [['M','monthly']]) {
     const FX={assetClass:'Currency',symbol:'EURUSD=X',feed:'EURUSD=X'};
     assert.ok(at('2026-12-16T12:00:00Z',70,FX).late); assert.ok(!at('2026-12-16T12:00:00Z',70,{...FX,polled:false}).late);
     assert.ok(at('2026-12-16T12:00:00Z',200,{...FX,polled:false}).late);
+    // Capital.com: its live price is late after an hour, the hourly run's after a missed run.
+    const CU={assetClass:'Commodity',symbol:'CAPITAL:COPPER',feed:'CAPITAL:COPPER',hours:Array(7).fill([[0,1440]])};
+    assert.ok(at('2026-12-16T12:00:00Z',70,CU).late); assert.ok(!at('2026-12-16T12:00:00Z',70,{...CU,polled:false}).late);
+    assert.ok(!at('2026-12-16T12:00:00Z',70,{...CU,symbol:'HG=F',feed:''}).late);
     const COIN={assetClass:'Crypto',symbol:'COIN',feed:'COIN'};
     assert.equal(at('2026-12-31T02:00:00Z',300,COIN).state,'closed'); assert.equal(at('2026-12-16T18:00:00Z',1260,COIN).label,'No price 21h');
     // GOLD: its token prices it at the weekend; both dead is marked. Crypto has no holidays.

@@ -138,14 +138,16 @@ const CAPITAL = { DE40: 1, EU50: 1, UK100: 1, FR40: 1, SP35: 1, NL25: 1, IT40: 1
   US500: 1, US100: 1, US30: 1, RTY: 1, J225: 1, GOLD: 1, SILVER: 1, COPPER: 1, PLATINUM: 1, PALLADIUM: 1, OIL_CRUDE: 1, OIL_BRENT: 1,
   NATURALGAS: 1, GASOLINE: 1, HEATINGOIL: 1, CORN: 1, WHEAT: 1, SOYBEAN: 1, OATS: 1, USCOTTON: 100 };
 const isCapital = s => s.startsWith('CAPITAL:') && Object.hasOwn(CAPITAL, s.slice(8));
-let capLogin = null, capAt = 0, capPrices = null, capPricesAt = 0;
+// `capZone`: hours the account's clock is ahead of UTC; a price is stamped in it.
+let capLogin = null, capAt = 0, capZone = 0, capPrices = null, capPricesAt = 0;
 function capitalLogin(env) {
   // One login for all requests of this instance; a session lapses after ten idle minutes.
   if (!capLogin || Date.now() - capAt > 9 * 60000) {
     capAt = Date.now();
     capLogin = fetch(CAPITAL_API + 'session', { method: 'POST', headers: { 'X-CAP-API-KEY': env.CAPITAL_API_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ identifier: env.CAPITAL_IDENTIFIER, password: env.CAPITAL_API_PASSWORD, encryptedPassword: false }) }).then(r => {
+      body: JSON.stringify({ identifier: env.CAPITAL_IDENTIFIER, password: env.CAPITAL_API_PASSWORD, encryptedPassword: false }) }).then(async r => {
       if (!r.ok) throw new Error('Capital.com login ' + r.status);
+      capZone = Number((await r.json()).timezoneOffset) || 0;
       return { CST: r.headers.get('CST'), 'X-SECURITY-TOKEN': r.headers.get('X-SECURITY-TOKEN') };
     });
     capLogin.catch(() => { capAt = Date.now() - 9 * 60000 + 30000; });     // refused: not again for 30 seconds
@@ -173,7 +175,7 @@ async function capitalPrices(env, syms, out) {
         const got = {}, now = Math.floor(Date.now() / 1000);
         for (const { instrument, snapshot: s } of (await r.json()).marketDetails || []) {
           const px = capMid(s && { bid: s.bid, ask: s.offer }, CAPITAL[instrument?.epic]);
-          const at = Math.floor(Date.parse(String(s?.updateTimeUTC || '').replace(/Z?$/, 'Z')) / 1000);
+          const at = Math.floor(Date.parse((s?.updateTime || '') + 'Z') / 1000) - capZone * 3600;
           if (px && at > 0) got['CAPITAL:' + instrument.epic] = [px, Math.min(at, now)];
         }
         return got;
