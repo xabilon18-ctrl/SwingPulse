@@ -123,17 +123,84 @@ async function exchangePrices(syms, out) {
   })());
   await Promise.all(jobs);
 }
+/**
+ * CAPITAL.COM (user, 2026-12-31: "Let's switch to capital"): the indices,
+ * metals, energy and grains whose bars the hourly run takes from there. The
+ * user's DEMO account, read only: this file calls /session, /markets and
+ * /prices, and only for the epics below (config.CAPITAL_SOURCE; the number is
+ * config.CAPITAL_SCALE; tests/capital_feed_test.py compares them). Secrets
+ * CAPITAL_API_KEY, CAPITAL_API_PASSWORD and CAPITAL_IDENTIFIER are put here by
+ * deploy-app.yml; without them these symbols are left out. Never log a reply
+ * of /session or a header.
+ */
+const CAPITAL_API = 'https://demo-api-capital.backend-capital.com/api/v1/';
+const CAPITAL = { DE40: 1, EU50: 1, UK100: 1, FR40: 1, SP35: 1, NL25: 1, IT40: 1, SW20: 1, HK50: 1, AU200: 1, CN50: 1, SG25: 1,
+  US500: 1, US100: 1, US30: 1, RTY: 1, J225: 1, GOLD: 1, SILVER: 1, COPPER: 1, PLATINUM: 1, PALLADIUM: 1, OIL_CRUDE: 1, OIL_BRENT: 1,
+  NATURALGAS: 1, GASOLINE: 1, HEATINGOIL: 1, CORN: 1, WHEAT: 1, SOYBEAN: 1, OATS: 1, USCOTTON: 100 };
+const isCapital = s => s.startsWith('CAPITAL:') && Object.hasOwn(CAPITAL, s.slice(8));
+// `capZone`: hours the account's clock is ahead of UTC; a price is stamped in it.
+let capLogin = null, capAt = 0, capZone = 0, capPrices = null, capPricesAt = 0;
+function capitalLogin(env) {
+  // One login for all requests of this instance; a session lapses after ten idle minutes.
+  if (!capLogin || Date.now() - capAt > 9 * 60000) {
+    capAt = Date.now();
+    capLogin = fetch(CAPITAL_API + 'session', { method: 'POST', headers: { 'X-CAP-API-KEY': env.CAPITAL_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ identifier: env.CAPITAL_IDENTIFIER, password: env.CAPITAL_API_PASSWORD, encryptedPassword: false }) }).then(async r => {
+      if (!r.ok) throw new Error('Capital.com login ' + r.status);
+      capZone = Number((await r.json()).timezoneOffset) || 0;
+      return { CST: r.headers.get('CST'), 'X-SECURITY-TOKEN': r.headers.get('X-SECURITY-TOKEN') };
+    });
+    capLogin.catch(() => { capAt = Date.now() - 9 * 60000 + 30000; });     // refused: not again for 30 seconds
+  }
+  return capLogin;
+}
+async function capitalGet(env, path) {
+  if (!env.CAPITAL_API_KEY || !env.CAPITAL_API_PASSWORD || !env.CAPITAL_IDENTIFIER) throw new Error('Capital.com is not set up');
+  const used = capitalLogin(env);
+  let r = await fetch(CAPITAL_API + path, { headers: await used });
+  if (r.status === 401) {
+    if (capLogin === used) capLogin = null;
+    r = await fetch(CAPITAL_API + path, { headers: await capitalLogin(env) });
+  }
+  return r;
+}
+const capMid = (p, k) => p && p.bid > 0 && p.ask > 0 ? +((p.bid + p.ask) / 2 * k).toPrecision(9) : null;
+// Every epic in one request, kept 10 seconds, so more devices cost no more.
+async function capitalPrices(env, syms, out) {
+  try {
+    if (!capPrices || Date.now() - capPricesAt > 10000) {
+      capPricesAt = Date.now();
+      capPrices = capitalGet(env, 'markets?epics=' + Object.keys(CAPITAL).join(',')).then(async r => {
+        if (!r.ok) throw new Error('Capital.com answered ' + r.status);
+        const got = {}, now = Math.floor(Date.now() / 1000);
+        for (const { instrument, snapshot: s } of (await r.json()).marketDetails || []) {
+          const px = capMid(s && { bid: s.bid, ask: s.offer }, CAPITAL[instrument?.epic]);
+          const at = Math.floor(Date.parse((s?.updateTime || '') + 'Z') / 1000) - capZone * 3600;
+          if (px && at > 0) got['CAPITAL:' + instrument.epic] = [px, Math.min(at, now)];
+        }
+        return got;
+      });
+    }
+    const got = await capPrices;
+    for (const s of syms) if (got[s]) out[s] = got[s];
+  } catch (err) { capPrices = null; console.error('live', err.message); }
+}
+async function capitalBars(env, epic) {
+  const r = await capitalGet(env, `prices/${epic}?resolution=MINUTE_15&max=96`);
+  return r.ok ? ((await r.json()).prices || []).map(p => [Date.parse(p.snapshotTimeUTC + 'Z') / 1000,
+    ...['openPrice', 'highPrice', 'lowPrice', 'closePrice'].map(k => capMid(p[k], CAPITAL[epic]))]).filter(b => b.every(v => v > 0)) : null;
+}
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
 
-async function livePrices(url) {
+async function livePrices(url, env) {
   const syms = [...new Set((url.searchParams.get('s') || '').split(',')
     .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x)))].slice(0, LIVE_MAX);
   const out = {};
   const yahoo = syms.filter(s => !s.includes(':'));
   const batches = [];
   for (let i = 0; i < yahoo.length; i += LIVE_BATCH) batches.push(yahoo.slice(i, i + LIVE_BATCH));
-  const crypto = exchangePrices(syms.filter(s => s.includes(':')), out);
-  await Promise.all([crypto, ...batches.map(async b => {
+  const crypto = exchangePrices(syms.filter(s => s.includes(':')), out), capital = syms.filter(isCapital);
+  await Promise.all([crypto, capital.length ? capitalPrices(env, capital, out) : null, ...batches.map(async b => {
     try {
       const r = await fetch('https://query1.finance.yahoo.com/v8/finance/spark?symbols='
         + b.map(encodeURIComponent).join(',') + '&range=1d&interval=5m',
@@ -203,7 +270,7 @@ async function coinbaseBars(pair, now) {
   // Coinbase: [time, low, high, open, close, volume], newest first.
   return r.ok ? (await r.json()).map(k => [k[0], k[3], k[2], k[1], k[4]]).sort((a, b) => a[0] - b[0]) : null;
 }
-async function liveBars(url) {
+async function liveBars(url, env) {
   const syms = [...new Set((url.searchParams.get('s') || '').split(',')
     .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x)))].slice(0, BARS_MAX);
   const now = Math.floor(Date.now() / 1000), out = {};
@@ -211,6 +278,7 @@ async function liveBars(url) {
     try {
       const bars = s.startsWith('BINANCE:') ? await binanceBars(s.slice(8))
         : s.startsWith('COINBASE:') ? await coinbaseBars(s.slice(9), now)
+        : isCapital(s) ? await capitalBars(env, s.slice(8))
         : s.includes(':') ? null : await yahooBars(s, now);
       if (bars && bars.length) out[s] = bars;
     } catch (_) { /* leaves this symbol out */ }
@@ -233,7 +301,7 @@ async function liveBars(url) {
 // 10m (2026-12-30): nobody has it, so 45 days of 5m bars (Yahoo keeps 60),
 // joined by the app in the same way.
 const HIST = { '1m': [60, 7 * 86400], '2m': [120, 14 * 86400], '5m': [300, 30 * 86400], '10m': [300, 45 * 86400] };
-async function histBars(url) {
+async function histBars(url, env) {
   const sym = url.searchParams.get('s') || '', i = url.searchParams.get('i') || '';
   const headers = { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS };
   // `why`: the source's own status, so a refusal can be told from an outage.
@@ -241,7 +309,7 @@ async function histBars(url) {
     if (why) console.error('hist', sym, i, why);
     return new Response(JSON.stringify(why ? { error: why } : {}), { status, headers });
   };
-  if (!Object.hasOwn(HIST, i) || !/^(?:(?:BINANCE|COINBASE):[A-Z0-9]{5,20}|[A-Za-z0-9^=.\-]{1,24})$/.test(sym)) return fail(400);
+  if (!Object.hasOwn(HIST, i) || !/^(?:(?:BINANCE|COINBASE):[A-Z0-9]{5,20}|[A-Za-z0-9^=.\-]{1,24})$/.test(sym) && !isCapital(sym)) return fail(400);
   const step = i === '10m' ? '5m' : i === '2m' && sym.includes(':') ? '1m' : i;
   const [len] = HIST[step], back = HIST[i === '10m' ? i : step][1], now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from')) || 0;
   const from = Math.min(now, Math.max(now - back, asked));
@@ -252,6 +320,18 @@ async function histBars(url) {
     return out;
   };
   let urls;
+  if (isCapital(sym)) {
+    // 990 bars a page (its limit is under 1,000), six pages at most: four days
+    // of 1m. A page inside a weekend is a 404: empty.
+    const iso = s => new Date(s * 1000).toISOString().slice(0, 19);
+    try {
+      const got = await Promise.all(pages(990, 6).map(([a, b]) =>
+        capitalGet(env, `prices/${sym.slice(8)}?resolution=MINUTE${step === '5m' ? '_5' : ''}&max=1000&from=${iso(a)}&to=${iso(b)}`)));
+      const bad = got.find(r => !r.ok && r.status !== 404);
+      if (bad) return fail(502, 'source answered ' + bad.status);
+      return new Response('[' + (await Promise.all(got.filter(r => r.ok).map(r => r.text()))).join(',') + ']', { headers });
+    } catch (err) { console.error('hist', err.message); return fail(502, 'source unreachable'); }
+  }
   if (sym.startsWith('BINANCE:')) urls = pages(1000, 3).map(([a, b]) =>
     `https://data-api.binance.vision/api/v3/klines?symbol=${sym.slice(8)}&interval=${step}&startTime=${a * 1000}&endTime=${b * 1000}&limit=1000`);
   else if (sym.startsWith('COINBASE:')) {
@@ -273,12 +353,12 @@ export default {
     if (!env.GH_TOKEN) { console.error('GH_TOKEN secret is not set'); return; }
     ctx.waitUntil(event.cron === BACKUP_CRON ? backup(env, event.cron) : dispatch(env, event.cron));
   },
-  async fetch(request) {
+  async fetch(request, env = {}) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (url.pathname === '/live') return livePrices(url);
-    if (url.pathname === '/bars') return liveBars(url);
-    if (url.pathname === '/hist') return histBars(url);
+    if (url.pathname === '/live') return livePrices(url, env);
+    if (url.pathname === '/bars') return liveBars(url, env);
+    if (url.pathname === '/hist') return histBars(url, env);
     return new Response('swingpulse-cron: dispatches publish.yml at :25 every hour, 24/7 including weekends\n',
                         { headers: { 'content-type': 'text/plain' } });
   },

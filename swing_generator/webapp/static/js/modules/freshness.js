@@ -150,6 +150,7 @@
   // its price is the hourly run's.
   function lateAfter({ assetClass: group = '', symbol = '', feed = '', hours = null, polled = true } = {}) {
     const assetClass = classOf(group, symbol);
+    if (polled && /^CAPITAL:/.test(feed)) return 60;                          // its live price
     if (feed !== 'ZO=F' && !polled || hours || /^(CCY_|CAPITAL:)/.test(feed || symbol)) return 150;        // priced by the hourly run: one missed run
     if (feed === 'ZO=F') return 360;                                          // oats can go five hours without a trade
     return FUTURES[feed] || assetClass === 'Equity' ? 120 : 60;               // a thin share can go an hour

@@ -12731,7 +12731,8 @@
     let shift = q.b || 0;
     if (gaps.length >= 3) { gaps.sort((a, b) => a - b); shift = gaps[gaps.length >> 1]; }
     else if (q.oh) return pub;
-    if (q.oh && fresh[0][0] * 1000 - lastT > len) return pub;
+    // (Not when these bars are Capital.com's too: a hole is then its daily break.)
+    if (q.oh && !/^CAPITAL:/.test(q.y) && fresh[0][0] * 1000 - lastT > len) return pub;
     if (Math.abs(shift) < Math.abs(c0) * 1e-5) shift = 0;
     if (fresh.some(b => !b.every(Number.isFinite)) || Math.abs((fresh[0][1] - shift) / c0 - 1) > LIVE_FORMING_BAND) return pub;
     const out = reelCopyForAppend(pub);
