@@ -12,6 +12,7 @@ Every rule is written for an uptrend (buy side, B). The downtrend (sell side, S)
   chart being read, and they move with price. Never price alone. A plain "MA" in this file means one of these three.
 - **Daily is the main trend.** The **3H** chart is read by the same rules on its own MA50, MA250 and MA500, and its
   direction can differ from Daily: a 3H downtrend can be a small move inside a Daily uptrend.
+- **15m and 2m** show B3 and B4 (S3 and S4) in Alerts, by the same rules on their own moving averages.
 - **Finished candles only.** A signal needs a close, not a price passing through during the candle.
 - **The overlay moving averages** are a separate set: the weekly and monthly MAs drawn over the Daily chart (W50, W250,
   W500, M50, M250). They are context. No signal uses them.
@@ -73,7 +74,7 @@ signal in between starts a new count, and a B2 just after the active signal show
 - A close above the last top.
 - **Cancelled** by a close back below that top. It can fire again.
 - **Over** at a close below MA50.
-- On the chart only, not in Alerts or the Watchlist table.
+- On the **Daily** chart only: not on 3H, 15m or 2m, and not in Alerts or the Watchlist table.
 
 ### When several could fire
 

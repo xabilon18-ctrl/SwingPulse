@@ -183,6 +183,26 @@ class FifteenMinuteChartTests(unittest.TestCase):
         self.assertEqual(b['t'][-1], '2026-12-22 20:45')
         self.assertNotIn('forming', b)
 
+    def test_b3_b4_for_alerts_only(self):
+        # User, 2026-12-31: B3 and B4 on 15 minutes, in Alerts. The chart feed
+        # takes `ev` out into alerts_15m.json, so the chart carries none.
+        from trend_context_feed import MINUTE_CODES, minute_alerts
+        now = pd.Timestamp('2026-12-22 10:22')
+        _, b = self._build(now, pd.Timestamp('2026-12-22 10:20'))
+        self.assertTrue(b['ev'])
+        self.assertLessEqual({e[0] for e in b['ev']}, set(MINUTE_CODES))
+        out = minute_alerts({'TEST': b['ev'], 'YOUNG': None}, now=now)['ev']
+        self.assertEqual(len(out), len(b['ev']))
+        self.assertEqual([e[5] for e in out], sorted((e[5] for e in out), reverse=True))
+        self.assertGreaterEqual(out[-1][5], '2026-12-19 10:22')
+        self.assertTrue(all(e[4] == (1 if e[2][0] == 'B' else -1) for e in out))
+        self.assertEqual(minute_alerts({'TEST': b['ev']}, now='2027-02-01')['ev'], [])
+
+
+# The 2m alerts' engine (JavaScript) against Python's: run from here, so both
+# workflows run it.
+from minute_signals_test import MinuteSignals  # noqa: E402,F401
+
 
 if __name__ == '__main__':
     unittest.main()

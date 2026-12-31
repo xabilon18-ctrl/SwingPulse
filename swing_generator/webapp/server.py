@@ -457,18 +457,28 @@ def api_shape_similarity():
             return jsonify(json.load(fh))
 
 
+@app.route('/api/alerts-15m')
+def api_alerts_15m():
+    """The Alerts tab's 15m list, as last published."""
+    return _published('alerts_15m.json', {'ev': []})
+
+
 @app.route('/api/signal-clusters')
 def api_signal_clusters():
-    """Alerts Filter's Signal clusters (signal_clusters.py): the last publish's
-    file, or an empty feed when there is none yet."""
-    pub = os.path.join(BASE_DIR, 'publish', 'data_ma500', 'signal_clusters.json')
+    """Alerts Filter's Signal clusters (signal_clusters.py), as last published."""
+    return _published('signal_clusters.json', {'min': {}, 'tf': {}})
+
+
+def _published(fname, empty):
+    """The last publish's file, or `empty` when there is none yet."""
+    pub = os.path.join(BASE_DIR, 'publish', 'data_ma500', fname)
     if os.path.exists(pub):
         with open(pub, 'rb') as fh:
             raw = fh.read()
         if raw[:2] == b'\x1f\x8b':
             raw = gzip.decompress(raw)
         return app.response_class(raw, mimetype='application/json')
-    return jsonify({'min': {}, 'tf': {}})
+    return jsonify(empty)
 
 
 _alerts_memo: dict = {}

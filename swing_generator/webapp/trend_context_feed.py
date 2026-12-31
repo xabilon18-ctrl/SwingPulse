@@ -16,6 +16,12 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from _active_config import SIGNAL_TF_INTRADAY, SIGNAL_TF_HOURS, TIMEFRAME_TABLE  # noqa: E402
 
+# The signals the Alerts tab lists on 15m and 2m (user, 2026-12-31: "give me B3
+# and B4 ... on 15 and 2 minutes"), with their sell mirrors. 15m here, 2m in the app
+# (modules/minute-signals.js).
+MINUTE_CODES = ('B3', 'S3', 'B4', 'S4')
+MINUTE_ALERT_DAYS = 3      # a weekend must not empty the list
+
 UP, DOWN, UNKNOWN = 'UPTREND', 'DOWNTREND', 'NEUTRAL'
 
 
@@ -101,7 +107,8 @@ def frame_context(frame, tf, now=None):
         fmt = '%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'
         events = []
         for stamp, row in signalled[signalled.primary_signal.ne('') | signalled.swing_signal.ne('')].iterrows():
-            for code in (row.primary_signal, row.swing_signal):
+            # B5/S5 on Daily only (user, 2026-12-31: "B5 only applies to the daily charts").
+            for code in (row.primary_signal, row.swing_signal if tf == 'D' else ''):
                 if not code:
                     continue
                 e = {'at': pd.Timestamp(stamp).strftime(fmt), 'code': code, 'price': float(drawn(stamp, row.Close))}
@@ -120,7 +127,7 @@ def frame_context(frame, tf, now=None):
             direction = engine_dir
         swings = [{'at': pd.Timestamp(s['at']).strftime(fmt), 'kind': s['kind'], 'n': s['n'],
                    'price': float(drawn(s['at'], s['price'])), 'retest': s['retest']} for s in extras.get('swings', [])[-16:]]
-        coming = extras.get('coming', [])
+        coming = [c for c in extras.get('coming', []) if tf == 'D' or c['code'] not in ('B5', 'S5')]
         # `provisional`: a close past MA500 is waiting out its window, so the
         # direction may differ from the side of MA500 the close is on.
         return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime(fmt),
@@ -130,6 +137,31 @@ def frame_context(frame, tf, now=None):
     return {'direction': direction, 'asOf': pd.Timestamp(closed.index[-1]).strftime('%Y-%m-%d' if tf == 'D' else '%Y-%m-%d %H:%M'),
             'since': since, 'close': _num(close.iloc[-1]), 'mas': values, 'stack': stack,
             'events': events[-60:]}
+
+
+def minute_events(frame, now):
+    """[[code, bar start, price], ...] of MINUTE_CODES on a finished 15m frame,
+    the last MINUTE_ALERT_DAYS days. On one contract, as frame_context."""
+    from workflow_signals import add_workflow_signals
+    judged = frame
+    if 'Roll' in frame.columns:
+        from data_fetcher import continuous
+        judged = continuous(frame)
+    codes = add_workflow_signals(judged, tf='15m').primary_signal
+    since = now - pd.Timedelta(days=MINUTE_ALERT_DAYS)
+    return [[code, pd.Timestamp(t).strftime('%Y-%m-%d %H:%M'), float(price)]
+            for t, code, price in zip(frame.index, codes, frame['Close']) if code in MINUTE_CODES and t >= since]
+
+
+def minute_alerts(events, now=None):
+    """alerts_15m.json: every instrument's minute_events, newest first, in the
+    shape of workflow_ev up to the price."""
+    now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz='UTC')
+    since = (now - pd.Timedelta(days=MINUTE_ALERT_DAYS)).strftime('%Y-%m-%d %H:%M')
+    ev = [[name, '15m', code, 0, 1 if code[0] == 'B' else -1, at, price]
+          for name, rows in events.items() for code, at, price in rows or [] if at >= since]
+    ev.sort(key=lambda e: e[5], reverse=True)
+    return {'generated_at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'ev': ev}
 
 
 def workflow_context(built):

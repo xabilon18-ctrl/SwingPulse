@@ -75,7 +75,8 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
 
 | Code | Signals | Prefix | Where it is built |
 |------|---------|--------|-------------------|
-| `15m` | none (chart only, 2026-12-22, user asked by name): the run's 5m download in 15-minute bars, 50/250/500, up to two months; on the open chart the bars since the last run come from the cron worker's `/bars` | — | `chart_feed.build_15m`, every hourly run |
+| `2m` | B3/B4 and S3/S4 in Alerts only (2026-12-31), for the instruments on the user's lists, worked out in the app while Alerts shows 2m (`modules/minute-signals.js`; keep it equal to `workflow_signals.py`) | — | the app, from the cron worker's `/hist` |
+| `15m` | B3/B4 and S3/S4 in Alerts only (2026-12-31, `alerts_15m.json`), no labels on the chart (chart 2026-12-22, user asked by name): the run's 5m download in 15-minute bars, 50/250/500, up to two months; on the open chart the bars since the last run come from the cron worker's `/bars` | — | `chart_feed.build_15m`, every hourly run |
 | `1H` | B1/S1, primary crosses, 24-hour signal lifetime, standard confidence; **hidden in the app since 2026-12-12** (still computed: `h1_` columns, `h1_fires.json`, its chart is built) | `h1_` | `main._compute_1h_state` / `data_fetcher.load_1h`; chart `chart_feed.build_1h` |
 | `2H` | none (chart only again since 2026-12-16; it held the signals 2026-12-12 to 2026-12-16): the 1H feed in 2-hour bars counted from each session's open, 50/250/500, a live forming bar | — | `chart_feed.build_2h`, every hourly run |
 | `3H` | B1/S1, **the app's intraday signal timeframe** since 2026-12-16 (`config.SIGNAL_TF_INTRADAY`): alerts, setups, trend read, chart markers; 72-hour signal lifetime. The 1H feed in 3-hour bars counted from each session's open, 50/250/500, a live forming bar. Listed after 2H | `h3_` | `main._compute_3h_state`; chart `chart_feed.build_3h`, every hourly run |
@@ -130,7 +131,7 @@ the result as a mobile-first web app at https://swingpulse200.pages.dev.
   and deletes the old wording; do not start a second rules file.
 - **B1/S1** trend change: a close past MA500 that stands for 20 Daily / 16
   intraday candles · **B2/S2** recovery through MA50 · **B3/S3** wick at MA250 ·
-  **B4/S4** hold at MA500 · **B5/S5** close past the last top/bottom (chart only).
+  **B4/S4** hold at MA500 · **B5/S5** close past the last top/bottom (Daily chart only).
   Engine: `workflow_signals.py`, with B2-B4 from `signals.py`.
 - `signal_confidence` (high/standard/low) is the backtest expectancy of that
   code × timeframe × asset class from `confidence_map.json`, written by

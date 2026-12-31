@@ -7,6 +7,21 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: Alerts on 15m and 2m; B5 on Daily only** (user: "it should be 2 minutes and 15 minutes",
+  "give me B3 and B4 on 3 hour. And also give me that on 15 and 2 minutes", "B5 only applies to the daily
+  charts"; app v848, style v555). The Alerts switch is 2m, 15m, 3H, Daily; on a laptop the left box has
+  2m, 15m, 3H and the right one stays Daily.
+  - 15m and 2m list B3, B4, S3 and S4 by the same rules, touch distance 0.1% included. In Alerts only: the
+    charts carry no labels.
+  - 15m: every instrument, last 3 days, from the hourly run (`alerts_15m.json`, `minute_events`).
+  - 2m: the first 100 instruments on the user's lists, last 24 hours, worked out in the app from /hist while
+    Alerts shows 2m (`mnLoad`, `modules/minute-signals.js`, held equal to Python by
+    `tests/minute_signals_test.py`). New bars every two minutes. Nothing runs with Alerts closed.
+  - Measured on 19 instruments' 2m bars, 4 to 10 sessions: currencies fire about 50 B3/B4/S3/S4 a day each,
+    shares 2 to 8; an hour later price had gone the signal's way about half the time, before spread.
+  - A "B3 · B4" quick filter, also on 3H and Daily. 3H's own list is unchanged (B1 to B4).
+  - B5/S5 and the coming B5 are gone from the 3H chart (`frame_context`).
+
 - **2026-12-31: drawings saved on 1m deleted** (user: "they must go. Everything 1 minute must go"; app v847).
   As with 6H and 3D: from the device, the sync store and any backup restored later (`DELETED_DRAW_TFS`, app.js
   and saved-work-store.js). A channel also shown on 2m or another chart stays there. No undo.

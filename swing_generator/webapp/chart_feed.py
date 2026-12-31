@@ -54,7 +54,7 @@ import currency_index                                   # noqa: E402
 import exchange_feed                                    # noqa: E402
 from main import (_resample_4h,                          # noqa: E402
                   _resample_weekly, _resample_monthly, _resample_yearly, _frame_5m, _frame_15m, _frame_1h, _m1h_ma_periods)
-from trend_context_feed import frame_context, workflow_context, workflow_alerts
+from trend_context_feed import frame_context, workflow_context, workflow_alerts, minute_events, minute_alerts
 from setup_context import reference_history, attach_setup_context
 from chart_cache import Store, recording
 from _active_config import MA_PERIODS, RUN_CHART_BUILDERS, SHOWN_SIGNAL_TFS, SIGNAL_TF_INTRADAY, SIGNAL_CLUSTER_MIN  # noqa: E402
@@ -492,7 +492,9 @@ def build_15m(cache_dir: str, ticker: str) -> dict | None:
     """15m chart (back 2026-12-22, chart only): the 5m download (load_5m, the
     same sources and cash/spot level as the quotes) in 15-minute bars, EXACT
     50/250/500, CARRY_MONTHS_15M of calendar, capped so MA500 is warm at the
-    left edge, with its forming bar. No signals and no trend context."""
+    left edge, with its forming bar. No signals on the chart and no trend
+    context; its B3/B4 for the Alerts tab ride along as `ev`, which
+    build_chart_feed takes out into alerts_15m.json."""
     five = load_5m(ticker)
     if five is None or five.empty:
         return None
@@ -510,6 +512,8 @@ def build_15m(cache_dir: str, ticker: str) -> dict | None:
     else:
         bundle = _bundle(frame, periods, '%Y-%m-%d %H:%M', bars=min(bars, max(len(frame) - max(periods), 1)))
     now = _utc_now()
+    if bundle is not None and len(periods) == 3:
+        bundle['ev'] = minute_events(frame, now)
     raw = five.loc[five.index <= now].dropna(subset=['Open', 'High', 'Low', 'Close'])
     if bundle is None or raw.empty:
         return bundle
@@ -1328,6 +1332,16 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
         stats['alerts'] = len(alerts['ev'])
     except Exception as exc:
         print(f'  WARN alerts.json not built: {exc}')
+
+    # B3/B4 on 15m (2026-12-31), a file of its own: read only when the Alerts tab
+    # shows 15m. Taken off the bundles first, so no chart carries them.
+    minute = {name: b.pop('ev', None) for name, b in built.get('15m', {}).items()}
+    try:
+        payload = minute_alerts(minute)
+        _write_gz(os.path.join(output_dir, 'alerts_15m.json'), payload)
+        stats['alerts_15m'] = len(payload['ev'])
+    except Exception as exc:
+        print(f'  WARN alerts_15m.json not built: {exc}')
 
     # Signal clusters (2026-12-18, signal_clusters.py): 4+ (intraday) / 6+
     # (Daily) instruments with the same chart marker on the same bar, with

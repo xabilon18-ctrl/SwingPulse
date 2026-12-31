@@ -456,6 +456,7 @@ let debugPage;
   // since 2026-12-16 (2H from 2026-12-12, now hidden).
   await page.locator('.al-chips [data-al-tf="3H"]').waitFor();
   await page.locator('.al-chips [data-al-tf="D"]').waitFor();
+  assert.deepEqual(await page.locator('.al-chips [data-al-tf]').allInnerTexts(), ['2m', '15m', '3H', 'Daily']);
   assert.equal(await page.locator('[data-al-tf="4H"]').count(), 0, 'no 4H in Alerts');
   assert.equal(await page.locator('.al-chips [data-al-tf="2H"]').count(), 0, 'no 2H in Alerts: hidden since 2026-12-16');
   assert.ok(!/\b4H\b/.test(await page.locator('#alertsPane').innerText()), 'Alerts never names 4H');
@@ -787,6 +788,7 @@ let debugPage;
   if (!live) await require('./overlay_stays_checks.cjs')(browser);
   if (!live) await require('./sector_paths_checks.cjs')(browser);
   if (!live) await require('./market_lists_checks.cjs')(browser);
+  if (!live) await require('./minute_alerts_checks.cjs')(browser);
   await require('./crypto_short_chart_checks.cjs')(browser, live);
   if (!live) await require('./tf_minutes_menu_checks.cjs')(browser);
   if (!live) await require('./watchlist_recovery_checks.cjs')(browser);
