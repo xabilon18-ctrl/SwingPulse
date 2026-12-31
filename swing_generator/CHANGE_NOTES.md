@@ -7,6 +7,9 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: names pinned for GILD, XBI, IBB and SANOFI** (`publish.build_names` OVERRIDES). They
+  showed their industry as their name, so "gilead" found nothing.
+
 - **2026-12-31: Movers split into up and down; the Market ranking lists steady climbs that are still
   climbing** (user: "one for up, another one for down, so it shouldn't be mixed"; on Bunzl, Target and
   Sirius XM: "fix this ranking thing. This is not how it's supposed to work"; app v845).
