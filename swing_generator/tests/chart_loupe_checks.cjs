@@ -6,6 +6,11 @@ const { fixturePage } = require('./chart_autoplay_checks.cjs');
 // full-screen chart opens a round lens above it that follows the finger, with
 // the price and date under the fingertip. The chart does not pan meanwhile,
 // and letting go removes it. A quick drag still pans, with no lens.
+const samePlace = (was, now) => {
+  const [lo, hi, ...at] = JSON.parse(was), [lo1, hi1, ...at1] = JSON.parse(now), most = (hi - lo) * 0.02;
+  return JSON.stringify(at) === JSON.stringify(at1) && Math.abs(lo1 - lo) < most && Math.abs(hi1 - hi) < most;
+};
+
 module.exports = async function checkChartLoupe(page0, live = false) {
   const page = live ? page0 : await fixturePage(page0);
   await openChart(page, '');
@@ -50,7 +55,11 @@ module.exports = async function checkChartLoupe(page0, live = false) {
   await page.mouse.move(x + 60, y + 40, { steps: 6 });
   const at1 = await lens.boundingBox();
   assert.ok(Math.abs((at1.x - at0.x) - 60) < 2 && Math.abs((at1.y - at0.y) - 40) < 2, 'it follows the finger: ' + JSON.stringify({ at0, at1 }));
-  assert.equal(await frame(), f0, 'the chart does not pan under the lens');
+  // On the deployed page a live price can refit the price scale by a hair in this
+  // second (2026-12-31: 0.4% of it, and the release went red). Bars and time must
+  // be exactly as they were; the 40px drag down would move the scale far past 2%.
+  const f1 = await frame();
+  assert.ok(live ? samePlace(f0, f1) : f1 === f0, 'the chart does not pan under the lens: ' + f0 + ' ' + f1);
   await page.mouse.up();
   assert.equal(await lens.count(), 0, 'letting go removes it');
   assert.equal(await page.locator('#chartFull.open').count(), 1, 'full screen stays open');
