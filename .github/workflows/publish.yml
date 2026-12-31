@@ -106,6 +106,8 @@ jobs:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+          # The live-price Worker has this login (deploy-app.yml), so the app polls it.
+          CAPITAL_LIVE: '1'
         run: |
           cd swing_generator
           python3 main.py --profile ma500
