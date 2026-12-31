@@ -107,4 +107,55 @@ for (const [tf,word] of [['M','monthly']]) {
     assert.equal(at(null,'2026-12-22T00:19:00Z').label,'Opens 10:00');
   } finally { if(prevTZ===undefined) delete process.env.TZ; else process.env.TZ=prevTZ; }
 }
-console.log('PASS: freshness, cash index sessions, broker hours, local chart times, day rollover, daylight saving, daily session dates and forex hours');
+// PRICE DELAYED (2026-12-31): Yahoo sent no bars for 20 futures from the afternoon of 30 Dec.
+{
+  const prevTZ=process.env.TZ; process.env.TZ='Africa/Johannesburg';
+  try {
+    const at=(iso,mins,info)=>{const t=Date.parse(iso);return f.quote(t-mins*60000,info,t);};
+    const WTI={assetClass:'Commodity',symbol:'CL=F',feed:'CL=F'},US500={assetClass:'Index',symbol:'^GSPC',feed:'ES=F'};
+    let q=at('2026-12-31T02:00:00Z',645,WTI);
+    assert.ok(q.late); assert.equal(q.label,'Delayed 10h'); assert.equal(q.state,'stale');
+    assert.equal(at('2026-12-31T02:00:00Z',645,US500).label,'Delayed 10h','an index priced from its future');
+    assert.ok(!at('2026-12-31T02:00:00Z',10,WTI).late,'the normal ten-minute delay is not marked');
+    assert.equal(at('2026-12-31T02:00:00Z',10,WTI).label,'10m delayed');
+    // Weekend, the daily break, and the first hour after it.
+    q=at('2026-12-19T12:00:00Z',900,WTI); assert.equal(q.state,'closed'); assert.equal(q.label,'Opens Mon 01:00');
+    assert.equal(at('2026-12-16T22:30:00Z',40,WTI).label,'Opens 01:00','00:30 SAST, in the break');
+    assert.ok(!at('2026-12-16T23:30:00Z',100,WTI).late,'half an hour after the break: not yet');
+    assert.ok(at('2026-12-17T00:15:00Z',145,WTI).late,'over an hour after it: marked');
+    assert.equal(at('2026-03-07T12:00:00Z',900,WTI).label,'Opens Mon 00:00','summer time starts in between');
+    // Grains, softs, oats.
+    const fut=s=>({assetClass:'Commodity',symbol:s,feed:s});
+    assert.equal(at('2026-12-16T14:00:00Z',30,fut('ZC=F')).state,'closed','grains pause 08:45 to 09:30 New York');
+    assert.ok(at('2026-12-16T18:00:00Z',200,fut('ZC=F')).late);
+    assert.equal(at('2026-12-16T02:00:00Z',500,fut('SB=F')).state,'closed','sugar has no night session');
+    assert.ok(!at('2026-12-16T06:00:00Z',300,fut('ZO=F')).late,'oats go hours without a trade');
+    // Holidays: nothing is wrong when nobody trades.
+    for (const d of ['2027-01-01T15:00:00Z','2026-12-25T15:00:00Z','2026-04-03T15:00:00Z','2026-11-26T19:00:00Z','2026-07-03T16:00:00Z','2027-01-18T19:00:00Z'])
+      for (const i of [WTI,{assetClass:'Equity',symbol:'AAPL',feed:'AAPL'}]) assert.ok(!at(d,1200,i).late,d+' '+i.symbol);
+    assert.ok(!at('2027-01-01T01:00:00Z',300,WTI).late,'New Year from the evening before');
+    assert.ok(at('2026-11-27T02:00:00Z',400,WTI).late,'Thanksgiving evening: trading again');
+    // Shares: other words, a longer wait, and yesterday's price at the open is normal.
+    const US={assetClass:'Equity',symbol:'AAPL',feed:'AAPL'},JSE={assetClass:'Equity',symbol:'NPN.JO',feed:'NPN.JO'};
+    assert.ok(!at('2026-12-16T15:00:00Z',1080,US).late,'half an hour after the open');
+    assert.equal(at('2026-12-16T18:00:00Z',1260,US).label,'No price 21h');
+    assert.ok(!at('2026-12-16T10:00:00Z',90,JSE).late); assert.equal(at('2026-12-16T12:00:00Z',150,JSE).label,'No price 2h');
+    // Hourly-run prices are up to 75 minutes old; unknown hours are never marked.
+    const CCY={assetClass:'Index',symbol:'CCY_ZAR',feed:'CCY_ZAR'};
+    assert.ok(!at('2026-12-16T12:00:00Z',100,CCY).late); assert.ok(at('2026-12-16T12:00:00Z',200,CCY).late);
+    assert.equal(at('2026-12-19T12:00:00Z',900,CCY).state,'closed');
+    assert.ok(!at('2026-12-16T12:00:00Z',5000,{assetClass:'Equity',symbol:'7203.T',feed:'7203.T'}).late);
+    assert.ok(!at('2026-12-16T12:00:00Z',5000,{assetClass:'Index',symbol:'^VIX',feed:'^VIX'}).late);
+    // Off the screen the price is the run's; a crypto share keeps share hours.
+    const FX={assetClass:'Currency',symbol:'EURUSD=X',feed:'EURUSD=X'};
+    assert.ok(at('2026-12-16T12:00:00Z',70,FX).late); assert.ok(!at('2026-12-16T12:00:00Z',70,{...FX,polled:false}).late);
+    assert.ok(at('2026-12-16T12:00:00Z',200,{...FX,polled:false}).late);
+    const COIN={assetClass:'Crypto',symbol:'COIN',feed:'COIN'};
+    assert.equal(at('2026-12-31T02:00:00Z',300,COIN).state,'closed'); assert.equal(at('2026-12-16T18:00:00Z',1260,COIN).label,'No price 21h');
+    // GOLD: its token prices it at the weekend; both dead is marked. Crypto has no holidays.
+    const GOLD={assetClass:'Commodity',symbol:'XAUT-USD',feed:'GC=F'};
+    assert.equal(at('2026-12-19T12:00:00Z',3,GOLD).state,'recent'); assert.ok(at('2026-12-16T12:00:00Z',90,GOLD).late);
+    assert.ok(at('2026-12-25T12:00:00Z',90,{assetClass:'Crypto',symbol:'COINBASE:BTCUSD',feed:'COINBASE:BTCUSD'}).late);
+  } finally { if(prevTZ===undefined) delete process.env.TZ; else process.env.TZ=prevTZ; }
+}
+console.log('PASS: freshness, price delayed, cash index sessions, broker hours, local chart times, day rollover, daylight saving, daily session dates and forex hours');

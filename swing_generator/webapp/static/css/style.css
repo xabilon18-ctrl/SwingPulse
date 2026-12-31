@@ -7313,3 +7313,23 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .reel-apply-note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--text-muted); text-align: center; }
 .reel-apply-note:empty { display: none; }
 .reel-ch-widths { font-size: 24px; font-weight: 600; fill: #14140f; stroke: #fff; stroke-width: 6; paint-order: stroke; pointer-events: none; }
+
+/* PRICE DELAYED (user, 2026-12-31): the market is open and no price has come. Words, in amber, on the
+   Watchlist row's second line (the dot also means a normal ten-minute delay) and beside the chart's change. */
+.reel-late {
+  display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 6px; background: #fef3c7; color: #92400e;
+  font-size: 11px; font-weight: 600; line-height: 17px; letter-spacing: 0; text-transform: none; white-space: nowrap; text-shadow: none;
+}
+.reel-late[hidden], .wl2-panel .wl2-tag.quote-late { display: none; }
+.wl2-lateslot .reel-late { margin: 0 6px 0 0; }
+[data-theme="dark"] .wl2-lateslot .reel-late { background: #452c06; color: #fcd34d; }
+.quotes-waking :is(.reel-late, .wl2-lateslot) { visibility: hidden; }
+/* Phone: across both columns, so it never takes width from the ticker's line. */
+#chartFull:not(.desktop-chart) .cf-sub .reel-late { grid-area: 2 / 2 / 3 / 4; justify-self: end; align-self: center; margin: 0; }
+#chartFull:not(.desktop-chart) .cf-sub:has(.reel-late:not([hidden])) .cf-fullname { padding-right: 88px; }
+@media (min-width: 1200px) {   /* the sector gives way, not the mark */
+  #chartFull.desktop-chart > .cf-head:has(.reel-late:not([hidden])) { grid-template-columns: auto auto minmax(0, auto) minmax(0, auto) 1fr auto; }
+  #chartFull.desktop-chart .cf-sub:has(.reel-late:not([hidden])) { min-width: max-content; }
+  #chartFull.desktop-chart .cf-sub:has(.reel-late:not([hidden])) .cf-fullname { display: none; }
+}
+#chartFull.desktop-chart > .cf-head:has(.ct-row) .reel-late { grid-column: 4; grid-row: 2; }
