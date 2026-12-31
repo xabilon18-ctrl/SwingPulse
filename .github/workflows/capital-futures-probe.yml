@@ -11,18 +11,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.11', cache: pip }
-      - run: pip install -r swing_generator/requirements.txt
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            swing_generator/cache_ma500
-            swing_generator/output_ma500/names_cache.json
-          key: parquet-ma500-${{ runner.os }}-probe
-          restore-keys: parquet-ma500-${{ runner.os }}-
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - env:
           CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
           CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
           CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
-        run: cd swing_generator && python3 tools/rehearse_capital.py
+        run: cd swing_generator && node tools/rehearse_live.mjs
