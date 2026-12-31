@@ -18,6 +18,8 @@ before relying on one. Add new entries at the top of the first section.
   are 2m and 15m. A device left on 1m opens on 2m (`MIN_NEAR`). One thing named 1m is left because 2m
   needs it: no exchange nor Capital.com has 2m bars, so theirs are joined from one-minute ones. The
   Worker's `/hist` refuses `i=1m`. Drawings saved on 1m are not shown and not deleted.
+- **2026-12-31: names pinned for GILD, XBI, IBB and SANOFI** (`publish.build_names` OVERRIDES). They
+  showed their industry as their name, so "gilead" found nothing.
 
 - **2026-12-31: Movers split into up and down; the Market ranking lists steady climbs that are still
   climbing** (user: "one for up, another one for down, so it shouldn't be mixed"; on Bunzl, Target and
