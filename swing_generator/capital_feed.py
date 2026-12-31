@@ -31,6 +31,8 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
+from config import CAPITAL_SCALE
+
 DEMO_URL = 'https://demo-api-capital.backend-capital.com/api/v1'
 LIVE_URL = 'https://api-capital.backend-capital.com/api/v1'
 PRICES_MAX = 1000                 # bars per /prices request (API maximum)
@@ -237,6 +239,9 @@ def download(source: str, interval: str, start=None, end=None, period: str | Non
     df = _session.download(epic(source), interval, start, end)
     if df.empty:
         raise CapitalError(f'empty response from {source}')
+    k = CAPITAL_SCALE.get(epic(source))
+    if k:
+        df[['Open', 'High', 'Low', 'Close']] *= k
     return df
 
 

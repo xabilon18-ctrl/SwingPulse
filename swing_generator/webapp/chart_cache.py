@@ -15,7 +15,7 @@ A cached bundle is reused only when ALL of these hold — anything else rebuilds
     daily-granularity clock effect (drop_unfinished_daily, frame_context's
     closed-bar cut, reference_history's 90-day window, the SGX front-month
     roll) flips at midnight and nowhere else;
-  * the same resolved source tickers (h4_ticker, FIVE_MIN_LEVEL_REF);
+  * the same resolved source tickers (h4_ticker, level_ref);
   * every parquet file the build READ, or looked for and did not find, is
     byte-identical. The reads are RECORDED during the build rather than listed
     by hand — repair_daily started reading the hourly file on 2026-10-31, and a

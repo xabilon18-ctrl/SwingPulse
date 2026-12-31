@@ -48,7 +48,7 @@ SCRIPT_DIR  = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, PROJECT_DIR)
 
-from data_fetcher import (h4_ticker, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
+from data_fetcher import (h4_ticker, level_ref, load_5m, load_1h, FIVE_MIN_LEVEL_REF, _read_5m_raw, DAILY_SCALE_FROM_5M, _cache_path,   # noqa: E402
                           scale_daily, _utc_now, align_hourly_level, fix_hundredfold, continuous, CONTRACT_GAP, _trade_dates)
 import currency_index                                   # noqa: E402
 import exchange_feed                                    # noqa: E402
@@ -497,7 +497,7 @@ def build_15m(cache_dir: str, ticker: str) -> dict | None:
     if five is None or five.empty:
         return None
     # Its own feed: older bars on the Daily's level, as load_1h does.
-    if h4_ticker(ticker) == ticker and ticker not in FIVE_MIN_LEVEL_REF:
+    if h4_ticker(ticker) == ticker and not level_ref(ticker):
         five = fix_hundredfold(align_hourly_level(ticker, five))
     frame = _frame_15m(five)
     if len(frame) < 2:
@@ -815,6 +815,7 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
     if daily.index.tz is not None if len(daily) else False:
         daily.index = daily.index.tz_localize(None)
 
+    ps = None
     if len(five) and (not len(daily) or five.index[-1].normalize() >= daily.index[-1].normalize()):
         ts, last = five.index[-1], float(five['Close'].iloc[-1])
         if adjusted:
@@ -823,6 +824,9 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
                 brk -= pd.Timedelta(days=1)
             prev = five['Close'][five.index < brk]
             pc = float(prev.iloc[-1]) if len(prev) else None
+            if pc and 'Roll' in five.columns:      # a Capital.com commodity over its Daily's contract change
+                k = float(five['Roll'].loc[prev.index[-1]] / five['Roll'].iloc[-1])
+                ps = pc * k if abs(k - 1) > CONTRACT_GAP / 2 else None
         else:
             prev = daily['Close'][daily.index.normalize() < ts.normalize()]
             pc = float(prev.iloc[-1]) if len(prev) else None
@@ -854,6 +858,8 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
     # day its Daily went to the next month, 2.5% cheaper; it had moved -1.9%).
     # `ps`: the previous close as the contract trading now would have closed.
     # `pc` stays the close the charts show, which the line alerts compare with.
+    if ps:
+        out['ps'] = _round(ps)
     if srcname == '5m' and pc and 'Roll' in five.columns and not adjusted:
         then = five[_trade_dates(five.index) <= prev.index[-1].normalize()]
         if len(then) and abs(then['Roll'].iloc[-1] / five['Roll'].iloc[-1] - 1) > CONTRACT_GAP / 2:
@@ -863,6 +869,12 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
             out['ps'] = _round(_settle_price(five, daily['Close'], prev.index[-1].normalize()))
     if src.startswith('CAPITAL:') and (ticker in DAILY_SCALE_FROM_5M or ticker.startswith('CAPITAL:')):
         del out['y']     # SING25 (CAPITAL:SG25) has no Yahoo symbol at all
+    elif src.startswith('CAPITAL:') and ticker.endswith('=F'):
+        # Yahoo's future is another contract at another price: not polled. Gold
+        # keeps its spot token, which is on this level.
+        del out['y']
+        if ticker in FIVE_MIN_LEVEL_REF:
+            out['yc'] = FIVE_MIN_LEVEL_REF[ticker]
     # A currency index has no source: the app builds its 5m / 10m chart from the
     # pairs, and `k` puts them on this level (2026-12-30).
     if ticker.startswith(currency_index.PREFIX):
@@ -871,7 +883,8 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
             out['k'] = float(f'{k:.9g}')
     # Capital.com's own hours this week, minutes of the UTC day from Sunday:
     # the Watchlist's "Opens" label follows them, not the cash exchange's.
-    if src.startswith('CAPITAL:'):
+    # Not on gold, whose spot token goes on trading at the weekend.
+    if src.startswith('CAPITAL:') and not ('yc' in out and 'y' not in out):
         import capital_feed
         hours = capital_feed.opening_hours(src)
         if hours:
@@ -886,7 +899,7 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
         lo = win['Low'] if 'Low' in win else win['Close']
         if len(win):
             out['h'], out['l'] = _round(float(hi.max())), _round(float(lo.min()))
-    ref = FIVE_MIN_LEVEL_REF.get(ticker)
+    ref = level_ref(ticker)
     if ref:
         try:
             raw_last = float(_read_5m_raw(src)['Close'].iloc[-1])
@@ -1210,7 +1223,7 @@ def build_chart_feed(output_dir: str, cache_dir: str, ticker_map: dict,
     for tf in CHART_BUILDERS:
         for name in names:
             ticker = ticker_map[name]
-            meta = store.meta(tf, ticker, (h4_ticker(ticker), FIVE_MIN_LEVEL_REF.get(ticker),
+            meta = store.meta(tf, ticker, (h4_ticker(ticker), level_ref(ticker),
                                            exchange_feed.source(ticker)))
             hit, bundle = store.load(tf, ticker, meta)
             if hit:

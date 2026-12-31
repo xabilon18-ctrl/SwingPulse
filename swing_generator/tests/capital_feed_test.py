@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'webapp')]
 import capital_feed
 import data_fetcher
-from config import CAPITAL_SOURCE
+from config import CAPITAL_SOURCE, H4_SOURCE
 
 SECRETS = {'CAPITAL_API_KEY': 'k-123', 'CAPITAL_API_PASSWORD': 'p-456', 'CAPITAL_IDENTIFIER': 'me@example.com'}
 NO_SECRETS = {k: '' for k in SECRETS}
@@ -59,13 +59,16 @@ class RedirectTests(unittest.TestCase):
             for ticker in CAPITAL_SOURCE:
                 if ticker in data_fetcher.SGX_FRONT:      # CHINA50 falls back to its SGX future
                     self.assertTrue(data_fetcher.h4_ticker(ticker).endswith('.SI'))
+                elif ticker in H4_SOURCE:                 # US500 ... to its CME future
+                    self.assertEqual(data_fetcher.h4_ticker(ticker), H4_SOURCE[ticker])
                 else:
                     self.assertEqual(data_fetcher.h4_ticker(ticker), ticker)
 
     def test_on_with_secrets(self):
         with patch.dict(os.environ, SECRETS):
             self.assertEqual(data_fetcher.h4_ticker('^GDAXI'), 'CAPITAL:DE40')
-            self.assertEqual(data_fetcher.h4_ticker('^NDX'), 'NQ=F')      # US indices unchanged
+            self.assertEqual(data_fetcher.h4_ticker('^NDX'), 'CAPITAL:US100')
+            self.assertEqual(data_fetcher.h4_ticker('SB=F'), 'SB=F')      # sugar stays on Yahoo
             self.assertEqual(data_fetcher.h4_ticker('AAPL'), 'AAPL')
 
     def test_cache_file_name(self):
@@ -159,6 +162,60 @@ class OwnTickerQuoteTests(unittest.TestCase):
         self.assertNotIn('y', q, 'no Yahoo symbol to poll')
 
 
+class FuturesTests(unittest.TestCase):
+    """The US indices, metals, energy and grains (user, 2026-12-31: "Let's switch to capital")."""
+    def test_no_yahoo_future_or_level_reference_while_on(self):
+        with patch.dict(os.environ, SECRETS):
+            self.assertEqual(data_fetcher.five_min_fetch_list(['^GSPC', 'GC=F', 'HG=F']),
+                             ['CAPITAL:US500', 'CAPITAL:GOLD', 'CAPITAL:COPPER'])
+        with patch.dict(os.environ, NO_SECRETS):
+            self.assertEqual(data_fetcher.five_min_fetch_list(['^GSPC', 'GC=F', 'HG=F']),
+                             ['ES=F', '^GSPC', 'GC=F', 'XAUT-USD', 'HG=F'])
+
+    def test_cotton_in_cents(self):
+        class Fake:
+            def download(self, epic, interval, start, end):
+                return capital_feed.frame([bar('2026-12-18T00:00:00', 0.84, 0.86, 0.83, 0.85, 0.0)], interval)
+        with patch.object(capital_feed, '_session', Fake()):
+            self.assertAlmostEqual(capital_feed.download('CAPITAL:USCOTTON', '5m', period='2d')['Close'].iloc[0], 85)
+            self.assertAlmostEqual(capital_feed.download('CAPITAL:COPPER', '5m', period='2d')['Close'].iloc[0], 0.85)
+
+    def test_first_5m_download_is_all_the_cache_keeps(self):
+        import tempfile
+        from config import FIVE_MIN_KEEP_DAYS, FIVE_MIN_PERIOD
+        for ticker, period in (('CAPITAL:GOLD', f'{FIVE_MIN_KEEP_DAYS}d'), ('SB=F', FIVE_MIN_PERIOD)):
+            with tempfile.TemporaryDirectory() as tmp, patch.object(data_fetcher, 'CACHE_DIR', tmp), \
+                 patch.object(data_fetcher, '_full_download', side_effect=ValueError('stop')) as dl:
+                data_fetcher.fetch_5m(ticker)
+            self.assertEqual(dl.call_args.kwargs['period'], period)
+
+    def _quote(self, ticker, source, five_close):
+        import tempfile
+        import chart_feed
+        days = pd.bdate_range(end=pd.Timestamp('2026-12-30'), periods=30)
+        daily = pd.DataFrame({'Open': 99.9, 'High': 101.0, 'Low': 99.0, 'Close': 100.0, 'Volume': 0.0}, index=days)
+        at = pd.date_range('2026-12-30 18:00', periods=len(five_close), freq='5min', tz='UTC')
+        five = pd.DataFrame({k: five_close for k in ('Open', 'High', 'Low', 'Close')}, index=at, dtype=float)
+        with tempfile.TemporaryDirectory() as tmp:
+            daily.to_parquet(os.path.join(tmp, chart_feed._cache_name(ticker)))
+            five.to_parquet(os.path.join(tmp, chart_feed._cache_name(source, '5m')))
+            with patch.object(data_fetcher, 'CACHE_DIR', tmp), patch.dict(os.environ, SECRETS), \
+                 patch.object(capital_feed, 'opening_hours', return_value=((),) * 7):
+                return chart_feed._quote_one(tmp, ticker)
+
+    def test_quotes(self):
+        up = [100 + i * 0.01 for i in range(80)]       # past the 22:00 UTC break
+        q = self._quote('HG=F', 'CAPITAL:COPPER', up)
+        self.assertEqual(q['p'], up[-1])
+        self.assertEqual(q['pc'], up[47])              # its own price at the break, not another contract's
+        self.assertNotIn('y', q, 'the Yahoo future is another contract: not polled')
+        self.assertIn('oh', q)
+        gold = self._quote('GC=F', 'CAPITAL:GOLD', up)
+        self.assertEqual((gold.get('y'), gold.get('yc'), 'oh' in gold, 'b' in gold), (None, 'XAUT-USD', False, False))
+        us = self._quote('^GSPC', 'CAPITAL:US500', up)
+        self.assertEqual((us['y'], 'yc' in us, 'b' in us), ('^GSPC', False, False))
+
+
 class China50Tests(unittest.TestCase):
     def test_capital_replaces_the_sgx_future_only_when_on(self):
         with patch.dict(os.environ, SECRETS):
@@ -180,7 +237,8 @@ class GridScopeTests(unittest.TestCase):
         block = re.search(r'ROUND_THE_CLOCK_INDICES = \[([^\]]*)\]', js).group(1)
         listed = set(re.findall(r"'([^']+)'", block))
         own = {n for t, n in names.items() if t.startswith('CAPITAL:')}     # SING25
-        self.assertEqual(listed, {'NI225', *own, *(names[t] for t in CAPITAL_SOURCE)})
+        us = {'^GSPC', '^NDX', '^DJI', '^RUT'}                              # that grid's own
+        self.assertEqual(listed, {*own, *(names[t] for t in CAPITAL_SOURCE if not t.endswith('=F') and t not in us)})
 
 
 class SessionTests(unittest.TestCase):
