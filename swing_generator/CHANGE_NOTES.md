@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: MA50, MA250 and MA500 in one grey** (user: black was "too much", red on a downtrend "not that
+  visible", "just a gentle gray. For up and down"; picked from pictures; app v848, style v555). #6f747d on the
+  light theme, on the dark one the light grey a rising MA already had (`--reel-ma`). Still dotted. An MA's turn no
+  longer shows as a colour change. Overlay MAs and the shade keep their colours.
+
 - **2026-12-31: Alerts on 15m and 2m; B5 on Daily only** (user: "it should be 2 minutes and 15 minutes",
   "give me B3 and B4 on 3 hour. And also give me that on 15 and 2 minutes", "B5 only applies to the daily
   charts"; app v848, style v555). The Alerts switch is 2m, 15m, 3H, Daily; on a laptop the left box has

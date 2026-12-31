@@ -13251,11 +13251,9 @@
     ).join('');
 
     // ── MA ribbon ──
-    // Dotted, and each line coloured by its OWN slope: falling red, rising
-    // neutral. That colouring is the trend read — a ribbon that has rolled
-    // over goes red from the fast edge inward, and you see it without reading
-    // a single label. Split into runs of constant direction so each run is one
-    // polyline; the MAs are smooth, so there are only a handful of runs each.
+    // Dotted, in one grey whether rising or falling (user, 2026-12-31, picked from
+    // pictures: black was "too much" and red "not that visible"). It was black
+    // rising and red falling until then.
     // Three lines since 2026-09-09: MA50, MA250, MA500.
     //
     // Points are sampled every b.ms bars (chart_feed decimates the ribbon);
@@ -13285,40 +13283,23 @@
       const isAnchor = k === nMa - 1;
       const isKey    = isAnchor || k === 0 || k === midIdx;
       // Thick retains the original 7-unit native ribbon; two lighter choices
-      // share its slope colours and dotted pattern on every device.
+      // share its colour and dotted pattern on every device.
       // DOTTED, ALWAYS (user, 2026-11-07, after one release of solid lines:
       // "No the must not be solid"). Do not make these solid again.
       const wid = (isKey ? 7.0 : 2.4) * modules.chartReadability.nativeScale((tfOverlay.nativeW || {})[timeframe]);
       const dash = isKey ? `${wid * 0.46} ${wid * 1.7}` : `${wid * 0.6} ${wid * 2.4}`;
 
-      let run = [], runDown = null;
+      let run = [];
       const flush = () => {
         if (run.length >= 2) {
-          const col = runDown ? 'var(--sell)' : 'var(--reel-ma-up)';
-          ribbon += `<polyline class="reel-native-ma" points="${run.join(' ')}" fill="none" stroke="${col}" stroke-width="${wid}" stroke-opacity="${isKey ? .95 : .8}" stroke-linecap="round" stroke-dasharray="${dash}"/>`;
+          ribbon += `<polyline class="reel-native-ma" points="${run.join(' ')}" fill="none" stroke="var(--reel-ma)" stroke-width="${wid}" stroke-opacity="${isKey ? .95 : .8}" stroke-linecap="round" stroke-dasharray="${dash}"/>`;
         }
         run = [];
       };
-
-      // Colour by direction over 10 bars, not point to point (2026-11-07,
-      // see chartReadability.maFalling): the line is unchanged.
-      const falling = modules.chartReadability.maFalling(series, mIdx, MA_SLOPE_BARS);
-      let prev = null;
       for (let j = 0; j < series.length; j++) {
         const v = series[j];
-        if (v == null) { flush(); prev = null; runDown = null; continue; }
-        const pt = xOf(mIdx[j]).toFixed(1) + ',' + sc.y(v).toFixed(1);
-        if (prev == null) { run = [pt]; prev = v; continue; }
-        const down = falling[j] ?? v < prev;
-        if (runDown === null) runDown = down;
-        else if (down !== runDown) {
-          // Direction flipped: close the run at this point, reopen from it so
-          // the line has no gap where the colour changes.
-          run.push(pt); flush(); run = [pt]; runDown = down;
-          prev = v; continue;
-        }
-        run.push(pt);
-        prev = v;
+        if (v == null) flush();
+        else run.push(xOf(mIdx[j]).toFixed(1) + ',' + sc.y(v).toFixed(1));
       }
       flush();
     }

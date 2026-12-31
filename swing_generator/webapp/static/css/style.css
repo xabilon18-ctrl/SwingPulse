@@ -3392,7 +3392,8 @@ body {
    "black" becomes a light neutral, and red stays exactly red. Bars sit a shade
    brighter than a rising MA so price still separates from the ribbon. */
 :root {
-  --reel-ma-up: #b6bac6;      /* rising MA — the neutral "default" line */
+  --reel-ma:    #b6bac6;      /* the chart's own MAs, rising or falling (2026-12-31) */
+  --reel-ma-up: #b6bac6;      /* a rising overlay MA without a colour of its own */
   --reel-bar:   #f2f2f4;      /* OHLC bars */
   --reel-bar-vol: #60a5fa;    /* a bar on high volume (2026-11-09) */
   --reel-top:   112px;
@@ -3498,7 +3499,8 @@ body {
      both chosen for a dark panel and both invisible on this one. */
   --reel-bar:   #000;      /* pure black since 2026-09-30 (user: "all bars blacker") */
   --reel-bar-vol: #1d4ed8; /* blue: a bar on high volume (2026-11-09, user) */
-  --reel-ma-up: #14140f;   /* rising MA; a FALLING one still takes --sell red */
+  --reel-ma:    #6f747d;   /* the chart's own MAs, rising or falling (user, 2026-12-31: "a gentle gray") */
+  --reel-ma-up: #14140f;   /* a rising overlay MA without a colour of its own; a falling one takes --sell */
   /* Last-price tag and line by the last bar's direction (2026-11-07). */
   --reel-last-up: #089981;
   --reel-last-dn: #e0262b;
