@@ -238,7 +238,7 @@ CAPITAL_SOURCE = {
     # US indices, the Nikkei, metals, energy, grains and cotton (user,
     # 2026-12-31: "Let's switch to capital", after Yahoo sent no 5m bars for
     # these 20 futures from 15:15 UTC on 30 Dec). Checked that day against the
-    # app's own hourly bars (tools/check_capital_futures.py): the five indices
+    # app's own hourly bars: the five indices
     # and GOLD on the cash / spot level, returns 0.90-0.99 correlated on all but
     # BRENT 0.76, NGAS 0.75, COTTON 0.53 and OATMEAL 0.58 (another contract
     # month, thin markets); those are brought onto their Daily's contract

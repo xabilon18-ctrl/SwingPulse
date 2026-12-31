@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: overlay MAs stay when a chart is scrolled back to its first bar** (user, 1m:
+  "the overlay disappears"; app v841). Daily, Weekly and Monthly values that closed before the
+  chart's first bar were placed only while the first bar was off the screen; past it all of them
+  went at once (AAPL 1m: 9 lines to 0). The lines now start on the first bar. How far back 1m
+  goes: what the source has, 3,000 bars at most, less the 500 that warm MA500.
+
 - **2026-12-31: live prices from Capital.com** (the second half of the entry below; app v840,
   freshness v12, live-prices v8). The cron Worker's /live, /bars and /hist answer
   `CAPITAL:<epic>`: one login an instance, all prices in one request kept 10 seconds,

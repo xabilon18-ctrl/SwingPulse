@@ -8072,10 +8072,20 @@
           if (v == null) return null;
           const t = times[mi ? mi[j] : j] + OV_TF_MS.D;
           // Closed before this chart's first bar: placed to its left (1m holds a
-          // week of bars, a day on crypto), unless the reader is back there.
-          const x = xT(t) ?? (t < bt[0] && from >= 0 ? L.x0 - (from + (bt[0] - t) / baseDur) * bw : null);
+          // week of bars, a day on crypto).
+          const x = xT(t) ?? (t < bt[0] ? L.x0 - (from + (bt[0] - t) / baseDur) * bw : null);
           return x == null ? null : { x, v };
         });
+        // Scrolled back past the first bar: the line starts on that bar, not in
+        // the empty space before it (user, 2026-12-31, 1m: "the overlay disappears").
+        const x1 = L.x0 - from * bw;
+        if (from < 0) for (let j = P.length - 1; j >= 0; j--) {
+          const p = P[j], q = P[j + 1];
+          if (!p || p.x >= x1) continue;
+          if (q && q.x > x1) P[j] = { x: x1, v: p.v + (q.v - p.v) * (x1 - p.x) / (q.x - p.x) };
+          else if (!q && hold && j === P.length - 1) P[j] = { x: x1, v: p.v };
+          else P[j] = null;
+        }
         const tail = P[P.length - 1];
         if (hold && tail && lastX > tail.x + 1) P.push({ x: lastX, v: tail.v });
         // Keep the visible stretch plus one point either side, so the line
