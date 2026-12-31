@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: US indices, Nikkei, metals, energy, grains and cotton from Capital.com**
+  (user: "Let's switch to capital", after Yahoo sent no 5m bars for 20 futures from 17:15
+  SAST on 30 Dec). `config.CAPITAL_SOURCE` takes 20 more: the 15m to 3H charts, their
+  signals and the hourly price. Daily stays Yahoo; COCOA, COFFEE and SUGAR (never
+  stopped) too. The indices and gold are on the cash / spot level, so they lose their
+  level reference (`data_fetcher.level_ref`); energy, grains and cotton are brought
+  onto their Daily's contract month as before. Cotton is in dollars there
+  (`CAPITAL_SCALE`). First download 155 days of 5m, not 60. Rehearsed on real data:
+  closes within about 0.8% of the old charts' at the median over 60 days, on all 20.
+  Requests now overlap, 0.15 s apart: 20 markets' first download took 199 s, not 17+
+  minutes. Until the live Worker has the login these commodities' prices move with each hourly
+  run (gold with its token, the indices with their cash index in its hours).
+
 - **2026-12-31: "Delayed 10h" in words** (user: "Yes", after Yahoo stopped sending
   bars for 20 futures on 30 Dec and nothing said so; app v839, style v553,
   freshness v11). When the market has been open for the whole wait and no price has
