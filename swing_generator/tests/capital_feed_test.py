@@ -216,6 +216,24 @@ class FuturesTests(unittest.TestCase):
         self.assertEqual((us['y'], 'yc' in us, 'b' in us), ('^GSPC', False, False))
 
 
+class LiveTests(unittest.TestCase):
+    def test_worker_lists_the_same_markets(self):
+        import re
+        from config import CAPITAL_SCALE
+        js = (ROOT / 'webapp/cron-worker/src/index.js').read_text()
+        body = re.search(r'const CAPITAL = \{([^}]*)\}', js).group(1)
+        listed = {k: int(v) for k, v in re.findall(r'(\w+): (\d+)', body)}
+        epics = {'SG25', *(s.split(':')[1] for s in CAPITAL_SOURCE.values())}
+        self.assertEqual(listed, {e: CAPITAL_SCALE.get(e, 1) for e in epics})
+
+    def test_the_app_polls_capital_only_when_the_worker_can(self):
+        up = [100 + i * 0.01 for i in range(80)]
+        ask = lambda t: FuturesTests._quote(self, t, CAPITAL_SOURCE[t], up)   # noqa: E731
+        with patch.dict(os.environ, {'CAPITAL_LIVE': '1'}):
+            self.assertEqual([(q['y'], q.get('yc')) for q in map(ask, ('HG=F', '^GSPC', 'GC=F', '^GDAXI'))],
+                             [('CAPITAL:COPPER', None), ('CAPITAL:US500', '^GSPC'), ('CAPITAL:GOLD', 'XAUT-USD'), ('CAPITAL:DE40', '^GDAXI')])
+
+
 class China50Tests(unittest.TestCase):
     def test_capital_replaces_the_sgx_future_only_when_on(self):
         with patch.dict(os.environ, SECRETS):

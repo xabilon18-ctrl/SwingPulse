@@ -123,6 +123,9 @@
     if (/^BINANCE:/.test(sym)) join((body || []).flat().map(k => [k[0] / 1000, +k[1], +k[2], +k[3], +k[4]]));
     // Coinbase: [time, low, high, open, close, volume].
     else if (/^COINBASE:/.test(sym)) join((body || []).flat().map(k => [k[0], k[3], k[2], k[1], k[4]]));
+    // Capital.com (2026-12-31): pages of bid and ask bars; cotton is in dollars there.
+    else if (/^CAPITAL:/.test(sym)) join((body || []).flatMap(p => p.prices || []).map(p => [Date.parse(p.snapshotTimeUTC + 'Z') / 1000,
+      ...['openPrice', 'highPrice', 'lowPrice', 'closePrice'].map(k => +((p[k]?.bid + p[k]?.ask) / 2 * (sym === 'CAPITAL:USCOTTON' ? 100 : 1)).toPrecision(9))]));
     else {
       const res = body?.chart?.result?.[0], q = res?.indicators?.quote?.[0];
       if (!q || !Array.isArray(res.timestamp)) return [];

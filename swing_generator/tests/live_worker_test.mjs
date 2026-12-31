@@ -79,5 +79,44 @@ assert.equal(gone.status, 502);
 assert.deepEqual(await gone.json(), { error: 'source answered 404' }, "the source's status is passed on");
 globalThis.fetch = async () => { throw new Error('inner detail'); };
 assert.deepEqual(await (await hist('s=AAPL&i=5m')).json(), { error: 'source unreachable' }, 'no error text is passed on');
-for (const bad of ['s=AAPL&i=1d', 's=a/b&i=1m', 's=CAPITAL:SG25&i=1m', 's=BINANCE:X%26a=1&i=1m', 'i=1m']) assert.equal((await hist(bad)).status, 400, bad);
+for (const bad of ['s=AAPL&i=1d', 's=a/b&i=1m', 's=CAPITAL:AAPL&i=1m', 's=CAPITAL:GOLD%2F..&i=1m', 's=BINANCE:X%26a=1&i=1m', 'i=1m']) assert.equal((await hist(bad)).status, 400, bad);
 console.log('PASS: /hist — 1m and 5m bars from Yahoo, Binance and Coinbase; anything else is refused');
+
+// CAPITAL.COM (2026-12-31): one login, one price request for all, read only, the listed epics only.
+const env = { CAPITAL_API_KEY: 'k-123', CAPITAL_API_PASSWORD: 'p-456', CAPITAL_IDENTIFIER: 'me@example.com' };
+const calls = [], logged = [], logErr = console.error;
+console.error = (...a) => logged.push(a.join(' '));
+let expired = false, refuse = false;
+const side = v => ({ bid: v - 1, ask: v + 1 });
+const candle = t => ({ snapshotTimeUTC: new Date(t * 1000).toISOString().slice(0, 19), openPrice: side(10), highPrice: side(14), lowPrice: side(8), closePrice: side(12) });
+globalThis.fetch = async (url, o = {}) => {
+  url = String(url); calls.push([o.method || 'GET', url]);
+  if (refuse) return new Response('{"errorCode":"p-456"}', { status: 401 });
+  if (url.endsWith('/session')) return new Response('{}', { headers: { CST: 'c', 'X-SECURITY-TOKEN': 't' } });
+  assert.equal(o.headers.CST, 'c');
+  if (expired) { expired = false; return new Response('{}', { status: 401 }); }
+  if (url.includes('/markets?')) return new Response(JSON.stringify({ marketDetails: [
+    { instrument: { epic: 'GOLD' }, snapshot: { bid: 3572, offer: 3573, updateTimeUTC: '2026-12-31T05:20:00.123' } },
+    { instrument: { epic: 'USCOTTON' }, snapshot: { bid: 0.8476, offer: 0.8478, updateTimeUTC: '2026-12-31T05:20:00' } },
+    { instrument: { epic: 'CORN' }, snapshot: { bid: null, offer: null } }] }));
+  if (/from=.*T/.test(url) && calls.filter(c => c[1].includes('from=')).length === 2) return new Response('{}', { status: 404 });
+  return new Response(JSON.stringify({ prices: [candle(T)] }));
+};
+const ask = async (path, e = env) => { const r = await worker.fetch(new Request('https://w' + path), e); return [r.status, await r.json()]; };
+assert.deepEqual(await ask('/live?s=CAPITAL:GOLD', {}), [200, {}], 'without the secrets: left out');
+assert.equal(calls.length, 0);
+const at = Date.parse('2026-12-31T05:20:00Z') / 1000;
+assert.deepEqual((await ask('/live?s=CAPITAL:GOLD,CAPITAL:USCOTTON,CAPITAL:CORN,CAPITAL:AAPL'))[1], { 'CAPITAL:GOLD': [3572.5, Math.min(at, Math.floor(Date.now() / 1000))], 'CAPITAL:USCOTTON': [84.77, Math.min(at, Math.floor(Date.now() / 1000))] });
+await ask('/live?s=CAPITAL:GOLD');
+assert.deepEqual(calls.map(c => c[0]), ['POST', 'GET'], 'one login, and the prices are kept ten seconds');
+expired = true;
+assert.deepEqual((await ask('/bars?s=CAPITAL:GOLD,CAPITAL:USCOTTON'))[1]['CAPITAL:USCOTTON'], [[T, 1000, 1400, 800, 1200]], 'a lapsed session logs in again; cotton in cents');
+calls.length = 0;
+const [ok, pages] = await ask('/hist?s=CAPITAL:GOLD&i=1m');
+assert.equal(ok, 200); assert.equal(calls.length, 6); assert.equal(pages.length, 5, 'a page with no bars is left out');
+assert.ok(calls.every(([m, u]) => m === 'GET' && /\/prices\/GOLD\?resolution=MINUTE&max=1000&from=/.test(u)));
+refuse = true;
+assert.deepEqual(await ask('/hist?s=CAPITAL:GOLD&i=1m'), [502, { error: 'source unreachable' }]);
+assert.ok(!Object.values(env).some(v => logged.join().includes(v)), 'no credential is logged');
+console.error = logErr;
+console.log('PASS: Capital.com — /live, /bars and /hist read only, listed epics only, no credential passed on');
