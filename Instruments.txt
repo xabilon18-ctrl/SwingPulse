@@ -1,5 +1,5 @@
 ═══════════════════════════════════════════════════════════════════════════════
-  GANN SCANNER — FULL INSTRUMENT LIST (997)
+  GANN SCANNER — FULL INSTRUMENT LIST (1000)
   Generated: 11 Jul 2026   |   Currency restored: 25 Aug 2026 (57 pairs, #742-798)
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -201,6 +201,13 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 154  | VRTX          | VRTX          | US100         | Healthcare                | Biotechnology
 155  | WDAY          | WDAY          | US100         | Technology                | Software - Application
 156  | XEL           | XEL           | US100         | Utilities                 | Utilities - Regulated Electric
+1019 | GILD          | GILD          | US100         | Healthcare                | Biotechnology
+
+═══════════════════════════════════════════════════════════════════════════════
+  US ETFs — BIOTECH (2, added 2026-12-31)
+═══════════════════════════════════════════════════════════════════════════════
+1020 | XBI           | XBI           | US ETF        | Healthcare                | Biotechnology
+1021 | IBB           | IBB           | US ETF        | Healthcare                | Biotechnology
 
 ═══════════════════════════════════════════════════════════════════════════════
   US500 OTHER (12)
@@ -1312,7 +1319,8 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
   Semiconductors ..........  29
   Tech Stocks .............  23
   US30 Dow Jones ..........  26
-  US100 Nasdaq ............  58
+  US100 Nasdaq ............  59  (GILD added 2026-12-31)
+  US ETF ..................   2  (XBI, IBB, 2026-12-31)
   US500 Other .............  85  (12 prev + 74 new — HES removed, delisted after Chevron acq.)
   GER40 DAX ...............  37
   SPAIN35 IBEX ............  19
@@ -1346,5 +1354,5 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
                                  QUANTA_TW, WIWYNN, HONHAI, NTAP, APLD, CIFR, CORZ, BTDR)
   XM Index ................   4  (AI_INDX→AIQ, BCHAIN_NFT→BKCH, FAANGS_10→QQQ, EV_INDX→DRIV; CHINA_NET removed 2026-12-22)
   ─────────────────────────────
-  TOTAL .................. 997  (load_instruments() count, 2026-12-30)
+  TOTAL .................. 1000  (load_instruments() count, 2026-12-31)
 ═══════════════════════════════════════════════════════════════════════════════
