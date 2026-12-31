@@ -36,6 +36,8 @@ NON_STOCK = {'Crypto', 'Index', 'Commodities', 'Currency'}
 # bitcoin miners as "Capital Markets" (user, 2026-10-25: "Keep Bitcoin Mining
 # as the label for the bitcoin miners").
 OWN_LABELS = {t: 'Bitcoin Mining' for t in ('MARA', 'RIOT', 'CLSK', 'HUT', 'WULF', 'IREN')}
+# Amgen and Biogen are "Drug Manufacturers - General" at Yahoo (user, 2026-12-31).
+OWN_LABELS.update({t: 'Biotechnology' for t in ('AMGN', 'BIIB')})
 # num | ticker | name | group | sector | industry — everything up to the last
 # separator is kept byte for byte; only the industry text is replaced.
 ROW = re.compile(r'^(\s*\d+\s*\|\s*(\S+)\s*\|\s*\S+\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*)(.+?)\s*$')

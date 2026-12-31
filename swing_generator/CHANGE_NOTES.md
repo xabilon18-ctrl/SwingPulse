@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: Amgen and Biogen are Biotechnology** (user: "include these two on the biotech
+  list"). Yahoo files both as "Drug Manufacturers - General"; the label is in `Instruments.txt`
+  and in `yahoo_industries.OWN_LABELS`, so the next Yahoo refresh keeps it. Sector unchanged.
+
 - **2026-12-31: overlay MAs stay when a chart is scrolled back to its first bar** (user, 1m:
   "the overlay disappears"; app v841). Daily, Weekly and Monthly values that closed before the
   chart's first bar were placed only while the first bar was off the screen; past it all of them
