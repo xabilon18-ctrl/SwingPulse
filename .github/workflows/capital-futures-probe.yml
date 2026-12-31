@@ -1,0 +1,28 @@
+# Branch-only, read-only probe (2026-12-31). Not for main: it runs on a push to its own branch.
+name: Capital.com futures probe
+on:
+  push:
+    branches: [claude/capital-futures-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11', cache: pip }
+      - run: pip install -r swing_generator/requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            swing_generator/cache_ma500
+            swing_generator/output_ma500/names_cache.json
+          key: parquet-ma500-${{ runner.os }}-probe
+          restore-keys: parquet-ma500-${{ runner.os }}-
+      - env:
+          CAPITAL_API_KEY: ${{ secrets.CAPITAL_API_KEY }}
+          CAPITAL_API_PASSWORD: ${{ secrets.CAPITAL_API_PASSWORD }}
+          CAPITAL_IDENTIFIER: ${{ secrets.CAPITAL_IDENTIFIER }}
+        run: cd swing_generator && python3 tools/check_capital_futures.py cache_ma500
