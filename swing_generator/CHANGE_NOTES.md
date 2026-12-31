@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: 5m and 10m off, 1m and 2m back** (user: "delete the 5 minute and the
+  10 minute time frame and bring back 1 minute and 2 minutes"; app v838). The
+  reverse of 2026-12-30: `enabled` in `config.TIMEFRAME_TABLE`, code and drawings
+  kept. A device left on 5m opens on 2m, on 10m on 15m. Yearly ladders go back on
+  1m and 2m once (new `sp-ladder-yearly-*-2026-12-31` keys: adding 10m had taken
+  them off). The 18 currency indices, 5m and 10m only until now, are built on 1m
+  and 2m from their pairs' own 1m and 2m bars (about 4 and 8 days); a pair that did not
+  print keeps its last bar for half an hour, as on 5m.
+
 - **2026-12-30: a future's daily % is measured on one contract** (user: "fix it",
   on BRENT's -4.25%; app v837). On the day a Daily moves to the next month the
   previous close was the old month's: BRENT read -4.35%, traded -1.94%; NGAS

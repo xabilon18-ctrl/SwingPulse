@@ -125,7 +125,7 @@
   if (!Array.isArray(SP_TF_TABLE) || !SP_TF_TABLE.some(t => t.code === 'D')) {
     throw new Error('SwingPulse: timeframe table missing from index.html (window.SP_TIMEFRAMES)');
   }
-  // 5m and 10m (1m and 2m are switched off in config.py): no published chart, their bars come from the cron Worker (reelLoadLive).
+  // 1m and 2m (5m and 10m are switched off in config.py): no published chart, their bars come from the cron Worker (reelLoadLive).
   const LIVE_ONLY_TFS = new Set(SP_TF_TABLE.filter(t => t.live).map(t => t.code));
   const INTRADAY_TFS = new Set(SP_TF_TABLE.filter(t => t.intraday).map(t => t.code));
   // The intraday signal timeframe: its B1/S1, setups, entries, alerts and
@@ -4352,11 +4352,13 @@
   try {
     // A saved 1H (hidden 2026-12-12), 2H (hidden 2026-12-16) or 30m opens on
     // the signal timeframe.
-    // 1m and 2m, switched off on 2026-12-30, open on 5m.
-    const migrateTf = tf => (tf === '1m' || tf === '2m') && !isTf(tf) ? '5m' : tf === '30m' || ((tf === '1H' || tf === '2H') && !isTf(tf)) ? SIGNAL_TF : tf;
+    // A minute chart that is switched off opens on the nearest one that is on
+    // (5m and 10m since 2026-12-31).
+    const MIN_NEAR = { '1m': '5m', '2m': '5m', '5m': '2m', '10m': '15m' };
+    const migrateTf = tf => MIN_NEAR[tf] && !isTf(tf) ? MIN_NEAR[tf] : tf === '30m' || ((tf === '1H' || tf === '2H') && !isTf(tf)) ? SIGNAL_TF : tf;
     const _savedTf = migrateTf(localStorage.getItem('swingpulse-tf'));
     const _savedChartTf = migrateTf(localStorage.getItem('swingpulse-chart-tf'));
-    // A saved timeframe that no longer exists (4H/6H/3D/W/10m) opens on Daily.
+    // A saved timeframe that no longer exists (4H/6H/3D/W) opens on Daily.
     if (SIGNAL_TFS.has(_savedTf)) tfPrefs.signals = _savedTf;
     // A saved 2H signal choice (2H held the signals 2026-12-12 to 2026-12-16)
     // follows them to SIGNAL_TF; a saved 2H CHART stays on 2H, still a chart.
@@ -7045,7 +7047,7 @@
     let pulled = true;
     if (syncUser) { const pull = syncPull(); syncCatchUpDrawings(); pulled = (await pull) !== false; }
     // After the pull, never on a copy that may be out of date (see the function).
-    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 5m and 1m', ladderYearlyShortOnce], ['overlay on 2m', ovTenMinuteOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
+    if (pulled) for (const [what, fn] of [['ladder cleanup', ladderCleanupOnce], ['ladder 4H cleanup', ladderNo4hOnce], ['ladder thickness', ladderThickOnce], ['ladder dashes', ladderDashOnce], ['Monthly ladders on 1H', ladderMonthly1hOnce], ['old Monthly ladders', ladderOldMonthlyDeleteOnce], ['Monthly ladders on every timeframe', ladderMonthlyAllOnce], ['Yearly ladders linked', ladderYearlyLinkOnce], ['Yearly ladders on every timeframe', ladderYearlyAllOnce], ['Yearly ladders on 3H', ladderYearly3hOnce], ['Yearly ladders on 15m', ladderYearly15mOnce], ['Yearly ladders on 1m and 2m', ladderYearlyShortOnce], ['overlay on 2m', ovTwoMinuteOnce], ['Monthly and Daily ladders deleted', ladderMonthlyDailyDeleteOnce], ['ladders below zero', ladderBelowZeroOnce], ['AI list from the AI group', wlAiCopyOnce], ['Forex list from the Forex class', wlForexCopyOnce]]) {
       try { fn(); } catch (e) { reportFailure(what, e); }
     }
   });
@@ -7707,16 +7709,16 @@
     (tfOverlay.htfMod || (tfOverlay.htfMod = {}))[tf] = Date.now();
     syncPush();
   }
-  // 10m STARTS WITH 5m's OVERLAY SWITCHES, ONCE (2026-12-30, as 2m did with 1m's:
-  // "Turn the overlays on for the 2 min too"), unless 10m has its own already. Stamped 1,
+  // 2m STARTS WITH 1m's OVERLAY SWITCHES, ONCE (user, 2026-12-30: "Turn the
+  // overlays on for the 2 min too"), unless 2m has its own already. Stamped 1,
   // so any real choice on any device wins.
-  function ovTenMinuteOnce() {
-    const key = sk('sp-10m-overlay-2026-12-30');
+  function ovTwoMinuteOnce() {
+    const key = sk('sp-2m-overlay-2026-12-30');
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, String(Date.now())); } catch (_) { return; }
-    const row = ovHtfRow('5m');
-    if (ovHtfRowTfs().includes('10m') || !Object.values(row).some(Boolean)) return;
-    tfOverlay.htf['10m'] = row;
-    (tfOverlay.htfMod || (tfOverlay.htfMod = {}))['10m'] = 1;
+    const row = ovHtfRow('1m');
+    if (ovHtfRowTfs().includes('2m') || !Object.values(row).some(Boolean)) return;
+    tfOverlay.htf['2m'] = row;
+    (tfOverlay.htfMod || (tfOverlay.htfMod = {}))['2m'] = 1;
     ovSave(); syncPush(); reelRepaintVisible();
   }
   const OV_SHADES = { shade: gridShade, rib: ribShade };
@@ -8461,15 +8463,16 @@
   async function reelHistRows(name, tf, from) {
     const q = quotesData && quotesData.q && quotesData.q[name];
     if (!q || !q.y) return null;
-    // A currency index: its seven or eight pairs' 5m bars, as many as the chart
-    // keeps. All of them or none, each asked twice.
+    // A currency index: its seven or eight pairs' own 1m or 2m bars (5m bars for
+    // 5m and 10m), as many as the chart keeps. All of them or none, each asked twice.
     const parts = modules.livePrices.currencyParts(q.y);
     if (parts) {
       if (!q.k) return null;
-      const since = from || Math.floor(Date.now() / 1000) - (tf === '10m' ? 35 : 18) * 86400;
-      const get = sym => histAsk(sym, '10m', since, 300);
+      const [ask, step, days] = { '1m': ['1m', 60, 4], '2m': ['2m', 120, 8], '5m': ['10m', 300, 18], '10m': ['10m', 300, 35] }[tf];
+      const since = from || Math.floor(Date.now() / 1000) - days * 86400;
+      const get = sym => histAsk(sym, ask, since, step);
       const lists = await Promise.all(parts.map(([sym]) => get(sym).catch(() => get(sym))));
-      return modules.livePrices.currencyRows(parts, lists, q.k, LIVE_BARS_TFS[tf] / 1000);
+      return modules.livePrices.currencyRows(parts, lists, q.k, LIVE_BARS_TFS[tf] / 1000, 1800 / step);
     }
     const direct = await exchangeBars(q.y, tf, from);
     if (direct) return direct;
@@ -10561,8 +10564,9 @@
   const ladderYearly3hOnce = () => ladderYearlyAddTfOnce('3H', LADDER_Y_3H_KEY);
   // The same for 15m (added 2026-12-22).
   const ladderYearly15mOnce = () => ladderYearlyAddTfOnce('15m', 'sp-ladder-yearly-15m-2026-12-22');
-  // And for 5m (2026-12-28) and 10m (2026-12-30).
-  const ladderYearlyShortOnce = () => ladderYearlyAddTfOnce('5m', 'sp-ladder-yearly-5m-2026-12-28') + ladderYearlyAddTfOnce('10m', 'sp-ladder-yearly-10m-2026-12-30');
+  // And for 1m and 2m, back on 2026-12-31. New keys: adding 10m on 2026-12-30
+  // took them off every saved ladder, as they were switched off then.
+  const ladderYearlyShortOnce = () => ladderYearlyAddTfOnce('1m', 'sp-ladder-yearly-1m-2026-12-31') + ladderYearlyAddTfOnce('2m', 'sp-ladder-yearly-2m-2026-12-31');
   // YEARLY LADDERS LINKED, ONCE PER DEVICE (2026-11-26): a ladder drawn on
   // Yearly before Yearly ladders chained down (unlinked, no `home`) becomes
   // one, shown on Yearly, Monthly, Daily and 1H like a new one; channelSave
