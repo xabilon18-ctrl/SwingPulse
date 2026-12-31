@@ -139,7 +139,7 @@ const CAPITAL = { DE40: 1, EU50: 1, UK100: 1, FR40: 1, SP35: 1, NL25: 1, IT40: 1
   NATURALGAS: 1, GASOLINE: 1, HEATINGOIL: 1, CORN: 1, WHEAT: 1, SOYBEAN: 1, OATS: 1, USCOTTON: 100 };
 const isCapital = s => s.startsWith('CAPITAL:') && Object.hasOwn(CAPITAL, s.slice(8));
 // `capZone`: hours the account's clock is ahead of UTC; a price is stamped in it.
-let capLogin = null, capAt = 0, capZone = 0, capPrices = null, capPricesAt = 0;
+let capLogin = null, capAt = 0, capZone = 0, capPrices = null, capPricesAt = 0, capNext = 0;
 function capitalLogin(env) {
   // One login for all requests of this instance; a session lapses after ten idle minutes.
   if (!capLogin || Date.now() - capAt > 9 * 60000) {
@@ -154,13 +154,24 @@ function capitalLogin(env) {
   }
   return capLogin;
 }
+// Ten requests a second at most: they start 120 ms apart (2026-12-31: two charts
+// opened together were refused, 429), and a refused one is asked once more.
+async function capitalTurn(path, headers) {
+  const wait = capNext - Date.now();
+  capNext = Math.max(capNext, Date.now()) + 120;
+  if (wait > 0) await new Promise(go => setTimeout(go, wait));
+  return fetch(CAPITAL_API + path, { headers });
+}
 async function capitalGet(env, path) {
   if (!env.CAPITAL_API_KEY || !env.CAPITAL_API_PASSWORD || !env.CAPITAL_IDENTIFIER) throw new Error('Capital.com is not set up');
   const used = capitalLogin(env);
-  let r = await fetch(CAPITAL_API + path, { headers: await used });
+  let r = await capitalTurn(path, await used);
   if (r.status === 401) {
     if (capLogin === used) capLogin = null;
-    r = await fetch(CAPITAL_API + path, { headers: await capitalLogin(env) });
+    r = await capitalTurn(path, await capitalLogin(env));
+  } else if (r.status === 429) {
+    await new Promise(go => setTimeout(go, 1000));
+    r = await capitalTurn(path, await used);
   }
   return r;
 }
@@ -194,7 +205,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 
 async function livePrices(url, env) {
   const syms = [...new Set((url.searchParams.get('s') || '').split(',')
-    .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x)))].slice(0, LIVE_MAX);
+    .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x) || isCapital(x)))].slice(0, LIVE_MAX);
   const out = {};
   const yahoo = syms.filter(s => !s.includes(':'));
   const batches = [];
@@ -272,7 +283,7 @@ async function coinbaseBars(pair, now) {
 }
 async function liveBars(url, env) {
   const syms = [...new Set((url.searchParams.get('s') || '').split(',')
-    .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x)))].slice(0, BARS_MAX);
+    .map(x => x.trim()).filter(x => /^[A-Za-z0-9^=.:\-]{1,24}$/.test(x) || isCapital(x)))].slice(0, BARS_MAX);
   const now = Math.floor(Date.now() / 1000), out = {};
   await Promise.all(syms.map(async s => {
     try {
