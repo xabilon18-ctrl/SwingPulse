@@ -133,6 +133,15 @@ module.exports = async browser => {
     got = await last();
     got.p.forEach((per, i) => assert.ok(Math.abs(got.m[i] - mean(per)) < 1e-6, `MA${per} after the new bar`));
     assert.match(asked.at(-1), /&from=\d+$/, 'a refresh asks only for the newest bars');
+    // Scrolled back past the first bar the overlay stays, and starts on that bar
+    // (user, 2026-12-31: "the overlay disappears").
+    for (let i = 0; i < 40 && await page.evaluate(() => document.querySelector('#chartFull .reel-chart')._reelCtx.b._from >= 0); i++) {
+      await page.mouse.move(box.x + 30, box.y + box.height * .45); await page.mouse.down();
+      await page.mouse.move(box.x + box.width - 60, box.y + box.height * .45, { steps: 4 }); await page.mouse.up();
+    }
+    const back = await page.evaluate(() => { const h = document.querySelector('#chartFull .reel-chart'), { L, b, bw } = h._reelCtx;
+      return { from: b._from, first: L.x0 - b._from * bw, starts: [...h.querySelectorAll('.reel-overlay-ma')].map(e => +e.getAttribute('points').split(',')[0]) }; });
+    assert.ok(back.from < 0 && back.starts.length && Math.abs(Math.min(...back.starts) - back.first) < 1, tf + ' overlay at the first bar: ' + JSON.stringify(back));
     assert.deepEqual(errors, []);
     await context.close();
   }
