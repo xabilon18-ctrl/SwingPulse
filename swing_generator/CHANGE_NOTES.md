@@ -7,6 +7,20 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: "Delayed 10h" in words** (user: "Yes", after Yahoo stopped sending
+  bars for 20 futures on 30 Dec and nothing said so; app v839, style v553,
+  freshness v11). When the market has been open for the whole wait and no price has
+  come, the Watchlist row and the chart header say "Delayed 10h" in amber; a
+  share says "No price 2h", as it may just not have traded. Before, a dead future
+  had the same dot as its normal ten-minute delay, and a chart said nothing. The wait
+  (`freshness.lateAfter`): 60 min; shares, grains and softs 120; prices from the
+  hourly run, or for a row off the screen, 150; oats 360. Shares in the Crypto class
+  (COIN, MSTR) keep share hours. Futures now have hours (`FUTURES`), so at the weekend and
+  in the daily break they read "Opens ..." and not "No recent quote". Not said on New
+  Year, Good Friday, Christmas or New York's holidays, or where the hours are not
+  known (Tokyo, Stockholm, Oslo, Copenhagen, Seoul, US rates, VIX, USDX). GOLD follows
+  its token while its future is dead, so it is not marked, though its bars stop.
+
 - **2026-12-31: 5m and 10m off, 1m and 2m back** (user: "delete the 5 minute and the
   10 minute time frame and bring back 1 minute and 2 minutes"; app v838). The
   reverse of 2026-12-30: `enabled` in `config.TIMEFRAME_TABLE`, code and drawings

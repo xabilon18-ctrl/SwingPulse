@@ -1910,6 +1910,7 @@
   const WL_BARS_URL = 'https://swingpulse-cron.xabilon18.workers.dev/bars';   // 15m bars, reelFillLiveBars
   const WL_HIST_URL = 'https://swingpulse-cron.xabilon18.workers.dev/hist';   // 1m and 5m bars, reelLoadLive
   let wlLiveAt = 0, wlLiveUnavailable = false;
+  const wlPolled = new Map();      // name -> when the live feed last answered a request that named it
   // The Charts tab polls the same feed for the charts in view, so the price
   // beside each chart's name stays current (2026-11-23, chartPaintLive).
   // ARE LIVE PRICES COMING IN: one small dot after the time in the date box,
@@ -1924,7 +1925,7 @@
     url: WL_LIVE_URL, getQuotes: () => quotesData,
     getVisibleNames: () => currentTab === 'charts' ? [...new Set([...chartVisibleNames(), ...(desktopChart.split === 'watchlist' ? wlVisibleNames() : desktopChart.split === 'scanner' ? alVisibleNames() : [])])].slice(0, 90) : currentTab === 'scanner' ? alVisibleNames() : wlVisibleNames(),
     isActive: () => ['watchlist', 'charts', 'scanner'].includes(currentTab) && !document.hidden,
-    onUpdate: (names, at) => { wlLiveAt = at; livePriceDot(true); reelSeenAdd(names); livePaint(names); quotesWake(false); },
+    onUpdate: (names, at) => { wlLiveAt = at; names.forEach(n => wlPolled.set(n, at)); livePriceDot(true); reelSeenAdd(names); livePaint(names); quotesWake(false); },
     onUnavailable: names => { livePriceDot(false); livePaint(names); quotesWake(false); },
   });
   // NO OLD PRICE ON OPENING (user, 2026-12-03: "When app opens it shows old
@@ -1958,7 +1959,8 @@
     const d = allData.find(row => row.instrument_name === name) || {};
     const q = quotesData && quotesData.q && quotesData.q[name] || {};
     // `oh`: the broker's own hours when the price comes from Capital.com.
-    return { assetClass: d.asset_class || '', symbol: q.yc || q.y || d.ticker || '', hours: q.oh || null };
+    return { assetClass: d.asset_class || '', symbol: q.yc || q.y || d.ticker || '', feed: q.y || '', hours: q.oh || null,
+      polled: Date.now() - (wlPolled.get(name) || 0) < 3 * 60000 };
   }
   // The count of what the list shows, then the quotes' age.
   function wlAsOfLine() {
@@ -1973,7 +1975,14 @@
   function wlAgeTag(x, name) {
     if (!x) return '<span class="wl2-tag">No quote</span>';
     const state = freshness.quote(x.t, quoteInfo(name));
-    return `<span class="wl2-tag quote-${state.state}" title="${escText(state.detail)}">${escText(state.label)}</span>`;
+    return `<span class="wl2-tag quote-${state.state}${state.late ? ' quote-late' : ''}" title="${escText(state.detail)}">${escText(state.label)}</span>`;
+  }
+
+  // The delay in words, before the name on the row's second line: beside the
+  // ticker it would not fit.
+  function wlLateHtml(name) {
+    const t = chartLateText(name);
+    return t ? `<span class="reel-late">${escText(t)}</span>` : '';
   }
 
   // Sorted by a longer period, a row also shows that period's live move, or
@@ -2025,6 +2034,8 @@
         ce.className = 'wl2-chg' + (x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '');
       }
       if (te) te.innerHTML = wlAgeTag(x, n);
+      const late = row.querySelector('.wl2-lateslot');
+      if (late) late.innerHTML = wlLateHtml(n);
       const me = row.querySelector('.wl2-move');
       if (me) me.outerHTML = wlMoveTag(allData.find(d => d.instrument_name === n), wlUi.move);
     }));
@@ -2047,6 +2058,16 @@
     const title = ok ? 'Today on the previous close · ' + freshness.quote(x.t, quoteInfo(name)).detail : '';
     return `<span class="${chartChgClass(x)}" data-live-chg="${escText(name)}"${ok ? ` title="${escText(title)}"` : ' hidden'}>${ok ? escText(wlFmtPct(x.pct)) : ''}</span>`;
   }
+  // PRICE DELAYED, in words, when the market is open and no price has come
+  // (freshness.js isLate): the chart then looks live and is not.
+  function chartLateText(name) {
+    const x = wlQuote(name), f = x && freshness.quote(x.t, quoteInfo(name));
+    return f && f.late ? f.label : '';
+  }
+  function chartLateHtml(name) {
+    const t = chartLateText(name);
+    return `<span class="reel-late" data-live-late="${escText(name)}"${t ? '' : ' hidden'}>${escText(t)}</span>`;
+  }
   function chartVisibleNames() {
     const h = window.innerHeight || 800;
     const names = [...document.querySelectorAll('#chartReel .reel-card:not(.reel-shell)')].filter(c => {
@@ -2058,6 +2079,11 @@
   }
   function chartPaintLive(names) {
     reelRepaintLiveForming(names);
+    names.forEach(n => document.querySelectorAll(`[data-live-late="${CSS.escape(n)}"]`).forEach(el => {
+      const t = chartLateText(n);
+      if (el.textContent !== t) el.textContent = t;
+      el.hidden = !t;
+    }));
     names.forEach(n => document.querySelectorAll(`[data-live-chg="${CSS.escape(n)}"]`).forEach(el => {
       const x = wlQuote(n);
       if (!x || x.pct == null) return;
@@ -2665,7 +2691,7 @@
       const side = wlTradeSide(n), working = n === wlWorking;
       return `<button class="wl2-row${working ? ' wl2-working' : ''}${side ? ' wl2-trade-' + side : ''}" data-wl-row="${escText(n)}"${working ? ' aria-current="true"' : ''}>
         ${wlBadge(n, d.asset_class)}
-        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${wlTrendMark(d)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}${desktopChartMedia.matches ? dcSigMark(d) : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full">${escText(namesData[n] || d.group || '')}</span>${byTrend ? wlTrendTag(d) : ''}</span>
+        <span class="wl2-names"><span class="wl2-sym">${escText(n)}${wlTrendMark(d)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}${desktopChartMedia.matches ? dcSigMark(d) : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full"><span class="wl2-lateslot">${wlLateHtml(n)}</span>${escText(namesData[n] || d.group || '')}</span>${byTrend ? wlTrendTag(d) : ''}</span>
         <span class="wl2-px"><span class="wl2-price">${x ? wlFmtPrice(x.p) : '—'}</span>
           <span class="wl2-chg${dir}">${wlChgText(x)}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>${desktopChartMedia.matches ? '<span class="wl2-more" data-wl-more title="Details, watchlists, trades">⋯</span>' : ''}
       </button>`;
@@ -2778,7 +2804,7 @@
       const sum = inLists.length ? inLists.map(l => l.name).join(', ') : 'Not in a list';
       // This price's own time, in words; the rows only have the dot.
       const quoteAge = q => { const f = freshness.quote(q.t, quoteInfo(name));
-        return `<span class="wl2-tag quote-${f.state}">${escText((f.state === 'closed' ? f.label + ' · ' : '') + f.detail.split(' · ').slice(0, 2).join(' · '))}</span>`; };
+        return `<span class="wl2-tag quote-${f.state}">${escText((f.state === 'closed' || f.late ? f.label + ' · ' : '') + f.detail.split(' · ').slice(0, 2).join(' · '))}</span>`; };
       const ico = d => `<svg class="wl2-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
       return `<div class="wl2-sheet" role="dialog" aria-label="${escText(name)}">
       <div class="wl2-sheet-hd wl2-sheet-id">${wlBadge(name, row && row.asset_class)}
@@ -14819,7 +14845,7 @@
         <button class="cf-close" data-act="chart-full-close" aria-label="Close full screen">✕</button>
         </div>
         </div>
-        <div class="cf-sub">${fullRow}${chartHeadChangeHtml(name)}</div>
+        <div class="cf-sub">${fullRow}${chartHeadChangeHtml(name)}${chartLateHtml(name)}</div>
         ${sectorRow}
         <div class="cf-indices" data-cf-indices${chartIndicesHtml(name) ? '' : ' hidden'}>${chartIndicesHtml(name)}</div>
         <details class="reel-data-status cf-info" data-freshness-name="${escText(name)}">

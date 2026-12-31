@@ -70,6 +70,25 @@
     const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     return 'Opens ' + (sameDay ? '' : d.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ') + hm;
   }
+  // FUTURES HOURS (2026-12-31), New York minutes of the week from Sunday 00:00,
+  // checked on two weeks of 15m bars: CME indices, metals and energy trade
+  // Sunday 18:00 to Friday 17:00 with an hour's break each day; grains and
+  // cotton have their own; cocoa, coffee and sugar the day session only.
+  const week = (days, open, close, after = 0) => days.map(d => [d * 1440 + open, (d + after) * 1440 + close]);
+  const EVES = [0, 1, 2, 3, 4], WEEKDAYS = [1, 2, 3, 4, 5];
+  const CME = week(EVES, 1080, 1020, 1);
+  const GRAINS = [...week(EVES, 1200, 525, 1), ...week(WEEKDAYS, 570, 860)].sort((a, b) => a[0] - b[0]);
+  const FUTURES = { 'ZC=F': GRAINS, 'ZW=F': GRAINS, 'ZS=F': GRAINS, 'ZO=F': GRAINS, 'CT=F': week(EVES, 1260, 860, 1),
+    'CC=F': week(WEEKDAYS, 285, 810), 'KC=F': week(WEEKDAYS, 255, 810), 'SB=F': week(WEEKDAYS, 210, 780) };
+  function futuresSession(spans, now) {
+    const zone = 'America/New_York', clock = localClock(zone, now), at = clock.day * 1440 + clock.minute;
+    if (spans.some(([a, b]) => at >= a && at < b)) return { known: true, closed: false };
+    const wait = Math.min(...spans.map(([a]) => (a - at + 10080) % 10080));
+    let ms = Math.floor(now / 60000) * 60000 + wait * 60000;
+    const drift = localClock(zone, ms).minute - (at + wait) % 1440;      // daylight saving in between
+    if (drift) ms -= ((((drift + 720) % 1440) + 1440) % 1440 - 720) * 60000;
+    return { known: true, closed: true, label: opensLabel(ms, now), note: 'Session closed · regular hours; holidays may differ' };
+  }
   // Only claim a closed session when its regular hours are known. Quote age
   // alone cannot distinguish a closed exchange from a broken price feed.
   // Hours published with the quote (quotes.json `oh`, 2026-12-22): seven
@@ -87,7 +106,10 @@
     }
     return { known: true, closed: true, label: 'Session closed', note: 'Session closed · broker hours this week' };
   }
-  function session({ assetClass = '', symbol = '', hours: published = null } = {}, now = Date.now()) {
+  // The Crypto class also holds shares (COIN, MSTR ...), which keep share hours.
+  const classOf = (assetClass, symbol) => assetClass === 'Crypto' && /^[A-Z][A-Z0-9]*$/.test(symbol) ? 'Equity' : assetClass;
+  function session({ assetClass: group = '', symbol = '', feed = '', hours: published = null } = {}, now = Date.now()) {
+    const assetClass = classOf(group, symbol);
     if (Array.isArray(published) && published.length === 7) return publishedSession(published, now);
     // Keyed by ticker alone: SOX lives in the US100 group, so its class is Equity.
     const idx = INDEX_SESSIONS[symbol];
@@ -99,8 +121,10 @@
       return { known: true, closed: true, label: next == null ? 'Session closed' : opensLabel(next, now),
         note: 'Session closed · regular hours; holidays may differ' };
     }
+    // GOLD's second source is a token that never closes, so it is not here.
+    if (/=F$/.test(feed) && !/-USDT?$/.test(symbol)) return futuresSession(FUTURES[feed] || CME, now);
     if (assetClass === 'Crypto' || /-USD[T]?$/.test(symbol)) return { known: true, closed: false };
-    if (assetClass === 'Currency' || symbol.endsWith('=X')) {
+    if (assetClass === 'Currency' || symbol.endsWith('=X') || /^CCY_/.test(symbol)) {
       // Forex trades Sunday 17:00 to Friday 17:00 NEW YORK time. Fixed UTC
       // hours (22:00) were right only in northern winter; in summer the market
       // opens and closes at 21:00 UTC, so the label was an hour off each end.
@@ -118,11 +142,53 @@
     const minute = +get('hour') * 60 + +get('minute');
     return { known: true, closed: ['Sat', 'Sun'].includes(get('weekday')) || minute < hours[1] || minute >= hours[2], label: 'Session closed', note: 'Regular session hours; holidays may differ' };
   }
+  // PRICE DELAYED (user, 2026-12-31, after Yahoo stopped sending bars for 20
+  // futures and nothing said so): the market has been open for the whole of
+  // `lateAfter` minutes and no price came in that time. Never when the hours are
+  // not known, or on a holiday.
+  // `polled` false: the live feed was not asked for it (a row off the screen), so
+  // its price is the hourly run's.
+  function lateAfter({ assetClass: group = '', symbol = '', feed = '', hours = null, polled = true } = {}) {
+    const assetClass = classOf(group, symbol);
+    if (feed !== 'ZO=F' && !polled || hours || /^(CCY_|CAPITAL:)/.test(feed || symbol)) return 150;        // priced by the hourly run: one missed run
+    if (feed === 'ZO=F') return 360;                                          // oats can go five hours without a trade
+    return FUTURES[feed] || assetClass === 'Equity' ? 120 : 60;               // a thin share can go an hour
+  }
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1);
+  }
+  // New Year, Good Friday and Christmas for all; for a US market the other
+  // days New York is shut too (futures stop early on them). A date is the New
+  // York one seven hours on: an evening session belongs to the next day.
+  function holiday(info, now) {
+    const { symbol = '', feed = '' } = info, assetClass = classOf(info.assetClass || '', symbol);
+    if (assetClass === 'Crypto') return false;
+    const ny = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const [y, m, d] = ny.format(new Date(now + 7 * 3600000)).split('-').map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const today = ny.format(new Date(now)).slice(5);
+    if ([`${m}-${d}`, today.replace(/^0/, '').replace('-0', '-')].some(x => x === '1-1' || x === '12-25')) return true;
+    if (Date.UTC(y, m - 1, d) === easter(y) - 2 * 864e5) return true;
+    if (!(/=F$/.test(feed) || assetClass === 'Equity' && /^[A-Z][A-Z0-9-]*$/.test(symbol) || symbol === '^SOX')) return false;
+    const nth = Math.ceil(d / 7), on = (mm, dd) => m === mm && (d === dd || dow === 1 && d === dd + 1 || dow === 5 && d === dd - 1);
+    return dow === 1 && (nth === 3 && (m === 1 || m === 2) || m === 5 && d > 24 || m === 9 && nth === 1)
+      || dow === 4 && m === 11 && nth === 4 || on(6, 19) || on(7, 4) || on(12, 25) || dow === 1 && m === 1 && d === 2;
+  }
+  function isLate(elapsed, info, now) {
+    const wait = lateAfter(info);
+    if (elapsed < wait * 60000 || holiday(info, now)) return false;
+    for (let m = 0; m <= wait; m += 15) { const s = session(info, now - m * 60000); if (!s.known || s.closed) return false; }
+    return true;
+  }
+  const span = ms => ms < 2 * 3600000 ? Math.floor(ms / 60000) + 'm' : ms < 2 * 864e5 ? Math.floor(ms / 3600000) + 'h' : Math.floor(ms / 864e5) + 'd';
   function quote(value, info = {}, now = Date.now()) {
     const elapsed = age(value, now), market = session(info, now);
     if (elapsed == null) return { state: 'unknown', label: 'Quote time unavailable', detail: 'No quote timestamp received' };
     const detail = 'Last quote ' + time(value, true) + ' · ' + ago(value, now);
     if (market.closed) return { state: 'closed', label: market.label, detail: detail + (market.note ? ' · ' + market.note : '') };
+    // A share may simply not have traded; anything else has a broken feed.
+    if (isLate(elapsed, info, now)) return { state: 'stale', late: true, label: (classOf(info.assetClass, info.symbol || '') === 'Equity' && !/=F$/.test(info.feed || '') ? 'No price ' : 'Delayed ') + span(elapsed), detail };
     if (elapsed >= 60 * 60000) return { state: 'stale', label: 'No recent quote', detail };
     if (elapsed >= 8 * 60000) return { state: 'delayed', label: Math.floor(elapsed / 60000) + 'm delayed', detail };
     return { state: 'recent', label: 'Recent quote', detail };
