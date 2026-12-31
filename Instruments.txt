@@ -148,9 +148,9 @@ FORMAT:  #  | Yahoo Ticker  | App Name      | Index/Group   | Sector            
 101  | ADSK          | ADSK          | US100         | Technology                | Software - Application
 102  | AEP           | AEP           | US100         | Utilities                 | Utilities - Regulated Electric
 103  | ALGN          | ALGN          | US100         | Healthcare                | Medical Instruments & Supplies
-104  | AMGN          | AMGN          | US30/US100    | Healthcare                | Drug Manufacturers - General
+104  | AMGN          | AMGN          | US30/US100    | Healthcare                | Biotechnology
 105  | BIDU          | BIDU          | US100         | Communication Services    | Internet Content & Information
-106  | BIIB          | BIIB          | US100         | Healthcare                | Drug Manufacturers - General
+106  | BIIB          | BIIB          | US100         | Healthcare                | Biotechnology
 107  | BKNG          | BKNG          | US100         | Consumer Cyclical         | Travel Services
 108  | CHKP          | CHKP          | US100         | Technology                | Software - Infrastructure
 109  | CHTR          | CHTR          | US100         | Communication Services    | Telecom Services
