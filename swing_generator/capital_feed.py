@@ -31,6 +31,8 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
+from config import CAPITAL_SCALE
+
 DEMO_URL = 'https://demo-api-capital.backend-capital.com/api/v1'
 LIVE_URL = 'https://api-capital.backend-capital.com/api/v1'
 PRICES_MAX = 1000                 # bars per /prices request (API maximum)
@@ -66,6 +68,7 @@ class Session:
         self.base = base
         self._headers: dict[str, str] = {}
         self._lock = threading.RLock()
+        self._next = 0.0
 
     def _request(self, method: str, url: str, body: dict | None = None,
                  headers: dict | None = None, attempts: int = 4):
@@ -119,23 +122,32 @@ class Session:
             refusals.append('no session tokens in the reply')
         raise CapitalError('login refused — ' + '; '.join(refusals))
 
-    def get(self, path: str, **params):
-        """GET, one request at a time across threads (the API allows 10 a
-        second), logging in again once if the session has expired (it lapses
-        after 10 minutes without a request)."""
-        query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+    def _turn(self) -> dict:
+        """Wait for this thread's turn to start a request; the session's headers."""
         with self._lock:
             if not self._headers:
                 self.login()
-            url = f'{self.base}/{path}' + (f'?{query}' if query else '')
-            try:
-                payload, _ = self._request('GET', url, headers=self._headers)
-            except CapitalError as exc:
-                if 'HTTP 401' not in str(exc):
-                    raise
-                self.login()
-                payload, _ = self._request('GET', url, headers=self._headers)
-            time.sleep(PAUSE)
+            time.sleep(max(0.0, self._next - time.monotonic()))
+            self._next = time.monotonic() + PAUSE
+            return self._headers
+
+    def get(self, path: str, **params):
+        """GET, started at least PAUSE apart across threads (the API allows 10 a
+        second; waiting for each answer took 17+ minutes for 20 new markets,
+        2026-12-31), logging in again once if the session has expired (it
+        lapses after 10 minutes without a request)."""
+        query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+        used = self._turn()
+        url = f'{self.base}/{path}' + (f'?{query}' if query else '')
+        try:
+            payload, _ = self._request('GET', url, headers=used)
+        except CapitalError as exc:
+            if 'HTTP 401' not in str(exc):
+                raise
+            with self._lock:
+                if self._headers is used:      # not renewed by another thread meanwhile
+                    self.login()
+            payload, _ = self._request('GET', url, headers=self._turn())
         return payload or {}
 
     def search(self, term: str) -> list[dict]:
@@ -237,6 +249,9 @@ def download(source: str, interval: str, start=None, end=None, period: str | Non
     df = _session.download(epic(source), interval, start, end)
     if df.empty:
         raise CapitalError(f'empty response from {source}')
+    k = CAPITAL_SCALE.get(epic(source))
+    if k:
+        df[['Open', 'High', 'Low', 'Close']] *= k
     return df
 
 
