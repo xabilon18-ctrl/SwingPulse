@@ -110,7 +110,7 @@ export function mergeOverlay(previous, incoming) {
 }
 // Charts the user deleted with everything drawn on them (2026-12-27: "they must
 // go"). Dropped from every save, so a device on an old copy cannot bring them back.
-const DELETED_DRAW_TFS = ['6H', '3D'];
+const DELETED_DRAW_TFS = ['6H', '3D', '1m'];
 export function mergeSavedWork(previous, incoming) {
   const merged = { ...previous, ...incoming };
   merged.chartPrefs = { version: 2 };
