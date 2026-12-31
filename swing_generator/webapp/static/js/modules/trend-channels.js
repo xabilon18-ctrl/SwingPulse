@@ -20,10 +20,10 @@
    and is cancelled by two closes in a row back over MA500. */
 (function (root) {
   'use strict';
-  // workflow_signals.window_for: 20 on Daily, 16 on anything shorter. 1m, 5m and
+  // workflow_signals.window_for: 20 on Daily, 16 on anything shorter. 2m, 5m and
   // 15m since 2026-12-29 (user: "the logic is the same for the channels"); they
   // carry no B1 / S1 marks of their own, only their own MA500's crosses.
-  const HOLD = { D: 20, '3H': 16, '15m': 16, '10m': 16, '5m': 16, '2m': 16, '1m': 16 };
+  const HOLD = { D: 20, '3H': 16, '15m': 16, '10m': 16, '5m': 16, '2m': 16 };
   const CANCEL_CLOSES = 2, SLOW = 500;
 
   function average(c, period) {
@@ -90,11 +90,86 @@
       up: width / 2, dn: -width / 2, seed: 1, role, own: f.own, dash: true, strokeWeight: role === 'current' ? 2 : 1 };
   }
 
+  // THE MINUTE CHARTS (user, 2026-12-31, US100 15m, with a picture of what Apply
+  // channels drew and of what "it should have done"): "It doesn't give direction".
+  // MA500 is flat there by the time a trend ends, and a dip just under it had
+  // counted as a trend. So on these:
+  // - a cross that hardly leaves MA500 is part of the trend before it;
+  // - the trend-side edge runs from the turning point along price itself, under
+  //   the lows of a rise (over the highs of a fall): of a finished trend up to
+  //   where price first came back to MA500 after its furthest point;
+  // - the midline sits on the furthest reach. A current trend is measured from
+  //   where the last one stopped gaining, so the range at the top counts.
+  const SWING = { '15m': 1, '10m': 1, '5m': 1, '2m': 1 }, MINOR = 0.2;
+
+  // trends() without the minor ones, read left to right so a trend once counted
+  // never disappears: a new one counts when price has got a fifth as far from
+  // MA500 as in the trend before it (`at`: the candle that did it).
+  function majorTrends(b, m, list) {
+    const out = [], size = [], n = b.c.length;
+    list.forEach((t, k) => {
+      const end = k + 1 < list.length ? list[k + 1].i : n - 1, far = t.d > 0 ? b.h : b.l, had = size.length - 1;
+      const need = had < 0 || out[had].d === t.d ? 0 : MINOR * size[had];
+      let most = 0, at = need ? -1 : t.i;
+      for (let i = t.i; i <= end; i++) {
+        if (far[i] == null || m[i] == null) continue;
+        most = Math.max(most, t.d * (far[i] - m[i]));
+        if (at < 0 && most >= need) at = i;
+      }
+      if (had >= 0 && out[had].d === t.d) size[had] = Math.max(size[had], most);      // back from a minor one
+      else if (at >= 0) { out.push({ ...t, at: Math.max(t.at, at) }); size.push(most); }
+    });
+    return out;
+  }
+  const listOf = (b, m, tf) => { const list = trends(b.c, m, HOLD[tf]); return SWING[tf] ? majorTrends(b, m, list) : list; };
+
+  function extreme(v, from, to, sign) {      // the highest (sign 1) or lowest (-1) candle
+    let at = -1;
+    for (let i = Math.max(0, from); i <= to; i++) if (v[i] != null && (at < 0 || sign * (v[i] - v[at]) > 0)) at = i;
+    return at;
+  }
+  function fitSwing(b, m, list, k) {
+    const { i: from, d } = list[k], current = k + 1 === list.length, last = b.c.length - 1;
+    const near = d > 0 ? b.l : b.h, far = d > 0 ? b.h : b.l;
+    const turn = extreme(near, k ? list[k - 1].i : 0, from, -d);
+    let end = current ? last : list[k + 1].i;
+    if (turn < 0 || end - turn < 8) return null;
+    if (!current) {
+      const top = extreme(far, turn, end, d);
+      for (let i = top + 1; i <= end; i++) if (near[i] != null && m[i] != null && d * (near[i] - m[i]) <= 0) { end = i; break; }
+    }
+    // The steepest line from the turn with all of price on its own side. The
+    // first quarter is left out: a round top would lay it flat.
+    let slope = null;
+    for (let i = turn + Math.max(4, Math.ceil((end - turn) / 4)); i <= end; i++) {
+      if (near[i] == null) continue;
+      const v = (near[i] - near[turn]) / (i - turn);
+      if (slope == null || d * (v - slope) < 0) slope = v;
+    }
+    if (slope == null || !(d * slope > 0)) return null;
+    // Where the last trend stopped gaining, for a current one.
+    let since = turn;
+    if (current && k) {
+      const before = fitSwing(b, m, list, k - 1);
+      if (before && before.reachAt < turn) since = before.reachAt;
+    }
+    let reach = 0, reachAt = turn;
+    for (let i = since; i <= end; i++) {
+      const v = far[i] == null ? 0 : d * (far[i] - near[turn] - slope * (i - turn));
+      if (v > reach) { reach = v; reachAt = i; }
+    }
+    return reach > 0 ? { d, turn, from, end, near: near[turn], slope, own: 2 * reach, reachAt } : null;
+  }
+
   // { current, previous }: drawings or null, from a whole chart bundle.
   function place(b, tf) {
     const none = { current: null, previous: null };
     if (!b || !HOLD[tf] || !b.c || b.c.length <= SLOW) return none;
-    const m = average(b.c, SLOW), list = trends(b.c, m, HOLD[tf]), n = list.length;
+    const m = average(b.c, SLOW), list = listOf(b, m, tf), n = list.length;
+    if (SWING[tf]) {
+      const c = n ? fitSwing(b, m, list, n - 1) : null, p = n > 1 ? fitSwing(b, m, list, n - 2) : null;
+      return { current: c && drawing(b, c, c.own, 'current'), previous: p && drawing(b, p, p.own, 'previous') };
+    }
     // The first entry is where MA500 begins, not a B1 / S1.
     const cur = n ? fit(b, m, list, n - 1, tf) : null, prev = n > 1 ? fit(b, m, list, n - 2, tf) : null;
     return { current: cur && drawing(b, cur, Math.max(cur.own, prev ? prev.own : 0), 'current'),
@@ -104,7 +179,7 @@
   const width = ch => Math.abs(ch.up - ch.dn);
   const rising = ch => ch.t1 < ch.t2 ? ch.p2 > ch.p1 : ch.p2 < ch.p1;
 
-  const api = Object.freeze({ HOLD, average, trends, place, width, rising });
+  const api = Object.freeze({ HOLD, average, trends, list: (b, tf) => listOf(b, average(b.c, SLOW), tf), place, width, rising });
   (root.SwingPulseModules ||= {}).trendChannels = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

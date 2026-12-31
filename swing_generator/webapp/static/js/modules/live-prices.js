@@ -85,7 +85,7 @@
     function stop() { if (timer) clearInterval(timer); timer = 0; }
     return { quotes, poll, start, stop, get running() { return !!timer; }, get busy() { return busy; }, get lastReceivedAt() { return lastReceivedAt; } };
   }
-  // Where a crypto pair's 1m, 5m or 15m bars are asked for directly (2026-12-28: the
+  // Where a crypto pair's 2m, 5m or 15m bars are asked for directly (2026-12-28: the
   // cron Worker got no bars from the exchanges, so crypto had no such chart):
   // the page URLs, newest first, or null for anything not on an exchange. Same
   // spans and pages as the Worker's /hist, which is the backup. 15m: the last
@@ -93,7 +93,7 @@
   // 2m (2026-12-30): neither exchange has it, so its 1m bars are asked for and
   // parseHist joins them in pairs.
   // 10m (2026-12-30): nobody has it, so 5m bars, joined the same way.
-  const HIST = { '1m': [60, 7 * 86400], '2m': [60, 7 * 86400], '5m': [300, 30 * 86400], '10m': [300, 45 * 86400], '15m': [900, 86400] };
+  const HIST = { '2m': [60, 7 * 86400], '5m': [300, 30 * 86400], '10m': [300, 45 * 86400], '15m': [900, 86400] };
   function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000)) {
     const m = EXCHANGE.exec(sym || '');
     if (!m || !HIST[tf]) return null;
@@ -142,8 +142,8 @@
     }
     return [...rows.values()].sort((a, b) => a[0] - b[0]);
   }
-  // CURRENCY INDICES (CCY_CNY ...) have no bars of their own anywhere: 1m and 2m
-  // are built from their pairs' own 1m and 2m bars, 5m and 10m from their 5m ones (user,
+  // CURRENCY INDICES (CCY_CNY ...) have no bars of their own anywhere: 2m's
+  // are built from their pairs' own 2m bars, 5m and 10m from their 5m ones (user,
   // 2026-12-30: "build 5m and 10m for the currency indices"), as currency_index.py builds the hourly charts. A major
   // against the other seven; the others through their dollar pair against all
   // eight. [Yahoo pair, weight of its log], or null for anything else.
