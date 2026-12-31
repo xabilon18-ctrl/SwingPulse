@@ -875,6 +875,13 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
         del out['y']
         if ticker in FIVE_MIN_LEVEL_REF:
             out['yc'] = FIVE_MIN_LEVEL_REF[ticker]
+    # CAPITAL_LIVE: the live Worker has the Capital.com secrets (deploy-app.yml
+    # puts them there), so the app polls the same market the bars come from. A
+    # cash index stays as the second price: it is on the same level.
+    if src.startswith('CAPITAL:') and os.environ.get('CAPITAL_LIVE') == '1':
+        if out.get('y') == ticker:
+            out['yc'] = ticker
+        out['y'] = src
     # A currency index has no source: the app builds its 5m / 10m chart from the
     # pairs, and `k` puts them on this level (2026-12-30).
     if ticker.startswith(currency_index.PREFIX):
@@ -884,7 +891,7 @@ def _quote_one(cache_dir: str, ticker: str) -> dict | None:
     # Capital.com's own hours this week, minutes of the UTC day from Sunday:
     # the Watchlist's "Opens" label follows them, not the cash exchange's.
     # Not on gold, whose spot token goes on trading at the weekend.
-    if src.startswith('CAPITAL:') and not ('yc' in out and 'y' not in out):
+    if src.startswith('CAPITAL:') and ticker != 'GC=F':
         import capital_feed
         hours = capital_feed.opening_hours(src)
         if hours:

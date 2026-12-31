@@ -40,5 +40,13 @@ const client = require('../webapp/static/js/modules/data-client.js');
     await assert.rejects(client.request('https://example.test/data',{},5));
     global.fetch=async()=>({ok:false,status:503});assert.equal(await client.fetchJson('https://example.test/data',null),null);
   }finally{global.fetch=oldFetch;}
-  console.log('PASS: quote failures, bounded requests, polling recovery and no timestamp regression');
+  // Capital.com's bars (2026-12-31): the middle of bid and ask, pages joined, cotton in cents.
+{
+  const { parseHist } = require('../webapp/static/js/modules/live-prices.js'), side = v => ({ bid: v - 0.5, ask: v + 0.5 });
+  const row = (at, v) => ({ snapshotTimeUTC: at, openPrice: side(v), highPrice: side(v + 2), lowPrice: side(v - 2), closePrice: side(v + 1) });
+  const pages = [{ prices: [row('2026-12-31T05:01:00', 11)] }, { prices: [row('2026-12-31T05:00:00', 10)] }], t0 = Date.parse('2026-12-31T05:00:00Z') / 1000;
+  require('node:assert/strict').deepEqual(parseHist('CAPITAL:GOLD', pages, 60), [[t0, 10, 12, 8, 11], [t0 + 60, 11, 13, 9, 12]]);
+  require('node:assert/strict').deepEqual(parseHist('CAPITAL:USCOTTON', pages, 120), [[t0, 1000, 1300, 800, 1200]]);
+}
+console.log('PASS: quote failures, bounded requests, polling recovery and no timestamp regression');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: live prices from Capital.com** (the second half of the entry below; app v840,
+  freshness v12, live-prices v8). The cron Worker's /live, /bars and /hist answer
+  `CAPITAL:<epic>`: one login an instance, all prices in one request kept 10 seconds,
+  requests 120 ms apart (429 when six pages of two charts went at once), only
+  the epics of `config.CAPITAL_SOURCE`, only GETs after the login. Prices are stamped in
+  the account's own time zone (`timezoneOffset` of the login). quotes.json names it in `y`
+  only with CAPITAL_LIVE=1, which the workflow PR sets along with the Worker's
+  secrets; the cash index stays as `yc`. It covers the EU and Asian indices, CHINA50 and SING25
+  too, and gives all of them 1m and 2m charts (four days). Tried against the real feed: 32 of 32.
+
 - **2026-12-31: US indices, Nikkei, metals, energy, grains and cotton from Capital.com**
   (user: "Let's switch to capital", after Yahoo sent no 5m bars for 20 futures from 17:15
   SAST on 30 Dec). `config.CAPITAL_SOURCE` takes 20 more: the 15m to 3H charts, their
