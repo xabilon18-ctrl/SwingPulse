@@ -235,7 +235,29 @@ CAPITAL_SOURCE = {
     # 01:00-08:30 and 09:00-21:00 UTC where the SGX day session on Yahoo
     # stops at 08:35 (user, 2026-12-22). Replaces SGX_FRONT while on.
     '2822.HK':    'CAPITAL:CN50',    # CHINA50
+    # US indices, the Nikkei, metals, energy, grains and cotton (user,
+    # 2026-12-31: "Let's switch to capital", after Yahoo sent no 5m bars for
+    # these 20 futures from 15:15 UTC on 30 Dec). Checked that day against the
+    # app's own hourly bars (tools/check_capital_futures.py): the five indices
+    # and GOLD on the cash / spot level, returns 0.90-0.99 correlated on all but
+    # BRENT 0.76, NGAS 0.75, COTTON 0.53 and OATMEAL 0.58 (another contract
+    # month, thin markets); those are brought onto their Daily's contract
+    # (data_fetcher.on_daily_contract). They replace H4_SOURCE and
+    # FIVE_MIN_LEVEL_REF while on. COCOA, COFFEE and SUGAR never stopped: Yahoo.
+    '^GSPC': 'CAPITAL:US500',      '^NDX': 'CAPITAL:US100',
+    '^DJI':  'CAPITAL:US30',       '^RUT': 'CAPITAL:RTY',
+    '^N225': 'CAPITAL:J225',
+    'GC=F':  'CAPITAL:GOLD',       'SI=F': 'CAPITAL:SILVER',
+    'HG=F':  'CAPITAL:COPPER',     'PL=F': 'CAPITAL:PLATINUM',
+    'PA=F':  'CAPITAL:PALLADIUM',  'CL=F': 'CAPITAL:OIL_CRUDE',
+    'BZ=F':  'CAPITAL:OIL_BRENT',  'NG=F': 'CAPITAL:NATURALGAS',
+    'RB=F':  'CAPITAL:GASOLINE',   'HO=F': 'CAPITAL:HEATINGOIL',
+    'ZC=F':  'CAPITAL:CORN',       'ZW=F': 'CAPITAL:WHEAT',
+    'ZS=F':  'CAPITAL:SOYBEAN',    'ZO=F': 'CAPITAL:OATS',
+    'CT=F':  'CAPITAL:USCOTTON',
 }
+# Quoted in dollars at Capital.com and in cents by the app.
+CAPITAL_SCALE = {'USCOTTON': 100}
 
 # Charted as 24h contracts but with no usable yfinance future — scale the
 # ribbon instead. Every remaining cash index in the book.

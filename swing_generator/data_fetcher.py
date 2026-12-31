@@ -48,6 +48,12 @@ def _capital(ticker: str) -> bool:
     return ticker in CAPITAL_SOURCE and capital_feed.configured()
 
 
+def level_ref(ticker: str) -> str | None:
+    """The ticker whose LEVEL the intraday feed is shifted to, or None. A
+    Capital.com CFD is on the cash / spot level already."""
+    return None if _capital(ticker) else FIVE_MIN_LEVEL_REF.get(ticker)
+
+
 # ── SGX front-month futures (2026-09-24) ─────────────────────────────────────
 # CHINA50 is the user's FOREX.com "China A50 CFD" (TradingView FOREXCOM:CHINA50,
 # ~14,300 index points), priced off SGX's FTSE China A50 future. Yahoo carries
@@ -407,7 +413,7 @@ def on_daily_contract(ticker: str, intraday: pd.DataFrame | None) -> pd.DataFram
     """`intraday` on the contract month its own Daily is on, with a `Roll`
     column when any contract change was found; the same frame when none was."""
     if (intraday is None or intraday.empty or not str(ticker).endswith('=F') or ticker in CONTRACT_SKIP
-            or ticker in FIVE_MIN_LEVEL_REF or h4_ticker(ticker) != ticker):
+            or level_ref(ticker) or (h4_ticker(ticker) != ticker and not _capital(ticker))):
         return intraday
     path = _cache_path(ticker)
     if not os.path.exists(path):
@@ -549,7 +555,7 @@ def repair_daily(ticker: str, df: pd.DataFrame,
         return out
     try:
         if hourly is None:
-            hourly = _read_5m_raw(ticker, suffix='1h')
+            hourly = _read_5m_raw(h4_ticker(ticker) if future else ticker, suffix='1h')
         if hourly is None or hourly.empty:
             return out
         h = hourly.dropna(subset=['Open', 'High', 'Low', 'Close'])
@@ -1345,7 +1351,9 @@ def fetch_5m(ticker: str, force_refresh: bool = False,
     # ── Force refresh / cold cache: the deepest window Yahoo will serve ───
     if force_refresh or not os.path.exists(path):
         try:
-            df = _full_download(ticker, end, end, interval='5m', period=FIVE_MIN_PERIOD)
+            # Capital.com serves more than Yahoo's 60 days: all the cache keeps.
+            deep = f'{FIVE_MIN_KEEP_DAYS}d' if ticker.startswith('CAPITAL:') else FIVE_MIN_PERIOD
+            df = _full_download(ticker, end, end, interval='5m', period=deep)
             if df.empty:
                 raise ValueError('no priced bars in response')
             _save_cache(df, path, ticker)
@@ -1595,7 +1603,7 @@ def load_5m(ticker: str) -> pd.DataFrame | None:
     src = _read_5m_raw(h4_ticker(ticker))
     if src is None:
         return None
-    ref_t = FIVE_MIN_LEVEL_REF.get(ticker)
+    ref_t = level_ref(ticker)
     if not ref_t:
         return on_daily_contract(ticker, src)
     ref = _read_5m_raw(ref_t)
@@ -1622,7 +1630,7 @@ def five_min_fetch_list(tickers) -> list[str]:
     out = []
     for t in tickers:
         extra = sgx_candidates(SGX_FRONT[t]) if t in SGX_FRONT and not _capital(t) else []
-        for x in (h4_ticker(t), FIVE_MIN_LEVEL_REF.get(t), *extra):
+        for x in (h4_ticker(t), level_ref(t), *extra):
             if x and x not in out:
                 out.append(x)
     return out
@@ -1706,7 +1714,7 @@ def load_1h(ticker: str) -> pd.DataFrame | None:
     src = _read_5m_raw(h4_ticker(ticker), suffix='1h')
     if src is None:
         return None
-    ref_t = FIVE_MIN_LEVEL_REF.get(ticker)
+    ref_t = level_ref(ticker)
     if not ref_t:
         # Its own feed: older bars brought onto the Daily's level first (a
         # currency switch or an unadjusted split; see align_hourly_level), then
