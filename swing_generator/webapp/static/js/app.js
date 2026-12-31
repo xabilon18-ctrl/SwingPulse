@@ -362,11 +362,11 @@
   // exactly how 3D got added to one place and not another last week.
   const CHANNEL_TFS = TIMEFRAMES.map(t => t.code);
 
-  // DRAWINGS OF THE DELETED CHARTS (user, 2026-12-27: "they must go"): whatever was
-  // drawn on 6H or 3D goes, Buy / Sell markers included. expandChannelStore is the
+  // DRAWINGS OF THE DELETED CHARTS (user, 2026-12-27 and, for 1m, 2026-12-31: "they
+  // must go"): whatever was drawn on 6H, 3D or 1m goes, Buy / Sell markers included. expandChannelStore is the
   // one way saved drawings come in (this device, a sync, a restored backup), so it
   // drops them there; the sync Worker drops them from every save.
-  const DELETED_DRAW_TFS = ['6H', '3D'];
+  const DELETED_DRAW_TFS = ['6H', '3D', '1m'];
   const hasDeletedDrawings = raw => Object.values(raw || {}).some(v => v && typeof v === 'object' && DELETED_DRAW_TFS.some(tf => tf in v));
 
   function expandChannelStore(raw) {

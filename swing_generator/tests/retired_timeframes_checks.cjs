@@ -18,7 +18,7 @@ module.exports = async function checkRetiredTimeframes(page) {
   const cid = JSON.parse(read('chart/index.json')).chunks.TEST;
   const b = JSON.parse(read(`chart/D/${cid}.json`)).data.TEST, n = b.t.length, c = b.c[n - 1];
   const ch = (k, more) => ({ kind: 'channel', t1: b.t[n - 60], p1: c * k, t2: b.t[n - 1], p2: c * k * 1.02, up: c * 0.02, dn: -c * 0.02, ...more });
-  const linked = ch(1, { link: 'Lold', tfs: ['6H', 'D', '3D'] });
+  const linked = ch(1, { link: 'Lold', tfs: ['1m', '6H', 'D', '3D'] });
   for (const old of ['6H', '3D']) {
     const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const p = await context.newPage(), errors = [], asked = [];
@@ -34,7 +34,7 @@ module.exports = async function checkRetiredTimeframes(page) {
       localStorage.setItem('sp-channels', JSON.stringify(s.draw));
       localStorage.setItem('swingpulse-chart-tf', s.old);
       localStorage.setItem('swingpulse-tf', s.old);
-    }, { old, draw: { TEST: { D: [linked], '6H': [linked, ch(0.9)], '3D': [linked, ch(0.95)] } } });
+    }, { old, draw: { TEST: { D: [linked], '6H': [linked, ch(0.9)], '3D': [linked, ch(0.95)], '1m': [linked, ch(0.85)] } } });
     await p.goto(process.env.SMOKE_URL || 'http://127.0.0.1:8000', { waitUntil: 'networkidle' });
     if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
     assert.deepEqual(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('sp-channels')).TEST)), ['D'], 'deleted as the app opens');
@@ -48,7 +48,7 @@ module.exports = async function checkRetiredTimeframes(page) {
     const got = await p.evaluate(() => JSON.parse(localStorage.getItem('sp-channels')).TEST);
     assert.equal(got.D.length, 2);
     assert.equal(got.D[1].link, undefined, 'a new Daily channel is on Daily alone');
-    assert.ok(!('6H' in got) && !('3D' in got), 'what was drawn on the old charts is deleted');
+    assert.ok(!('6H' in got) && !('3D' in got) && !('1m' in got), 'what was drawn on the old charts is deleted');
     assert.ok(!asked.some(r => /^chart\/(6H|3D)\//.test(r)), 'no request for a removed chart');
     assert.deepEqual(errors, []);
     await context.close();

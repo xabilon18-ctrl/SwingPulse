@@ -7,6 +7,9 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2026-12-31: drawings saved on 1m deleted** (user: "they must go. Everything 1 minute must go"; app v847).
+  As with 6H and 3D: from the device, the sync store and any backup restored later (`DELETED_DRAW_TFS`, app.js
+  and saved-work-store.js). A channel also shown on 2m or another chart stays there. No undo.
 - **2026-12-31: Apply channels follows price on the minute charts** (user, on US100 15m, with a picture of
   what it drew and one of what it should have drawn: "It doesn't give direction"). On 2m and 15m the
   trend-side edge now runs from the turning point along the lows of a rise or the highs of a fall instead
