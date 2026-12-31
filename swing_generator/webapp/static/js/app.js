@@ -3299,12 +3299,18 @@
     const byName = Object.fromEntries(allData.map(d => [d.instrument_name, d]));
     const rows = pool.map(n => ({ n, x: wlQuote(n), d: byName[n] }))
       .filter(r => r.x && r.x.pct != null && r.d)
-      .sort((a, b) => Math.abs(b.x.pct) - Math.abs(a.x.pct)).slice(0, 6);
+      .sort((a, b) => b.x.pct - a.x.pct);
     if (!rows.length) { card.style.display = 'none'; return; }
     card.style.display = '';
     card.querySelector('h3').textContent = mine.length ? 'Your watchlist movers' : 'Biggest movers';
-    box.innerHTML = rows.map(({ n, x }) => alRowHtml({ name: n, attrs: `data-wl-row="${escText(n)}"`, text: escText(namesData[n] || ''),
-      right: `<span class="${x.pct > 0 ? 'al-good' : x.pct < 0 ? 'al-bad' : ''}">${wlChgText(x)}</span>` })).join('');
+    // Up and down apart (user, 2026-12-31: "one for up, another one for down.
+    // It shouldn't be mixed"), each side's biggest move first.
+    const side = (title, list, cls, none) => `<div class="cf-gh">${title}</div>` + (list.slice(0, 6).map(({ n, x }) =>
+      alRowHtml({ name: n, attrs: `data-wl-row="${escText(n)}"`, text: escText(namesData[n] || ''),
+        right: `<span class="${cls}">${wlChgText(x)}</span>` })).join('') || `<div class="al-empty">${none}</div>`);
+    box.innerHTML = '<p class="mk-note">Move since the previous day\'s close, biggest first.</p>'
+      + side('Going up', rows.filter(r => r.x.pct > 0), 'al-good', 'Nothing is up.')
+      + side('Going down', rows.filter(r => r.x.pct < 0).reverse(), 'al-bad', 'Nothing is down.');
   }
 
   function dashFold() {
@@ -5876,13 +5882,14 @@
       const sigTag = code ? `<span class="lead-tag ${code[0] === 'B' ? 'sig-b' : 'sig-s'}" title="Fired on the latest Daily bar">${sigName(code)}</span>` : '';
       const newTag = r.new ? '<span class="lead-tag new" title="Entered the ranking since the last re-rank">NEW</span>' : '';
       const high = r.below_high == null ? '' : r.below_high < 0.5 ? 'at its high' : `${r.below_high.toFixed(0)}% below high`;
-      const bits = [escText(rotShort(r.sector)), r.cls === 'Crypto' ? 'very volatile' : '', high, r.mom_3m != null ? '3m ' + pct(r.mom_3m) : '']
+      const bits = [escText(rotShort(r.sector)), r.cls === 'Crypto' ? 'very volatile' : '', r.mom_3m != null ? '3 months ' + pct(r.mom_3m) : '', high]
         .filter(Boolean).join(' · ');
       return `<div class="lead-row" data-act="openModal" data-arg="${escText(r.name)}" role="button" tabindex="0">`
         + `<span class="lead-rank">${r.rank}</span>${wlBadge(r.name, (byName.get(r.name) || {}).asset_class)}`
         + `<div class="lead-main"><div class="lead-l1"><span class="lead-name">${escText(r.name)}</span>${newTag}${sigTag}</div><div class="lead-l2">${bits}</div></div>`
-        + `<span class="lead-move" title="Move from 12 months ago to 1 month ago">${pct(r.mom_12_1)}</span></div>`;
+        + `<span class="lead-move" title="Move over 12 months">${pct(r.mom_12m ?? r.mom_12_1)}</span></div>`;
     }).join('');
+    const steadyList = d.list.some(r => r.steady != null);      // the older rule's file until the next data run
     const hiddenList = d.hidden || [];
     const hidden = hiddenList.slice(0, 6).map(h => escText(h.name)).join(', ');
     const P = rotationPaper;
@@ -5890,21 +5897,22 @@
     if (P && Array.isArray(P.nav) && P.nav.length) {
       const last = P.nav[P.nav.length - 1];
       const pr = last.port - 100, br = last.basket - 100;
+      const old = (P.retired || []).at(-1), oldEnd = old && old.nav && old.nav.at(-1);
       const sign = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
       paper = `<div class="lead-paper">
         <div class="lead-paper-lbl">Paper record · since ${rotDate(P.started)}</div>
         <div class="lead-paper-row"><span>Ranking <b class="${pr >= 0 ? 'perf-pos' : 'perf-neg'}">${sign(pr)}</b></span><span>Average basket <b>${sign(br)}</b></span></div>
         ${P.nav.length >= 2 ? leadersSparkSvg(P.nav) : ''}
-        <div class="lead-paper-sub">Not real trades. The top ${(P.holdings || d.list).length} held at equal weight from ${rotDate(P.started)}, after financing and spread, re-ranked every 20 sessions${P.next_rerank_in != null ? ` (next in ${P.next_rerank_in})` : ''}. Never backfilled.</div>
+        <div class="lead-paper-sub">Not real trades. The top ${(P.holdings || d.list).length} held at equal weight from ${rotDate(P.started)}, after financing and spread, re-ranked every 20 sessions${P.next_rerank_in != null ? ` (next in ${P.next_rerank_in})` : ''}. Never backfilled.${oldEnd ? ` The ranking before this one, ${rotDate(old.started)}–${rotDate(oldEnd.date)}: ${sign(oldEnd.port - 100)}, average basket ${sign(oldEnd.basket - 100)}.` : ''}</div>
       </div>`;
     }
     body.innerHTML = `
-      <p class="lead-intro">Markets with the strongest steady climb over the past year, not counting the last month. At most two per sector.</p>
+      <p class="lead-intro">${steadyList ? 'Markets that climbed steadily for a year and are still climbing: near their high, and up over the last 3 months. Strongest and steadiest first; the % is the move over 12 months. At most two per sector.' : 'Markets that rose most over the past year for how much they jump around, not counting the last month. At most two per sector.'}</p>
       <div class="lead-list">${rows}</div>
       ${d.list.length > 10 ? `<button class="lead-more" id="leadersMore">${leadersShowAll ? 'Show top 10' : `Show all ${d.list.length}`}</button>` : ''}
       ${hidden ? `<p class="lead-hidden">Left out by the two-per-sector cap: ${hidden}${hiddenList.length > 6 ? '…' : ''}. They move with names already listed.</p>` : ''}
       ${paper}
-      <p class="rot-note">In testing (2013–26) this ranking beat an average basket both before and after 2022, but in lumps: 2021 and 2022 lost. It is not a buy signal. Use it to choose which markets to study, and keep it to two per sector.</p>`;
+      <p class="rot-note">${steadyList ? 'In testing (2014–26) this list beat the average market by only about 0.3–0.4% a month before costs, and was behind it in 2018 and from 2021 to 2023.' : 'In testing (2013–26) this ranking beat an average basket both before and after 2022, but in lumps: 2021 and 2022 lost.'} It is not a buy signal. Use it to choose which markets to study.</p>`;
     const more = document.getElementById('leadersMore');
     if (more) more.addEventListener('click', () => { leadersShowAll = !leadersShowAll; renderLeaders(); });
   }

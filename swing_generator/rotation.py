@@ -13,12 +13,19 @@ that decided how it is worded:
            setting x period cells, and the ORDER of leaders did not repeat
            (1 of 19 later changes called). So nothing here is labelled "next".
 
-  leaders  Top 20 by risk-adjusted 12-month-minus-last-month return (the move
-           from 12 months to 1 month ago, divided by a year's volatility), at
-           most 2 per sector. The one ranking that beat an equal-weight basket
-           both before and after 2022: top decile +1.24% / +1.27% per 20
-           trading days; this capped top 20 made +23.5%/yr net since 2022 vs
-           +6.4% for the basket. Lumpy — 2021 and 2022 lost to the basket.
+  leaders  Top 20 STEADY CLIMBS that are still climbing, at most 2 per sector
+           (user, 2026-12-31: Bunzl, Target, "this is not how it's supposed to
+           work"). Score: the slope of a straight line through a year of log
+           closes x how closely price kept to it (R squared) / the year's
+           volatility. Only markets now within 10% of their year high, above
+           their 200-day average and up over 3 months. Until 2026-12-30 it was
+           the 12-month-minus-last-month return / volatility, which never
+           looked at the path or at now: Dell was 4th, 39% below its high.
+           Tested over 2014-2026, 907 markets, every 20 trading days, against
+           the average market, before costs: new +0.40 (2014-21) / +0.33
+           points (2022-26), old +1.03 / +0.75. So the new list says what it
+           shows, and gives up some of the old one's lead. Today's members
+           only, so both are flattered.
 
   paper    Those 20, equal weight, re-ranked every 20 trading days, marked
            FORWARD from the first run of this module and never backfilled — an
@@ -61,6 +68,8 @@ STRENGTH_WEEKS = 10
 DIRECTION_WEEKS = 4
 TRAIL_WEEKS = 8
 MIN_SECTOR_MEMBERS = 12
+NEAR_HIGH = 0.10               # a leader is at most this far below its year high
+PAPER_RULE = 'steady-climb-1'  # another rule is another record: update_paper starts afresh
 LEADER_MIN_RUN_WEEKS = 3       # shorter spells at the top are flicker, not a leader
 
 
@@ -206,15 +215,28 @@ def compute_wheel(panel, meta, as_of):
 # ---------------------------------------------------------------------------
 # Leaders
 # ---------------------------------------------------------------------------
+def steady_fit(closes):
+    """(slope a year, R squared) of a straight line through each column's log closes."""
+    y = np.log(closes)
+    x = pd.Series(np.arange(len(y)) - (len(y) - 1) / 2, index=y.index)
+    dev = y - y.mean()
+    slope = dev.mul(x, axis=0).sum() / (x ** 2).sum()
+    r2 = slope ** 2 * (x ** 2).sum() / (dev ** 2).sum()
+    return slope * 252, r2
+
+
 def compute_leaders(panel, meta, as_of):
     last = panel.iloc[-1]
     history = panel.iloc[-260:].notna().sum()
-    mom_12_1 = panel.iloc[-22] / panel.iloc[-253] - 1
+    mom_12m = last / panel.iloc[-253] - 1
     mom_3m = last / panel.iloc[-64] - 1
     daily = panel.iloc[-253:].pct_change(fill_method=None)
     vol = (daily.std() * math.sqrt(252)).where(daily.notna().sum() >= 200)
-    risk_adj = mom_12_1 / vol
-    below_high = 1 - last / panel.iloc[-252:].max()
+    slope, r2 = steady_fit(panel.iloc[-252:])
+    below_high = 1 - last / panel.iloc[-253:].max()
+    climbing = ((slope > 0) & (below_high <= NEAR_HIGH) & (mom_3m > 0)
+                & (last > panel.iloc[-200:].mean()))
+    steady = (slope * r2 / vol).where(climbing)
     # A unit change (SBK.JO printed 100x one day) is not a climb. A permanent
     # jump of 3x in one bar on a non-crypto name is treated as a bad print and
     # the name sits out of the ranking until it rolls out of the year.
@@ -226,13 +248,13 @@ def compute_leaders(panel, meta, as_of):
         if history[n] < MIN_HISTORY_ROWS or pd.isna(last[n]):
             continue
         basket.append(n)
-        if pd.isna(risk_adj[n]) or (meta[n]['cls'] != 'Crypto' and unit_jump[n]):
+        if pd.isna(steady[n]) or (meta[n]['cls'] != 'Crypto' and unit_jump[n]):
             continue
         ranked.append({
             'name': n, 'sector': meta[n]['sector'], 'cls': meta[n]['cls'],
             'industry': meta[n]['industry'],
-            'mom_12_1': _pct(mom_12_1[n]), 'mom_3m': _pct(mom_3m[n]),
-            'below_high': _pct(below_high[n]), 'score': round(float(risk_adj[n]), 3),
+            'mom_12m': _pct(mom_12m[n]), 'steady': _pct(r2[n], 0), 'mom_3m': _pct(mom_3m[n]),
+            'below_high': _pct(below_high[n]), 'score': round(float(steady[n]), 3),
         })
     ranked.sort(key=lambda row: -row['score'])
 
@@ -248,7 +270,7 @@ def compute_leaders(panel, meta, as_of):
             hidden.append({'name': row['name'], 'sector': row['sector']})
 
     return {
-        'rule': (f'Top {TOP_N} by risk-adjusted 12-month-minus-last-month return, '
+        'rule': (f'Top {TOP_N} steady climbs over 12 months that are still climbing, '
                  f'at most {CAP_PER_SECTOR} per sector. Currencies and rates excluded.'),
         'list': picked,
         'hidden': hidden,
@@ -316,10 +338,15 @@ def _mean_return(panel, names, start, end):
 
 def update_paper(state, panel, meta, as_of, leaders, basket):
     today = str(as_of.date())
+    retired = (state or {}).get('retired', [])
+    if state and state.get('nav') and state.get('rule_id') != PAPER_RULE:
+        # The ranking rule changed: its record is kept, closed, never continued.
+        retired = retired + [{k: v for k, v in state.items() if k != 'retired'}]
+        state = None
     if not state or not state.get('nav'):
         state = {
-            'started': today,
-            'rule': f'Top {TOP_N} leaders, equal weight, re-ranked every {REBALANCE_ROWS} trading days',
+            'started': today, 'rule_id': PAPER_RULE, 'retired': retired,
+            'rule': f'Top {TOP_N} steady climbs, equal weight, re-ranked every {REBALANCE_ROWS} trading days',
             'costs': {'carry_per_calendar_day': CARRY_PER_CAL_DAY, 'spread_round_trip': SPREAD_RT},
             'rebalances': [], 'nav': [],
         }
@@ -375,7 +402,8 @@ def update(instruments=None) -> dict:
     thermometer = compute_thermometer(panel)
 
     state, safe = load_paper()
-    earlier = [rb for rb in (state or {}).get('rebalances', []) if rb['date'] < str(as_of.date())]
+    same_rule = state if (state or {}).get('rule_id') == PAPER_RULE else None
+    earlier = [rb for rb in (same_rule or {}).get('rebalances', []) if rb['date'] < str(as_of.date())]
     held_before = set(earlier[-1]['holdings']) if earlier else set()
     for row in leaders['list']:
         row['new'] = bool(held_before) and row['name'] not in held_before
