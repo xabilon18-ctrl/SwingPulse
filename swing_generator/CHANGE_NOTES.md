@@ -12,6 +12,7 @@ before relying on one. Add new entries at the top of the first section.
   Because it looks like clutter"; app v853, style v558).
   - The header is 130px everywhere. It was about 21px shorter where there are no index tags (USDX, gold, currencies); the
     tags' line now keeps its place when empty, so no line or button moves from chart to chart.
+    There it says "Standalone instrument" (user: "if it stands alone, it can just say standalone instrument").
   - TOTAL and its result now sit at the right of that line, green or red (`posHeadSync`). Two or more trades on one chart:
     their number and, when each has a rand rate, their sum. TP, SL and entry labels stay on the chart.
   - iPad, laptop and the shared picture keep TOTAL on the chart.

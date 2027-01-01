@@ -142,6 +142,14 @@ module.exports = async function checkPositions(page0) {
   assert.equal(await full.locator('.reel-pos-panel .reel-pos-kv b').first().textContent(), 'SELL', 'the Position tab says SELL');
   await toolbar.locator('[data-act="draw-delete"]').click();
   assert.equal((await saved()).length, 0, 'the sell is deleted too');
+  // In no index (TEST2): the header says so, at the same height.
+  if (phone) {
+    await page.evaluate(() => document.querySelector('#chartFull [data-act="chart-full-step"][data-dir="1"]').click());
+    await full.locator('.cf-head .reel-name', { hasText: 'TEST2' }).waitFor();
+    assert.equal(await full.locator('[data-cf-indices]').innerText(), 'Standalone instrument');
+    if (process.env.ALONE_SHOT) await page.screenshot({ path: process.env.ALONE_SHOT, clip: { x: 0, y: 0, width: 390, height: 170 } });
+    assert.equal(await full.locator('.cf-head').evaluate(e => Math.round(e.getBoundingClientRect().height)), 130);
+  }
   await page.close();
   console.log('PASS: Position drawing places (buy and sell), edits, pyramids, hides and deletes');
 };

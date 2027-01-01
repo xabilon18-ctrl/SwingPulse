@@ -6810,6 +6810,8 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 #chartFull:not(.desktop-chart) .cf-actions { grid-area: 3 / 1 / 4 / 5; justify-self: end; justify-content: flex-end; margin-right: -4px; }
 #chartFull:not(.desktop-chart) .cf-indices { grid-area: 4 / 1 / 5 / -1; flex-wrap: nowrap; overflow: hidden; margin-right: var(--cf-pos-w, 0px); }
 #chartFull .cf-index-tag { white-space: nowrap; flex: 0 0 auto; }
+#chartFull.desktop-chart .cf-indices:has(.is-alone) { display: none; }
+#chartFull:not(.desktop-chart) .cf-index-tag.is-alone { color: #6f6f76; background: rgba(20,20,40,.06); }
 /* The open trade's total, beside the index tags (user, 2027-01-01) */
 .cf-pos-total { display: none; }
 #chartFull:not(.desktop-chart) .cf-pos-total:not([hidden]) { grid-area: 4 / 1 / 5 / -1; justify-self: end; align-self: center; display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; white-space: nowrap; color: #3f3f46; font-variant-numeric: tabular-nums; }

@@ -15216,7 +15216,9 @@
   function chartIndicesHtml(name) {
     if (!indicesData) { indicesLoad(); return ''; }
     const list = indicesData[name];
-    return Array.isArray(list) ? list.map(l => `<span class="cf-index-tag">${escText(l)}</span>`).join('') : '';
+    // In no index, the line says so on the phone, where it keeps its place (user, 2027-01-01).
+    return (Array.isArray(list) ? list.map(l => `<span class="cf-index-tag">${escText(l)}</span>`).join('') : '')
+      || (Object.keys(indicesData).length ? '<span class="cf-index-tag is-alone">Standalone instrument</span>' : '');
   }
   function indicesLoad() {
     if (indicesData || indicesLoading) return;
