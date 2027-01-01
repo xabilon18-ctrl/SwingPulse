@@ -13,7 +13,9 @@ before relying on one. Add new entries at the top of the first section.
   - The bars stay on the device (Cache Storage `sp-2m-bars`, the last 12 charts). Kept the same SAST day, within six
     hours: drawn at once, the live poll adds the new bars. Older: only the bars since are asked for and joined.
   - Kept bars that do not meet the new ones, or are on another level, are loaded afresh (`live-prices.js joinRows`).
-  - The first opening is as before. Crypto, shares and currencies load in under a second and keep nothing.
+  - The first opening draws the recent days from the first answer (1 to 2 seconds); the older ones are then asked for and
+    come in under the same view (`capitalOlder`, `reelAddOlder`; user: "when I scroll back ... they should just load").
+  - Crypto, shares and currencies load in under a second and keep nothing.
 
 - **2027-01-01: the channel widths are in the clear, and the chart's glossy glass is back** (user: "It's covered by
   that drawing tool", "the position of it, it is really not that clear"; "whatever happened to my the glow on my footer

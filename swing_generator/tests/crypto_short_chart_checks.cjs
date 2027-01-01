@@ -110,7 +110,7 @@ module.exports = async (browser, live) => {
   // answer held back, and the new bars follow. A day later only those are asked for.
   {
     const errors = [], asked = [], context = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await context.newPage();
-    let hold = null, newest = Math.floor(Date.now() / 120000) * 120 - 240;
+    let hold = null, holdOld = null, newest = Math.floor(Date.now() / 120000) * 120 - 240;
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**/ma500/**', route => {
       const rel = decodeURIComponent(new URL(route.request().url()).pathname.split('/ma500/')[1]);
@@ -122,6 +122,7 @@ module.exports = async (browser, live) => {
       if (u.pathname !== '/hist') return route.fulfill({ contentType: 'application/json', headers: cors, body: '{}' });
       asked.push([n('from'), n('to')]);
       if (hold) await hold;
+      if (holdOld && n('to')) await holdOld;
       const prices = [], side = v => ({ bid: v - 0.01, ask: v + 0.01 });
       for (let t = Math.ceil(n('from') / 60) * 60; t <= Math.min(n('to') || Infinity, newest + 60); t += 60) {
         const d = new Date(t * 1000); if (d.getUTCDay() % 6 === 0) continue;      // shut at the weekend
@@ -134,10 +135,18 @@ module.exports = async (browser, live) => {
       if (await page.locator('.up-skip').isVisible()) await page.locator('.up-skip').click();
       await openChart(page, 'TEST', 'D');
       await page.evaluate(() => window.SP.setTimeframe('2m'));
-      await page.waitForFunction(() => document.querySelector('#chartFull .reel-chart')?._reelCtx?.bundle?.t.length > 1500, null, { timeout: 15000 });
+      await page.waitForFunction(() => document.querySelector('#chartFull .reel-chart')?._reelCtx?.bundle?.t.length > 600, null, { timeout: 15000 });
       return page.evaluate(() => { const b = document.querySelector('#chartFull .reel-chart')._reelCtx.bundle; return { n: b.t.length, from: b.t[0], cold: b.m[2].filter(v => v == null).length }; });
     };
-    const first = await open();
+    // Drawn on the first answer; the older days then come in under the same view.
+    let freeOld; holdOld = new Promise(go => { freeOld = go; });
+    const part = await open(), view = () => page.evaluate(() => { const c = document.querySelector('#chartFull .reel-chart')._reelCtx; return [c.win, c.pan, c.b.t[0]]; });
+    assert.ok(part.cold > 0, 'the recent days, before the older ones have come: ' + JSON.stringify(part));
+    const before = await view();
+    freeOld(); holdOld = null;
+    await page.waitForFunction(() => document.querySelector('#chartFull .reel-chart')._reelCtx.bundle.m[2][0] != null, null, { timeout: 15000 });
+    assert.deepEqual(await view(), before, 'the view has not moved');
+    const first = await page.evaluate(() => { const b = document.querySelector('#chartFull .reel-chart')._reelCtx.bundle; return { n: b.t.length, from: b.t[0], cold: b.m[2].filter(v => v == null).length }; });
     assert.ok(asked.length >= 2 && first.cold === 0, 'older days are asked for until MA500 covers all four: ' + JSON.stringify([asked.length, first]));
     await page.waitForFunction(async () => !!(await (await caches.open('sp-2m-bars')).keys()).length, null, { timeout: 5000 });
     let free; hold = new Promise(go => { free = go; });
