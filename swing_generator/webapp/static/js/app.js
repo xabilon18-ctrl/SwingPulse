@@ -11268,6 +11268,9 @@
   // A placed current channel may be drawn at the previous one's width before
   // price has got that far; its number is then the width so far, never the
   // borrowed one, or the two would always look equal.
+  // Top right, under the "positions hidden" button: at the foot of the plot the
+  // drawing toolbar lay over it (user, 2027-01-01: "It's covered"), and the left
+  // side holds the ladder's percentages and the overlay MAs' names.
   function channelWidthNow(d, b) {
     const w = trendCh.width(d);
     if (!d.seed || !d.role) return { w, soFar: false };
@@ -11279,12 +11282,11 @@
     const list = channelsFor(name).filter(isTrendChannel), dir = trendFit(b).dir;
     if (!list.length || !dir) return '';
     const newest = up => list.filter(d => trendCh.rising(d) === up).pop();
-    const cur = newest(dir > 0), prev = newest(dir < 0), part = [];
+    const cur = newest(dir > 0), prev = newest(dir < 0), lines = [];
     const c = cur && channelWidthNow(cur, b), p = prev && channelWidthNow(prev, b);
-    if (c) part.push(`Current ${formatPrice(c.w)}${c.soFar ? ' so far' : ''}`);
-    if (p) part.push(`Previous ${formatPrice(p.w)}`);
-    if (c && p && p.w) part.push(`${Math.round(c.w / p.w * 100)}%`);
-    return `<text x="${L.x0 + 14}" y="${L.py1 - 16}" class="reel-ch-widths">Width: ${escText(part.join(' · '))}</text>`;
+    if (c) lines.push(`Channel width ${formatPrice(c.w)}${c.soFar ? ' so far' : ''}`);
+    if (p) lines.push(`${c ? 'Previous' : 'Previous channel width'} ${formatPrice(p.w)}${c && p.w ? ` · now ${Math.round(c.w / p.w * 100)}% of it` : ''}`);
+    return lines.map((s, i) => `<text x="${L.x1 - 14}" y="${L.py0 + 130 + i * 40}" text-anchor="end" class="reel-ch-widths">${escText(s)}</text>`).join('');
   }
 
   function channelSetLocked(name, locked, host) {

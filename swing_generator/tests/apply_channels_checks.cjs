@@ -101,11 +101,46 @@ module.exports = async function checkApplyChannels(page) {
     await apply.click();
     const list = await saved(tf);
     assert.deepEqual(list.map(d => [d.role, d.strokeWeight]), [['previous', 1], ['current', 2]], tf + ' has both channels');
-    assert.match(await p.locator('#chartFull .reel-ch-widths').textContent(), /^Width: Current .+ · Previous .+ · \d+%$/);
+    assert.match((await p.locator('#chartFull .reel-ch-widths').allTextContents()).join(' | '), /^Channel width [\d.,]+( so far)? \| Previous [\d.,]+ · now \d+% of it$/);
+    // Clear of the drawing toolbar, the header and the footer (user, 2027-01-01: "It's covered").
+    const clear = await p.evaluate(() => { const box = q => document.querySelector('#chartFull ' + q).getBoundingClientRect();
+      const hit = [...document.querySelectorAll('#chartFull .reel-ch-widths')].flatMap(e => { const w = e.getBoundingClientRect();
+        return ['[data-tools]', '.cf-head', '.reel-foot'].filter(q => { const o = box(q); return o.width && w.left < o.right && w.right > o.left && w.top < o.bottom && w.bottom > o.top; }); });
+      return { tools: box('[data-tools]').width, hit, size: box('.reel-ch-widths').height }; });
+    assert.ok(clear.tools > 0 && !clear.hit.length && clear.size >= 13, tf + ' widths in the clear with the toolbar open: ' + JSON.stringify(clear));
     await openMenu();
     await apply.click();
     assert.equal((await saved(tf)).length, 2, 'applying again replaces them');
   }
+
+  // A busy chart, as on the user's US100 2m: ladder percentages, overlay MA names, a
+  // hidden position's button and the toolbar. Nothing lies on the widths.
+  const plain = await p.evaluate(() => {
+    const was = localStorage.getItem('sp-channels'), all = JSON.parse(was), t = all.TEST['2m'][1].t1;
+    const ladder = { kind: 'ladder', p1: 85, p4: 175, strokeWeight: 2, link: 'Lbusy', home: 'Y', tfs: ['2m', 'Y'] };
+    all.TEST.Y = [ladder]; all.TEST['2m'].push({ ...ladder });
+    all.TEST['2m'].push({ kind: 'pos', t, p: 95, sl: 94, tp: 97 });
+    localStorage.setItem('sp-channels', JSON.stringify(all));
+    localStorage.setItem('sp-pos-hidden', '1');
+    localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '2m': { D: true, W: true, M: true } } }));
+    return was;
+  });
+  await p.reload({ waitUntil: 'networkidle' });
+  await skip();
+  await openChart(p, 'TEST', '2m');
+  await openMenu();
+  await p.locator('#chartFull .reel-pos-hidden').waitFor();
+  const busy = await p.evaluate(() => {
+    const all = q => [...document.querySelectorAll('#chartFull ' + q)], box = e => e.getBoundingClientRect();
+    const ws = all('.reel-ch-widths'), rest = [...all('.reel-chart svg text:not(.reel-ch-widths)'), ...all('.reel-pos-hidden'), ...all('[data-tools]')];
+    const hit = rest.filter(e => { const o = box(e); return o.width && ws.some(x => { const w = box(x); return w.left < o.right && w.right > o.left && w.top < o.bottom && w.bottom > o.top; }); });
+    return { lines: ws.length, left: Math.min(...ws.map(w => box(w).left)), ladder: all('.reel-ladder-sublbl').length, names: all('.reel-ov-edge').length, hit: hit.map(e => e.textContent.trim().slice(0, 30)) };
+  });
+  assert.ok(busy.lines === 2 && busy.ladder > 2 && busy.names > 0 && !busy.hit.length && busy.left > 0, 'a busy chart keeps the widths clear: ' + JSON.stringify(busy));
+  if (process.env.BUSY_SHOT) await p.screenshot({ path: process.env.BUSY_SHOT });
+  await p.evaluate(was => { localStorage.setItem('sp-channels', was); localStorage.setItem('sp-pos-hidden', '0'); localStorage.removeItem('sp-overlay'); }, plain);
+  await p.reload({ waitUntil: 'networkidle' });
+  await skip();
 
   // The user's own channel in one direction stays as drawn; only the other is placed.
   await openChart(p, 'TEST', 'D');
