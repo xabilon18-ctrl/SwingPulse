@@ -8816,8 +8816,38 @@
   // Capital.com's 1m bars, four calendar days an answer (six of its pages), newest first:
   // a weekend or a holiday inside needs a second or third. One that fails
   // leaves the chart with the days it has.
+  // That takes 4 to 6 seconds, so the bars stay on the device (user, 2027-01-01:
+  // "When I open the chart again, the chart should just be there"). Kept the same
+  // day, within six hours: drawn at once, and the live poll adds the new bars.
+  // Older: only the bars since are asked for.
+  const CAP_KEEP = 'sp-2m-bars', CAP_KEEP_MAX = 12, CAP_AT_ONCE = 6 * 3600;
+  const capKeepUrl = (sym, tf) => '/kept-bars/' + tf + '/' + encodeURIComponent(sym);
+  async function capKept(sym, tf) {
+    try {
+      const hit = await (await caches.open(CAP_KEEP)).match(capKeepUrl(sym, tf)), had = hit && await hit.json();
+      return had && Array.isArray(had.rows) && modules.livePrices.daysReady(had.rows) ? had : null;
+    } catch (_) { return null; /* no storage: load afresh */ }
+  }
+  async function capKeep(sym, tf, rows) {
+    if (!modules.livePrices.daysReady(rows)) return;
+    try {
+      const box = await caches.open(CAP_KEEP);
+      await box.put(capKeepUrl(sym, tf), new Response(JSON.stringify({ at: Date.now(), rows: rows.slice(Math.max(0, modules.livePrices.daysStart(rows) - 600)) })));
+      const all = await box.keys();
+      await Promise.all(all.slice(0, Math.max(0, all.length - CAP_KEEP_MAX)).map(k => box.delete(k)));
+    } catch (_) { /* storage full or off: the next opening loads afresh */ }
+  }
   async function capitalRows(sym, tf) {
     const len = LIVE_BARS_TFS[tf] / 1000, span = 4 * 86400;
+    const had = await capKept(sym, tf), now = Date.now(), day = ms => Math.floor((ms + 2 * 36e5) / 864e5);
+    if (had && now - had.at < CAP_AT_ONCE * 1000 && day(now) === day(had.at)) return had.rows;
+    const last = had && had.rows[had.rows.length - 1][0];
+    if (had && now / 1000 - last < span - 3600) {
+      try {
+        const joined = modules.livePrices.joinRows(had.rows, await histAsk(sym, tf, last - 20 * len, len));
+        if (joined) { capKeep(sym, tf, joined); return joined; }
+      } catch (err) { console.warn('[bars] newer bars:', sym, err); return had.rows; }
+    }
     let to = Math.floor(Date.now() / 1000), rows = [];
     for (let i = 0; i < 3 && !modules.livePrices.daysReady(rows); i++) {
       const from = to - to % len - span;
@@ -8827,6 +8857,7 @@
       } catch (err) { if (!rows.length) throw err; console.warn('[bars] older days:', sym, err); break; }
       to = from;
     }
+    capKeep(sym, tf, rows);
     return rows;
   }
   async function histAsk(sym, tf, from, len, to) {
@@ -8847,7 +8878,9 @@
       if (ver === reelDataVersion) {
         reel.chunks.set(key, data);
         liveBars.set(liveBarsKey(name, tf), { at: Date.now(), bars: rows.slice(-30) });
-        liveBarsAsked.set(liveBarsKey(name, tf), Date.now());
+        // Kept bars: the ones since are asked for as soon as the chart is drawn.
+        const behind = /^CAPITAL:/.test(q.y) && Date.now() / 1000 - rows[rows.length - 1][0] > LIVE_BARS_TFS[tf] / 500;
+        liveBarsAsked.set(liveBarsKey(name, tf), behind ? 0 : Date.now());
       }
       return data;
     } catch (_) { return {}; }
