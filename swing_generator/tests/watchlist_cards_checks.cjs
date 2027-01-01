@@ -87,6 +87,29 @@ module.exports = async function checkWatchlistCards(page) {
     assert.deepEqual(errors, []); await context.close();
   }
 
+  // ── By price, both ways (user, 2027-01-01) ──
+  {
+    const { context, p, errors } = await open({ viewport: { width: 390, height: 844 } }, ['TEST', '§Two', 'TEST2', 'TEST3', 'TEST4']);
+    const at = { TEST: 1500, TEST2: 27230.4, TEST3: 0.00000299 };   // TEST4 has no price
+    await p.route('**/ma500/quotes.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: Object.fromEntries(Object.entries(at).map(([n, v]) =>
+      [n, { p: v, pc: v, t: new Date(Date.now() - 36e5).toISOString(), y: n }])) }) }));
+    await p.reload({ waitUntil: 'networkidle' });
+    if (await p.locator('.up-skip').isVisible().catch(() => false)) await p.locator('.up-skip').click();
+    const menu = p.locator('#wl2MenuFilter');
+    const list = () => p.evaluate(() => [...document.querySelectorAll('#pane-watchlist .wl2-gname, #pane-watchlist [data-wl-row]')].map(e => e.dataset.wlRow || '§' + e.textContent).join(' '));
+    await p.locator('#wl2DdFilter').click();
+    await menu.locator('[data-wl-mode="sort"]').click();
+    await menu.locator('[data-wl-sort="plow"]').click();
+    assert.equal(await list(), 'TEST §Two TEST3 TEST2 TEST4', 'divisions on: cheapest first inside each, no price last');
+    await menu.locator('[data-wl-flat="1"]').click();
+    assert.equal(await list(), 'TEST3 TEST TEST2 TEST4', 'off: the whole list');
+    await menu.locator('[data-wl-sort="phigh"]').click();
+    assert.equal(await list(), 'TEST2 TEST TEST3 TEST4', 'highest first, no price still last');
+    assert.ok(await menu.evaluate(m => { const r = m.getBoundingClientRect(); return [...m.querySelectorAll('[data-wl-sort]')].every(b => { const x = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right; }); }), 'every sort fits the menu');
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/price.png' });
+    assert.deepEqual(errors, []); await context.close();
+  }
+
   // ── Longest trend and Most trends; trend age, volume, daily range (user, 2026-12-30) ──
   {
     const num = (volume_average, volume, atr_pct) => ({ volume_average, volume, atr_pct });
