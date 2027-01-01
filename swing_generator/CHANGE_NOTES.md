@@ -7,6 +7,18 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: one chart header height on the phone, no TOTAL line, and a hidden trade opens from its line** (app v853,
+  style v558).
+  - The header is 130px on every instrument (user: "it should be the same on all instruments"). It was about 21px shorter
+    where there are no index tags; that line now keeps its place. There it says what the instrument
+    is, by its group: "Forex pair", "Commodity market", "JSE", "AI chips" ... and "US currency index" for USDX (user:
+    "fill in the space ... use whatever you see fit"; `ALONE_LABELS`).
+  - The TOTAL line under the header is gone, on every screen (user: "it looks like clutter", then, shown inside the header,
+    "is really not needed"). The Position tab has the size and the result.
+  - Positions hidden: a tap on a trade's green or red line brings them back, open on its settings (user: "I just need to
+    click the green or the red line"). The "1 position hidden · Show"
+    button under the header is gone; a trade placed without that line gets one across the chart at its entry.
+
 - **2027-01-01: the channel widths pop up when a channel is tapped** (user: "why is that thing so big? ... it's just taking
   space there ... let it pop up when I tap the channel"; app v852, style v557). Same place, top right, smaller: "Width 21.00"
   for the tapped channel, then "Previous 16.00" (or "Current" when the older one is tapped). Gone with a tap beside it or
