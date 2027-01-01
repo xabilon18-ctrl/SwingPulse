@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: the channel widths are in the clear, and the chart's glossy glass is back** (user: "It's covered by
+  that drawing tool", "the position of it, it is really not that clear"; "whatever happened to my the glow on my footer
+  in my header? ... The glossy glass look"; app v850, style v556).
+  - Widths: two larger lines top left, under the header ("Channel width 26.33 so far", "Previous 51.02 · now 52% of
+    it"), on every screen. They were one 10px line at the foot, where the drawing toolbar opens on a phone.
+  - Phone chart header and footer: the liquid glass of 2026-11-27 again (corner shine, streak, bright rim), which the
+    restyle of 2026-12-25 had turned into plain white glass. The layout of 2026-12-25 stays. Laptop and iPad keep the clear
+    header and footer asked for on 2026-12-26.
+
 - **2027-01-01: every 2m chart holds four days** (user, on BTCUSD: "I can see yesterday and today, but I can't see
   the day before"; then "Not just for crypto, I think for all instruments", "it drops the last one", "Let's do it 4
   days for everything"; app v849, cron Worker). It was whatever each source's first answer held: 30 hours on

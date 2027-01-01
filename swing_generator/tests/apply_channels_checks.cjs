@@ -101,7 +101,13 @@ module.exports = async function checkApplyChannels(page) {
     await apply.click();
     const list = await saved(tf);
     assert.deepEqual(list.map(d => [d.role, d.strokeWeight]), [['previous', 1], ['current', 2]], tf + ' has both channels');
-    assert.match(await p.locator('#chartFull .reel-ch-widths').textContent(), /^Width: Current .+ · Previous .+ · \d+%$/);
+    assert.match((await p.locator('#chartFull .reel-ch-widths').allTextContents()).join(' | '), /^Channel width [\d.,]+( so far)? \| Previous [\d.,]+ · now \d+% of it$/);
+    // Clear of the drawing toolbar, the header and the footer (user, 2027-01-01: "It's covered").
+    const clear = await p.evaluate(() => { const box = q => document.querySelector('#chartFull ' + q).getBoundingClientRect();
+      const hit = [...document.querySelectorAll('#chartFull .reel-ch-widths')].flatMap(e => { const w = e.getBoundingClientRect();
+        return ['[data-tools]', '.cf-head', '.reel-foot'].filter(q => { const o = box(q); return o.width && w.left < o.right && w.right > o.left && w.top < o.bottom && w.bottom > o.top; }); });
+      return { tools: box('[data-tools]').width, hit, size: box('.reel-ch-widths').height }; });
+    assert.ok(clear.tools > 0 && !clear.hit.length && clear.size >= 13, tf + ' widths in the clear with the toolbar open: ' + JSON.stringify(clear));
     await openMenu();
     await apply.click();
     assert.equal((await saved(tf)).length, 2, 'applying again replaces them');
