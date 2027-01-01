@@ -1594,7 +1594,8 @@
   // Signals first / Newest signal were the Charts tab's own sorts until it
   // lost its filters (2026-11-04); the reel now follows this order.
   const WL_SORTS = [['group', 'By group'], ['signal', 'Signals first'], ['recent', 'Newest signal'],
-                    ['up', 'Top gainers'], ['down', 'Top losers'], ['tlong', 'Longest trend'], ['tmost', 'Most trends'], ['name', 'A–Z']];
+                    ['up', 'Top gainers'], ['down', 'Top losers'], ['tlong', 'Longest trend'], ['tmost', 'Most trends'],
+                    ['plow', 'Price: low to high'], ['phigh', 'Price: high to low'], ['name', 'A–Z']];
   const WL_TRENDS = [['all', 'Any'], ['UPTREND', '▲ Uptrend'], ['DOWNTREND', '▼ Downtrend'], ['NEUTRAL', 'Unavailable']];
   const WL_RELATIONS = [['all', 'Any'], ['aligned', 'Aligned with main trend'], ['minor', 'Minor trend against main']];
   const WL_FILTER_DEFAULTS = { ...WL_LIST_FILTERS, sort: 'group', move: '1d' };
@@ -1736,7 +1737,7 @@
   }
   function wlSortValue() {
     const mv = { up: 'Gainers ', down: 'Losers ' }[wlUi.sort];
-    return wlUi.sort && wlUi.sort !== 'group' ? [mv ? mv + moveLbl(wlUi.move) : { name: 'A–Z', signal: 'Signals', recent: 'Newest', tlong: 'Longest trend', tmost: 'Most trends' }[wlUi.sort] || wlUi.sort] : [];
+    return wlUi.sort && wlUi.sort !== 'group' ? [mv ? mv + moveLbl(wlUi.move) : { name: 'A–Z', signal: 'Signals', recent: 'Newest', tlong: 'Longest trend', tmost: 'Most trends', plow: 'Price low to high', phigh: 'Price high to low' }[wlUi.sort] || wlUi.sort] : [];
   }
 
   // The row's chips for the current view. data-wl-step marks the ones a
@@ -2680,6 +2681,8 @@
     sections.forEach(sec => {
       if (byMove) sortByMove(sec.rows, wlUi.sort, pctOf);
       else if (byTrend) sortByTrend(sec.rows, wlUi.sort);
+      // The number on the row, as it is quoted: no currency is converted (JSE is in cents).
+      else if (wlUi.sort === 'plow' || wlUi.sort === 'phigh') sortByMove(sec.rows, wlUi.sort === 'phigh' ? 'up' : 'down', d => (wlQuote(d.instrument_name) || {}).p);
       else if (wlUi.sort === 'name') sec.rows.sort((a, b) => a.instrument_name.localeCompare(b.instrument_name));
       else if (wlUi.sort === 'signal' || wlUi.sort === 'recent') sortBySignal(sec.rows, wlUi.sort);
     });

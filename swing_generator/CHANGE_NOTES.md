@@ -7,6 +7,11 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: Price: low to high and Price: high to low in the Watchlist's Sort** (user: "sort my instruments by price
+  ... from smallest price to the highest price ... or vice versa"; app v854). By the number on the row, as it is quoted:
+  no currency is converted, so JSE shares sort by cents and Japanese ones by yen. Inside each division, or the whole list
+  with Divisions off, like the other sorts; no price goes last both ways. Charts opened from the list step in that order.
+
 - **2027-01-01: one chart header height on the phone, no TOTAL line, and a hidden trade opens from its line** (app v853,
   style v558).
   - The header is 130px on every instrument (user: "it should be the same on all instruments"). It was about 21px shorter
