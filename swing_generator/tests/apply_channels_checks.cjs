@@ -95,62 +95,78 @@ module.exports = async function checkApplyChannels(page) {
     if (!(await apply.isVisible())) await p.locator('#chartFull [data-act="draw-tools-toggle"]').first().click();
     await apply.waitFor({ state: 'visible' });
   };
+  let seeded = null;
   for (const tf of ['D', '3H', '15m', '2m']) {
     await openChart(p, 'TEST', tf);
     await openMenu();
     await apply.click();
     const list = await saved(tf);
     assert.deepEqual(list.map(d => [d.role, d.strokeWeight]), [['previous', 1], ['current', 2]], tf + ' has both channels');
-    assert.match((await p.locator('#chartFull .reel-ch-widths').allTextContents()).join(' | '), /^Channel width [\d.,]+( so far)? \| Previous [\d.,]+ · now \d+% of it$/);
-    // Clear of the drawing toolbar, the header and the footer (user, 2027-01-01: "It's covered").
-    const clear = await p.evaluate(() => { const box = q => document.querySelector('#chartFull ' + q).getBoundingClientRect();
-      const hit = [...document.querySelectorAll('#chartFull .reel-ch-widths')].flatMap(e => { const w = e.getBoundingClientRect();
-        return ['[data-tools]', '.cf-head', '.reel-foot'].filter(q => { const o = box(q); return o.width && w.left < o.right && w.right > o.left && w.top < o.bottom && w.bottom > o.top; }); });
-      return { tools: box('[data-tools]').width, hit, size: box('.reel-ch-widths').height }; });
-    assert.ok(clear.tools > 0 && !clear.hit.length && clear.size >= 13, tf + ' widths in the clear with the toolbar open: ' + JSON.stringify(clear));
+    // The widths pop up for the channel that is tapped, and go with a tap beside it
+    // (user, 2027-01-01: "it's just taking space there ... let it pop up when I tap the channel").
+    const widths = p.locator('#chartFull .reel-ch-widths'), read = async () => (await widths.locator('span').allTextContents()).join(' | ');
+    assert.equal(await widths.count(), 0, tf + ' chart is free of the widths until a channel is tapped');
+    await p.locator('#chartFull [data-act="draw-done"]').click();
+    const spot = di => p.evaluate(di => {
+      const host = document.querySelector('#chartFull .reel-chart').getBoundingClientRect();
+      for (let y = host.top + 150; y < host.bottom - 90; y += 3) for (let x = host.left + 20; x < host.right - 80; x += 3) {
+        const e = document.elementFromPoint(x, y), i = e && e.dataset && e.closest('#chartFull .reel-chart') ? e.dataset.di : undefined;
+        if (di === null ? e && e.closest('#chartFull .reel-chart') && i === undefined : i === String(di)) return [x, y];
+      }
+      return null;
+    }, di);
+    for (const [di, want] of [[1, /^Width [\d.,]+( so far)? \| Previous [\d.,]+$/], [0, /^Width [\d.,]+ \| Current [\d.,]+( so far)?$/]]) {
+      const at = await spot(di);
+      if (!at) { assert.ok(tf !== 'D', 'a channel to tap on the Daily'); continue; }   // off the window
+      await p.mouse.click(...at);
+      assert.match(await read(), want, tf + ' tapped channel ' + di);
+      const hit = await p.evaluate(() => { const box = e => e.getBoundingClientRect();
+        return [...document.querySelectorAll('#chartFull [data-tools], #chartFull .cf-head, #chartFull .reel-foot')].filter(o => { const a = box(o);
+          return a.width && [...document.querySelectorAll('#chartFull .reel-ch-widths')].some(w => { const c = box(w); return c.left < a.right && c.right > a.left && c.top < a.bottom && c.bottom > a.top; }); }).map(e => e.className); });
+      assert.deepEqual(hit, [], tf + ' widths in the clear');
+      if (di && tf === 'D' && process.env.WIDTH_SHOT) await p.screenshot({ path: process.env.WIDTH_SHOT });
+      if (di && tf === 'D') {
+        // Tapped, it takes a typed width, or the other channel's with one tap ("give me an option to tap on it and then type").
+        const shape = async () => (await saved('D')).map(d => ({ up: d.up, dn: d.dn, w: Math.abs(d.up - d.dn) })), was = await shape(), box = p.locator('.reel-ch-box');
+        seeded = await saved('D');
+        await widths.click();
+        if (process.env.BOX_SHOT) await p.screenshot({ path: process.env.BOX_SHOT });
+        await box.locator('input').fill('0');
+        await box.locator('.is-set').click();
+        assert.equal(await box.count(), 1, 'no width of nought');
+        await box.locator('input').fill('40,5');
+        await box.locator('.is-set').click();
+        const typed = await shape();
+        assert.ok(Math.abs(typed[1].w - 40.5) < 1e-6 && typed[1].up === was[1].up && typed[1].dn !== was[1].dn, 'typed; a falling channel keeps its upper edge: ' + JSON.stringify([was, typed]));
+        assert.deepEqual(typed[0], was[0], 'the other channel is left alone');
+        assert.match(await read(), /^Width 40\.50* \| Previous/);
+        await widths.click();
+        await box.locator('.is-same').click();
+        assert.ok(Math.abs((await shape())[1].w - was[0].w) < 1e-6, 'the same as the previous one');
+        await p.locator('#chartFull [data-act="draw-undo"]').click();
+        assert.ok(Math.abs((await shape())[1].w - 40.5) < 1e-6, 'Undo takes it back');
+        if (!(await widths.count())) await p.mouse.click(...await spot(1));
+        await p.locator('#chartFull [data-act="draw-lock"]').click();
+        assert.ok(await widths.isDisabled(), 'a locked channel keeps its width');
+        await p.locator('#chartFull [data-act="draw-lock"]').click();
+      }
+      await p.mouse.click(...await spot(null));
+      assert.equal(await widths.count(), 0, tf + ' gone with a tap beside it');
+    }
     await openMenu();
     await apply.click();
     assert.equal((await saved(tf)).length, 2, 'applying again replaces them');
   }
 
-  // A busy chart, as on the user's US100 2m: ladder percentages, overlay MA names, a
-  // hidden position's button and the toolbar. Nothing lies on the widths.
-  const plain = await p.evaluate(() => {
-    const was = localStorage.getItem('sp-channels'), all = JSON.parse(was), t = all.TEST['2m'][1].t1;
-    const ladder = { kind: 'ladder', p1: 85, p4: 175, strokeWeight: 2, link: 'Lbusy', home: 'Y', tfs: ['2m', 'Y'] };
-    all.TEST.Y = [ladder]; all.TEST['2m'].push({ ...ladder });
-    all.TEST['2m'].push({ kind: 'pos', t, p: 95, sl: 94, tp: 97 });
-    localStorage.setItem('sp-channels', JSON.stringify(all));
-    localStorage.setItem('sp-pos-hidden', '1');
-    localStorage.setItem('sp-overlay', JSON.stringify({ v: 2, set: 'std', layers: {}, htf: { '2m': { D: true, W: true, M: true } } }));
-    return was;
-  });
-  await p.reload({ waitUntil: 'networkidle' });
-  await skip();
-  await openChart(p, 'TEST', '2m');
-  await openMenu();
-  await p.locator('#chartFull .reel-pos-hidden').waitFor();
-  const busy = await p.evaluate(() => {
-    const all = q => [...document.querySelectorAll('#chartFull ' + q)], box = e => e.getBoundingClientRect();
-    const ws = all('.reel-ch-widths'), rest = [...all('.reel-chart svg text:not(.reel-ch-widths)'), ...all('.reel-pos-hidden'), ...all('[data-tools]')];
-    const hit = rest.filter(e => { const o = box(e); return o.width && ws.some(x => { const w = box(x); return w.left < o.right && w.right > o.left && w.top < o.bottom && w.bottom > o.top; }); });
-    return { lines: ws.length, left: Math.min(...ws.map(w => box(w).left)), ladder: all('.reel-ladder-sublbl').length, names: all('.reel-ov-edge').length, hit: hit.map(e => e.textContent.trim().slice(0, 30)) };
-  });
-  assert.ok(busy.lines === 2 && busy.ladder > 2 && busy.names > 0 && !busy.hit.length && busy.left > 0, 'a busy chart keeps the widths clear: ' + JSON.stringify(busy));
-  if (process.env.BUSY_SHOT) await p.screenshot({ path: process.env.BUSY_SHOT });
-  await p.evaluate(was => { localStorage.setItem('sp-channels', was); localStorage.setItem('sp-pos-hidden', '0'); localStorage.removeItem('sp-overlay'); }, plain);
-  await p.reload({ waitUntil: 'networkidle' });
-  await skip();
-
   // The user's own channel in one direction stays as drawn; only the other is placed.
   await openChart(p, 'TEST', 'D');
-  const mine = await p.evaluate(() => {
-    const all = JSON.parse(localStorage.getItem('sp-channels')), d = all.TEST.D[1];
+  const mine = await p.evaluate(seeded => {
+    const all = JSON.parse(localStorage.getItem('sp-channels')), d = seeded[1];
     delete d.seed; delete d.role; delete d.own; d.up *= 2;
     all.TEST.D = [d];
     localStorage.setItem('sp-channels', JSON.stringify(all));
     return d;
-  });
+  }, seeded);
   await p.reload({ waitUntil: 'networkidle' });
   await skip();
   await openChart(p, 'TEST', 'D');

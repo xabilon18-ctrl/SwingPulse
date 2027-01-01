@@ -11323,25 +11323,71 @@
   // A placed current channel may be drawn at the previous one's width before
   // price has got that far; its number is then the width so far, never the
   // borrowed one, or the two would always look equal.
-  // Top right, under the "positions hidden" button: at the foot of the plot the
-  // drawing toolbar lay over it (user, 2027-01-01: "It's covered"), and the left
-  // side holds the ladder's percentages and the overlay MAs' names.
+  // They pop up only while a channel is selected, top right (user, 2027-01-01: "it's
+  // just taking space there ... let it pop up when I tap the channel"): the tapped
+  // one's width, then the one to compare it with. Not in the toolbar, which is
+  // folded while channels are adjusted, nor at the foot, where it lay over them.
+  // A tap on it opens a box to type the width in, or take the other channel's.
   function channelWidthNow(d, b) {
     const w = trendCh.width(d);
     if (!d.seed || !d.role) return { w, soFar: false };
     const live = trendFit(b)[d.role], own = live && live.t1 === d.t1 ? live.own : d.own;
     return own && own < w * 0.995 ? { w: own, soFar: true } : { w, soFar: false };
   }
-  function channelWidthsSvg(name, b, L) {
-    if (!canApplyChannels()) return '';
-    const list = channelsFor(name).filter(isTrendChannel), dir = trendFit(b).dir;
-    if (!list.length || !dir) return '';
-    const newest = up => list.filter(d => trendCh.rising(d) === up).pop();
-    const cur = newest(dir > 0), prev = newest(dir < 0), lines = [];
-    const c = cur && channelWidthNow(cur, b), p = prev && channelWidthNow(prev, b);
-    if (c) lines.push(`Channel width ${formatPrice(c.w)}${c.soFar ? ' so far' : ''}`);
-    if (p) lines.push(`${c ? 'Previous' : 'Previous channel width'} ${formatPrice(p.w)}${c && p.w ? ` · now ${Math.round(c.w / p.w * 100)}% of it` : ''}`);
-    return lines.map((s, i) => `<text x="${L.x1 - 14}" y="${L.py0 + 130 + i * 40}" text-anchor="end" class="reel-ch-widths">${escText(s)}</text>`).join('');
+  // The selected channel and the one to hold it against, or null.
+  function channelWidthPair(name, b) {
+    const d = reel.editing === name ? activeChannel(name) : null;
+    if (!d || d.kind !== 'channel') return null;
+    const dir = canApplyChannels() ? trendFit(b).dir : 0;
+    if (!dir) return { d };
+    const newest = up => channelsFor(name).filter(c => isTrendChannel(c) && trendCh.rising(c) === up).pop();
+    const cur = newest(dir > 0), prev = newest(dir < 0), other = d === cur ? prev : cur;
+    return { d, other, label: other && (d === cur ? 'Previous' : 'Current') };
+  }
+  function channelWidthsHtml(name, b, L) {
+    const pair = channelWidthPair(name, b);
+    if (!pair) return '';
+    const say = (label, ch) => { const w = channelWidthNow(ch, b); return `<span>${label} ${formatPrice(w.w)}${w.soFar ? ' so far' : ''}</span>`; };
+    return `<button type="button" class="reel-act reel-ch-widths" data-act="ch-width" data-name="${escText(name)}"${pair.d.locked ? ' disabled' : ' aria-label="Type the channel width"'} style="top:calc(${(L.py0 / L.H * 100).toFixed(2)}% + 40px);right:${((L.W - L.x1) / L.W * 100).toFixed(2)}%">`
+      + say('Width', pair.d) + (pair.other ? say(pair.label, pair.other) : '') + '</button>';
+  }
+  // The edge price rests on stays (the lower one of a rising channel, the upper
+  // one of a falling one); the other edge moves.
+  function channelSetWidth(name, host, width) {
+    channelSeedCommit(name);
+    const d = activeChannel(name);
+    if (!d || d.kind !== 'channel' || d.locked || !(width > 0)) return;
+    if (d.seed) { delete d.seed; delete d.role; delete d.own; }
+    if (trendCh.rising(d)) d.up = d.dn + width; else d.dn = d.up - width;
+    d.ed = new Date().toISOString();
+    channelSave();
+    if (host) reelRepaint(host);
+    reelSyncChannelButtons();
+  }
+  // Beside the chart, not in it: a live price redraws the chart's contents.
+  function channelWidthBox(name, host) {
+    const pair = host && host._reelCtx && channelWidthPair(name, host._reelCtx.bundle);
+    if (!pair || pair.d.locked) return;
+    document.querySelectorAll('.reel-ch-box').forEach(e => e.remove());
+    const tf = timeframe, box = document.createElement('form'), tag = host.querySelector('.reel-ch-widths'), other = pair.other && trendCh.width(pair.other);
+    box.className = 'reel-ch-box';
+    box.innerHTML = `<label>Channel width<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${+trendCh.width(pair.d).toPrecision(8)}"></label><button type="submit" class="is-set">Set</button>`
+      + (other ? `<button type="button" class="is-same">Same as ${pair.label.toLowerCase()} · ${formatPrice(other)}</button>` : '');
+    box.style.top = (tag ? host.offsetTop + tag.offsetTop : 150) + 'px';
+    const input = box.querySelector('input');
+    const away = ev => { if (!box.contains(ev.target)) close(); };
+    const close = () => { box.remove(); document.removeEventListener('pointerdown', away, true); };
+    const set = w => { close(); if (timeframe === tf && reel.editing === name) channelSetWidth(name, host, w); };
+    box.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const raw = input.value.replace(/\s/g, ''), v = Number(raw.includes('.') ? raw.replace(/,/g, '') : raw.replace(',', '.'));
+      if (v > 0 && Number.isFinite(v)) set(v); else { input.setAttribute('aria-invalid', 'true'); input.select(); }
+    });
+    box.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.closest('.is-same')) set(other); });
+    box.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') close(); });
+    host.parentElement.appendChild(box);
+    document.addEventListener('pointerdown', away, true);
+    input.focus(); input.select();
   }
 
   function channelSetLocked(name, locked, host) {
@@ -13747,7 +13793,7 @@
     let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
     if (ov) {
-      clipTag += ovEdgeSvg(ov, L, channelUnder + channel + channelWidthsSvg(name, b, L));
+      clipTag += ovEdgeSvg(ov, L, channelUnder + channel);
       ribbon = `<g ${ovLayerStyle(timeframe, 'ma')}>${ribbon}</g>`;
       if (channel && !_editing) channel = `<g ${ovLayerStyle(timeframe, 'draw')}>${channel}</g>`;
       if (channelUnder && !_editing) channelUnder = `<g ${ovLayerStyle(timeframe, 'draw')}>${channelUnder}</g>`;
@@ -13830,8 +13876,8 @@
 
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
-      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${trendMarksSvg(name, b, L, xOf)}${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : channelWidthsSvg(name, b, L) + posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
-    </svg>${posHiddenTagHtml(name, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
+      <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${trendMarksSvg(name, b, L, xOf)}${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
+    </svg>${posHiddenTagHtml(name, L) + channelWidthsHtml(name, b, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
 
@@ -16216,7 +16262,7 @@
       if (!ctx) return;
       // The "positions hidden" tag is a button, not part of the plot: its tap
       // must not start a pan or select a drawing.
-      if (ev.target.closest && ev.target.closest('.reel-pos-hidden, .reel-press-mode')) return;
+      if (ev.target.closest && ev.target.closest('.reel-pos-hidden, .reel-press-mode, .reel-ch-widths')) return;
       reelSyncGestureState(ctx);
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
@@ -17445,6 +17491,7 @@
       if (btn.dataset.act === 'chart-expand')  { chartFullOpen(name); return true; }
       if (btn.dataset.act === 'chart-share')   { shareChartImage(name, chHost); return true; }
       if (btn.dataset.act === 'pos-toggle')    { posSetHidden(!posHidden); posRepaintAll(); return true; }
+      if (btn.dataset.act === 'ch-width')      { channelWidthBox(name, chHost); return true; }
       if (btn.dataset.act === 'pos-show')      { posSetHidden(false); posRepaintAll(); return true; }
       if (btn.dataset.act === 'press-mode')    { pressModeSet(PRESS_MODES[(PRESS_MODES.indexOf(pressMode) + 1) % PRESS_MODES.length]); return true; }
       if (btn.dataset.act === 'chart-view-save') { reelViewToggle(name, chHost); return true; }

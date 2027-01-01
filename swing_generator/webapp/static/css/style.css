@@ -7331,8 +7331,22 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .reel-draw-compact .reel-tools-row.reel-tools-grid .reel-apply-ch { grid-column: 1 / -1; min-height: 44px; border-radius: 16px; font-size: 14px; font-weight: 600; color: #14140f; }
 .reel-apply-note { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--text-muted); text-align: center; }
 .reel-apply-note:empty { display: none; }
-.reel-ch-widths { font-size: 32px; font-weight: 600; fill: #14140f; stroke: #fff; stroke-width: 6; paint-order: stroke; pointer-events: none; }
-#chartFull.desktop-chart .reel-ch-widths { font-size: 26px; }
+.reel-ch-widths {
+  position: absolute; z-index: 3; display: grid; justify-items: end; padding: 7px 6px; border: 0; background: none;
+  color: #14140f; font: 600 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: nowrap;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; cursor: pointer; touch-action: manipulation;
+}
+.reel-ch-widths:disabled { color: #14140f; opacity: 1; cursor: default; }
+.reel-ch-widths:not(:disabled) span:first-child { border-bottom: 1.5px dashed #2563eb; }
+.reel-ch-box {
+  position: absolute; right: 12px; z-index: 30; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; width: 236px;
+  padding: 12px; border: 1px solid #d7dadd; border-radius: 16px; background: #fff; color: #14140f; box-shadow: 0 6px 24px rgba(0,0,0,.2);
+}
+.reel-ch-box label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.reel-ch-box input { width: 100%; min-width: 0; height: 44px; padding: 0 10px; box-sizing: border-box; border: 1px solid #b9bec4; border-radius: 10px; background: #fff; color: #14140f; font-size: 17px; }
+.reel-ch-box input[aria-invalid] { border-color: #dc2626; }
+.reel-ch-box button { height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #20252b; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.reel-ch-box .is-same { grid-column: 1 / -1; padding: 0 8px; background: #eef0f2; color: #14140f; font-size: 14px; }
 
 /* PRICE DELAYED (user, 2026-12-31): the market is open and no price has come. Words, in amber, on the
    Watchlist row's second line (the dot also means a normal ten-minute delay) and beside the chart's change. */
