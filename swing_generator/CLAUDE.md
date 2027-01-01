@@ -50,6 +50,13 @@ ask for a test. Do not bring up test results, or whether a rule did better or wo
 than anything ("I don't want to hear that"), including results already saved in
 `research/`. If they ask for a result, give it straight.
 
+**JSE SHARES ARE ALWAYS IN RAND (user, 2027-01-01: "In future, all JSE must be in
+rands").** Every price shown, typed or said for a JSE share is in rand (R707.78),
+never in cents: in the app, in notifications and in replies to the user. The data,
+saved drawings and alert checks stay in cents. In `app.js` use `listPrice`,
+`showPrice` or `axisPrice` for a price shown and `quoteUnit` for one typed. They go
+by the JSE group, so a new JSE share goes in that group. SA40 is an index, in points.
+
 **Change history lives in `CHANGE_NOTES.md`**, newest first: the dated feature
 notes that used to open this file, and the per-version notes for app.js and
 style.css. Read the entry for a feature before changing it, and add new entries
