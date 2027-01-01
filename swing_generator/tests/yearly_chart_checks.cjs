@@ -1,7 +1,9 @@
 // Yearly chart (user, 2026-11-23). The fixture's Yearly chart is TEST's closed
-// years 2001-2025 with the 10-year MA, and 2026 as a forming candle, built by
-// tools/publish_htf.py with Monthly (browser_fixture.py). Checks: the Yearly
-// button after Monthly, its own chunk map, the MA10 line, the forming 2026
+// years (from 2001) with the 10-year MA, and the year in progress as a forming
+// candle, built by tools/publish_htf.py with Monthly (browser_fixture.py). The
+// fixture's bars end yesterday, so on 1 January it has no year in progress: the
+// check then adds one (2027-01-01: every release stopped on a fixed "2026").
+// Checks: the Yearly button after Monthly, its own chunk map, the MA10 line, the forming
 // candle and its "still forming" reading, its close following the live price
 // (and ignoring one off its level), the 10/20-year grids alone with 10 by
 // default and a choice that is saved, and the full-screen timeframe steps
@@ -20,6 +22,18 @@ module.exports = async browser => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const dataDir = path.resolve(__dirname, '../webapp/publish/browser-data');
+  const unzip = b => (b[0] === 0x1f && b[1] === 0x8b ? zlib.gunzipSync(b) : b);
+  const chunkFile = 'chart/Y/0.json';
+  const published = JSON.parse(unzip(fs.readFileSync(path.join(dataDir, chunkFile))));
+  const yb = published.data.TEST, closedYears = yb.t.map(t => +t.slice(0, 4));
+  if (!yb.forming) {
+    const year = closedYears[closedYears.length - 1] + 1, c = yb.c[yb.c.length - 1];
+    yb.forming = { t: `${year}-01-01`, closes_at: `${year + 1}-01-01T00:00:00Z`, o: c, h: c + 1, l: c - 1, c,
+      m: [(yb.c.slice(-9).reduce((a, v) => a + v, 0) + c) / 10],
+      asof: new Date(Date.now() - 864e5).toISOString().slice(0, 10), live: true };
+  }
+  const forming = yb.forming, formingYear = +forming.t.slice(0, 4);
+  assert.equal(formingYear, new Date().getUTCFullYear(), 'the year in progress is this year');
   // A quote for TEST (the fixture has none) and a live relay whose price the
   // test sets: the forming year follows it.
   const runAt = new Date(Date.now() - 3600e3).toISOString();
@@ -28,8 +42,8 @@ module.exports = async browser => {
     if (relative === 'quotes.json')
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ q: { TEST: { p: 130, pc: 128, t: runAt, y: 'TEST-Y' } } }) });
     const file = path.join(dataDir, relative);
-    let body = fs.existsSync(file) ? fs.readFileSync(file) : Buffer.from('null');
-    if (body[0] === 0x1f && body[1] === 0x8b) body = zlib.gunzipSync(body);
+    let body = fs.existsSync(file) ? unzip(fs.readFileSync(file)) : Buffer.from('null');
+    if (relative === chunkFile) body = JSON.stringify(published);
     await route.fulfill({ contentType: 'application/json', body });
   });
   let livePrice = 140;
@@ -66,29 +80,31 @@ module.exports = async browser => {
     return b && b.c[b.c.length - 1] === 140;
   }, null, { timeout: 10000 });
   let chart = await read();
-  assert.deepEqual([chart.first, chart.last, chart.bars], ['2001-01-01', '2026-01-01', 26],
-    'closed years 2001-2025 and 2026 forming: ' + JSON.stringify(chart));
+  assert.ok(closedYears.length >= 20 && closedYears.every((y, i) => y === closedYears[0] + i) &&
+    closedYears[closedYears.length - 1] === formingYear - 1, 'every closed year up to last year: ' + closedYears);
+  assert.deepEqual([chart.first, chart.last, chart.bars], [yb.t[0], forming.t, closedYears.length + 1],
+    'the closed years and this year forming: ' + JSON.stringify(chart));
   assert.deepEqual(chart.periods, [10], 'the 10-year MA');
   assert.ok(chart.maLines >= 1, 'the MA line is drawn: ' + JSON.stringify(chart));
   assert.equal(chart.lastHigh, 140, 'the forming high widens to the live price');
   const closes = await host.evaluate(h => h._reelCtx.b.c.slice(-10));
   assert.ok(Math.abs(chart.maLast - closes.reduce((a, v) => a + v, 0) / 10) < 1e-6, 'the MA point is redone with the live price');
   // Ten-year lines by default (user, 2026-11-24: "10 and 20 only"): 2010 and
-  // 2020 inside TEST's 2001-2026, labelled by year.
+  // 2020 inside TEST's years, labelled by year.
   assert.ok(['2010', '2020'].every(y => chart.labels.includes(y)) && chart.labels.every(y => +y % 10 === 0),
     'ten-year lines, labelled by decade: ' + chart.labels);
   assert.equal(await host.locator('svg text').evaluateAll(ts => ts.filter(t => /\d{4}-\d{2}-\d{2}/.test(t.textContent)).length), 0,
     'no full dates on the Yearly axis');
 
   // A price off the candle's level (more than 25% away) is not used: the
-  // candle shows its published close (130) until a price on its level comes.
+  // candle shows its published close until a price on its level comes.
   livePrice = 400;
   await clockJump(page, 31000);
-  await page.waitForFunction(() => {
+  await page.waitForFunction(close => {
     const b = document.querySelector('#chartFull .reel-chart')._reelCtx.b;
-    return b.c[b.c.length - 1] === 130;
-  }, null, { timeout: 10000 });
-  assert.equal((await read()).lastHigh, 131, 'its published high, not 400');
+    return b.c[b.c.length - 1] === close;
+  }, forming.c, { timeout: 10000 });
+  assert.equal((await read()).lastHigh, forming.h, 'its published high, not 400');
   livePrice = 125;
   await clockJump(page, 31000);
   await page.waitForFunction(() => {
@@ -131,11 +147,11 @@ module.exports = async browser => {
   await page.waitForFunction(() => /forming/i.test(document.querySelector('#chartFull .cf-info')?.innerText || ''), null, { timeout: 10000 });
   const info = await page.locator('#chartFull .cf-info').innerText();
   assert.match(info, /Still forming/i, info);
-  assert.match(info, /\b2026\b/, 'the forming bar reads 2026: ' + info);
+  assert.match(info, new RegExp(`\\b${formingYear}\\b`), `the forming bar reads ${formingYear}: ` + info);
   await page.locator('#chartFull .cf-info summary').click();
 
   // Pinch (user, 2026-11-29: "apply the same pinch across all time frames"):
-  // pinched together all the way, Yearly's 26 bars compress as far as
+  // pinched together all the way, Yearly's few bars compress as far as
   // Monthly's (REEL_ZOOM_OUT_MIN_SLOTS), not just three times its bars (87).
   const win = () => page.locator('#chartFull .reel-chart').evaluate(h => h._reelCtx.win);
   // A trackpad pinch over the chart's middle (the step buttons move the
