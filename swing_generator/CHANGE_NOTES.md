@@ -7,6 +7,16 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: the channel widths pop up when a channel is tapped** (user: "why is that thing so big? ... it's just taking
+  space there ... let it pop up when I tap the channel"; app v852, style v557). Same place, top right, smaller: "Width 21.00"
+  for the tapped channel, then "Previous 16.00" (or "Current" when the older one is tapped). Gone with a tap beside it or
+  on Done. They follow the channel while it is dragged. A tap on the number opens a box to type a width, or to take the
+  other channel's in one tap ("give me an option to tap on it and then type"; aim: "get the trends to be the same size"):
+  the edge price rests on stays, the other moves (`channelSetWidth`). A locked channel keeps its width.
+  Two ways to match (user, USDX, 21.46 against 21.40: "visually it looks bigger"): **Same points**, and **Same look**, as far
+  across on the screen at the zoom of that moment; a steep channel looks thinner than a flat one of the same height. The line in the drawing toolbar was shown to the user and turned
+  down: it is folded while they adjust channels.
+
 - **2027-01-01: a Capital.com 2m chart opens at once the second time** (user: "Once it's loaded, right? When I open the
   chart again, the chart should just be there"; app v851). Four days of US100, gold, DAX and the other 29 take 4 to 6
   seconds, and were loaded again after every hourly data run and every time the app was closed.
