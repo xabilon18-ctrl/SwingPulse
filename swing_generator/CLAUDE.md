@@ -42,6 +42,14 @@ structure and the date; a price may follow, but never describe a turn by its
 price alone. The terms (top, reaction, the 3% same-top band, provisional S1)
 are defined in `HOW_I_READ_THE_MARKET.md`.
 
+**THE STRATEGY IS THE USER'S: FOLLOW THE INSTRUCTIONS (user, 2027-01-01: "I'm just
+working on a strategy. You just need to follow instructions and do what I tell
+you").** It is visual, and the user is still teaching it. When they give a rule or a
+story, write it down as they said it and do what they ask. Do not test it unless they
+ask for a test. Do not bring up test results, or whether a rule did better or worse
+than anything ("I don't want to hear that"), including results already saved in
+`research/`. If they ask for a result, give it straight.
+
 **Change history lives in `CHANGE_NOTES.md`**, newest first: the dated feature
 notes that used to open this file, and the per-version notes for app.js and
 style.css. Read the entry for a feature before changing it, and add new entries

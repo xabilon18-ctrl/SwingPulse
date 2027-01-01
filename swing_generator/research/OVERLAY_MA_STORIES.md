@@ -7,6 +7,9 @@ look at price movement in relations to these overlay moving averages."
 These are **not rules**. The only rules file is `HOW_I_READ_THE_MARKET.md`; the finished rules go there (user: "these
 go under the rules MD file"). Nothing below is in the app. Listen first: it is the user's strategy.
 
+**Do not tell the user test results, and do not run tests on this, unless they ask** (user, 2027-01-01: "I don't want to
+hear that. ... You just need to follow instructions and do what I tell you"). Write the stories down as told.
+
 ## Next session
 
 1. More Daily stories from the user, each with a chart. Most useful: a bounce they **skipped**, and why.
