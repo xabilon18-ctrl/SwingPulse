@@ -11364,15 +11364,25 @@
     if (host) reelRepaint(host);
     reelSyncChannelButtons();
   }
+  // How much thinner a channel looks than it is high: the cosine of its slope on
+  // the screen, at this zoom. At one width in price the steeper one looks thinner
+  // (user, 2027-01-01, USDX, 21.46 and 21.40: "visually it looks bigger").
+  function channelLook(d, ctx) {
+    const i1 = reelBarIndexForDate(ctx.b, d.t1), i2 = reelBarIndexForDate(ctx.b, d.t2), at = d.p1;
+    if (i1 == null || i2 == null || Math.abs(i2 - i1) < 1e-6) return 0;
+    const unit = Math.abs(ctx.sc.y(at + 1) - ctx.sc.y(at));
+    return ctx.bw / Math.hypot(ctx.bw, (d.p2 - d.p1) / (i2 - i1) * unit);
+  }
   // Beside the chart, not in it: a live price redraws the chart's contents.
   function channelWidthBox(name, host) {
     const pair = host && host._reelCtx && channelWidthPair(name, host._reelCtx.bundle);
     if (!pair || pair.d.locked) return;
     document.querySelectorAll('.reel-ch-box').forEach(e => e.remove());
     const tf = timeframe, box = document.createElement('form'), tag = host.querySelector('.reel-ch-widths'), other = pair.other && trendCh.width(pair.other);
+    const mine = other ? channelLook(pair.d, host._reelCtx) : 0, look = mine ? other * channelLook(pair.other, host._reelCtx) / mine : 0;
     box.className = 'reel-ch-box';
     box.innerHTML = `<label>Channel width<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${+trendCh.width(pair.d).toPrecision(8)}"></label><button type="submit" class="is-set">Set</button>`
-      + (other ? `<button type="button" class="is-same">Same as ${pair.label.toLowerCase()} · ${formatPrice(other)}</button>` : '');
+      + (other ? `<p>Same as ${pair.label.toLowerCase()}</p>${look ? `<button type="button" class="is-same" data-w="${look}">Same look<span>${formatPrice(look)}</span></button>` : ''}<button type="button" class="is-same" data-w="${other}">Same points<span>${formatPrice(other)}</span></button>` : '');
     box.style.top = (tag ? host.offsetTop + tag.offsetTop : 150) + 'px';
     const input = box.querySelector('input');
     const away = ev => { if (!box.contains(ev.target)) close(); };
@@ -11383,7 +11393,7 @@
       const raw = input.value.replace(/\s/g, ''), v = Number(raw.includes('.') ? raw.replace(/,/g, '') : raw.replace(',', '.'));
       if (v > 0 && Number.isFinite(v)) set(v); else { input.setAttribute('aria-invalid', 'true'); input.select(); }
     });
-    box.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.closest('.is-same')) set(other); });
+    box.addEventListener('click', ev => { ev.stopPropagation(); const same = ev.target.closest('.is-same'); if (same) set(+same.dataset.w); });
     box.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') close(); });
     host.parentElement.appendChild(box);
     document.addEventListener('pointerdown', away, true);

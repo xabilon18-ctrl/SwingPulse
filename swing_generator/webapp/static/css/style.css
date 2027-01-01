@@ -7346,7 +7346,8 @@ body:has(#chartFull :is(.cf-actions-more[open], .cf-info[open]), .reel-tf-menu, 
 .reel-ch-box input { width: 100%; min-width: 0; height: 44px; padding: 0 10px; box-sizing: border-box; border: 1px solid #b9bec4; border-radius: 10px; background: #fff; color: #14140f; font-size: 17px; }
 .reel-ch-box input[aria-invalid] { border-color: #dc2626; }
 .reel-ch-box button { height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #20252b; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
-.reel-ch-box .is-same { grid-column: 1 / -1; padding: 0 8px; background: #eef0f2; color: #14140f; font-size: 14px; }
+.reel-ch-box p { grid-column: 1 / -1; margin: 2px 0 -2px; font-size: 13px; font-weight: 600; }
+.reel-ch-box .is-same { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: #eef0f2; color: #14140f; font-size: 14px; }
 
 /* PRICE DELAYED (user, 2026-12-31): the market is open and no price has come. Words, in amber, on the
    Watchlist row's second line (the dot also means a normal ten-minute delay) and beside the chart's change. */

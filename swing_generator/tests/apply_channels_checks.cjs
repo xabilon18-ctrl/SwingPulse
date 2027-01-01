@@ -130,7 +130,6 @@ module.exports = async function checkApplyChannels(page) {
         const shape = async () => (await saved('D')).map(d => ({ up: d.up, dn: d.dn, w: Math.abs(d.up - d.dn) })), was = await shape(), box = p.locator('.reel-ch-box');
         seeded = await saved('D');
         await widths.click();
-        if (process.env.BOX_SHOT) await p.screenshot({ path: process.env.BOX_SHOT });
         await box.locator('input').fill('0');
         await box.locator('.is-set').click();
         assert.equal(await box.count(), 1, 'no width of nought');
@@ -141,8 +140,20 @@ module.exports = async function checkApplyChannels(page) {
         assert.deepEqual(typed[0], was[0], 'the other channel is left alone');
         assert.match(await read(), /^Width 40\.50* \| Previous/);
         await widths.click();
-        await box.locator('.is-same').click();
+        await box.locator('.is-same', { hasText: 'Same points' }).click();
         assert.ok(Math.abs((await shape())[1].w - was[0].w) < 1e-6, 'the same as the previous one');
+        await p.locator('#chartFull [data-act="draw-undo"]').click();
+        // "visually it looks bigger": the two as far apart across, on the screen, as each other.
+        if (!(await widths.count())) await p.mouse.click(...await spot(1));
+        await widths.click();
+        if (process.env.BOX_SHOT) await p.screenshot({ path: process.env.BOX_SHOT });
+        await box.locator('.is-same', { hasText: 'Same look' }).click();
+        const across = await p.evaluate(() => [0, 1].map(di => {
+          const ls = [...document.querySelectorAll(`#chartFull .reel-chart line[data-di="${di}"]`)].map(l => ['x1', 'y1', 'x2', 'y2'].map(k => +l.getAttribute(k)));
+          const far = ls.map(([x1, y1, x2, y2]) => (y1 * (x2 - x1) - x1 * (y2 - y1)) / Math.hypot(x2 - x1, y2 - y1));
+          return Math.max(...far) - Math.min(...far);
+        }));
+        assert.ok(across[0] > 5 && Math.abs(across[0] / across[1] - 1) < 0.01, 'the same size to the eye: ' + across);
         await p.locator('#chartFull [data-act="draw-undo"]').click();
         assert.ok(Math.abs((await shape())[1].w - 40.5) < 1e-6, 'Undo takes it back');
         if (!(await widths.count())) await p.mouse.click(...await spot(1));
