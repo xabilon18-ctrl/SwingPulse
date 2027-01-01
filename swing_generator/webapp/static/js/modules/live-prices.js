@@ -94,11 +94,12 @@
   // parseHist joins them in pairs.
   // 10m (2026-12-30): nobody has it, so 5m bars, joined the same way.
   const HIST = { '2m': [60, 7 * 86400], '5m': [300, 30 * 86400], '10m': [300, 45 * 86400], '15m': [900, 86400] };
-  function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000)) {
+  // `pages`: how many at most, when the usual few are not enough (chartFrom).
+  function exchangeUrls(sym, tf, asked = 0, now = Math.floor(Date.now() / 1000), pages = 0) {
     const m = EXCHANGE.exec(sym || '');
     if (!m || !HIST[tf]) return null;
     const [len, back] = HIST[tf], from = Math.min(now, Math.max(now - back, asked || 0));
-    const [size, max] = m[1] === 'BINANCE' ? [1000, 3] : [300, 6], out = [];
+    const [size, usual] = m[1] === 'BINANCE' ? [1000, 3] : [300, 6], max = pages || usual, out = [];
     for (let end = now; end > from && out.length < max; end -= size * len) {
       const a = Math.max(from, end - (size - 1) * len);
       if (m[1] === 'BINANCE') out.push(`https://data-api.binance.vision/api/v3/klines?symbol=${m[2]}&interval=${{ '2m': '1m', '10m': '5m' }[tf] || tf}&startTime=${a * 1000}&endTime=${end * 1000}&limit=1000`);
@@ -173,14 +174,32 @@
     }
     return [...out.values()];
   }
+  // A 2m CHART HOLDS FOUR DAYS (user, 2027-01-01: "4 days for everything"): the
+  // newest day and the three trading days before it, SAST days as the day grid
+  // draws them, so the oldest goes when a new one begins. A finished Sunday of
+  // under two hours (currencies reopen at 23:00 SAST in summer) is no day of
+  // its own. The index of the first bar kept.
+  const CHART_DAYS = 4, WARM = 500, OPENING_BARS = 240, SAST_S = 7200;
+  const dayOf = s => Math.floor((s + SAST_S) / 86400);
+  function daysStart(rows) {
+    const days = [];
+    rows.forEach((r, i) => { const k = dayOf(r[0]); if (!days.length || days[days.length - 1].k !== k) days.push({ k, i }); });
+    const full = days.filter((d, j) => j === days.length - 1 || (d.k + 4) % 7 !== 0 || days[j + 1].i - d.i >= 60);
+    return full.length < CHART_DAYS ? 0 : full[full.length - CHART_DAYS].i;
+  }
+  // Those four days, and the bars MA500 needs before them, are all in `rows`.
+  const daysReady = rows => daysStart(rows) >= WARM;
+  // When they start on a market that never closes.
+  const chartFrom = (now = Math.floor(Date.now() / 1000)) => (dayOf(now) - CHART_DAYS + 1) * 86400 - SAST_S - (WARM + 5) * 120;
   // Those rows as a chart bundle (chart_feed._bundle's shape): moved by
   // `shift` onto the app's price level, MAs exact on every bar, the last row as
-  // the forming bar. The oldest bars are left out once MA500 can be warm.
+  // the forming bar. 2m keeps its four days (never under the opening view's
+  // bars: a share that hardly trades); the others drop the oldest once MA500 can be warm.
   function histBundle(rows, len, shift = 0, keep = 3000) {
     const n = rows.length - 1;
     if (n < 2) return null;
     const label = s => new Date(s * 1000).toISOString().slice(0, 16).replace('T', ' ');
-    const p = [50, 250, 500].filter(per => n >= per), cut = Math.max(n - keep, n >= 1000 ? 500 : 0);
+    const p = [50, 250, 500].filter(per => n >= per), cut = len === 120 ? Math.max(0, Math.min(daysStart(rows), n - OPENING_BARS)) : Math.max(n - keep, n >= 1000 ? 500 : 0);
     const col = k => rows.map(r => r[k] - shift), c = col(4);
     const mas = p.map(per => {
       let sum = 0;
@@ -191,7 +210,7 @@
       p, ms: 1, mi: rows.slice(cut, n).map((_, i) => i), m: mas.map(s => s.slice(cut, n)),
       forming: { t: label(f[0]), closes_at: new Date((f[0] + len) * 1000).toISOString(), o: o[n], h: h[n], l: l[n], c: c[n], m: mas.map(s => s[n]) } };
   }
-  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle, currencyParts, currencyRows });
+  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle, daysStart, daysReady, chartFrom, currencyParts, currencyRows });
   (root.SwingPulseModules ||= {}).livePrices = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

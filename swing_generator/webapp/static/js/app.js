@@ -8769,16 +8769,20 @@
 
   // Crypto straight from its exchange, whose bars the Worker failed to get
   // (2026-12-28). null: not crypto, or it failed; then the Worker is asked.
-  async function exchangeBars(sym, tf, from) {
-    const urls = modules.livePrices.exchangeUrls(sym, tf, from);
+  // `whole`: a 2m chart's four days, ~23 pages from Coinbase: ten at a time, and
+  // one refused for asking too fast is asked again.
+  async function exchangeBars(sym, tf, from, whole) {
+    const urls = modules.livePrices.exchangeUrls(sym, tf, from, undefined, whole ? 30 : 0);
     if (!urls || !urls.length) return null;
     try {
-      const signal = AbortSignal.timeout(10000);
-      const pages = await Promise.all(urls.map(async u => {
-        const r = await fetch(u, { cache: 'no-store', signal });
+      const signal = AbortSignal.timeout(whole ? 20000 : 10000), pages = [];
+      const page = async u => {
+        let r = await fetch(u, { cache: 'no-store', signal });
+        if (r.status === 429 && whole) { await new Promise(go => setTimeout(go, 1100)); r = await fetch(u, { cache: 'no-store', signal }); }
         if (!r.ok) throw new Error('Exchange answered ' + r.status);
         return r.json();
-      }));
+      };
+      for (let i = 0; i < urls.length; i += 10) pages.push(...await Promise.all(urls.slice(i, i + 10).map(page)));
       const rows = modules.livePrices.parseHist(sym, pages, LIVE_BARS_TFS[tf] / 1000);
       return rows.length ? rows : null;
     } catch (err) { console.warn('[bars] exchange, trying the relay:', sym, err); return null; }
@@ -8788,7 +8792,8 @@
   // open chart's bars come from the cron Worker's /hist (crypto: its exchange), on quotes.json's level
   // (`b`), and reelFillLiveBars then adds the new ones. A failure is not kept,
   // so opening the chart again asks again. Charts only: nothing else reads them.
-  async function reelHistRows(name, tf, from) {
+  // `whole` (opening a 2m chart): as far back as its four days need.
+  async function reelHistRows(name, tf, from, whole) {
     const q = quotesData && quotesData.q && quotesData.q[name];
     if (!q || !q.y) return null;
     // A currency index: its seven or eight pairs' own 2m bars (5m bars for
@@ -8796,18 +8801,36 @@
     const parts = modules.livePrices.currencyParts(q.y);
     if (parts) {
       if (!q.k) return null;
-      const [ask, step, days] = { '2m': ['2m', 120, 8], '5m': ['10m', 300, 18], '10m': ['10m', 300, 35] }[tf];
+      const [ask, step, days] = { '2m': ['2m', 120, 10], '5m': ['10m', 300, 18], '10m': ['10m', 300, 35] }[tf];
       const since = from || Math.floor(Date.now() / 1000) - days * 86400;
       const get = sym => histAsk(sym, ask, since, step);
       const lists = await Promise.all(parts.map(([sym]) => get(sym).catch(() => get(sym))));
       return modules.livePrices.currencyRows(parts, lists, q.k, LIVE_BARS_TFS[tf] / 1000, 1800 / step);
     }
-    const direct = await exchangeBars(q.y, tf, from);
+    whole = whole && tf === '2m';
+    const direct = await exchangeBars(q.y, tf, whole ? modules.livePrices.chartFrom() : from, whole);
     if (direct) return direct;
+    if (whole && /^CAPITAL:/.test(q.y)) return capitalRows(q.y, tf);
     return histAsk(q.y, tf, from, LIVE_BARS_TFS[tf] / 1000);
   }
-  async function histAsk(sym, tf, from, len) {
-    const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(sym) + '&i=' + tf + (from ? '&from=' + from : ''),
+  // Capital.com's 1m bars, four calendar days an answer (six of its pages), newest first:
+  // a weekend or a holiday inside needs a second or third. One that fails
+  // leaves the chart with the days it has.
+  async function capitalRows(sym, tf) {
+    const len = LIVE_BARS_TFS[tf] / 1000, span = 4 * 86400;
+    let to = Math.floor(Date.now() / 1000), rows = [];
+    for (let i = 0; i < 3 && !modules.livePrices.daysReady(rows); i++) {
+      const from = to - to % len - span;
+      try {
+        const got = await histAsk(sym, tf, from, len, i ? to : 0);
+        rows = rows.length ? [...got.filter(r => r[0] < rows[0][0]), ...rows] : got;
+      } catch (err) { if (!rows.length) throw err; console.warn('[bars] older days:', sym, err); break; }
+      to = from;
+    }
+    return rows;
+  }
+  async function histAsk(sym, tf, from, len, to) {
+    const res = await fetch(WL_HIST_URL + '?s=' + encodeURIComponent(sym) + '&i=' + tf + (from ? '&from=' + from : '') + (to ? '&to=' + to : ''),
       { cache: 'no-store', signal: AbortSignal.timeout(20000) });
     if (!res.ok) throw new Error('Bars unavailable');
     return modules.livePrices.parseHist(sym, await res.json(), len);
@@ -8816,7 +8839,7 @@
     try {
       // A chart can open before quotes.json has landed.
       for (let i = 0; i < 80 && !quotesData; i++) await new Promise(r => setTimeout(r, 100));
-      const rows = await reelHistRows(name, tf), q = quotesData && quotesData.q[name];
+      const rows = await reelHistRows(name, tf, 0, true), q = quotesData && quotesData.q[name];
       const b = rows && modules.livePrices.histBundle(rows, LIVE_BARS_TFS[tf] / 1000, q.b || 0);
       if (!b || q.p > 0 && Math.abs(b.forming.c / q.p - 1) > LIVE_FORMING_BAND) return {};
       liveOwnClock(b, name, tf);
