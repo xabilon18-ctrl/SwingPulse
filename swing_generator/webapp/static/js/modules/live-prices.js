@@ -189,6 +189,13 @@
   }
   // Those four days, and the bars MA500 needs before them, are all in `rows`.
   const daysReady = rows => daysStart(rows) >= WARM;
+  // Bars kept on the device and the newer ones, as one list; null when they do not
+  // meet, or are on another level (the source changed its history): load afresh.
+  function joinRows(kept, got) {
+    const had = new Map(kept.slice(0, -1).map(r => [r[0], r[4]])), both = got.filter(r => had.has(r[0]));
+    const same = both.filter(r => Math.abs(r[4] / had.get(r[0]) - 1) < 1e-4).length;
+    return both.length >= 5 && same >= both.length * 0.8 ? [...kept.filter(r => r[0] < got[0][0]), ...got] : null;
+  }
   // When they start on a market that never closes.
   const chartFrom = (now = Math.floor(Date.now() / 1000)) => (dayOf(now) - CHART_DAYS + 1) * 86400 - SAST_S - (WARM + 5) * 120;
   // Those rows as a chart bundle (chart_feed._bundle's shape): moved by
@@ -210,7 +217,7 @@
       p, ms: 1, mi: rows.slice(cut, n).map((_, i) => i), m: mas.map(s => s.slice(cut, n)),
       forming: { t: label(f[0]), closes_at: new Date((f[0] + len) * 1000).toISOString(), o: o[n], h: h[n], l: l[n], c: c[n], m: mas.map(s => s[n]) } };
   }
-  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle, daysStart, daysReady, chartFrom, currencyParts, currencyRows });
+  const api = Object.freeze({ create, exchangePrices, exchangeUrls, parseHist, histBundle, daysStart, daysReady, joinRows, chartFrom, currencyParts, currencyRows });
   (root.SwingPulseModules ||= {}).livePrices = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
