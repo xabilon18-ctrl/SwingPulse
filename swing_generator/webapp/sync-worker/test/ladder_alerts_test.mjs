@@ -50,6 +50,11 @@ const later = checkAlerts({ users: { zabs: blob }, quotes: { q: { GOLD: { p: 110
 assert.ok(later.alerts.zabs.some(a => a.pct === 10 && a.daily), 'a Daily line alerts, marked Daily');
 assert.equal(alertTitle(later.alerts.zabs.find(a => a.pct === 10)), 'GOLD · Daily 10%');
 
+// A JSE share is quoted in cents: its alert says so, and the phone shows rand.
+// SA40 (^J200.JO) is an index in points.
+const centsOf = y => checkAlerts({ users: { zabs: blob }, quotes: { q: { GOLD: { p: 110, h: 110, l: 109, t: 'e', y } } }, state: {}, now: t0 }).alerts.zabs[0].cents;
+assert.deepEqual(['NPN.JO', '^J200.JO', 'GC=F', undefined].map(centsOf), [true, undefined, undefined, undefined]);
+
 // A ladder drawn on Monthly (home 'M', 2026-11-13): chained down, its alert
 // lines are its 1H steps, ten per 10% gap (every 1%).
 const monthly = { ...ladder, link: 'L2', home: 'M' };

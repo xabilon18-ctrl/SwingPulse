@@ -165,6 +165,7 @@ module.exports = async function checkWatchlistCards(page) {
   }
 
   await require('./trend_jump_checks.cjs')(open);
+  await require('./rand_checks.cjs')(open);
 
   // ── Crypto on top while every other market is shut (user, 2026-12-27) ──
   {

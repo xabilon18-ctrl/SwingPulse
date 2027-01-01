@@ -91,8 +91,10 @@ self.addEventListener('push', e => {
 
 // One notification per line, up to SHOW_MAX; the rest summed up in the last.
 const SHOW_MAX = 4;
-function fmtPrice(x) {
+function fmtPrice(x, cents) {
   const v = Number(x);
+  // A JSE share is quoted in cents and shown in rand.
+  if (cents) return 'R' + (v / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return v.toLocaleString('en-US', { maximumFractionDigits: v >= 100 ? 2 : v >= 1 ? 4 : 6 });
 }
 async function showLadderAlerts(list) {
@@ -107,7 +109,7 @@ async function showLadderAlerts(list) {
     const HOME = { M: 'Monthly', Y: 'Yearly' };
     const [own, step, ownTf, stepTf] = HOME[a.home] ? [HOME[a.home], a.tier === 'mid' ? 'Daily' : '1H', a.home, a.tier === 'mid' ? 'D' : '1H'] : ['Daily', '1H', 'D', '1H'];
     const what = `${a.daily ? own : step} ${a.pct}%`;
-    let body = `${a.dir === 'up' ? 'Up' : 'Down'} to ${fmtPrice(a.price)}, through your ${what} line at ${fmtPrice(a.level)}`;
+    let body = `${a.dir === 'up' ? 'Up' : 'Down'} to ${fmtPrice(a.price, a.cents)}, through your ${what} line at ${fmtPrice(a.level, a.cents)}`;
     if (i === shown.length - 1 && extra > 0) body += ` (+${extra} more)`;
     await self.registration.showNotification(`${a.name} · ${what}`, {
       body,
