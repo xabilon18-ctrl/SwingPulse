@@ -10,8 +10,9 @@ before relying on one. Add new entries at the top of the first section.
 - **2027-01-01: the channel widths are in the clear, and the chart's glossy glass is back** (user: "It's covered by
   that drawing tool", "the position of it, it is really not that clear"; "whatever happened to my the glow on my footer
   in my header? ... The glossy glass look"; app v850, style v556).
-  - Widths: two larger lines top left, under the header ("Channel width 26.33 so far", "Previous 51.02 · now 52% of
-    it"), on every screen. They were one 10px line at the foot, where the drawing toolbar opens on a phone.
+  - Widths: two larger lines top right, under the "position hidden" button ("Channel width 26.33 so far", "Previous 51.02 · now 52% of
+    it"), on every screen. They were one 10px line at the foot, where the drawing toolbar opens on a phone. Not top left:
+    the ladder's percentages and the overlay MAs' names are there (user's US100 2m screenshot).
   - Phone chart header and footer: the liquid glass of 2026-11-27 again (corner shine, streak, bright rim), which the
     restyle of 2026-12-25 had turned into plain white glass. The layout of 2026-12-25 stays. Laptop and iPad keep the clear
     header and footer asked for on 2026-12-26.

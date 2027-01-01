@@ -11268,8 +11268,9 @@
   // A placed current channel may be drawn at the previous one's width before
   // price has got that far; its number is then the width so far, never the
   // borrowed one, or the two would always look equal.
-  // Top left, under the header: at the foot of the plot the drawing toolbar lay
-  // over it (user, 2027-01-01: "It's covered").
+  // Top right, under the "positions hidden" button: at the foot of the plot the
+  // drawing toolbar lay over it (user, 2027-01-01: "It's covered"), and the left
+  // side holds the ladder's percentages and the overlay MAs' names.
   function channelWidthNow(d, b) {
     const w = trendCh.width(d);
     if (!d.seed || !d.role) return { w, soFar: false };
@@ -11285,7 +11286,7 @@
     const c = cur && channelWidthNow(cur, b), p = prev && channelWidthNow(prev, b);
     if (c) lines.push(`Channel width ${formatPrice(c.w)}${c.soFar ? ' so far' : ''}`);
     if (p) lines.push(`${c ? 'Previous' : 'Previous channel width'} ${formatPrice(p.w)}${c && p.w ? ` · now ${Math.round(c.w / p.w * 100)}% of it` : ''}`);
-    return lines.map((s, i) => `<text x="${L.x0 + 14}" y="${L.py0 + 44 + i * 40}" class="reel-ch-widths">${escText(s)}</text>`).join('');
+    return lines.map((s, i) => `<text x="${L.x1 - 14}" y="${L.py0 + 130 + i * 40}" text-anchor="end" class="reel-ch-widths">${escText(s)}</text>`).join('');
   }
 
   function channelSetLocked(name, locked, host) {
