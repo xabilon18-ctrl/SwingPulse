@@ -11514,10 +11514,17 @@
       if (d && !drawShownOn(d, timeframe)) return '';
       // Hidden Positions keep their Buy / Sell line in the channel (user,
       // 2026-12-11: "the option to hide like i did before but still keep the
-      // green and red line in the channel"): the line alone, nothing to grab.
+      // green and red line in the channel"): the line alone. A tap on it brings
+      // them back, open on this one's settings (user, 2027-01-01), in place of
+      // the "positions hidden" button under the header. One placed without that
+      // line gets one across the chart at its entry.
       if (d && d.kind === 'pos' && posHidden) {
-        const line = posViewLineSvg(d, b, L, sc.y(d.p), bw, drawTradeSide(d));
-        return line ? `<g class="reel-draw reel-pos-hidden-line" pointer-events="none">${line}</g>` : '';
+        const y = sc.y(d.p), side = drawTradeSide(d);
+        const line = posViewLineSvg(d, b, L, y, bw, side) || (d.vt0 && d.vt2 || !(y >= L.py0 && y <= L.py1) ? ''
+          : `<line x1="${L.x0}" y1="${y.toFixed(1)}" x2="${L.x1}" y2="${y.toFixed(1)}" class="reel-entry reel-pos-view is-${side}" style="stroke-width:${REEL_VIEW_W[0]}"/>`);
+        if (!line) return '';
+        const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map(k => +line.match(new RegExp(` ${k}="([^"]+)"`))[1]);
+        return `<g class="reel-draw reel-pos-hidden-line"><g pointer-events="none">${line}</g>${reelHitLine(x1, y1, x2, y2, i)}</g>`;
       }
       const sel = editing && i === activeI;
       const a = drawAlpha(d);
@@ -12247,17 +12254,6 @@
     posHidden = !!on;
     try { localStorage.setItem(POS_HIDE_KEY, posHidden ? '1' : '0'); } catch (_) { /* preference */ }
   }
-  // While positions are hidden, a chart that has any says so at the top of its
-  // plot, and a tap shows them again (user, 2026-12-08: "when this tool is
-  // hidden how will i known on the chart and how can i unhide ?"). Its own act,
-  // `pos-show`: posRepaintAll relabels every `pos-toggle` button.
-  function posHiddenTagHtml(name, L) {
-    if (!posHidden) return '';
-    const n = channelsFor(name).filter(d => d && d.kind === 'pos' && drawShownOn(d, timeframe)).length;
-    if (!n) return '';
-    const top = (L.py0 / L.H * 100).toFixed(2);
-    return `<button type="button" class="reel-act reel-pos-hidden" data-act="pos-show" data-name="${escText(name)}" style="top:calc(${top}% + 6px)">${n} position${n > 1 ? 's' : ''} hidden · Show</button>`;
-  }
   function posSpec(d) {
     const row = allData.find(r => r.instrument_name === d.name) || {};
     return posTool.spec(d.name, row.asset_class);
@@ -12310,21 +12306,6 @@
     return { kind: 'pos', t: String(b.t[i]), p, sl: p - sg * risk, tp: p + sg * 2 * risk };
   }
 
-  // The trade's total in the phone chart's header, beside the index tags. Two or
-  // more on one chart: how many, and together in rand when each has a rate.
-  let posHeadSink = null;
-  const posHeadHost = host => !!host && host.id === 'chartFullHost' && !!host.parentElement
-    && !host.parentElement.classList.contains('desktop-chart') && !!host.parentElement.querySelector('[data-cf-pos]');
-  function posHeadSync(host, list) {
-    const head = host.parentElement.querySelector('.cf-head'), el = head.querySelector('[data-cf-pos]');
-    const one = list.length === 1 ? list[0] : null, sum = list.every(t => t.zar) ? list.reduce((a, t) => a + t.z, 0) : null;
-    const now = one ? one.now : sum != null ? posR(sum) : '', z = one ? one.z : sum;
-    const html = !list.length ? '' : `<span>${one ? 'TOTAL ' + escText(one.amt) : list.length + ' TRADES'}</span>`
-      + (now ? `<b class="${z < 0 ? 'is-down' : 'is-up'}">${escText(now)}</b>` : '');
-    if (el._html === html) return;
-    el._html = html; el.innerHTML = html; el.hidden = !html;
-    head.style.setProperty('--cf-pos-w', html ? el.offsetWidth + 8 + 'px' : '0px');
-  }
   function reelPosSvg(d, b, L, sc, bw, editing, idx, isActive) {
     const r = posEval(d, b), sp = r.sp;
     // Entry, target and stop run across the whole plot, left edge to right
@@ -12384,7 +12365,6 @@
     const first = r.stages[0], last = r.stages[r.stages.length - 1];
     // No % of the balance on the SL label (user, 2026-12-08: "remove the
     // percentage on the text"); the Position tab still shows it.
-    const nowTxt = r.nowZ != null ? ' · now ' + posR(r.nowZ) : (r.nowQ != null && !r.rate ? money(null, r.nowQ).replace(' · ', ' · now ') : '');
     // The SL and TP prices are on the price scale (posAxisTagsSvg; user,
     // 2026-12-08: "Can the sl and tp price be on the price line itself?" →
     // "On the right scale"), so their labels carry only the money.
@@ -12397,13 +12377,7 @@
     });
     out += line(yE, 'is-entry', `${(r.dir || 'trade').toUpperCase()} ${posAmt(sp, r.amt).replace(/ \S+$/, '')} @ ${posFmtP(sp, d.p)}`, 0.15, 'pe');
     out += posViewLineSvg(d, b, L, yE, bw, r.dir);
-    // TOTAL: the whole trade added up, first trade and every add-on, with its
-    // result now; the TP pill is the whole trade at the target. Pinned to the
-    // top of the plot, it takes part in the stacking, so no pill covers it.
-    // On the phone's chart it is in the header instead (posHeadSync; user,
-    // 2027-01-01: "Why can that not fit in the header itself? ... clutter").
-    if (posHeadSink) posHeadSink.push({ amt: posAmt(sp, r.totalAmt), now: nowTxt.replace(' · now ', ''), z: r.nowZ != null ? r.nowZ : r.nowQ, zar: r.nowZ != null });
-    else pills.push({ y: L.py0 - 1e6, cls: 'is-total', label: `TOTAL ${posAmt(sp, r.totalAmt)}${nowTxt}` });
+    // No TOTAL line (user, 2027-01-01: "is really not needed"): the Position tab has the figures.
     return out + pillsSvg();
   }
 
@@ -13816,10 +13790,8 @@
     // With the overlay on, this timeframe's drawings take its own contrast too —
     // except while they are being edited, when they must be seen.
     const _hideOwn = _ovOn && !_editing && ovLayer(timeframe).draw === 0;
-    posHeadSink = posHeadHost(host) ? [] : null;
     const _drawn = _hideOwn ? { svg: '', under: '' } : reelChannelsSvg(channelsFor(name), b, L, sc, bw,
                                     _editing, activeIdx(name), name);
-    if (posHeadSink) { posHeadSync(host, posHeadSink); posHeadSink = null; }
     let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
     if (ov) {
@@ -13907,7 +13879,7 @@
     return `<svg class="reel-svg${L.overlaid ? ' is-overlaid' : ''}" style="${reelDotVars(L)}" data-grid-weight="${modules.chartReadability.level((tfOverlay.gridW || {})[timeframe])}" viewBox="0 0 ${L.W} ${L.H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Price chart with moving-average ribbon">
       <defs><clipPath id="${plotClipId}"><rect x="0" y="${L.clipTop}" width="${L.x1}" height="${L.clipBot - L.clipTop}"/></clipPath></defs>
       <g class="reel-band-g" style="fill:var(--ov-${timeframe}-band-color,#3b82f6);opacity:var(--ov-${timeframe}-band,0)">${gridBands}</g>${grid}<g class="reel-tgrid-g" ${ovLayerStyle(timeframe, 'grid')}>${timeGrid}</g>${gridLbls}${strip}<g clip-path="url(#${plotClipId})">${trendMarksSvg(name, b, L, xOf)}${channelUnder}${ribFill}${ov ? ov.under : ''}${ribbon}${barsOut}${zeroLine}${ov ? ov.draw : ''}${channel}${sgm}</g>${_hideOwn ? '' : posAxisTagsSvg(name, L, sc) + hlineAxisTagsSvg(name, L, sc, last)}${lastTag}${liveMark}${clipTag}${dates}
-    </svg>${posHiddenTagHtml(name, L) + channelWidthsHtml(name, b, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
+    </svg>${channelWidthsHtml(name, b, L)}${reelPressModeBtnHtml(L)}<div class="reel-ygrip" data-ygrip="1" style="width:${gripPct}%" aria-hidden="true"></div>` +
       `<div class="reel-tgrip" data-tgrip="1" style="height:${tgripPct}%;right:${gripPct}%${tgripOff}" aria-hidden="true"></div>`;
   }
 
@@ -15213,12 +15185,20 @@
     const label = [sector, industry !== sector ? industry : ''].filter(Boolean).join(' · ');
     return `<div class="cf-sector" title="${escText(label)}">${parts.join(' · ')}</div>`;
   }
+  // What an instrument in no index says on that line, by its group (user, 2027-01-01:
+  // "fill in the space ... use whatever you see fit"). A group not named here
+  // (JSE, Japan, NYSE, Space, Quantum ...) is its own label.
+  const ALONE_LABELS = { Currency: 'Forex pair', 'Currency Index': 'Currency index', Crypto: 'Cryptocurrency', Commodity: 'Commodity market',
+    'US Index': 'US market', 'EU Index': 'European market', 'Asia Index': 'Asian market', 'CA Index': 'Canadian market', 'Africa Index': 'South African market',
+    'XM Index': 'Theme index', Rates: 'Rates and volatility', 'US ETF': 'US fund (ETF)', 'AI Semi': 'AI chips', 'AI Infra': 'AI infrastructure', 'AI Energy': 'AI energy', 'AI Theme': 'AI theme',
+    US100: 'US share', US500: 'US share', GER40: 'German share', UK100: 'UK share', IT40: 'Italian share' };
+  const aloneLabel = name => { const g = (allData.find(d => d.instrument_name === name) || {}).group || ''; return name === 'USDX' ? 'US currency index' : ALONE_LABELS[g] || g || 'Standalone instrument'; };
   function chartIndicesHtml(name) {
     if (!indicesData) { indicesLoad(); return ''; }
     const list = indicesData[name];
     // In no index, the line says so on the phone, where it keeps its place (user, 2027-01-01).
     return (Array.isArray(list) ? list.map(l => `<span class="cf-index-tag">${escText(l)}</span>`).join('') : '')
-      || (Object.keys(indicesData).length ? '<span class="cf-index-tag is-alone">Standalone instrument</span>' : '');
+      || (Object.keys(indicesData).length ? `<span class="cf-index-tag is-alone">${escText(aloneLabel(name))}</span>` : '');
   }
   function indicesLoad() {
     if (indicesData || indicesLoading) return;
@@ -15289,7 +15269,6 @@
         <div class="cf-sub">${fullRow}${chartHeadChangeHtml(name)}${chartLateHtml(name)}</div>
         ${sectorRow}
         <div class="cf-indices" data-cf-indices${chartIndicesHtml(name) ? '' : ' hidden'}>${chartIndicesHtml(name)}</div>
-        <div class="cf-pos-total" data-cf-pos hidden></div>
         <details class="reel-data-status cf-info" data-freshness-name="${escText(name)}">
           <summary title="Chart information: moving average clusters and candle times">
             <span class="cf-info-trend">${trendContextHtml(item, timeframe, true)}</span>
@@ -16295,7 +16274,7 @@
       if (!ctx) return;
       // The "positions hidden" tag is a button, not part of the plot: its tap
       // must not start a pan or select a drawing.
-      if (ev.target.closest && ev.target.closest('.reel-pos-hidden, .reel-press-mode, .reel-ch-widths')) return;
+      if (ev.target.closest && ev.target.closest('.reel-press-mode, .reel-ch-widths')) return;
       reelSyncGestureState(ctx);
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
 
@@ -16713,6 +16692,7 @@
         // A tapped Position opens straight onto its adjustments (user,
         // 2026-12-03: "when i tap it it gives me the adjustments").
         if (channelsFor(c.name)[pick.di].kind === 'pos') {
+          if (posHidden) { posSetHidden(false); posRepaintAll(); }
           drawToolsCollapsed.delete(chKey(c.name, timeframe));
           drawAddOpen.delete(chKey(c.name, timeframe));
         }
@@ -17525,7 +17505,6 @@
       if (btn.dataset.act === 'chart-share')   { shareChartImage(name, chHost); return true; }
       if (btn.dataset.act === 'pos-toggle')    { posSetHidden(!posHidden); posRepaintAll(); return true; }
       if (btn.dataset.act === 'ch-width')      { channelWidthBox(name, chHost); return true; }
-      if (btn.dataset.act === 'pos-show')      { posSetHidden(false); posRepaintAll(); return true; }
       if (btn.dataset.act === 'press-mode')    { pressModeSet(PRESS_MODES[(PRESS_MODES.indexOf(pressMode) + 1) % PRESS_MODES.length]); return true; }
       if (btn.dataset.act === 'chart-view-save') { reelViewToggle(name, chHost); return true; }
       // Anything that CHANGES this chart's drawings commits its seeds first —

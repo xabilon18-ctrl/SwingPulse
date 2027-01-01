@@ -73,22 +73,10 @@ module.exports = async function checkPositions(page0) {
   // A typed amount is saved on the drawing.
   const amt = full.locator('.reel-pos-panel input[data-f="amt"]');
   await amt.fill('3');
-  // While typing, TOTAL already shows the new size (before Enter): in the phone's header
-  // (user, 2027-01-01: "Why can that not fit in the header itself?"), else on the chart.
-  const head = full.locator('.cf-head [data-cf-pos]'), phone = !(await full.evaluate(e => e.classList.contains('desktop-chart')));
-  const total = async () => phone ? [await head.innerText()] : full.locator('.reel-chart .reel-pos-lbl').allTextContents();
-  assert.ok((await total()).some(t => t.startsWith('TOTAL 3 ')), 'TOTAL follows the size as it is typed: ' + await total());
-  if (phone) {
-    assert.ok(!(await full.locator('.reel-chart .reel-pos-lbl').allTextContents()).some(t => t.startsWith('TOTAL')), 'and not on the chart as well');
-    if (process.env.HEAD_SHOT) await page.screenshot({ path: process.env.HEAD_SHOT });
-    const fits = await full.evaluate(el => { const box = q => el.querySelector(q).getBoundingClientRect(), t = box('[data-cf-pos]'), i = box('[data-cf-indices]'), h = box('.cf-head');
-      return { clear: !i.width || i.right <= t.left + 0.5, inside: t.right < h.right && t.bottom < h.bottom, height: Math.round(h.height) }; });
-    assert.deepEqual(fits, { clear: true, inside: true, height: 130 }, 'beside the index tags, inside a header of the one height');
-    // "it should be the same on all instruments": nor does it shrink without index tags.
-    const bare = await full.evaluate(el => { const i = el.querySelector('[data-cf-indices]'), t = el.querySelector('[data-cf-pos]'), at = () => [el.querySelector('.cf-head'), el.querySelector('.cf-info'), el.querySelector('.cf-actions')].map(e => Math.round(e.getBoundingClientRect().bottom));
-      const was = at(); i.hidden = t.hidden = true; const now = at(); i.hidden = t.hidden = false; return [was, now]; });
-    assert.deepEqual(bare[1], bare[0], 'one header height, every line in its place');
-  }
+  // While typing, the chart already follows (before Enter). No TOTAL line (user, 2027-01-01: "not needed").
+  const phone = !(await full.evaluate(e => e.classList.contains('desktop-chart')));
+  const typing = await full.locator('.reel-chart .reel-pos-lbl').allTextContents();
+  assert.ok(typing.some(t => t.startsWith('SELL 3 ')) && !typing.some(t => t.startsWith('TOTAL')), 'the size as it is typed, and no TOTAL: ' + typing);
   await amt.press('Enter');
   const saved = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sp-channels') || '{}'))
     .flatMap(per => Object.values(per)).flat().filter(d => d && d.kind === 'pos'));
@@ -115,15 +103,14 @@ module.exports = async function checkPositions(page0) {
   // and red line in the channel"), on its own: no labels, nothing to grab.
   assert.equal(await full.locator('.reel-chart .reel-pos-view').count(), 1, 'a hidden Position keeps its Buy / Sell line');
   assert.equal(await full.locator('.reel-chart .reel-pos-lbl').count(), 0, '…without its labels');
-  if (phone) assert.ok(!(await head.isVisible()), '…or its total in the header');
-  // While hidden, the chart says so, and tapping the tag shows them again
-  // (user, 2026-12-08: "when this tool is hidden how will i known on the chart
-  // and how can i unhide ?"). A real tap, so the chart's gestures must let it through.
-  const tag = full.locator('.reel-chart .reel-pos-hidden');
-  assert.equal((await tag.textContent()).trim(), '1 position hidden · Show', 'a hidden Position is announced on the chart');
-  await tag.click();
-  assert.equal(await lines().count(), 5, 'tapping the tag brings them back');
-  assert.equal(await full.locator('.reel-chart .reel-pos-hidden').count(), 0, '…and the tag goes');
+  // A tap on that line brings them back, open on its settings (user, 2027-01-01: "I just
+  // need to click the green or the red line"). No tag over the chart for it.
+  assert.equal(await full.locator('.reel-chart .reel-pos-hidden').count(), 0, 'no tag: the line itself is tapped');
+  await toolbar.locator('[data-act="draw-done"]').click().catch(() => {});
+  const mid = await full.locator('.reel-chart line.reel-pos-view').evaluate(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await page.mouse.click(...mid);
+  assert.equal(await lines().count(), 5, 'tapping the line brings them back');
+  await full.locator('.reel-pos-panel').waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('sp-pos-hidden')), '0');
 
   // The bin removes it.
@@ -146,10 +133,25 @@ module.exports = async function checkPositions(page0) {
   if (phone) {
     await page.evaluate(() => document.querySelector('#chartFull [data-act="chart-full-step"][data-dir="1"]').click());
     await full.locator('.cf-head .reel-name', { hasText: 'TEST2' }).waitFor();
-    assert.equal(await full.locator('[data-cf-indices]').innerText(), 'Standalone instrument');
+    assert.equal(await full.locator('[data-cf-indices]').innerText(), 'US Equity');
     if (process.env.ALONE_SHOT) await page.screenshot({ path: process.env.ALONE_SHOT, clip: { x: 0, y: 0, width: 390, height: 170 } });
     assert.equal(await full.locator('.cf-head').evaluate(e => Math.round(e.getBoundingClientRect().height)), 130);
   }
+  // Hidden, and placed without its own line: one across the chart at the entry, tapped the same way.
+  await openChart(page, 'TEST', 'D');
+  await page.evaluate(() => {
+    const all = JSON.parse(localStorage.getItem('sp-channels') || '{}'), c = document.querySelector('#chartFull .reel-chart')._reelCtx, p = c.sc.inv((c.L.py0 + c.L.py1) / 2);
+    (all.TEST = all.TEST || {}).D = [{ kind: 'pos', t: c.b.t[c.b.t.length - 1], p, sl: p * 0.95, tp: p * 1.1 }];
+    localStorage.setItem('sp-channels', JSON.stringify(all)); localStorage.setItem('sp-pos-hidden', '1');
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  if (await page.locator('.up-skip').isVisible().catch(() => false)) await page.locator('.up-skip').click();
+  await openChart(page, 'TEST', 'D');
+  const bare = await full.locator('.reel-chart line.reel-pos-view.is-buy').evaluate(e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await page.mouse.click(...bare);
+  await full.locator('.reel-pos-panel').waitFor();
+  assert.equal(await lines().count(), 3, 'back, with entry, target and stop');
+  await toolbar.locator('[data-act="draw-delete"]').click();
   await page.close();
   console.log('PASS: Position drawing places (buy and sell), edits, pyramids, hides and deletes');
 };

@@ -7,15 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
-- **2027-01-01: one chart header height on the phone, with the open trade's total in it** (user: "The old height was good ...
-  it should be the same on all instruments", and on TOTAL under the header: "Why can that not fit in the header itself?
-  Because it looks like clutter"; app v853, style v558).
-  - The header is 130px everywhere. It was about 21px shorter where there are no index tags (USDX, gold, currencies); the
-    tags' line now keeps its place when empty, so no line or button moves from chart to chart.
-    There it says "Standalone instrument" (user: "if it stands alone, it can just say standalone instrument").
-  - TOTAL and its result now sit at the right of that line, green or red (`posHeadSync`). Two or more trades on one chart:
-    their number and, when each has a rand rate, their sum. TP, SL and entry labels stay on the chart.
-  - iPad, laptop and the shared picture keep TOTAL on the chart.
+- **2027-01-01: one chart header height on the phone, no TOTAL line, and a hidden trade opens from its line** (app v853,
+  style v558).
+  - The header is 130px on every instrument (user: "it should be the same on all instruments"). It was about 21px shorter
+    where there are no index tags; that line now keeps its place. There it says what the instrument
+    is, by its group: "Forex pair", "Commodity market", "JSE", "AI chips" ... and "US currency index" for USDX (user:
+    "fill in the space ... use whatever you see fit"; `ALONE_LABELS`).
+  - The TOTAL line under the header is gone, on every screen (user: "it looks like clutter", then, shown inside the header,
+    "is really not needed"). The Position tab has the size and the result.
+  - Positions hidden: a tap on a trade's green or red line brings them back, open on its settings (user: "I just need to
+    click the green or the red line"). The "1 position hidden · Show"
+    button under the header is gone; a trade placed without that line gets one across the chart at its entry.
 
 - **2027-01-01: the channel widths pop up when a channel is tapped** (user: "why is that thing so big? ... it's just taking
   space there ... let it pop up when I tap the channel"; app v852, style v557). Same place, top right, smaller: "Width 21.00"
