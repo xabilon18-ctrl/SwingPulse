@@ -6791,7 +6791,7 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 #chartFull:not(.desktop-chart) > .cf-head, #chartFull:not(.desktop-chart) > .reel-foot {
   border-radius: 26px;   /* the glass itself is the 2026-11-27 rule's, back on 2027-01-01 (user: "The glossy glass look") */
 }
-#chartFull:not(.desktop-chart) > .cf-head { display: grid; grid-template-columns: 38px minmax(0,1fr) auto 36px; grid-template-rows: 22px 18px 32px; align-content: start; row-gap: 0; column-gap: 10px; padding: 7.5px 10.5px 1.5px 12.5px; }
+#chartFull:not(.desktop-chart) > .cf-head { display: grid; grid-template-columns: 38px minmax(0,1fr) auto 36px; grid-template-rows: 22px 18px 32px minmax(22px, auto) 24px; align-content: start; row-gap: 0; column-gap: 10px; box-sizing: border-box; min-height: 130px; padding: 7.5px 10.5px 1.5px 12.5px; }   /* one height on every instrument, each line in its place, with or without the index line (user, 2027-01-01) */
 #chartFull:not(.desktop-chart) > .reel-foot { padding: 6.5px calc(env(safe-area-inset-right) + 1.5px) 6.5px calc(env(safe-area-inset-left) + 1.5px); }   /* both less the glass's 1.5px rim */
 #chartFull:not(.desktop-chart) > .cf-head :is(.wl2-badge, .cf-close) { text-shadow: none; }
 #chartFull:not(.desktop-chart) .cf-head :is(.reel-share-btn, .cf-actions-more > summary) { height: 32px; min-height: 0; }
@@ -6808,8 +6808,13 @@ body:has(:is(#pane-watchlist, #pane-scanner, #pane-dashboard).active) { --lg-pag
 #chartFull:not(.desktop-chart) .cf-sector { grid-area: 3 / 1 / 4 / 5; align-self: center; margin-right: 156px; white-space: normal; max-height: 30px; font-size: 12px; line-height: 15px; color: #6f6f76; }
 #chartFull:not(.desktop-chart) .cf-sector b { font-weight: 500; color: #3f3f46; }
 #chartFull:not(.desktop-chart) .cf-actions { grid-area: 3 / 1 / 4 / 5; justify-self: end; justify-content: flex-end; margin-right: -4px; }
-#chartFull:not(.desktop-chart) .cf-indices { grid-column: 1 / -1; }
-#chartFull:not(.desktop-chart) .cf-info { grid-column: 1 / -1; }
+#chartFull:not(.desktop-chart) .cf-indices { grid-area: 4 / 1 / 5 / -1; flex-wrap: nowrap; overflow: hidden; margin-right: var(--cf-pos-w, 0px); }
+#chartFull .cf-index-tag { white-space: nowrap; flex: 0 0 auto; }
+/* The open trade's total, beside the index tags (user, 2027-01-01) */
+.cf-pos-total { display: none; }
+#chartFull:not(.desktop-chart) .cf-pos-total:not([hidden]) { grid-area: 4 / 1 / 5 / -1; justify-self: end; align-self: center; display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 20px; white-space: nowrap; color: #3f3f46; font-variant-numeric: tabular-nums; }
+.cf-pos-total b { font-weight: 600; } .cf-pos-total .is-up { color: #15803d; } .cf-pos-total .is-down { color: #dc2626; }
+#chartFull:not(.desktop-chart) .cf-info { grid-area: 5 / 1 / 6 / -1; }
 #chartFull:not(.desktop-chart) .cf-actions > .cf-close { position: absolute; top: 11px; right: 12px; width: 36px; height: 36px; border-radius: 50%; font-size: 14px; background: #fff; box-shadow: 0 0 0 .5px rgba(40,40,60,.14), 0 3px 10px -2px rgba(20,20,40,.2); }
 #chartFull:not(.desktop-chart) .reel-foot :is(.reel-tf-tag, .reel-capsule > .reel-act, .cf-step) { border: 0; background: none; box-shadow: none; }
 #chartFull:not(.desktop-chart) .reel-foot > .cf-tf-steps > .reel-tf-tag { background: #1c1c1e; color: #fff; font-weight: 600; text-shadow: none; }

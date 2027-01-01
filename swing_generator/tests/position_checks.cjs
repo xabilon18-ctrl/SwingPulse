@@ -73,8 +73,22 @@ module.exports = async function checkPositions(page0) {
   // A typed amount is saved on the drawing.
   const amt = full.locator('.reel-pos-panel input[data-f="amt"]');
   await amt.fill('3');
-  // While typing, the chart's TOTAL pill already shows the new size (before Enter).
-  assert.ok((await full.locator('.reel-chart .reel-pos-lbl').allTextContents()).some(t => t.startsWith('TOTAL 3 ')), 'TOTAL follows the size as it is typed');
+  // While typing, TOTAL already shows the new size (before Enter): in the phone's header
+  // (user, 2027-01-01: "Why can that not fit in the header itself?"), else on the chart.
+  const head = full.locator('.cf-head [data-cf-pos]'), phone = !(await full.evaluate(e => e.classList.contains('desktop-chart')));
+  const total = async () => phone ? [await head.innerText()] : full.locator('.reel-chart .reel-pos-lbl').allTextContents();
+  assert.ok((await total()).some(t => t.startsWith('TOTAL 3 ')), 'TOTAL follows the size as it is typed: ' + await total());
+  if (phone) {
+    assert.ok(!(await full.locator('.reel-chart .reel-pos-lbl').allTextContents()).some(t => t.startsWith('TOTAL')), 'and not on the chart as well');
+    if (process.env.HEAD_SHOT) await page.screenshot({ path: process.env.HEAD_SHOT });
+    const fits = await full.evaluate(el => { const box = q => el.querySelector(q).getBoundingClientRect(), t = box('[data-cf-pos]'), i = box('[data-cf-indices]'), h = box('.cf-head');
+      return { clear: !i.width || i.right <= t.left + 0.5, inside: t.right < h.right && t.bottom < h.bottom, height: Math.round(h.height) }; });
+    assert.deepEqual(fits, { clear: true, inside: true, height: 130 }, 'beside the index tags, inside a header of the one height');
+    // "it should be the same on all instruments": nor does it shrink without index tags.
+    const bare = await full.evaluate(el => { const i = el.querySelector('[data-cf-indices]'), t = el.querySelector('[data-cf-pos]'), at = () => [el.querySelector('.cf-head'), el.querySelector('.cf-info'), el.querySelector('.cf-actions')].map(e => Math.round(e.getBoundingClientRect().bottom));
+      const was = at(); i.hidden = t.hidden = true; const now = at(); i.hidden = t.hidden = false; return [was, now]; });
+    assert.deepEqual(bare[1], bare[0], 'one header height, every line in its place');
+  }
   await amt.press('Enter');
   const saved = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('sp-channels') || '{}'))
     .flatMap(per => Object.values(per)).flat().filter(d => d && d.kind === 'pos'));
@@ -101,6 +115,7 @@ module.exports = async function checkPositions(page0) {
   // and red line in the channel"), on its own: no labels, nothing to grab.
   assert.equal(await full.locator('.reel-chart .reel-pos-view').count(), 1, 'a hidden Position keeps its Buy / Sell line');
   assert.equal(await full.locator('.reel-chart .reel-pos-lbl').count(), 0, '…without its labels');
+  if (phone) assert.ok(!(await head.isVisible()), '…or its total in the header');
   // While hidden, the chart says so, and tapping the tag shows them again
   // (user, 2026-12-08: "when this tool is hidden how will i known on the chart
   // and how can i unhide ?"). A real tap, so the chart's gestures must let it through.

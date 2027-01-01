@@ -12310,6 +12310,21 @@
     return { kind: 'pos', t: String(b.t[i]), p, sl: p - sg * risk, tp: p + sg * 2 * risk };
   }
 
+  // The trade's total in the phone chart's header, beside the index tags. Two or
+  // more on one chart: how many, and together in rand when each has a rate.
+  let posHeadSink = null;
+  const posHeadHost = host => !!host && host.id === 'chartFullHost' && !!host.parentElement
+    && !host.parentElement.classList.contains('desktop-chart') && !!host.parentElement.querySelector('[data-cf-pos]');
+  function posHeadSync(host, list) {
+    const head = host.parentElement.querySelector('.cf-head'), el = head.querySelector('[data-cf-pos]');
+    const one = list.length === 1 ? list[0] : null, sum = list.every(t => t.zar) ? list.reduce((a, t) => a + t.z, 0) : null;
+    const now = one ? one.now : sum != null ? posR(sum) : '', z = one ? one.z : sum;
+    const html = !list.length ? '' : `<span>${one ? 'TOTAL ' + escText(one.amt) : list.length + ' TRADES'}</span>`
+      + (now ? `<b class="${z < 0 ? 'is-down' : 'is-up'}">${escText(now)}</b>` : '');
+    if (el._html === html) return;
+    el._html = html; el.innerHTML = html; el.hidden = !html;
+    head.style.setProperty('--cf-pos-w', html ? el.offsetWidth + 8 + 'px' : '0px');
+  }
   function reelPosSvg(d, b, L, sc, bw, editing, idx, isActive) {
     const r = posEval(d, b), sp = r.sp;
     // Entry, target and stop run across the whole plot, left edge to right
@@ -12385,7 +12400,10 @@
     // TOTAL: the whole trade added up, first trade and every add-on, with its
     // result now; the TP pill is the whole trade at the target. Pinned to the
     // top of the plot, it takes part in the stacking, so no pill covers it.
-    pills.push({ y: L.py0 - 1e6, cls: 'is-total', label: `TOTAL ${posAmt(sp, r.totalAmt)}${nowTxt}` });
+    // On the phone's chart it is in the header instead (posHeadSync; user,
+    // 2027-01-01: "Why can that not fit in the header itself? ... clutter").
+    if (posHeadSink) posHeadSink.push({ amt: posAmt(sp, r.totalAmt), now: nowTxt.replace(' · now ', ''), z: r.nowZ != null ? r.nowZ : r.nowQ, zar: r.nowZ != null });
+    else pills.push({ y: L.py0 - 1e6, cls: 'is-total', label: `TOTAL ${posAmt(sp, r.totalAmt)}${nowTxt}` });
     return out + pillsSvg();
   }
 
@@ -13798,8 +13816,10 @@
     // With the overlay on, this timeframe's drawings take its own contrast too —
     // except while they are being edited, when they must be seen.
     const _hideOwn = _ovOn && !_editing && ovLayer(timeframe).draw === 0;
+    posHeadSink = posHeadHost(host) ? [] : null;
     const _drawn = _hideOwn ? { svg: '', under: '' } : reelChannelsSvg(channelsFor(name), b, L, sc, bw,
                                     _editing, activeIdx(name), name);
+    if (posHeadSink) { posHeadSync(host, posHeadSink); posHeadSink = null; }
     let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
     if (ov) {
@@ -15267,6 +15287,7 @@
         <div class="cf-sub">${fullRow}${chartHeadChangeHtml(name)}${chartLateHtml(name)}</div>
         ${sectorRow}
         <div class="cf-indices" data-cf-indices${chartIndicesHtml(name) ? '' : ' hidden'}>${chartIndicesHtml(name)}</div>
+        <div class="cf-pos-total" data-cf-pos hidden></div>
         <details class="reel-data-status cf-info" data-freshness-name="${escText(name)}">
           <summary title="Chart information: moving average clusters and candle times">
             <span class="cf-info-trend">${trendContextHtml(item, timeframe, true)}</span>

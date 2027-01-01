@@ -7,6 +7,15 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: one chart header height on the phone, with the open trade's total in it** (user: "The old height was good ...
+  it should be the same on all instruments", and on TOTAL under the header: "Why can that not fit in the header itself?
+  Because it looks like clutter"; app v853, style v558).
+  - The header is 130px everywhere. It was about 21px shorter where there are no index tags (USDX, gold, currencies); the
+    tags' line now keeps its place when empty, so no line or button moves from chart to chart.
+  - TOTAL and its result now sit at the right of that line, green or red (`posHeadSync`). Two or more trades on one chart:
+    their number and, when each has a rand rate, their sum. TP, SL and entry labels stay on the chart.
+  - iPad, laptop and the shared picture keep TOTAL on the chart.
+
 - **2027-01-01: the channel widths pop up when a channel is tapped** (user: "why is that thing so big? ... it's just taking
   space there ... let it pop up when I tap the channel"; app v852, style v557). Same place, top right, smaller: "Width 21.00"
   for the tapped channel, then "Previous 16.00" (or "Current" when the older one is tapped). Gone with a tap beside it or
