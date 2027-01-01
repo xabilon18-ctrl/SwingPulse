@@ -7,6 +7,12 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: overlay MA stories saved, to be continued** (user: "save up this data somehow but have a note to say
+  we still have to continue with the story"). `research/OVERLAY_MA_STORIES.md` holds the US100 and Bitcoin stories,
+  the WB2 / WB3 / MB2 names, the open questions and what comes next (more Daily stories, then 3H and smaller). First
+  test, 792 instruments: WB2 did no better than any other day in a weekly uptrend (`research/overlay_ma_study.py`,
+  `overlay_ma_results.txt`). Nothing in the app changed.
+
 - **2026-12-31: MA50, MA250 and MA500 in one grey** (user: black was "too much", red on a downtrend "not that
   visible", "just a gentle gray. For up and down"; picked from pictures; app v848, style v555). #6f747d on the
   light theme, on the dark one the light grey a rising MA already had (`--reel-ma`). Still dotted. An MA's turn no

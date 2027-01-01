@@ -16,6 +16,7 @@ Every rule is written for an uptrend (buy side, B). The downtrend (sell side, S)
 - **Finished candles only.** A signal needs a close, not a price passing through during the candle.
 - **The overlay moving averages** are a separate set: the weekly and monthly MAs drawn over the Daily chart (W50, W250,
   W500, M50, M250). They are context. No signal uses them.
+  How I read them is still being written down, story by story: `research/OVERLAY_MA_STORIES.md` (not rules yet).
 
 ## 2. The order I read a chart in
 
