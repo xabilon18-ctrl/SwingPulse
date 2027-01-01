@@ -7,9 +7,17 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: JSE shares in rand** (user: "I need to see the rands. I don't need to see what the JSE shows them by";
+  app v855). Their prices come in cents and STAY in cents in the data, saved drawings, positions and the alert check, so
+  nothing saved moved; only what is shown or typed is / 100: `inCents(name)` (the JSE group; SA40 is an index in points),
+  `listPrice` / `showPrice` / `axisPrice`, `fmtRand` in format.js. Any new place that prints or reads a price must use
+  them. Typed boxes (Entry, Target, Stop, add-ons, channel width) take rand and save cents. A Position on a JSE share
+  now gives its result in rand (it had none). Price sort uses the rand number. Ladder notifications: the sync Worker
+  marks a `.JO` alert `cents`, sw.js shows rand. Test: tests/rand_checks.cjs.
+
 - **2027-01-01: Price: low to high and Price: high to low in the Watchlist's Sort** (user: "sort my instruments by price
   ... from smallest price to the highest price ... or vice versa"; app v854). By the number on the row, as it is quoted:
-  no currency is converted, so JSE shares sort by cents and Japanese ones by yen. Inside each division, or the whole list
+  no currency is converted (JSE shares: rand, see above). Inside each division, or the whole list
   with Divisions off, like the other sorts; no price goes last both ways. Charts opened from the list step in that order.
 
 - **2027-01-01: one chart header height on the phone, no TOTAL line, and a hidden trade opens from its line** (app v853,

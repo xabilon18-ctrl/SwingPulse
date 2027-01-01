@@ -138,6 +138,7 @@ export function checkAlerts({ users, quotes, state, now }) {
         if (list.length >= MAX_PER_RUN) break;
         fired[key] = now;
         list.push({ name, pct: lv.pct, daily: lv.daily, ...(HOME_SUB[d.home] ? { home: d.home, tier: lv.tier } : {}), level: lv.price, price: quote.p,
+                    ...(/^[^^].*\.JO$/.test(quote.y || '') ? { cents: true } : {}),   // a JSE share: shown in rand
                     dir: before == null ? (quote.p >= lv.price ? 'up' : 'down') : (before < lv.price ? 'up' : 'down'), at: now });
       }
     }

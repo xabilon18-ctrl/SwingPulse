@@ -48,6 +48,14 @@
     return Number(v).toLocaleString('en-US', { minimumFractionDigits: a >= 1000 ? 0 : dec, maximumFractionDigits: dec });
   }
 
+  // A price quoted in South African cents (every JSE share), in rand: two
+  // decimals, four under R10 only where the cents have a fraction.
+  function fmtRand(cents, sign = 'R') {
+    if (cents == null || cents === '' || !isFinite(cents)) return '—';
+    const v = cents / 100;
+    return (v < 0 ? '−' : '') + sign + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) < 10 ? 4 : 2 });
+  }
+
   function wlFmtPct(v) {
     if (v == null || !isFinite(v)) return '';
     return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + '%';
@@ -97,7 +105,7 @@
     return `${dateStr} ${timeStr}`;
   }
 
-  const api = Object.freeze({ daysBetween, fmtRvol, fmtPvo, fmtVol, wlFmtPrice, wlFmtPct, wlFmtChange, debounce, escText, formatPrice, formatGeneratedAt });
+  const api = Object.freeze({ daysBetween, fmtRvol, fmtPvo, fmtVol, wlFmtPrice, fmtRand, wlFmtPct, wlFmtChange, debounce, escText, formatPrice, formatGeneratedAt });
   (root.SwingPulseModules ||= {}).format = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

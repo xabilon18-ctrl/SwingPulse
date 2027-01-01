@@ -6,7 +6,7 @@
   'use strict';
   const modules = window.SwingPulseModules;
   const freshness = modules.freshness;
-  const { daysBetween, fmtRvol, fmtPvo, fmtVol, wlFmtPrice, wlFmtPct,
+  const { daysBetween, fmtRvol, fmtPvo, fmtVol, wlFmtPrice, fmtRand, wlFmtPct,
           debounce, escText, formatPrice, formatGeneratedAt } = modules.format;
 
   // ── Failures are reported, never swallowed (2026-11-11) ────────────────
@@ -81,6 +81,19 @@
   // for the Saved work panel's Storage used line.
   let syncCopySize = { size: 0, at: 0 };
   let allData = [];
+  // JSE SHARES IN RAND (user, 2027-01-01: "I need to see the rands. I don't need
+  // to see what the JSE shows them by"). Their prices come in cents and stay so in
+  // the data, in saved drawings and in the alerts; only what is shown or typed is in
+  // rand. SA40 is an index in points, in its own group.
+  let randNames = new Set(), randRows = null;
+  function inCents(name) {
+    if (randRows !== allData) { randRows = allData; randNames = new Set(allData.filter(d => d.group === 'JSE').map(d => d.instrument_name)); }
+    return randNames.has(name);
+  }
+  const quoteUnit = name => inCents(name) ? 100 : 1;   // what one unit shown is, in the data's own
+  const listPrice = (name, v) => inCents(name) ? fmtRand(v) : wlFmtPrice(v);
+  const showPrice = (name, v) => inCents(name) ? fmtRand(v) : formatPrice(v);
+  const axisPrice = (name, v) => inCents(name) ? fmtRand(v, '') : reelFmtPrice(v);
   // ONE DOLLAR INDEX (user, 2026-10-29: "Make the one with drawing the only
   // one"). USD_IDX, the app's equal-weight USD basket (currency_index.py), was
   // taken for USDX, ICE's dollar index, which holds the user's drawings. The
@@ -1894,7 +1907,7 @@
     const p = useLive ? L.p : q.p;
     const was = q.ps || q.pc;      // `ps`: a future that changed contract, on today's one
     const ch = was ? p - was : null;
-    return { p, ch, pct: was ? (p / was - 1) * 100 : null, refs: q.r || null, t: useLive ? L.t : q.t,
+    return { p, ch, cents: inCents(name), pct: was ? (p / was - 1) * 100 : null, refs: q.r || null, t: useLive ? L.t : q.t,
              live: !!useLive, age: useLive ? (Date.now() / 1000 - L.t) / 60 : null };
   }
 
@@ -2029,7 +2042,7 @@
       if (!x) return;
       row.title = freshness.quote(x.t, quoteInfo(n)).detail;
       const pe = row.querySelector('.wl2-price'), ce = row.querySelector('.wl2-chg'), te = row.querySelector('.wl2-tagslot');
-      if (pe) pe.textContent = wlFmtPrice(x.p);
+      if (pe) pe.textContent = listPrice(n, x.p);
       if (ce) {
         ce.textContent = wlChgText(x);
         ce.className = 'wl2-chg' + (x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : '');
@@ -2514,7 +2527,7 @@
     }
     const dir = !x || !x.ch ? '' : x.ch > 0 ? 'up' : 'down';
     const html = `<button type="button" class="lg-mini-main" data-wl-mini="chart" aria-label="Open the ${escText(wlWorking)} chart">${wlBadge(wlWorking, d.asset_class)}
-      <span class="lg-mini-t"><b>${escText(wlWorking)}</b> · ${x ? wlFmtPrice(x.p) : '—'}<span class="wl2-chg ${dir}">${x && x.ch != null ? wlFmtPct(x.pct) + ' today' : 'Last selected'}</span></span>${wlSpark(wlMiniCloses, dir)}</button>
+      <span class="lg-mini-t"><b>${escText(wlWorking)}</b> · ${x ? listPrice(wlWorking, x.p) : '—'}<span class="wl2-chg ${dir}">${x && x.ch != null ? wlFmtPct(x.pct) + ' today' : 'Last selected'}</span></span>${wlSpark(wlMiniCloses, dir)}</button>
       <button type="button" class="lg-mini-up" data-wl-mini="sheet" aria-label="${escText(wlWorking)} details"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>`;
     if (box._html !== html) { box._html = html; box.innerHTML = html; }
   }
@@ -2528,6 +2541,7 @@
   // The price's own number of decimals, so the two line up.
   const wlChgText = x => {
     if (!x || x.ch == null) return '';
+    if (x.cents) return `${x.ch > 0 ? '+' : ''}${fmtRand(x.ch, '')}  ${wlFmtPct(x.pct)}`;
     const dp = (String(wlFmtPrice(x.p)).split('.')[1] || '').length;
     return `${x.ch > 0 ? '+' : x.ch < 0 ? '−' : ''}${Math.abs(x.ch).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })}  ${wlFmtPct(x.pct)}`;
   };
@@ -2681,8 +2695,8 @@
     sections.forEach(sec => {
       if (byMove) sortByMove(sec.rows, wlUi.sort, pctOf);
       else if (byTrend) sortByTrend(sec.rows, wlUi.sort);
-      // The number on the row, as it is quoted: no currency is converted (JSE is in cents).
-      else if (wlUi.sort === 'plow' || wlUi.sort === 'phigh') sortByMove(sec.rows, wlUi.sort === 'phigh' ? 'up' : 'down', d => (wlQuote(d.instrument_name) || {}).p);
+      // The number on the row: rand for a JSE share, no currency converted.
+      else if (wlUi.sort === 'plow' || wlUi.sort === 'phigh') sortByMove(sec.rows, wlUi.sort === 'phigh' ? 'up' : 'down', d => { const x = wlQuote(d.instrument_name); return x && x.p / quoteUnit(d.instrument_name); });
       else if (wlUi.sort === 'name') sec.rows.sort((a, b) => a.instrument_name.localeCompare(b.instrument_name));
       else if (wlUi.sort === 'signal' || wlUi.sort === 'recent') sortBySignal(sec.rows, wlUi.sort);
     });
@@ -2695,7 +2709,7 @@
       return `<button class="wl2-row${working ? ' wl2-working' : ''}${side ? ' wl2-trade-' + side : ''}" data-wl-row="${escText(n)}"${working ? ' aria-current="true"' : ''}>
         ${wlBadge(n, d.asset_class)}
         <span class="wl2-names"><span class="wl2-sym">${escText(n)}${wlTrendMark(d)}${side ? `<span class="wl2-trade ${side}">${side === 'buy' ? 'Buy' : 'Sell'}</span>` : ''}${desktopChartMedia.matches ? dcSigMark(d) : ''}<span class="wl2-tagslot">${wlAgeTag(x, n)}</span></span><span class="wl2-full"><span class="wl2-lateslot">${wlLateHtml(n)}</span>${escText(namesData[n] || d.group || '')}</span>${byTrend ? wlTrendTag(d) : ''}</span>
-        <span class="wl2-px"><span class="wl2-price">${x ? wlFmtPrice(x.p) : '—'}</span>
+        <span class="wl2-px"><span class="wl2-price">${x ? listPrice(n, x.p) : '—'}</span>
           <span class="wl2-chg${dir}">${wlChgText(x)}</span>${byMove && move !== '1d' ? wlMoveTag(d, move) : ''}</span>${desktopChartMedia.matches ? '<span class="wl2-more" data-wl-more title="Details, watchlists, trades">⋯</span>' : ''}
       </button>`;
     };
@@ -2813,7 +2827,7 @@
       <div class="wl2-sheet-hd wl2-sheet-id">${wlBadge(name, row && row.asset_class)}
         <div class="wl2-sheet-nm"><span><b>${escText(name)}</b>${wlTrendMark(row)}</span><span class="wl2-sheet-full">${escText(namesData[name] || '')}</span></div>
         <button type="button" class="lg-round wl2-x" data-wl-act="close" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-      ${x ? `<div class="wl2-sheet-px"><b>${wlFmtPrice(x.p)}</b><span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlChgText(x)}</span>${quoteAge(x)}</div>` : ''}
+      ${x ? `<div class="wl2-sheet-px"><b>${listPrice(name, x.p)}</b><span class="wl2-chg${x.ch > 0 ? ' up' : x.ch < 0 ? ' down' : ''}">${wlChgText(x)}</span>${quoteAge(x)}</div>` : ''}
       ${row ? `<div class="wl2-sheet-ctx">${trendContextHtml(row, 'D', true)}${clusterBadgeHtml(row)}</div>` : ''}
       <button class="wl2-act wl2-go" data-wl-act="chart">Open chart</button>
       <div class="wl2-acts">
@@ -3654,7 +3668,7 @@
     const found=SPTrendContext.clusters(row,channelTrend,clusterWidth), zone=found.zones[0];
     if (!zone) return '';
     const status=clusterStatus(zone);
-    return `<span class="sp-cluster-badge" title="Confirmed higher-timeframe averages · ${escText(found.asOf)}">MA cluster · ${zone.members.map(m=>m.id).join(' + ')}${detailed?`<span>${wlFmtPrice(zone.lo)}–${wlFmtPrice(zone.hi)} · ${status}</span>`:''}</span>`;
+    return `<span class="sp-cluster-badge" title="Confirmed higher-timeframe averages · ${escText(found.asOf)}">MA cluster · ${zone.members.map(m=>m.id).join(' + ')}${detailed?`<span>${listPrice(row.instrument_name, zone.lo)}–${listPrice(row.instrument_name, zone.hi)} · ${status}</span>`:''}</span>`;
   }
   function clusterMarketHtml() {
     const covered=allData.filter(row=>SPTrendContext.clusters(row,channelTrend,clusterWidth).available).length;
@@ -3666,7 +3680,7 @@
       ${rows.slice(0,8).map(row=>{
         const zone=SPTrendContext.clusters(row,channelTrend,clusterWidth).zones[0], name=row.instrument_name;
         return alRowHtml({ name, attrs: `data-cluster-instrument="${escText(name)}"`,
-          text: `${zone.members.map(m=>m.id).join(' + ')} · ${clusterStatus(zone).replace(' from price', '').replace('Price nearby', 'Nearby')}`, right: `${wlFmtPrice(zone.lo)}–${wlFmtPrice(zone.hi)}` });
+          text: `${zone.members.map(m=>m.id).join(' + ')} · ${clusterStatus(zone).replace(' from price', '').replace('Price nearby', 'Nearby')}`, right: `${listPrice(name, zone.lo)}–${listPrice(name, zone.hi)}` });
       }).join('')}
     </section>`;
   }
@@ -3679,7 +3693,7 @@
     return `<button class="al-row${cls}" ${attrs || `data-al-open="${escText(name)}" data-al-tf="${tf}" data-al-at="${escText(at || '')}"`}>
       ${wlBadge(name, d && d.asset_class)}
       <span class="al-names"><span class="al-sym"><b class="al-name">${escText(name)}</b>${wlTrendMark(d)}</span><span class="al-what">${text}</span></span>
-      <span class="al-end"><span class="al-now">${x ? wlFmtPrice(x.p) : '—'}</span>${right != null ? `<span class="al-since">${right}</span>`
+      <span class="al-end"><span class="al-now">${x ? listPrice(name, x.p) : '—'}</span>${right != null ? `<span class="al-since">${right}</span>`
         : since ? `<span class="al-since" data-px="${since.px}" data-dir="${since.dir}">${alSinceHtml(name, since.px, since.dir)}</span>` : ''}</span>
     </button>`;
   }
@@ -3703,7 +3717,7 @@
     names.forEach(n => document.querySelectorAll(`#alertsPane .al-row[data-al-open="${CSS.escape(n)}"]`).forEach(row => {
       const x = wlQuote(n), now = row.querySelector('.al-now'), since = row.querySelector('.al-since[data-px]');
       if (!x || !now) return;
-      now.textContent = wlFmtPrice(x.p);
+      now.textContent = listPrice(n, x.p);
       if (since) since.innerHTML = alSinceHtml(n, +since.dataset.px, +since.dataset.dir);
     }));
   }
@@ -3842,7 +3856,7 @@
     if (!rows.length) return '';
     return `<div class="al-day">${SIGNAL_TF} entry context · current ${SIGNAL_TF} direction</div>` + rows.slice(0, 40).map(row => {
       const name = row.instrument_name, entry = entries[name][0];
-      return alRowHtml({ name, tf: SIGNAL_TF, at: entry.at, right: `level ${wlFmtPrice(entry.level)}`,
+      return alRowHtml({ name, tf: SIGNAL_TF, at: entry.at, right: `level ${listPrice(name, entry.level)}`,
         text: `${entry.kind === 'cross' ? 'Crossed' : entry.kind === 'rejection' ? 'Rejected' : 'Touched'} ${escText(entry.reference || 'D' + entry.period)} · ${alWhen(entry.at)}` }) + alLevels(row);
     }).join('');
   }
@@ -3903,7 +3917,7 @@
           const dk = alDayKey(t);
           if (dk !== day) { day = dk; h += `<div class="al-day">${escText(dk)}</div>`; }
           const what = /^[BS][234]$/.test(kind) ? `<b class="${kind[0] === 'B' ? 'al-up' : 'al-dn'}">${kind} pullback</b>` : `<b class="${dir > 0 ? 'al-up' : 'al-dn'}">${kind} turns ${dir > 0 ? 'up' : 'down'}</b>`;
-          h += alRowHtml({ name, tf, at: t, text: `${what} · ${wlFmtPrice(px)}${alClock(t)}`, since: { px, dir } });
+          h += alRowHtml({ name, tf, at: t, text: `${what} · ${listPrice(name, px)}${alClock(t)}`, since: { px, dir } });
         });
         if (shown.length > lim) h += `<button class="al-more" data-al-more="1">Show more (${shown.length - lim} left)</button>`;
       }
@@ -3941,7 +3955,7 @@
         return;
       }
       box.innerHTML = `<div class="al-day">Your lines · current quote context</div>` + mine.map(r =>
-        alRowHtml({ name: r.name, tf: r.tf, cls: ' al-line', right: `line ${wlFmtPrice(r.lvl)}`,
+        alRowHtml({ name: r.name, tf: r.tf, cls: ' al-line', right: `line ${listPrice(r.name, r.lvl)}`,
           text: r.crossed ? `<b class="${r.up ? 'al-up' : 'al-dn'}">Crossed ${r.up ? 'up through' : 'down through'} your ${escText(r.what)}</b> today`
             : `<b class="al-touch">At your ${escText(r.what)}</b> · ${wlFmtPct((r.dist / r.lvl) * 100).replace(/^[+−]/, '')} away` })).join('');
     });
@@ -4144,7 +4158,7 @@
       rows += `<button class="mk-row" data-mk-open="${escText(x)}">
         ${wlBadge(x, allData.find(d => d.instrument_name === x)?.asset_class)}<span class="mk-n"><b>${escText(x)}</b><i class="mk-mood ${mood[0]}">${mood[1]}</i></span>
         <span class="mk-band"><span class="mk-bar"><i style="left:${(pos * 100).toFixed(1)}%"></i></span>
-          <span class="mk-lohi"><span>${wlFmtPrice(lo)}</span><b>±${p80.toFixed(1)}%</b><span>${wlFmtPrice(hi)}</span></span></span>
+          <span class="mk-lohi"><span>${listPrice(x, lo)}</span><b>±${p80.toFixed(1)}%</b><span>${listPrice(x, hi)}</span></span></span>
       </button>`;
     });
     if (!cur) rows = `<div class="al-empty">Make a list on the Watchlist tab and its instruments show here.</div>`;
@@ -4816,7 +4830,7 @@
     }
     box.querySelector('.reel-freshness-detail').innerHTML =
       `<div><strong>${escText(bar.label)}</strong><span>${escText(bar.detailTime)} · ${escText(bar.age)}${bar.basis === 'local' ? ' (bar start, your local time)' : ' (market session date)'}</span></div>` +
-      `<div><strong>Latest available quote${q ? ' · ' + escText(wlFmtPrice(q.p)) : ''}</strong><span>${quote ? escText(quote.label + ' · ' + quote.detail) : 'Quote unavailable'}</span></div>` +
+      `<div><strong>Latest available quote${q ? ' · ' + escText(listPrice(name, q.p)) : ''}</strong><span>${quote ? escText(quote.label + ' · ' + quote.detail) : 'Quote unavailable'}</span></div>` +
       `<div><strong>Published chart and signal data</strong><span>${escText(data.detail)}</span></div>` +
       (bar.state ? '<p>Hourly snapshot. This candle can change; signals use completed candles.</p>' : '<p>Quotes can change before a new completed bar is published.</p>');
   }
@@ -6391,7 +6405,7 @@
       const val = parseFloat(item[maPrefix + p]);
       if (isNaN(val)) return '';
       const above = close > val;
-      return `<span class="ma-pill ${above ? 'above' : 'below'}">${p}: ${formatPrice(val)}</span>`;
+      return `<span class="ma-pill ${above ? 'above' : 'below'}">${p}: ${showPrice(item.instrument_name, val)}</span>`;
     }).join('');
 
     // Count MAs above/below for ribbon gauge
@@ -6431,7 +6445,7 @@
           </div>
         </div>
         <div class="mh-price-row">
-          <div class="mh-price">${formatPrice(item[f('close')])}</div>
+          <div class="mh-price">${showPrice(item.instrument_name, item[f('close')])}</div>
           <div class="mh-price-meta">
             ${changeStr ? `<span class="mh-change ${changeClass}">${priceChange >= 0 ? '▲' : '▼'} ${changeStr}</span>` : ''}
             <button class="mh-link mh-chart-link" data-act="openChartFor" data-arg="${escText(item.instrument_name)}" data-stop="1">
@@ -6502,7 +6516,7 @@
                 <div class="sim-card-badges">
                   ${sAge.label?`<span class="sig-age ${sAge.decayClass}" style="font-size:.58rem">${sAge.label}</span>`:''}
                 </div>
-                <div class="sim-card-bottom"><span class="sim-card-price">${formatPrice(s[f('close')])}</span>${(sPerf && sPerf.days > 0)?`<span class="wl-signal-perf ${parseFloat(sPerf.pct)>=0?'perf-pos':'perf-neg'}" style="font-size:.58rem">${parseFloat(sPerf.pct)>=0?'+':''}${sPerf.pct}%</span>`:''}</div>
+                <div class="sim-card-bottom"><span class="sim-card-price">${showPrice(s.instrument_name, s[f('close')])}</span>${(sPerf && sPerf.days > 0)?`<span class="wl-signal-perf ${parseFloat(sPerf.pct)>=0?'perf-pos':'perf-neg'}" style="font-size:.58rem">${parseFloat(sPerf.pct)>=0?'+':''}${sPerf.pct}%</span>`:''}</div>
               </div>`;
             }).join('')}
           </div>
@@ -6521,9 +6535,9 @@
         </div>
 
         <div class="mg-grid">
-          <div class="mg-tile"><div class="mg-label">Open</div><div class="mg-val">${formatPrice(item[f('open')])}</div></div>
-          <div class="mg-tile"><div class="mg-label">High</div><div class="mg-val buy">${formatPrice(item[f('high')])}</div></div>
-          <div class="mg-tile"><div class="mg-label">Low</div><div class="mg-val sell">${formatPrice(item[f('low')])}</div></div>
+          <div class="mg-tile"><div class="mg-label">Open</div><div class="mg-val">${showPrice(item.instrument_name, item[f('open')])}</div></div>
+          <div class="mg-tile"><div class="mg-label">High</div><div class="mg-val buy">${showPrice(item.instrument_name, item[f('high')])}</div></div>
+          <div class="mg-tile"><div class="mg-label">Low</div><div class="mg-val sell">${showPrice(item.instrument_name, item[f('low')])}</div></div>
         </div>
 
         ${item[f('volume')]?(() => {
@@ -6796,7 +6810,7 @@
       const isSell = sig.startsWith('S');
       const sigColor = isBuy ? 'var(--buy)' : isSell ? 'var(--sell)' : 'var(--text-muted)';
       const sigLabel = isBuy ? `▲ Buy · ${sigName(sig)}` : isSell ? `▼ Sell · ${sigName(sig)}` : 'No signal';
-      const priceStr = d.close ? `<span class="tc-price">${d.close < 10 ? d.close.toFixed(3) : d.close < 1000 ? d.close.toFixed(2) : d.close.toFixed(0)}</span>` : '';
+      const priceStr = d.close ? `<span class="tc-price">${inCents(d.name) ? fmtRand(d.close) : d.close < 10 ? d.close.toFixed(3) : d.close < 1000 ? d.close.toFixed(2) : d.close.toFixed(0)}</span>` : '';
       const volDot   = d.volSpike ? `<span class="tc-vol-dot" title="Volume spike">VOL</span>` : '';
 
       // Mini history strip + year axis + caption (strip spans today − histTotal → today)
@@ -7106,7 +7120,7 @@
 
     const fn      = instName(name);
     const title   = fn ? `${name} · ${fn}` : name;
-    const price   = formatPrice(item[f('close')]);
+    const price   = showPrice(name, item[f('close')]);
     const roc     = parseFloat(item[f('roc')]);
     const rocStr  = !isNaN(roc) ? (roc >= 0 ? '+' : '') + roc.toFixed(1) + '%' : '';
     const trend   = effectiveTrend(item);
@@ -7750,7 +7764,7 @@
     const days = Math.floor(hours / 24);
     return `${days} day${days === 1 ? '' : 's'}`;
   }
-  function sgSvg(b, bundle, sc, xOf, unit, maxX = Infinity, hits = []) {
+  function sgSvg(b, bundle, sc, xOf, unit, maxX = Infinity, hits = [], name = '') {
     if (!SG_TFS.has(timeframe) || !bundle) return '';
     // One list of taken places for every label (user, 2026-12-23: "the
     // congestion of these labels"), filled in this order: the active signal,
@@ -7850,7 +7864,7 @@
         + `<text class="sg-lbl ${cls}" x="${(x0 + m.w / 2).toFixed(1)}" y="${base.toFixed(1)}" text-anchor="middle" style="font-size:${fs.toFixed(1)}px">${escText(m.text)}</text>`;
     };
     let out = shown.length && shown[0].ring ? draw(shown.shift()) : '';
-    const coming = sgComingSvg(b, bundle, sc, xOf, unit, boxes);
+    const coming = sgComingSvg(b, bundle, sc, xOf, unit, boxes, name);
     for (const m of shown) if (!m.skip) out += draw(m);
     return swings() + (out ? `<g class="sg-g">${out}</g>` : '') + coming;
   }
@@ -7897,7 +7911,7 @@
   // Coming signals (user, 2026-12-20: "the one that's coming up, circle it
   // orange", grey letters): from context.coming, at their trigger level just
   // right of the last candle, only when that candle is on screen.
-  function sgComingSvg(b, bundle, sc, xOf, unit, boxes) {
+  function sgComingSvg(b, bundle, sc, xOf, unit, boxes, name) {
     const ctx = bundle.context || {}, coming = Array.isArray(ctx.coming) ? ctx.coming : [];
     if (!coming.length || !ctx.asOf) return '';
     let last = -1;
@@ -7913,7 +7927,7 @@
       const box = () => ({ x0: x0 - pad, x1: x0 + w + pad, y0: y - rh / 2, y1: y + rh / 2 });
       for (let k = 0; k < 50 && sgHit(boxes, box()); k++) x0 += 4 / unit;
       boxes.push(box());
-      const tip = c.pending ? `${c.code}: provisional, ${c.candles != null ? c.candles + ' candles to confirm' : 'to confirm'}` : `${c.code} at ${formatPrice(+c.level)}`;
+      const tip = c.pending ? `${c.code}: provisional, ${c.candles != null ? c.candles + ' candles to confirm' : 'to confirm'}` : `${c.code} at ${showPrice(name, +c.level)}`;
       out += `<g class="sg-coming"><title>${escText(tip)}</title><rect class="sg-coming-ring" x="${(x0 - pad).toFixed(1)}" y="${(y - rh / 2).toFixed(1)}" width="${(w + 2 * pad).toFixed(1)}" height="${rh.toFixed(1)}" rx="${(rh / 2).toFixed(1)}" style="stroke-width:${(1.8 / unit).toFixed(2)}px"/>`
         + `<text class="sg-coming-lbl" x="${x0.toFixed(1)}" y="${(y + fs * 0.36).toFixed(1)}" style="font-size:${fs.toFixed(1)}px">${escText(c.code)}</text></g>`;
     }
@@ -8567,7 +8581,7 @@
   // or below. The nearest Daily, Weekly and Monthly one each way is named at that
   // edge, nearest to price first, in its line's colour and contrast.
   const OV_EDGE_TFS = ['2m', '5m', '10m', '15m'];
-  function ovEdgeSvg({ edges, lblYs }, L, drawn) {
+  function ovEdgeSvg({ edges, lblYs }, L, drawn, name) {
     if (!OV_EDGE_TFS.includes(timeframe)) return '';
     // Text the drawings put at the left edge (ladder %, channel widths).
     const taken = [...lblYs, ...[...drawn.matchAll(/<text x="([\d.]+)" y="(-?[\d.]+)"(?![^>]*text-anchor="end")/g)]
@@ -8583,7 +8597,7 @@
         let k = 1;
         while (k <= 8 && taken.some(u => Math.abs(u - y - k * step) < 30)) k++;
         y += (k <= 8 ? k : 1) * step;
-        return `<text x="${L.x0 + 6}" y="${y.toFixed(1)}" class="reel-ov-edge" fill="${e.colour}" ${ovLayerStyle('o' + e.tag, 'ma')}>${e.tag}${e.p} ${reelFmtPrice(e.v)} ${up ? '↑' : '↓'}</text>`;
+        return `<text x="${L.x0 + 6}" y="${y.toFixed(1)}" class="reel-ov-edge" fill="${e.colour}" ${ovLayerStyle('o' + e.tag, 'ma')}>${e.tag}${e.p} ${axisPrice(name, e.v)} ${up ? '↑' : '↓'}</text>`;
       }).join('');
     }).join('');
   }
@@ -9234,8 +9248,6 @@
     return v.toPrecision(4);
   }
 
-  // Chart levels always use price, including after restoring older settings.
-  function reelFmtLevel(v) { return reelFmtPrice(v); }
 
 
   // Trim a bundle to its last `bars` bars. The ribbon is stored decimated with
@@ -11350,7 +11362,7 @@
   function channelWidthsHtml(name, b, L) {
     const pair = channelWidthPair(name, b);
     if (!pair) return '';
-    const say = (label, ch) => { const w = channelWidthNow(ch, b); return `<span>${label} ${formatPrice(w.w)}${w.soFar ? ' so far' : ''}</span>`; };
+    const say = (label, ch) => { const w = channelWidthNow(ch, b); return `<span>${label} ${showPrice(name, w.w)}${w.soFar ? ' so far' : ''}</span>`; };
     return `<button type="button" class="reel-act reel-ch-widths" data-act="ch-width" data-name="${escText(name)}"${pair.d.locked ? ' disabled' : ' aria-label="Type the channel width"'} style="top:calc(${(L.py0 / L.H * 100).toFixed(2)}% + 40px);right:${((L.W - L.x1) / L.W * 100).toFixed(2)}%">`
       + say('Width', pair.d) + (pair.other ? say(pair.label, pair.other) : '') + '</button>';
   }
@@ -11384,8 +11396,8 @@
     const tf = timeframe, box = document.createElement('form'), tag = host.querySelector('.reel-ch-widths'), other = pair.other && trendCh.width(pair.other);
     const mine = other ? channelLook(pair.d, host._reelCtx) : 0, look = mine ? other * channelLook(pair.other, host._reelCtx) / mine : 0;
     box.className = 'reel-ch-box';
-    box.innerHTML = `<label>Channel width<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${+trendCh.width(pair.d).toPrecision(8)}"></label><button type="submit" class="is-set">Set</button>`
-      + (other ? `<p>Same as ${pair.label.toLowerCase()}</p>${look ? `<button type="button" class="is-same" data-w="${look}">Same look<span>${formatPrice(look)}</span></button>` : ''}<button type="button" class="is-same" data-w="${other}">Same points<span>${formatPrice(other)}</span></button>` : '');
+    box.innerHTML = `<label>Channel width<input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${+(trendCh.width(pair.d) / quoteUnit(name)).toPrecision(8)}"></label><button type="submit" class="is-set">Set</button>`
+      + (other ? `<p>Same as ${pair.label.toLowerCase()}</p>${look ? `<button type="button" class="is-same" data-w="${look}">Same look<span>${showPrice(name, look)}</span></button>` : ''}<button type="button" class="is-same" data-w="${other}">Same points<span>${showPrice(name, other)}</span></button>` : '');
     box.style.top = (tag ? host.offsetTop + tag.offsetTop : 150) + 'px';
     const input = box.querySelector('input');
     const away = ev => { if (!box.contains(ev.target)) close(); };
@@ -11394,7 +11406,7 @@
     box.addEventListener('submit', ev => {
       ev.preventDefault();
       const raw = input.value.replace(/\s/g, ''), v = Number(raw.includes('.') ? raw.replace(/,/g, '') : raw.replace(',', '.'));
-      if (v > 0 && Number.isFinite(v)) set(v); else { input.setAttribute('aria-invalid', 'true'); input.select(); }
+      if (v > 0 && Number.isFinite(v)) set(v * quoteUnit(name)); else { input.setAttribute('aria-invalid', 'true'); input.select(); }
     });
     box.addEventListener('click', ev => { ev.stopPropagation(); const same = ev.target.closest('.is-same'); if (same) set(+same.dataset.w); });
     box.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') close(); });
@@ -11785,7 +11797,7 @@
       if (!Number.isFinite(y) || y < L.py0 || y > L.py1) return '';
       const ty = Math.abs(y - lastY) < 33 ? lastY + (y > lastY ? 33 : -33) : y;
       return `<g class="reel-lvl-tag" style="--reel-ch-color:${drawColor(d)}" pointer-events="none"><rect x="${L.x1 + 3}" y="${(ty - 15).toFixed(1)}" width="${L.W - L.x1 - 6}" height="30" rx="4"/>`
-        + `<text x="${L.W - 8}" y="${(ty + 8).toFixed(1)}" class="reel-axis reel-axis-last">${reelFmtLevel(d.p)}</text></g>`;
+        + `<text x="${L.W - 8}" y="${(ty + 8).toFixed(1)}" class="reel-axis reel-axis-last">${axisPrice(name, d.p)}</text></g>`;
     };
     // The selected line's last, on top of one close by.
     return channelsFor(name).filter(d => d && d.kind === 'hline' && drawShownOn(d, timeframe))
@@ -12259,12 +12271,13 @@
   }
   function posSpec(d) {
     const row = allData.find(r => r.instrument_name === d.name) || {};
-    return posTool.spec(d.name, row.asset_class);
+    return { ...posTool.spec(d.name, row.asset_class), cents: inCents(d.name) };
   }
   function posPriceOf(n) { const x = wlQuote(n); return x ? x.p : null; }
   function posEval(d, b) {
     const sp = posSpec(d);
-    const rate = posTool.zarRate(sp.q, posPriceOf);
+    // A JSE price is rand already: a cent is R0.01.
+    const rate = sp.cents ? { v: 0.01, via: [] } : posTool.zarRate(sp.q, posPriceOf);
     let now = posPriceOf(d.name);
     if (!Number.isFinite(now) && b && b.c) {
       for (let i = b.c.length - 1; i >= 0; i--) if (b.c[i] != null) { now = b.c[i]; break; }
@@ -12279,10 +12292,11 @@
     const a = Math.abs(v);
     return a >= 1000 ? 2 : a >= 1 ? 4 : 6;
   }
-  const posFmtP = (sp, v) => Number.isFinite(v) ? v.toFixed(posDp(sp, v)) : '—';
+  const posFmtP = (sp, v) => !Number.isFinite(v) ? '—' : sp.cents ? fmtRand(v) : v.toFixed(posDp(sp, v));
   const posAmt = (sp, a) => (+a).toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + sp.unit;
   function posDist(sp, a, b) {
     const d = Math.abs(a - b);
+    if (sp.cents) return fmtRand(d);
     return sp.pip ? (d / sp.pip).toFixed(1) + ' pips' : d.toFixed(posDp(sp, d || 1));
   }
 
@@ -12437,7 +12451,7 @@
   // The Position tab of the settings row.
   function posPropsHtml(d, name) {
     const r = posEval(d, null), sp = r.sp, nm = escText(name);
-    const fmtIn = v => Number.isFinite(v) ? String(+v.toFixed(posDp(sp, v))) : '';
+    const fmtIn = v => !Number.isFinite(v) ? '' : sp.cents ? String(+(v / 100).toFixed(4)) : String(+v.toFixed(posDp(sp, v)));
     const field = (f, v, label, i) => `<label class="reel-pos-f"><span>${label}</span><input type="text" inputmode="decimal" autocomplete="off" data-act="pos-field" data-f="${f}"${i != null ? ` data-i="${i}"` : ''} data-name="${nm}" value="${escText(v == null ? '' : String(v))}"></label>`;
     const row = (k, v, cls) => `<div class="reel-pos-kv"><span>${k}</span><b${cls ? ` class="${cls}"` : ''}>${escText(v)}</b></div>`;
     const qMoney = q => (q < 0 ? '−' : '+') + Math.abs(q).toFixed(2) + ' ' + (sp.q || '');
@@ -12450,7 +12464,7 @@
       sum += row(r.stages.length > 1 ? 'Worst stop-out' : 'At stop', r.stopOk ? posR(-r.lossZ) + (r.pctBal != null ? ` · ${r.pctBal.toFixed(1)}% of R${(+d.bal).toFixed(2)}` : '') : 'stop on the wrong side', 'is-sl');
       sum += row('Reward : risk', r.rr != null ? r.rr.toFixed(2) + ' : 1' : '—');
       sum += row('Win rate to break even', r.winBE != null ? r.winBE.toFixed(0) + '%' : '—');
-      sum += row('Rand rate', `1 ${sp.q} = R${r.rate.toFixed(r.rate < 1 ? 4 : 3)}` + (r.rateInfo.via.length ? ` (${r.rateInfo.via.join(' · ')})` : ''));
+      if (sp.q) sum += row('Rand rate', `1 ${sp.q} = R${r.rate.toFixed(r.rate < 1 ? 4 : 3)}` + (r.rateInfo.via.length ? ` (${r.rateInfo.via.join(' · ')})` : ''));
     } else {
       sum += row('At target', qMoney(last.tq));
       sum += row('At stop', r.stopOk ? qMoney(first.q) : 'stop on the wrong side');
@@ -13311,6 +13325,7 @@
 
   // Build the whole chart as one SVG string.
   function reelChartSvg(bundle, item, host) {
+    const name = item.instrument_name;
     bundle = reelDisplayBundle(bundle, item && item.instrument_name, timeframe);
     // The window is a fixed number of SLOTS. Panning forward past the newest bar
     // fills the tail of it with nothing rather than making the bars wider, so
@@ -13377,8 +13392,8 @@
     // Round levels are bold since 2026-11-07 (TradingView-style option 1):
     // 100 and 110 stand out from 105, so the scale reads at a glance.
     const _major = modules.chartReadability.majorStep(sc.lo, sc.hi, _want);
-    const grid = modules.chartReadability.axisLabels(sc.lo, sc.hi, _want, reelFmtPrice, sc.y, axisUnit, b.c[n - 1]).map(v =>
-      `<text x="${L.W - 8}" y="${(sc.y(v) + 6).toFixed(1)}" text-anchor="end" class="reel-axis reel-price-tick${modules.chartReadability.isMajor(v, _major) ? ' major' : ''}">${reelFmtPrice(v)}</text>`
+    const grid = modules.chartReadability.axisLabels(sc.lo, sc.hi, _want, v => axisPrice(name, v), sc.y, axisUnit, b.c[n - 1]).map(v =>
+      `<text x="${L.W - 8}" y="${(sc.y(v) + 6).toFixed(1)}" text-anchor="end" class="reel-axis reel-price-tick${modules.chartReadability.isMajor(v, _major) ? ' major' : ''}">${axisPrice(name, v)}</text>`
     ).join('');
 
     // ── MA ribbon ──
@@ -13574,7 +13589,7 @@
       // Dotted in the tag's colour since 2026-11-07 (was a 6/5 dash in amber).
       `<line x1="${L.x0}" y1="${lastY.toFixed(1)}" x2="${L.x1}" y2="${lastY.toFixed(1)}" class="reel-last-line ${lastDir}" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round" pointer-events="none"/>` +
       `<rect x="${L.x1 + 2}" y="${(lastY - 16).toFixed(1)}" width="${L.W - L.x1 - 4}" height="32" rx="4" class="reel-last-tag ${lastDir}"/>` +
-      `<text x="${(L.W - 8).toFixed(1)}" y="${(lastY + 8).toFixed(1)}" class="reel-axis reel-axis-last ${lastDir}">${reelFmtPrice(last)}</text>`;
+      `<text x="${(L.W - 8).toFixed(1)}" y="${(lastY + 8).toFixed(1)}" class="reel-axis reel-axis-last ${lastDir}">${axisPrice(name, last)}</text>`;
 
     // ── Live bar marker (user, 2026-11-27) ──
     // While the newest bar follows the live price (reelDisplayBundle's
@@ -13603,7 +13618,7 @@
     // ran off, with their level, so a hidden line is never silent.
     if (_ovFit && _ovFit.lines) {
       const off = d => _ovFit.lines.filter(l => d > 0 ? l.v > sc.hi : l.v < sc.lo)
-        .map(l => `${l.tag} ${reelFmtPrice(l.v)}`).join(' · ');
+        .map(l => `${l.tag} ${axisPrice(name, l.v)}`).join(' · ');
       const up = off(1), dn = off(-1);
       if (up) clipTag += `<text x="${L.x0 + 6}" y="${L.py0 + 16}" class="reel-clip-tag reel-ov-off">${up} ↑ off-screen</text>`;
       if (dn) clipTag += `<text x="${L.x0 + 6}" y="${L.py1 - 6}" class="reel-clip-tag reel-ov-off">${dn} ↓ off-screen</text>`;
@@ -13781,7 +13796,6 @@
     }
 
     // ── Trend channel, if one is saved for this instrument ──
-    const name    = item.instrument_name;
     // Builds this chart's two default channels the first time it is painted, if
     // it has none of its own. Read-only — nothing is stored until an edit.
     channelSeedsFor(name, b._bars || b);
@@ -13798,7 +13812,7 @@
     let channel = _drawn.svg, channelUnder = _drawn.under;
     const ov = _ovOn ? reelOverlaySvg(ovHtfOn('D') ? _ovB : null, _htf, b, L, sc, bw) : null;
     if (ov) {
-      clipTag += ovEdgeSvg(ov, L, channelUnder + channel);
+      clipTag += ovEdgeSvg(ov, L, channelUnder + channel, name);
       ribbon = `<g ${ovLayerStyle(timeframe, 'ma')}>${ribbon}</g>`;
       if (channel && !_editing) channel = `<g ${ovLayerStyle(timeframe, 'draw')}>${channel}</g>`;
       if (channelUnder && !_editing) channelUnder = `<g ${ovLayerStyle(timeframe, 'draw')}>${channelUnder}</g>`;
@@ -13818,7 +13832,7 @@
     // tap handler forced a reflow of the whole ~800-card reel (Save felt slow).
     // `win` / `pan` are the window and offset this paint used, so a gesture can
     // start from exactly what is on screen (reelSyncGestureState).
-    const sgHits = [], sgm = sgSvg(b, bundle, sc, xOf, axisUnit, L.x1, sgHits);
+    const sgHits = [], sgm = sgSvg(b, bundle, sc, xOf, axisUnit, L.x1, sgHits, name);
     host._reelCtx = { L, sc, bw, b, name, bundle, plotPx: plotPixelHeight(host, L), win: _winBars, pan: _pan, back: _lead > 0, sg: sgHits };
     updateChartFreshness(host, bundle, name);
     reelSyncGridTag(host, tg);
@@ -14436,7 +14450,7 @@
       const move = quote?.pct ?? (item.pct_1d == null ? NaN : Number(item.pct_1d));
       return '<button type="button" class="dc-instrument" data-desktop-name="' + escText(name) + '">'
         + '<span class="dc-instrument-name"><strong>' + escText(name) + '</strong><small>' + escText(instName(name) || item.group || '') + '</small></span>'
-        + '<span class="dc-instrument-price"><strong>' + escText(wlFmtPrice(price)) + '</strong>'
+        + '<span class="dc-instrument-price"><strong>' + escText(listPrice(name, price)) + '</strong>'
         + '<small class="' + (move >= 0 ? 'up' : 'dn') + '">' + (Number.isFinite(move) ? escText(wlFmtPct(move)) : '—') + '</small></span></button>';
     }).join('');
     list.scrollTop = top;
@@ -15660,7 +15674,7 @@
     // should match").
     ctx.textBaseline = 'alphabetic';
     const n = closes.length, now = closes[n - 1];
-    const priceStr = formatPrice(now || item[f('close')]);
+    const priceStr = showPrice(item.instrument_name, now || item[f('close')]);
     const roc      = n > 5 ? (now / closes[n - 6] - 1) * 100 : NaN;
     let rightW = 0;
     if (priceStr !== '--') {
@@ -16116,7 +16130,7 @@
     const { L, sc, bw } = ctx;
     const xv = px / sr.width * L.W, yv = py / sr.height * L.H;
     const parts = [];
-    if (yv >= L.py0 && yv <= L.py1) { const p = sc.inv(yv); if (isFinite(p)) parts.push(formatPrice(p)); }
+    if (yv >= L.py0 && yv <= L.py1) { const p = sc.inv(yv); if (isFinite(p)) parts.push(showPrice(ctx.name, p)); }
     const n = ctx.b && ctx.b.c ? ctx.b.c.length : 0, i = Math.round((xv - L.x0 - bw / 2) / bw);
     if (bw > 0 && i >= 0 && i < n) { const d = reelDateForBarIndex(ctx.b, i); if (d) parts.push(String(d).replace('T', ' ').slice(0, 16)); }
     const read = lens.querySelector('.reel-loupe-read'), tp = read.firstChild;
@@ -16232,7 +16246,7 @@
     const left = sr.left - hr.left + L.x0 * kx, tag = el.querySelector('.reel-tline-price');
     level.style.transform = `translate(${left.toFixed(1)}px, ${y.toFixed(1)}px)`;
     level.style.width = Math.max(0, plotR - left).toFixed(1) + 'px';
-    tag.textContent = isFinite(price) ? reelFmtPrice(price) : '';
+    tag.textContent = isFinite(price) ? axisPrice(ctx.name, price) : '';
     tag.style.display = tag.textContent ? '' : 'none';
     // On the price scale, against its right edge.
     tag.style.transform = `translate(${(sr.right - hr.left - tag.offsetWidth - 1).toFixed(1)}px, ${(y - tag.offsetHeight / 2).toFixed(1)}px)`;
@@ -17830,7 +17844,8 @@
     });
     // A Position field's number onto its drawing; false when it is not one.
     const posApplyField = (r, d) => {
-      const f = r.dataset.f, v = parseFloat(String(r.value).replace(/\s/g, '').replace(',', '.'));
+      const f = r.dataset.f, typed = parseFloat(String(r.value).replace(/\s/g, '').replace(',', '.'));
+      const v = ['p', 'tp', 'sl', 'ap', 'as'].includes(f) ? +(typed * quoteUnit(d.name)).toPrecision(12) : typed;
       const ok = Number.isFinite(v) && (f === 'hold' ? v >= 0 : v > 0);
       if (!ok) return false;
       if (r.dataset.i != null) {
