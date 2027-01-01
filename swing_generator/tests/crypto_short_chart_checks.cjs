@@ -33,6 +33,9 @@ async function liveCheck(browser) {
         ok = await page.waitForFunction(FULL, { '2m': 120 }[tf], { timeout: 30000 }).then(() => true, () => false);
       }
       assert.ok(ok, `${name} ${tf}: no chart. ` + said.join(' | '));
+      const held = await page.evaluate(() => { const b = document.querySelector('#chartFull .reel-chart')._reelCtx.bundle; return { n: b.t.length, from: b.t[0], ma: b.m[2].filter(v => v == null).length }; });
+      console.log(`${name} ${tf}: ` + JSON.stringify(held));
+      assert.ok(said.length || held.n >= 2160 && held.ma === 0, `${name} ${tf}: four days with MA500 all the way: ` + JSON.stringify(held));
     }
   }
   // The live prices and the 15m chart's bars, asked by the page itself.
@@ -143,8 +146,11 @@ module.exports = async (browser, live) => {
     await openChart(page, 'TEST', 'D');
     await page.evaluate(x => window.SP.setTimeframe(x), tf);
     await page.waitForFunction(FULL, len, { timeout: 15000 });
-    const ts = await page.evaluate(() => document.querySelector('#chartFull .reel-chart')._reelCtx.b.t.slice(0, -1).map(t => Date.parse(t.replace(' ', 'T') + 'Z') / 1000));
+    const ts = await page.evaluate(() => document.querySelector('#chartFull .reel-chart')._reelCtx.bundle.t.map(t => Date.parse(t.replace(' ', 'T') + 'Z') / 1000));
     assert.ok(ts.every((t, i) => !i || t - ts[i - 1] === len), `${ex} ${tf}: pages join with no gap`);
+    // Four days: the newest and the three before it, whole (user, 2027-01-01).
+    const sast = [...new Set(ts.map(t => Math.floor((t + 7200) / 86400)))];
+    if (!refuse) assert.ok(sast.length >= 3 && sast.length <= 4 && (ts[0] + 7200) % 86400 === 0 && ts.length >= 2160, `${ex}: four days, got ${sast.length} from ${new Date(ts[0] * 1000).toISOString()}`);
     assert.ok(direct.length >= 3 && direct.every(u => ex === 'BINANCE' ? /symbol=SOLUSDT&interval=1m/.test(u) : /BTC-USD\/candles\?granularity=60&/.test(u)), direct[0]);
     assert.equal(relay.length > 0, refuse, `${ex} ${tf}: the relay is asked only when the exchange fails`);
     // The live price moves the open bar; refused, the relay is asked.

@@ -299,11 +299,11 @@ async function liveBars(url, env) {
 }
 
 /**
- * GET /hist?s=SYM&i=2m|5m|10m[&from=unixSeconds]  → the source's own answer
+ * GET /hist?s=SYM&i=2m|5m|10m[&from=unixSeconds][&to=unixSeconds]  → the source's own answer
  *
  * The bars of one 2m or 5m chart (2026-12-28), which the hourly run does not
  * build. Two weeks of 2m or a month of 5m, or only the bars since `from` (the
- * app's refresh). Yahoo's body is passed through and exchange pages are joined
+ * app's refresh), or those up to `to` (a 2m chart's older days). Yahoo's body is passed through and exchange pages are joined
  * as text: a week of 1m bars is ~600 KB, too much to parse on the free plan's
  * CPU allowance. modules/live-prices.js parseHist reads both shapes.
  */
@@ -311,7 +311,7 @@ async function liveBars(url, env) {
 // bars are sent and the app joins them in pairs.
 // 10m (2026-12-30): nobody has it, so 45 days of 5m bars (Yahoo keeps 60),
 // joined by the app in the same way.
-const PAIRS = [60, 7 * 86400];      // what an exchange or Capital.com is asked for 2m
+const PAIRS = [60, 14 * 86400];     // what an exchange or Capital.com is asked for 2m
 const HIST = { '2m': [120, 14 * 86400], '5m': [300, 30 * 86400], '10m': [300, 45 * 86400] };
 async function histBars(url, env) {
   const sym = url.searchParams.get('s') || '', i = url.searchParams.get('i') || '';
@@ -325,11 +325,11 @@ async function histBars(url, env) {
   const step = i === '10m' ? '5m' : i;
   const pairs = i === '2m' && sym.includes(':');
   const [len] = pairs ? PAIRS : HIST[step], back = (pairs ? PAIRS : HIST[i])[1], now = Math.floor(Date.now() / 1000), asked = Number(url.searchParams.get('from')) || 0;
-  const from = Math.min(now, Math.max(now - back, asked));
+  const until = Math.min(now, Number(url.searchParams.get('to')) || now), from = Math.min(until, Math.max(now - back, asked));
   // Exchange pages, newest first: `size` bars each, `max` pages at most.
   const pages = (size, max) => {
     const out = [];
-    for (let end = now; end > from && out.length < max; end -= size * len) out.push([Math.max(from, end - (size - 1) * len), end]);
+    for (let end = until; end > from && out.length < max; end -= size * len) out.push([Math.max(from, end - (size - 1) * len), end]);
     return out;
   };
   let urls;
@@ -351,7 +351,7 @@ async function histBars(url, env) {
     const pair = sym.slice(9), iso = s => encodeURIComponent(new Date(s * 1000).toISOString());
     urls = pages(300, 6).map(([a, b]) => `${COINBASE_PRODUCTS}${pair.slice(0, -3)}-${pair.slice(-3)}/candles?granularity=${len}&start=${iso(a)}&end=${iso(b)}`);
   } else urls = ['https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(sym)
-    + `?interval=${step}&period1=${from}&period2=${now + 60}&includePrePost=false`];
+    + `?interval=${step}&period1=${from}&period2=${until + 60}&includePrePost=false`];
   try {
     const got = await Promise.all(urls.map(u => fetch(u, { headers: { 'User-Agent': sym.includes(':') ? 'SwingPulse/1.0' : 'Mozilla/5.0' } })));
     const bad = got.find(r => !r.ok);

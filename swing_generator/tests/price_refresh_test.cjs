@@ -48,5 +48,26 @@ const client = require('../webapp/static/js/modules/data-client.js');
   require('node:assert/strict').deepEqual(parseHist('CAPITAL:GOLD', pages, 60), [[t0, 10, 12, 8, 11], [t0 + 60, 11, 13, 9, 12]]);
   require('node:assert/strict').deepEqual(parseHist('CAPITAL:USCOTTON', pages, 120), [[t0, 1000, 1300, 800, 1200]]);
 }
+// A 2m chart holds four days, SAST (user, 2027-01-01): the newest and the three
+// trading days before it; the oldest goes when a new one begins.
+{
+  const { daysStart, daysReady, chartFrom, histBundle, exchangeUrls } = live, at = s => Date.parse(s) / 1000;
+  const bars = (...spans) => spans.flatMap(([a, b]) => { const out = []; for (let t = at(a); t < at(b); t += 120) out.push([t, 1, 1, 1, 1]); return out; });
+  const first = rows => new Date(rows[daysStart(rows)][0] * 1000).toISOString().slice(0, 16);
+  const all = bars(['2026-07-01T00:00Z', '2026-07-09T22:04Z']);
+  assert.equal(first(all), '2026-07-06T22:00', 'two bars into 10 July SAST: 7 to 10 July');
+  assert.equal(first(all.slice(0, -2)), '2026-07-05T22:00', 'four minutes earlier: 6 to 9 July');
+  const b = histBundle(all, 120);
+  assert.ok(b.t[0] === '2026-07-06 22:00' && b.m[2].every(v => v === 1), 'MA500 runs across all four days');
+  // Currencies in summer: open Sunday 21:00 UTC, 23:00 SAST, an hour that is no day.
+  const fx = bars(['2026-07-06T00:00Z', '2026-07-10T21:00Z'], ['2026-07-12T21:00Z', '2026-07-14T10:00Z']);
+  assert.equal(first(fx), '2026-07-08T22:00', 'Thursday, Friday, Monday, Tuesday');
+  const crypto = bars(['2026-07-06T00:00Z', '2026-07-14T10:00Z']);
+  assert.equal(first(crypto), '2026-07-10T22:00', 'a full Sunday is a day');
+  assert.ok(daysReady(fx) && !daysReady(fx.slice(-1200)), 'more is asked for until four days and the MA500 before them are there');
+  const now = at('2026-07-14T10:00Z'), urls = exchangeUrls('COINBASE:BTCUSD', '2m', chartFrom(now), now, 30);
+  assert.ok(Date.parse(decodeURIComponent(urls.at(-1).match(/start=([^&]+)/)[1])) / 1000 <= at('2026-07-10T22:00Z') - 6e4 && urls.length < 30, 'pages reach back far enough');
+  assert.equal(histBundle(bars(['2026-07-06T07:00Z', '2026-07-06T08:00Z'], ['2026-07-07T07:00Z', '2026-07-07T08:00Z'], ['2026-07-08T07:00Z', '2026-07-08T08:00Z'], ['2026-07-09T07:00Z', '2026-07-09T08:00Z'], ['2026-07-10T07:00Z', '2026-07-10T08:00Z']), 120).t.length, 149, 'a share that hardly trades keeps its bars');
+}
 console.log('PASS: quote failures, bounded requests, polling recovery and no timestamp regression');
 })().catch(e=>{console.error(e);process.exitCode=1});

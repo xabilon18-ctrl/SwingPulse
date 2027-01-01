@@ -7,6 +7,19 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-01: every 2m chart holds four days** (user, on BTCUSD: "I can see yesterday and today, but I can't see
+  the day before"; then "Not just for crypto, I think for all instruments", "it drops the last one", "Let's do it 4
+  days for everything"; app v849, cron Worker). It was whatever each source's first answer held: 30 hours on
+  Coinbase, 50 on Binance, about three trading days on Capital.com, four to eight elsewhere.
+  - The newest day and the three trading days before it, SAST days as the day grid draws them; when a new day
+    begins the oldest goes (on the next hourly reload of an open chart). `live-prices.js daysStart`.
+  - 500 bars more are fetched and not shown, so MA500 runs across all four days.
+  - Coinbase: about 23 requests instead of 6, ten at a time. Capital.com: a second or third four-day answer
+    when a weekend or holiday is inside (`capitalRows`, the Worker's `/hist` takes `to`).
+  - The opening view stays the last eight hours, and only the chart on screen is loaded. 2m alerts ask for what they did.
+  - A share that hardly trades keeps at least 240 bars. If an exchange refuses and the relay answers, crypto has its
+    old shorter span.
+
 - **2027-01-01: the Yearly check works in any year** (test only). `yearly_chart_checks.cjs` expected 2026 as the year
   in progress, so from 02:00 SAST on 1 January every release stopped there. It now reads the years from the fixture, and
   adds this year's candle on the days the fixture has none. The app was right.
