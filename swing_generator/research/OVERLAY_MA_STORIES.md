@@ -57,8 +57,75 @@ hear that. ... You just need to follow instructions and do what I tell you"). Wr
   it. Tops on 21 September and 2 October: the user's **M**. Back below W50 on 8 November (-8% from 18 September).
 - Then through M50 (18 November) and W250 (30 November). Low 5 December 2026, about 6% above W500 (the user: "barely
   touched"). On 31 December price was between W250 and W500.
-- To check with the user: they said price touched "the 50-day" on 29 January 2026. No M50 or W250 touch fits; the
-  nearest before June was 6 February, 6% above M50.
+
+## Story 3: the dollar index (USDX) Daily, 2025 to 2026 (told 2027-01-02; dates checked on Yahoo DX-Y.NYB)
+
+The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the user, 2027-01-02).
+
+- User: from 2025 to 2026 there was a bounce at **W500**, on the Daily chart, and it "kept on doing it", "probably seven
+  times", crossing W500. Then it bounced, crossed W250, and W500 and W50 as well; it "now sits on top of" M50, and "now
+  it's moving straight".
+- W500 was almost flat, 98.5 to 98.8. Price went below it and came back again and again. The main lows, by Claude's
+  count: 21 April, 1 July, 17 September and 24 December 2025, 27 January, 17 April and 6 May 2026. That is seven if the
+  smaller dips of late July and August 2025 are not counted on their own.
+- The lowest was 95.55 on 27 January 2026 (close on 29 January: 96.28), about 3% below W500.
+- Last close below W500: 13 May 2026. In August and September 2026 the wick reached it again and every close held above.
+- Above W50 for good from 14 September 2026, MA500 from 23 September, W250 and M50 both from 11 November.
+- 31 December 2026: close 107.44, about 5% above M50, with no close back below it since the cross.
+- User: "It gave a signal B1 there." By the rules file: first close above MA500 on 23 September 2026 (101.10), confirmed
+  on 21 October after 20 candles. The Daily trend before it was down, from the S1 of 6 March 2025; four tries above
+  MA500 in June and July 2026 were cancelled (S4).
+- User's reading of the whole picture: the dollar is going further up.
+- **The user's trend line** (screenshot, 2027-01-02): drawn to say the dollar "is about to go up and it's gaining
+  strength" because of the bounces on those MAs. As Claude reads the picture (ask the user to confirm): a rising line
+  under the 27 January 2026 low and close under the August and September 2026 lows, with parallel lines above it.
+- At the 27 January low the wick was also 0.4% above **M500** (95.16), which is on the user's chart.
+
+### The same story on the 3H chart (told 2027-01-02; the app's own 3H feed, SAST)
+
+- User: from January 2026 to 17 September 2026 price "has been trading flat" while the MAs came close together: the
+  Daily ones were in a range and the weekly ones too, "all of them in the same tight range", "and then they were joined
+  by the 50-day moving average".
+- Price stayed between 95.55 (27 January) and 101.80 (24 June), starting at 98.42 and ending at 100.22.
+- MA50 (Daily), MA250 (Daily), W50 and W500 were all within 1 point of each other from 9 March to 10 July. MA50 came up
+  from below to join the other three. Tightest 13 to 16 April: all four between 98.63 and 98.72.
+- Above that group: Daily MA500 (falling, 102.4 to 100.8), W250 (101.5 to 102.4) and M50 (about 102.9).
+- 3H trend changes in 2026: B1 9 January, S1 20 January, B1 2 March, S1 13 April, B1 14 May, S1 30 July, and B1
+  16 September, a week before the Daily B1.
+
+- User: **seven MAs** were in that range from January to 17 September 2026. Along the way "it kept on firing the B1s and
+  S1s. But really, the market was flat there", so these were **false indications**. The seven (Claude's reading): Daily
+  MA50, MA250, MA500, W50, W250, W500 and M50, all between 97.9 and 103.1. The false ones: the six from B1 9 January to
+  S1 30 July.
+- User: then "on the 17th, it fired and it went", touched W250, "went a little bit lower, then tried again", crossed it
+  on 11 November, and "then it started an uptrend". In the feed: B1 on the candle of 16 September 20:00, with two closes
+  just under MA500 on the 17th and none since. First touch of W250 on 5 October, more tries on 12 to 14 October (high
+  102.94), down to 101.10 on 4 November, then a close above W250 and M50 on the same 3H candle, 11 November 14:00.
+
+- User, on the same range: the Daily trend "create[s] a trend, that doesn't really last long, and then they dip down. And
+  then cross again and dip down". In price: up to 100.64 on 31 March, down to 97.63 on 6 May; up to 101.80 on 24 June,
+  down to 98.56 on 20 August; then the move that lasted.
+
+- User: "So they just go sideways without really forming a trend that goes up for some time."
+- **Where the user would have bought:** (1) at the September **B1**; price then went up to M50 and W250. (2) Again when
+  price **crossed** those two lines. Both were crossed on one 3H candle, 11 November 2026 14:00, closing at 102.94
+  (W250 102.59, M50 102.65). The B1 crossed on 16 September 20:00 (100.32) and was confirmed 16 candles later, on
+  18 September, the date the user gave.
+
+- User, adding a buy between those two: "I would have also bought when price crossed the D 500" (the Daily MA500, drawn
+  on the 3H chart; "D500" is the user's name for it). First Daily close above it: 23 September 2026 (101.10).
+  So three buys in order: **B1, then D500, then W250 and M50**.
+
+- User, one more buy: after price reacted at W250 and M50 "it fired B3. I would have bought at B3". The app's engine
+  gives 3H B3s on 30 October 02:00 (101.74), 2 November 20:00 (101.76) and 3 November 11:00 (101.84), at the 3H MA250.
+  Asked which B3, the user looked at the chart and said: "no, I would have bought 10th November". So none of the B3s.
+- **Intersecting overlays** (user): "when price crosses intercepting overlays, whether it's weekly, daily, or monthly, it
+  tends to go up and it goes up really, really nicely". On 10 November "there's an intersection of these lines. With
+  together with price. That's a very strong indication there." In the data: W250 (102.59) and M50 (102.65) were 0.06
+  apart on 10 November. A 3H B2 fired that day at 11:00 (101.75), price closed above the 3H MA250 at 14:00, and it
+  closed above W250 and M50 together on 11 November 14:00 (102.94).
+- **The buys in order:** B1, D500, **10 November** (the intersection). To confirm: is the close above W250 and M50 on
+  11 November a separate buy, or the same one?
 
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
@@ -86,3 +153,6 @@ Claude's advice, not decided: describe these under "What I read by eye", not as 
 5. Does WB2 win when S3 fires on the same day?
 6. Exit: the first Daily close below W50 sells most of them within days. Is that really the exit?
 7. MAs tied together, then price leaving them (Bitcoin 2023): is that a signal of its own?
+8. USDX closed below W500 many times and came back. Is each one a bounce, or is it one long base that counts once? And is
+   the buy the W500 recovery, W50, or the cross of W250 and M50 on 11 November 2026?
+9. What tells the user, while it is happening, that the market is flat and a B1 or S1 is false?
