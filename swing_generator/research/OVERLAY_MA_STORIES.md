@@ -106,6 +106,12 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
   then cross again and dip down". In price: up to 100.64 on 31 March, down to 97.63 on 6 May; up to 101.80 on 24 June,
   down to 98.56 on 20 August; then the move that lasted.
 
+- User: "So they just go sideways without really forming a trend that goes up for some time."
+- **Where the user would have bought:** (1) at the September **B1**; price then went up to M50 and W250. (2) Again when
+  price **crossed** those two lines. Both were crossed on one 3H candle, 11 November 2026 14:00, closing at 102.94
+  (W250 102.59, M50 102.65). The B1 crossed on 16 September 20:00 (100.32) and was confirmed 16 candles later, on
+  18 September, the date the user gave.
+
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
 792 instruments, WB2 on finished Daily candles, in a weekly uptrend, after 10 or more closes below W50:
