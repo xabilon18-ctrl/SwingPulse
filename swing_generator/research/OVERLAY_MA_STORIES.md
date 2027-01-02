@@ -57,8 +57,21 @@ hear that. ... You just need to follow instructions and do what I tell you"). Wr
   it. Tops on 21 September and 2 October: the user's **M**. Back below W50 on 8 November (-8% from 18 September).
 - Then through M50 (18 November) and W250 (30 November). Low 5 December 2026, about 6% above W500 (the user: "barely
   touched"). On 31 December price was between W250 and W500.
-- To check with the user: they said price touched "the 50-day" on 29 January 2026. No M50 or W250 touch fits; the
-  nearest before June was 6 February, 6% above M50.
+
+## Story 3: the dollar index (USDX) Daily, 2025 to 2026 (told 2027-01-02; dates checked on Yahoo DX-Y.NYB)
+
+The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the user, 2027-01-02).
+
+- User: from 2025 to 2026 there was a bounce at **W500**, on the Daily chart, and it "kept on doing it", "probably seven
+  times", crossing W500. Then it bounced, crossed W250, and W500 and W50 as well; it "now sits on top of" M50, and "now
+  it's moving straight".
+- W500 was almost flat, 98.5 to 98.8. Price went below it and came back again and again. The main lows, by Claude's
+  count: 21 April, 1 July, 17 September and 24 December 2025, 27 January, 17 April and 6 May 2026. That is seven if the
+  smaller dips of late July and August 2025 are not counted on their own.
+- The lowest was 95.55 on 27 January 2026 (close on 29 January: 96.28), about 3% below W500.
+- Last close below W500: 13 May 2026. In August and September 2026 the wick reached it again and every close held above.
+- Above W50 for good from 14 September 2026, MA500 from 23 September, W250 and M50 both from 11 November.
+- 31 December 2026: close 107.44, about 5% above M50, with no pullback to it since the cross.
 
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
@@ -86,3 +99,5 @@ Claude's advice, not decided: describe these under "What I read by eye", not as 
 5. Does WB2 win when S3 fires on the same day?
 6. Exit: the first Daily close below W50 sells most of them within days. Is that really the exit?
 7. MAs tied together, then price leaving them (Bitcoin 2023): is that a signal of its own?
+8. USDX closed below W500 many times and came back. Is each one a bounce, or is it one long base that counts once? And is
+   the buy the W500 recovery, W50, or the cross of W250 and M50 on 11 November 2026?

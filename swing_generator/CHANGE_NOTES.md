@@ -7,6 +7,10 @@ before relying on one. Add new entries at the top of the first section.
 
 ## Dated notes (newest first)
 
+- **2027-01-02: overlay MA story 3, the dollar index** (`research/OVERLAY_MA_STORIES.md`): the repeated crossings of
+  W500 in 2025 and 2026, then W50, W250 and M50. The 29 January 2026 date moved there from Bitcoin (user's correction).
+  Nothing in the app changed.
+
 - **2027-01-01: JSE shares in rand** (user: "I need to see the rands. I don't need to see what the JSE shows them by";
   app v855). Their prices come in cents and STAY in cents in the data, saved drawings, positions and the alert check, so
   nothing saved moved; only what is shown or typed is / 100: `inCents(name)` (the JSE group; SA40 is an index in points),
