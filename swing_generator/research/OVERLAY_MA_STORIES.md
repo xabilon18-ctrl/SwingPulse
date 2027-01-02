@@ -71,7 +71,7 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
 - The lowest was 95.55 on 27 January 2026 (close on 29 January: 96.28), about 3% below W500.
 - Last close below W500: 13 May 2026. In August and September 2026 the wick reached it again and every close held above.
 - Above W50 for good from 14 September 2026, MA500 from 23 September, W250 and M50 both from 11 November.
-- 31 December 2026: close 107.44, about 5% above M50, with no pullback to it since the cross.
+- 31 December 2026: close 107.44, about 5% above M50, with no close back below it since the cross.
 
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
