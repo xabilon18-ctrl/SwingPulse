@@ -93,6 +93,15 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
 - 3H trend changes in 2026: B1 9 January, S1 20 January, B1 2 March, S1 13 April, B1 14 May, S1 30 July, and B1
   16 September, a week before the Daily B1.
 
+- User: **seven MAs** were in that range from January to 17 September 2026. Along the way "it kept on firing the B1s and
+  S1s. But really, the market was flat there", so these were **false indications**. The seven (Claude's reading): Daily
+  MA50, MA250, MA500, W50, W250, W500 and M50, all between 97.9 and 103.1. The false ones: the six from B1 9 January to
+  S1 30 July.
+- User: then "on the 17th, it fired and it went", touched W250, "went a little bit lower, then tried again", crossed it
+  on 11 November, and "then it started an uptrend". In the feed: B1 on the candle of 16 September 20:00, with two closes
+  just under MA500 on the 17th and none since. First touch of W250 on 5 October, more tries on 12 to 14 October (high
+  102.94), down to 101.10 on 4 November, then a close above W250 and M50 on the same 3H candle, 11 November 14:00.
+
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
 792 instruments, WB2 on finished Daily candles, in a weekly uptrend, after 10 or more closes below W50:
@@ -121,3 +130,4 @@ Claude's advice, not decided: describe these under "What I read by eye", not as 
 7. MAs tied together, then price leaving them (Bitcoin 2023): is that a signal of its own?
 8. USDX closed below W500 many times and came back. Is each one a bounce, or is it one long base that counts once? And is
    the buy the W500 recovery, W50, or the cross of W250 and M50 on 11 November 2026?
+9. What tells the user, while it is happening, that the market is flat and a B1 or S1 is false?
