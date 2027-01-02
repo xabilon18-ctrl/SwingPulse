@@ -72,6 +72,10 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
 - Last close below W500: 13 May 2026. In August and September 2026 the wick reached it again and every close held above.
 - Above W50 for good from 14 September 2026, MA500 from 23 September, W250 and M50 both from 11 November.
 - 31 December 2026: close 107.44, about 5% above M50, with no close back below it since the cross.
+- **The user's trend line** (screenshot, 2027-01-02): drawn to say the dollar "is about to go up and it's gaining
+  strength" because of the bounces on those MAs. As Claude reads the picture (ask the user to confirm): a rising line
+  under the 27 January 2026 low and close under the August and September 2026 lows, with parallel lines above it.
+- At the 27 January low the wick was also 0.4% above **M500** (95.16), which is on the user's chart.
 
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
