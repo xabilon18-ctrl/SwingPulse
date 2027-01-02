@@ -72,6 +72,10 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
 - Last close below W500: 13 May 2026. In August and September 2026 the wick reached it again and every close held above.
 - Above W50 for good from 14 September 2026, MA500 from 23 September, W250 and M50 both from 11 November.
 - 31 December 2026: close 107.44, about 5% above M50, with no close back below it since the cross.
+- User: "It gave a signal B1 there." By the rules file: first close above MA500 on 23 September 2026 (101.10), confirmed
+  on 21 October after 20 candles. The Daily trend before it was down, from the S1 of 6 March 2025; four tries above
+  MA500 in June and July 2026 were cancelled (S4).
+- User's reading of the whole picture: the dollar is going further up.
 - **The user's trend line** (screenshot, 2027-01-02): drawn to say the dollar "is about to go up and it's gaining
   strength" because of the bounces on those MAs. As Claude reads the picture (ask the user to confirm): a rising line
   under the 27 January 2026 low and close under the August and September 2026 lows, with parallel lines above it.
