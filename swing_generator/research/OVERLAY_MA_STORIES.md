@@ -81,6 +81,18 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
   under the 27 January 2026 low and close under the August and September 2026 lows, with parallel lines above it.
 - At the 27 January low the wick was also 0.4% above **M500** (95.16), which is on the user's chart.
 
+### The same story on the 3H chart (told 2027-01-02; the app's own 3H feed, SAST)
+
+- User: from January 2026 to 17 September 2026 price "has been trading flat" while the MAs came close together: the
+  Daily ones were in a range and the weekly ones too, "all of them in the same tight range", "and then they were joined
+  by the 50-day moving average".
+- Price stayed between 95.55 (27 January) and 101.80 (24 June), starting at 98.42 and ending at 100.22.
+- MA50 (Daily), MA250 (Daily), W50 and W500 were all within 1 point of each other from 9 March to 10 July. MA50 came up
+  from below to join the other three. Tightest 13 to 16 April: all four between 98.63 and 98.72.
+- Above that group: Daily MA500 (falling, 102.4 to 100.8), W250 (101.5 to 102.4) and M50 (about 102.9).
+- 3H trend changes in 2026: B1 9 January, S1 20 January, B1 2 March, S1 13 April, B1 14 May, S1 30 July, and B1
+  16 September, a week before the Daily B1.
+
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
 792 instruments, WB2 on finished Daily candles, in a weekly uptrend, after 10 or more closes below W50:
