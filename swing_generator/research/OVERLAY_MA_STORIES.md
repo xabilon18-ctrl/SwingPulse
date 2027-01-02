@@ -102,6 +102,10 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
   just under MA500 on the 17th and none since. First touch of W250 on 5 October, more tries on 12 to 14 October (high
   102.94), down to 101.10 on 4 November, then a close above W250 and M50 on the same 3H candle, 11 November 14:00.
 
+- User, on the same range: the Daily trend "create[s] a trend, that doesn't really last long, and then they dip down. And
+  then cross again and dip down". In price: up to 100.64 on 31 March, down to 97.63 on 6 May; up to 101.80 on 24 June,
+  down to 98.56 on 20 August; then the move that lasted.
+
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
 792 instruments, WB2 on finished Daily candles, in a weekly uptrend, after 10 or more closes below W50:
