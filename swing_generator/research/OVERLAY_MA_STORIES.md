@@ -118,14 +118,14 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
 
 - User, one more buy: after price reacted at W250 and M50 "it fired B3. I would have bought at B3". The app's engine
   gives 3H B3s on 30 October 02:00 (101.74), 2 November 20:00 (101.76) and 3 November 11:00 (101.84), at the 3H MA250.
-  Which one the user would have bought is **open**: they said 30 October, then that there was no B3 there on the chart.
-  (Zoomed out, the app shows one B3 for the three: the 3 November one, circled by the last candle.)
+  Asked which B3, the user looked at the chart and said: "no, I would have bought 10th November". So none of the B3s.
 - **Intersecting overlays** (user): "when price crosses intercepting overlays, whether it's weekly, daily, or monthly, it
   tends to go up and it goes up really, really nicely". On 10 November "there's an intersection of these lines. With
   together with price. That's a very strong indication there." In the data: W250 (102.59) and M50 (102.65) were 0.06
   apart on 10 November. A 3H B2 fired that day at 11:00 (101.75), price closed above the 3H MA250 at 14:00, and it
   closed above W250 and M50 together on 11 November 14:00 (102.94).
-- **The buys in order:** B1, D500, B3, then the cross of the intersecting W250 and M50.
+- **The buys in order:** B1, D500, **10 November** (the intersection). To confirm: is the close above W250 and M50 on
+  11 November a separate buy, or the same one?
 
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
