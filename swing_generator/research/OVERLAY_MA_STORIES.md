@@ -112,6 +112,10 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
   (W250 102.59, M50 102.65). The B1 crossed on 16 September 20:00 (100.32) and was confirmed 16 candles later, on
   18 September, the date the user gave.
 
+- User, adding a buy between those two: "I would have also bought when price crossed the D 500" (the Daily MA500, drawn
+  on the 3H chart; "D500" is the user's name for it). First Daily close above it: 23 September 2026 (101.10).
+  So three buys in order: **B1, then D500, then W250 and M50**.
+
 ## The test so far (`overlay_ma_study.py`, `overlay_ma_results.txt`)
 
 792 instruments, WB2 on finished Daily candles, in a weekly uptrend, after 10 or more closes below W50:
