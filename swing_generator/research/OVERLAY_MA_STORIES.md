@@ -118,7 +118,8 @@ The user's 29 January 2026 date belongs here, not to Bitcoin (corrected by the u
 
 - User, one more buy: after price reacted at W250 and M50 "it fired B3. I would have bought at B3". The app's engine
   gives 3H B3s on 30 October 02:00 (101.74), 2 November 20:00 (101.76) and 3 November 11:00 (101.84), at the 3H MA250.
-  The user would have bought the first, **30 October** (confirmed by the user).
+  Which one the user would have bought is **open**: they said 30 October, then that there was no B3 there on the chart.
+  (Zoomed out, the app shows one B3 for the three: the 3 November one, circled by the last candle.)
 - **Intersecting overlays** (user): "when price crosses intercepting overlays, whether it's weekly, daily, or monthly, it
   tends to go up and it goes up really, really nicely". On 10 November "there's an intersection of these lines. With
   together with price. That's a very strong indication there." In the data: W250 (102.59) and M50 (102.65) were 0.06
